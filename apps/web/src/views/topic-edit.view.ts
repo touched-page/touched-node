@@ -1,0 +1,255 @@
+import { escapeHtml } from '@touched/widgets';
+import { makeEditorialCoverDataUri, type DemoTopic, type DemoUserStudy, type DemoWork } from '../data.js';
+import {
+  cleanWorkTitle,
+  currentLocale,
+  workImageUrl,
+  getBaseRatingSemanticLabel,
+  getCategoryBadgeLabel,
+  getRatingSemanticLabel,
+  getSystemList,
+  localizedWorkTitle,
+  t,
+  withDisplayContext,
+} from '../i18n.js';
+import { isWorkNsfw, renderNsfwBadgeHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
+import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
+import {
+  REVIEW_NOTE_MAX_WEIGHT,
+  TIER_LABEL_MAX_WEIGHT,
+  TOPIC_CONTEXT_NOTE_MAX,
+  TOPIC_DESC_MAX,
+  TOPIC_TITLE_MAX,
+} from '../utils/limits.js';
+import { renderEditConfirmDialog } from './work-edit.view.js';
+import { getAllWorkTitleAliases } from '../utils/work-titles.js';
+
+export interface TopicEditViewModel {
+  display: RenderDisplayContext;
+  handle: string;
+  study: DemoUserStudy;
+  works: Record<string, DemoWork>;
+  topic?: DemoTopic;
+  preselectWorkId?: string;
+}
+
+export function renderTopicEditPage(vm: TopicEditViewModel): string {
+  return withDisplayContext(vm.display, () => {
+    const { handle, study, works, topic, preselectWorkId = '' } = vm;
+    const isGlobalTopic = Boolean(topic?.isSystem || topic?.id === 'global');
+    const mainLibStates = isGlobalTopic
+      ? (study?.states ?? [])
+      : (study?.states ?? []).filter((st) => getSystemList(st) !== 'archive');
+    const backHref = `/@${encodeURIComponent(handle)}?tab=library`;
+    const formAction = topic
+      ? `/@${escapeHtml(handle)}/topics/${escapeHtml(topic.id)}/edit`
+      : `/@${escapeHtml(handle)}/topics`;
+
+    const preparedWorks = mainLibStates.map((st) => {
+      const w = works[st.workId];
+    const fullTitle = localizedWorkTitle(w) || st.workTitle;
+    const cleanTitle = st.sortTitle || cleanWorkTitle(fullTitle);
+    const cov =
+      st.customCoverUrl ||
+      w?.coverUrl ||
+      makeEditorialCoverDataUri(cleanTitle, st.category.toUpperCase());
+    const member = topic?.items.find((i) => i.workId === st.workId);
+    const isChecked = Boolean(member) || (!topic && preselectWorkId === st.workId);
+    const ratingTier = st.rating ? String(st.rating) : 'ready';
+    const tierLabel = st.rating
+      ? (getRatingSemanticLabel(st.rating) ?? t('saved'))
+      : t('saved');
+    const statusVal = sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext);
+    const catLabel = getCategoryBadgeLabel(st.category, st.subtype);
+    const searchTitle = `${cleanTitle} ${getAllWorkTitleAliases(w).join(' ')}`.toLowerCase();
+    return {
+      st,
+      cleanTitle,
+      searchTitle,
+      cov,
+      nsfw: isWorkNsfw(w),
+      member,
+      isChecked,
+      ratingTier,
+      tierLabel,
+      statusVal,
+      catLabel,
+    };
+  });
+
+  const selectedWorks = preparedWorks.filter((item) => item.isChecked);
+  const thumbAttrs = (nsfw: boolean) => nsfw
+    ? ` data-no-proxy="1"${shouldBlurNsfwCover() ? ' class="is-nsfw-thumb-blur"' : ''}`
+    : '';
+  const collageSlotsHtml = [0, 1, 2, 3]
+    .map((idx) => {
+      const sel = selectedWorks[idx];
+      if (sel) {
+        return `<div class="pn-topic-collage-slot"><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(sel.cov, sel.nsfw))}" alt="${escapeHtml(sel.cleanTitle)}" loading="lazy"${thumbAttrs(sel.nsfw)} /></div>`;
+      }
+      return `<div class="pn-topic-collage-slot is-empty" aria-hidden="true"></div>`;
+    })
+    .join('');
+
+  const filterPills: Array<[string, string]> = [
+    ['all', t('all')],
+    ['selected', t('topicEdit.selectedFilter')],
+    ['game', t('games')],
+    ['screen', t('screen')],
+    ['book', t('books')],
+    ['audio', t('audio')],
+  ];
+
+  const bodyHtml = `
+    <div class="pn-edit-shell">
+      <header class="pn-edit-topbar">
+        <div class="pn-edit-topbar-left">
+          <a href="${escapeHtml(backHref)}" class="pill pn-edit-back">← ${t('library.backToLibrary')}</a>
+          <h1 class="serif-heading pn-edit-heading">${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}</h1>
+        </div>
+        ${
+          topic
+            ? `<a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill">${t('library.tiermakerRankings')} →</a>`
+            : ''
+        }
+      </header>
+
+      <form method="POST" action="${formAction}" class="pn-topic-studio-layout" data-topic-edit-form>
+        <input type="hidden" name="returnTo" value="${escapeHtml(backHref)}" />
+
+        <aside class="pn-topic-studio-sidebar">
+          <div class="pn-topic-collage-wrap">
+            <div class="pn-topic-collage" data-topic-collage>
+              ${collageSlotsHtml}
+            </div>
+            <span class="pn-topic-count-pill" data-topic-selected-count data-unit="${escapeHtml(t('items'))}">${selectedWorks.length} ${escapeHtml(t('items'))}</span>
+          </div>
+
+          <div class="pn-topic-studio-fields">
+            <label class="pn-edit-field">
+              <span class="pn-edit-label">${t('topicEdit.titleLabel')}</span>
+              <input type="text" name="title" required maxlength="${TOPIC_TITLE_MAX}" ${isGlobalTopic ? 'readonly' : ''} value="${escapeHtml(topic?.title || '')}" placeholder="${t('topicEdit.titlePlaceholder')}" class="pn-edit-input" />
+            </label>
+
+            ${isGlobalTopic ? '' : `<label class="pn-edit-field">
+              <span class="pn-edit-label">${t('topicEdit.descLabel')}</span>
+              <textarea name="description" rows="4" maxlength="${TOPIC_DESC_MAX}" placeholder="${t('topicEdit.descPlaceholder')}" class="pn-edit-textarea">${escapeHtml(topic?.description || '')}</textarea>
+            </label>`}
+
+            <div class="pn-edit-field pn-topic-tier-labels-field">
+              <div class="pn-topic-tier-labels-head">
+                <span class="pn-edit-label">${t('topicEdit.tierLabelsTitle')}</span>
+                <div class="pn-tier-preset-pills" role="group" aria-label="${t('topicEdit.tierLabelsTitle')}">
+                  <button type="button" class="pn-tier-preset-pill" data-tier-preset="default">${t('topicEdit.presetDefault')}</button>
+                  <button type="button" class="pn-tier-preset-pill" data-tier-preset="literary">${t('topicEdit.presetLiterary')}</button>
+                  ${currentLocale().startsWith('zh')
+                    ? `<button type="button" class="pn-tier-preset-pill" data-tier-preset="sd">${t('topicEdit.presetSD')}</button>`
+                    : `<button type="button" class="pn-tier-preset-pill" data-tier-preset="hang">${t('topicEdit.presetHang')}</button>`}
+                </div>
+              </div>
+              <div class="pn-tier-label-edit-list">
+                ${(['5', '4', '3', '2', '1'] as const)
+                  .map((r) => {
+                    const defLabel = getBaseRatingSemanticLabel(Number(r)) || '';
+                    const curLabel = (isGlobalTopic ? study?.tierLabels?.[r] : topic?.tierLabels?.[r]) || defLabel;
+                    return `<label class="pn-tier-label-edit-row">
+                      <span class="pn-tier-dot" data-tier="${r}">${r}</span>
+                      <input type="text" name="tierLabel_${r}" maxlength="${TIER_LABEL_MAX_WEIGHT}" value="${escapeHtml(curLabel)}" placeholder="${escapeHtml(defLabel)}" class="pn-edit-input pn-tier-label-input" data-tier-label-input="${r}" data-default-label="${escapeHtml(defLabel)}" />
+                    </label>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pn-topic-studio-actions">
+            <button type="submit" name="afterSave" value="tiermaker" class="tp-btn-solid">${t('topicEdit.createAndRank')}</button>
+            <button type="submit" name="afterSave" value="library" class="tp-btn-outline">${t('topicEdit.saveOnly')}</button>
+            <a href="${escapeHtml(backHref)}" class="tp-btn-outline">${t('common.cancel')}</a>
+            ${
+              topic && !topic.isSystem
+                ? `<button type="submit" formaction="/@${escapeHtml(handle)}/topics/${escapeHtml(topic.id)}/delete" formnovalidate class="tp-btn-outline pn-btn-danger" data-delete-topic-btn>${t('topicEdit.deleteBtn')}</button>`
+                : ''
+            }
+          </div>
+        </aside>
+
+        <div class="pn-topic-studio-main">
+          <div class="pn-topic-picker-head">
+            <div class="pn-topic-picker-titles">
+              <h2 class="pn-topic-picker-title">${t('topicEdit.worksLabel')}</h2>
+              <p class="pn-topic-picker-sub">${t('topicEdit.worksHint')}</p>
+            </div>
+            <div class="pn-topic-picker-controls">
+              <input type="search" class="pn-edit-input pn-topic-search-input" data-topic-work-search placeholder="${t('library.searchByTitleOrTag')}" aria-label="${t('library.searchByTitleOrTag')}" />
+              <div class="pn-topic-filter-pills" role="group" aria-label="${t('filter')}">
+                ${filterPills
+                  .map(
+                    ([val, label], idx) =>
+                      `<button type="button" class="pn-topic-filter-pill ${idx === 0 ? 'is-active' : ''}" data-topic-work-filter="${val}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escapeHtml(label)}</button>`,
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pn-topic-work-grid">
+            ${preparedWorks
+              .map(
+                ({
+                  st,
+                  cleanTitle,
+                  searchTitle,
+                  cov,
+                  nsfw,
+                  member,
+                  isChecked,
+                  ratingTier,
+                  tierLabel,
+                  statusVal,
+                  catLabel,
+                 }) => `<div class="pn-topic-work-card ${isChecked ? 'is-selected' : ''}" data-topic-work-card data-work-category="${escapeHtml(st.category)}" data-work-title="${escapeHtml(searchTitle)}" data-work-cover="${escapeHtml(nsfw ? workImageUrl(cov, true) : cov)}" data-work-nsfw="${nsfw}">
+                  <label class="pn-topic-work-card-head">
+                    <span class="pn-topic-work-thumb">
+                       <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, nsfw))}" alt="${escapeHtml(cleanTitle)}" loading="lazy"${thumbAttrs(nsfw)} />
+                    </span>
+                    <span class="pn-topic-work-info">
+                       <strong class="pn-topic-work-title">${escapeHtml(cleanTitle)}</strong>${renderNsfwBadgeHtml(nsfw)}
+                      <span class="pn-topic-work-meta">
+                        <span class="np-ruby-badge" data-tier="${escapeHtml(ratingTier)}">${escapeHtml(tierLabel)}</span>
+                        <span class="pn-topic-work-cat">${escapeHtml(catLabel)}</span>
+                        ${statusVal ? `<span class="pn-topic-work-status">${escapeHtml(statusVal)}</span>` : ''}
+                      </span>
+                    </span>
+                    <input type="checkbox" name="workIds" value="${escapeHtml(st.workId)}" ${isChecked ? 'checked' : ''} data-topic-membership-toggle />
+                    <span class="pn-topic-check-badge" aria-hidden="true">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                  </label>
+                  <input type="hidden" name="topicScore_${escapeHtml(st.workId)}" value="${member?.topicScore ?? 0}" />
+                  <div class="pn-topic-work-card-curation">
+                    <input type="text" name="topicNote_${escapeHtml(st.workId)}" maxlength="${isGlobalTopic ? REVIEW_NOTE_MAX_WEIGHT : TOPIC_CONTEXT_NOTE_MAX}" value="${escapeHtml(member?.contextNote || '')}" placeholder="${t('library.themeNote')}" class="pn-edit-input" />
+                  </div>
+                </div>`,
+              )
+              .join('')}
+          </div>
+        </div>
+      </form>
+      ${renderEditConfirmDialog()}
+    </div>
+  `;
+
+    return renderPageLayout({
+      title: `${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}${topic ? ` · ${topic.title}` : ''}`,
+      activeNav: 'work',
+      bodyHtml,
+      locale: vm.display.locale,
+      currentUser: vm.display.viewer,
+      tierLabels: vm.display.tierLabels,
+      avatars: vm.display.avatars,
+      hideFooter: true,
+    });
+  });
+}

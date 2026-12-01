@@ -1,0 +1,33 @@
+{
+  "name": "touched-node",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Open-core single-user Personal Media Library, blog & open protocol node for touched.page",
+  "packageManager": "pnpm@10.6.5",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "pnpm --filter @touched/personal-node start",
+    "build": "pnpm build:web && pnpm --filter @touched/personal-node build",
+    "build:web": "pnpm --filter @touched/widgets build && pnpm --filter @touched/web build",
+    "pretest": "pnpm build",
+    "test": "vitest run",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@types/node": "^22.13.0",
+    "drizzle-orm": "^0.45.4",
+    "happy-dom": "^17.4.0",
+    "linkedom": "^0.18.9",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8",
+    "zod": "^3.24.2"
+  },
+  "dependencies": {
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
+  }
+}

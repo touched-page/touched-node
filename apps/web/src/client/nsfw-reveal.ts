@@ -1,0 +1,133 @@
+import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+
+export function renderNsfwClientScript(config: ClientScriptConfig): ClientScriptParts {
+  const nsfwStrings = config.i18nStrings.nsfw ?? {
+    veilRevealAria: 'Reveal NSFW cover',
+    veilHideAria: 'Blur NSFW cover',
+    prefSavedToast: 'Saved',
+  };
+  const prefSaveFailed = config.i18nStrings.infiniteFeed?.prefSaveFailed ?? 'Failed';
+  const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
+  return {
+    setup: `    const getViewerNsfwMode = () => {
+      const m = document.documentElement.getAttribute('data-nsfw-mode') || 'blur';
+      return (m === 'hide' || m === 'blur' || m === 'show') ? m : 'blur';
+    };
+    const shouldBlurNsfwClient = () => getViewerNsfwMode() !== 'show';
+    const toggleNsfwCoverReveal = (nsfwCover) => {
+      if (!nsfwCover) return;
+      const isBlurred = nsfwCover.classList.contains('is-nsfw-blurred');
+      const nextRevealed = isBlurred;
+      nsfwCover.classList.toggle('is-nsfw-blurred', !nextRevealed);
+      nsfwCover.classList.toggle('is-nsfw-revealed', nextRevealed);
+      nsfwCover.setAttribute('data-nsfw-revealed', nextRevealed ? 'true' : 'false');
+      if (nsfwCover.hasAttribute('aria-pressed')) {
+        nsfwCover.setAttribute('aria-pressed', nextRevealed ? 'true' : 'false');
+      }
+      const lbl = nextRevealed
+        ? (nsfwCover.getAttribute('data-nsfw-hide-label') || ${JSON.stringify(nsfwStrings.veilHideAria)})
+        : (nsfwCover.getAttribute('data-nsfw-reveal-label') || ${JSON.stringify(nsfwStrings.veilRevealAria)});
+      nsfwCover.setAttribute('title', lbl);
+      if (nsfwCover.hasAttribute('aria-label')) {
+        nsfwCover.setAttribute('aria-label', lbl);
+      }
+      if (nsfwCover.hasAttribute('data-work-cover')) {
+        const ambientShell = nsfwCover.closest('.emby-ambient-shell');
+        if (ambientShell) {
+          const ambientBg = ambientShell.querySelector('.emby-ambient-bg');
+          if (ambientBg) ambientBg.classList.toggle('is-nsfw-backdrop-blurred', !nextRevealed);
+        }
+      }
+      if (nsfwCover.id === 'pn-stage-boxart-wrap') {
+        const stageHero = nsfwCover.closest('#pn-stage-hero');
+        if (stageHero) {
+          const heroBg = stageHero.querySelector('.pn-hero-bg');
+          if (heroBg) heroBg.classList.toggle('is-nsfw-backdrop-blurred', !nextRevealed);
+        }
+      }
+    };
+`,
+    clicks: {
+      nsfw: `      const nsfwCover = e.target.closest('[data-nsfw-cover="1"]');
+      if (nsfwCover) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleNsfwCoverReveal(nsfwCover);
+        return;
+      }
+      const nsfwModeBtn = e.target.closest('[data-settings-nsfw-mode]');
+      if (nsfwModeBtn) {
+        e.preventDefault();
+        if (nsfwModeBtn.disabled) return;
+        const nextMode = nsfwModeBtn.getAttribute('data-settings-nsfw-mode');
+        if (nextMode !== 'hide' && nextMode !== 'blur' && nextMode !== 'show') return;
+        const group = nsfwModeBtn.closest('[data-settings-nsfw-group]');
+        const prevMode = (group && group.getAttribute('data-current-mode')) || getViewerNsfwMode();
+        if (prevMode === nextMode) return;
+        const applyNsfwModeUi = (mode) => {
+          document.documentElement.setAttribute('data-nsfw-mode', mode);
+          if (group) group.setAttribute('data-current-mode', mode);
+          document.querySelectorAll('[data-settings-nsfw-mode]').forEach((btn) => {
+            const active = btn.getAttribute('data-settings-nsfw-mode') === mode;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-checked', String(active));
+          });
+        };
+        const allBtns = Array.from(document.querySelectorAll('[data-settings-nsfw-mode]'));
+        allBtns.forEach((b) => { b.disabled = true; });
+        applyNsfwModeUi(nextMode);
+        fetch('/api/me/preferences', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
+          body: JSON.stringify({ nsfwMode: nextMode }),
+        })
+          .then(async (res) => {
+            if (res.status === 401) {
+              applyNsfwModeUi(prevMode);
+              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              return;
+            }
+            const data = await res.json().catch((error) => {
+              console.warn('[touched.page] NSFW preference JSON parse fallback:', error);
+              return null;
+            });
+            if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
+            const persisted = data.nsfwMode === 'hide' || data.nsfwMode === 'blur' || data.nsfwMode === 'show'
+              ? data.nsfwMode
+              : nextMode;
+            applyNsfwModeUi(persisted);
+            if (typeof showToast === 'function') {
+              showToast({ message: ${JSON.stringify(nsfwStrings.prefSavedToast)} });
+            }
+          })
+          .catch((error) => {
+            applyNsfwModeUi(prevMode);
+            console.warn('[touched.page] NSFW preference save failed:', error);
+            if (typeof showToast === 'function') {
+              showToast({ message: ${JSON.stringify(prefSaveFailed)}, tone: 'error' });
+            }
+          })
+          .finally(() => {
+            allBtns.forEach((b) => { b.disabled = false; });
+          });
+        return;
+      }
+`,
+    },
+    after: `    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      const nsfwCover = e.target && e.target.closest ? e.target.closest('[data-nsfw-cover="1"][tabindex]') : null;
+      if (!nsfwCover || nsfwCover !== e.target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleNsfwCoverReveal(nsfwCover);
+    });
+    document.addEventListener('click', (e) => {
+      const picked = e.target.closest && e.target.closest('[data-pick-work-id][data-work-nsfw="true"]');
+      if (!picked) return;
+      const hintEl = document.querySelector('[data-writer-nsfw-suggest]');
+      if (hintEl) hintEl.hidden = false;
+    });
+`,
+  };
+}

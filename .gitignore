@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+coverage/
+.data/
+/data/
+*.tsbuildinfo
+apps/web/public/tiptap-editor.js
+apps/web/public/pwa-share-native.js
+apps/personal-node/public/
+apps/personal-node/data/

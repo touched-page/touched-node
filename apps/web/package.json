@@ -1,0 +1,33 @@
+{
+  "name": "@touched/web",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "build": "esbuild src/client/tiptap-bundle.ts --bundle --format=esm --platform=browser --outfile=public/tiptap-editor.js && esbuild src/client/pwa-share-native.ts --bundle --minify --format=esm --platform=browser --outfile=public/pwa-share-native.js",
+    "start": "node --import tsx ./src/serve.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.8",
+    "@tiptap/core": "^3.33.0",
+    "@tiptap/extension-placeholder": "^3.33.0",
+    "@tiptap/pm": "^3.33.0",
+    "@tiptap/starter-kit": "^3.33.0",
+    "@touched/widgets": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "hono": "^4.7.4",
+    "drizzle-orm": "^0.45.4",
+    "linkedom": "^0.18.9",
+    "markdown-it": "^15.0.3",
+    "pg": "^8.23.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^17.4.0",
+    "tsx": "^4.19.3",
+    "vitest": "^3.0.8"
+  }
+}

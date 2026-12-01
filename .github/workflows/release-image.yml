@@ -1,0 +1,104 @@
+name: Release Container Image
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish_latest:
+        description: "Also tag ghcr.io/touched-page/touched-node:latest"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: release-touched-node-image
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck, build & test
+        run: |
+          pnpm typecheck
+          pnpm build
+          mkdir -p /tmp/opencode
+          pnpm exec vitest run --maxWorkers=2
+
+  build-push:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compute image tags
+        id: meta
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          PUBLISH_LATEST: ${{ inputs.publish_latest }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          SHA_TAG="sha-${SHORT_SHA}"
+          IMAGE_REPO="ghcr.io/touched-page/touched-node"
+          {
+            if [[ "$REF_TYPE" == "tag" ]]; then
+              echo "version=${REF_NAME}"
+              echo "tags<<EOF_TAGS"
+              echo "${IMAGE_REPO}:${REF_NAME}"
+              echo "${IMAGE_REPO}:${SHA_TAG}"
+              echo "${IMAGE_REPO}:latest"
+              echo "EOF_TAGS"
+            else
+              echo "version=${SHA_TAG}"
+              echo "tags<<EOF_TAGS"
+              echo "${IMAGE_REPO}:${SHA_TAG}"
+              if [[ "${PUBLISH_LATEST:-true}" == "true" ]]; then
+                echo "${IMAGE_REPO}:latest"
+              fi
+              echo "EOF_TAGS"
+            fi
+          } >> "$GITHUB_OUTPUT"
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push multi-arch image (linux/amd64, linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./apps/personal-node/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/touched-page/touched-node
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

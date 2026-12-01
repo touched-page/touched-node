@@ -1,0 +1,344 @@
+export const DISCOVER_STEAM_CSS = `
+  /* Steam Friend Activity Home / — Date Dividers, Micro-Cards, In-Place Collect & Right Rail */
+  .tp-feed-day-sep {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0.35rem 0 -0.2rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--tp-ink-muted);
+    letter-spacing: 0.015em;
+    user-select: none;
+  }
+  .tp-feed-day-sep:first-child { margin-top: 0; }
+  .tp-feed-day-sep::after {
+    content: "";
+    flex: 1 1 0;
+    height: 1px;
+    background: var(--tp-border);
+  }
+  .tp-feed-action-headline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    line-height: 1.4;
+  }
+  .tp-feed-action-headline .rating,
+  .tp-micro-headline .rating {
+    margin-left: 0 !important;
+  }
+  .tp-feed-author-link {
+    color: var(--tp-ink);
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+  .tp-feed-author-link:hover { color: var(--tp-accent); }
+  .tp-feed-action-verb {
+    font-size: 0.84rem;
+    color: var(--tp-ink-secondary);
+    font-weight: 500;
+  }
+  .tp-feed-work-link {
+    color: var(--tp-ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .tp-feed-work-link:hover { color: var(--tp-accent); }
+  .tp-feed-time {
+    font-size: 0.73rem;
+    color: var(--tp-ink-muted);
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.14rem;
+  }
+  .tp-review-card-footer.has-right-action {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.65rem;
+  }
+  .tp-review-footer-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+  .tp-review-footer-left > .tp-review-like-btn:first-child:not(.is-liked) {
+    margin-left: -7px;
+  }
+  .tp-review-footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .tp-feed-resonance-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--tp-accent);
+    background: var(--tp-accent-soft);
+    border: 1px solid rgba(59, 130, 246, 0.24);
+  }
+  html[data-theme="light"] .tp-feed-resonance-chip {
+    color: #1D4ED8;
+    border-color: rgba(37, 99, 235, 0.28);
+  }
+  .tp-feed-collect-btn,
+  .tp-feed-collected-tag {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--tp-ctrl-xs, 28px);
+    padding: 0 0.62rem;
+    border-radius: 999px;
+    font-family: var(--tp-font-sans);
+    font-size: 0.74rem;
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tp-feed-collect-btn {
+    border: 1px solid rgba(59, 130, 246, 0.34);
+    background: var(--tp-accent-soft);
+    color: var(--tp-accent);
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .tp-feed-collect-btn:hover {
+    background: var(--tp-accent);
+    border-color: var(--tp-accent);
+    color: #FFFFFF;
+  }
+  html[data-theme="light"] .tp-feed-collect-btn {
+    color: #1D4ED8;
+    border-color: rgba(37, 99, 235, 0.38);
+  }
+  html[data-theme="light"] .tp-feed-collect-btn:hover { color: #FFFFFF; }
+  .tp-feed-collected-tag {
+    border: 1px solid var(--tp-border);
+    background: var(--tp-bg-inset);
+    color: var(--tp-ink-muted);
+    cursor: default;
+  }
+
+  /* Compact Horizontal Steam Rating-Only Micro-Card */
+  .tp-feed-micro-card {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 0.78rem;
+    align-items: center;
+    padding: 0.72rem 1rem !important;
+  }
+  .tp-micro-poster {
+    display: block;
+    width: 36px;
+    height: 54px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--tp-border);
+    background: var(--tp-bg-inset);
+    flex-shrink: 0;
+  }
+  .tp-micro-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .tp-micro-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+    min-width: 0;
+  }
+  .tp-micro-headline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.36rem;
+    min-width: 0;
+    line-height: 1.4;
+  }
+  .tp-micro-avatar {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 0.68rem !important;
+  }
+  .tp-micro-copy {
+    display: inline;
+    font-size: 0.86rem;
+    color: var(--tp-ink);
+  }
+  .tp-micro-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.38rem 0.55rem;
+    min-height: var(--tp-ctrl-xs, 28px);
+  }
+  .tp-micro-footer-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    min-width: 0;
+  }
+  .tp-micro-footer-left .tp-feed-time { margin-top: 0; }
+  .tp-micro-footer-left .tp-review-card-footer {
+    margin-top: 0;
+    min-height: var(--tp-ctrl-xs, 28px);
+  }
+  .tp-micro-footer-left .tp-review-card-footer > .tp-review-like-btn:first-child:not(.is-liked) {
+    margin-left: 0;
+  }
+  .tp-micro-footer-right {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  /* Right Rail: Following People Card */
+  .tp-discover-following-card {
+    padding: 0.95rem 1.05rem;
+    margin-bottom: 0;
+    background: var(--tp-bg-elevated);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .tp-discover-following-card[hidden] { display: none !important; }
+  .tp-rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+  .tp-rail-head .tp-discover-rail-title { margin: 0; }
+  .tp-rail-count {
+    font-family: var(--tp-font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--tp-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-rail-manage-link {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--tp-ink-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .tp-rail-manage-link:hover { color: var(--tp-accent); }
+  .tp-rail-people-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .tp-rail-person-row {
+    display: flex;
+    align-items: center;
+    gap: 0.62rem;
+    padding: 0.48rem 0.35rem;
+    margin: 0 -0.35rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+    transition: background 0.14s ease;
+  }
+  .tp-rail-person-row:hover { background: var(--tp-bg-inset); }
+  .tp-rail-person-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 0.76rem !important;
+  }
+  .tp-rail-person-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .tp-rail-person-name-line {
+    display: flex;
+    align-items: baseline;
+    gap: 0.34rem;
+    min-width: 0;
+  }
+  .tp-rail-person-name {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--tp-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-rail-person-row:hover .tp-rail-person-name { color: var(--tp-accent); }
+  .tp-rail-person-handle {
+    font-family: var(--tp-font-mono);
+    font-size: 0.7rem;
+    color: var(--tp-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-rail-person-snippet {
+    font-size: 0.73rem;
+    color: var(--tp-ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Mobile Feed-First Layout (<= 860px): Search -> Stream -> Following -> Works (2-col) -> External Nodes */
+  @media (max-width: 860px) {
+    .tp-discover-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.9rem;
+    }
+    .tp-discover-rail {
+      display: contents;
+    }
+    .tp-discover-search-wrap { order: 1; }
+    .tp-discover-main { order: 2; }
+    .tp-discover-following-card { order: 3; }
+    .tp-discover-works-card { order: 4; }
+    .tp-ext-nodes-card { order: 5; }
+    .tp-discover-works-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.75rem !important;
+      overflow: visible !important;
+    }
+    .tp-discover-works-grid > .poster-card {
+      flex: none !important;
+      width: auto !important;
+      max-width: none !important;
+    }
+    .tp-discover-works-grid > .poster-card:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .tp-feed-micro-card {
+      padding: 0.68rem 0.85rem !important;
+      gap: 0.65rem;
+    }
+    .tp-discover-following-card {
+      padding: 0.85rem 0.9rem;
+    }
+  }
+`;

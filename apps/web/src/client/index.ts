@@ -1,0 +1,215 @@
+import { renderNavGlider } from './nav-glider.js';
+import { renderLibraryWorkbench } from './library-workbench.js';
+import { renderTiermakerBoard } from './tiermaker-board.js';
+import { renderCommentsWriter } from './comments-writer.js';
+import { renderBlogReader } from './blog-reader.js';
+import { renderQuickNoteScript } from './quick-note.js';
+import { renderWorkEditSources } from './work-edit-sources.js';
+import { renderDiscourseCopyClickHandler } from './discourse-copy.js';
+import { renderWave2ClientScript } from './library-add-work.js';
+import { renderDiscoverySocialScript } from './discovery-social.js';
+import { renderDiscoverInfiniteScript } from './discover-infinite.js';
+import { renderDiscoverMutesScript } from './discover-mutes.js';
+import { renderReviewDisplayScript } from './review-display.js';
+import { renderExternalNodesRuntimeScript } from './external-nodes.js';
+import { renderExternalNodesFeedScript } from './external-nodes-feed.js';
+import { renderPwaInstallScript } from './pwa-install.js';
+import { renderPwaShareScript } from './pwa-share.js';
+import { renderSettingsNavScript } from './settings-nav.js';
+import { renderToastScript } from './toast.js';
+import { renderNsfwClientScript } from './nsfw-reveal.js';
+import { renderReportDialogScript } from './report-dialog.js';
+
+/** Server-resolved labels and identity used by the inline browser script. */
+export interface ClientScriptConfig {
+  locale: string;
+  darkLabel: string;
+  lightLabel: string;
+  countSuffix: string;
+  loginPath?: string;
+  currentUserHandle: string;
+  currentUserAvatarUrl?: string;
+  tierNames: Record<string, string | undefined>;
+  i18nStrings: {
+    copiedHtml: string;
+    replyMarkup: string;
+    replyLabel: string;
+    deleteCommentLabel: string;
+    untitledPost: string;
+    previewUnavailable: string;
+    savedList: string;
+    returnedToPool: string;
+    saved: string;
+    saveFailed: string;
+    generatingPoster: string;
+    tasteBoardSuffix: string;
+    posterExported: string;
+    archiveLabel: string;
+    rowExpandLabel: string;
+    rowCollapseLabel: string;
+    expandAllLabel: string;
+    collapseAllLabel: string;
+    globalPoolLabel: string;
+    candidatePoolLabel: string;
+    stageCollectedLabel: string;
+    stageUncollectedLabel: string;
+    mobCollectedLabel: string;
+    inThemePrefix: string;
+    rankShort: string;
+    justNow: string;
+    quickPublishing: string;
+    quickPublished: string;
+    quickFailed: string;
+    visibilityPublic: string;
+    visibilityPrivate: string;
+    removeWork: string;
+    activeDaysTpl: string;
+    checkedInTodayTpl: string;
+    copiedDiscourseMd: string;
+    copyFailed: string;
+    sourceNames: Record<
+      'steam' | 'douban' | 'bangumi' | 'vndb' | 'erogamescape' | 'goodreads' | 'imdb' |
+      'letterboxd' | 'mal' | 'howlongtobeat' | 'taptap' | 'igdb' |
+      'qidian' | 'tmdb' | 'bilibili' | 'weread' | 'rym' | 'musicbrainz', string
+    >;
+    wave2: {
+      addToLibBtn: string;
+      addedToLib: string;
+      adding: string;
+      titleRequired: string;
+      addWorkFailed: string;
+      createSubmitBtn: string;
+      undo: string;
+      undone: string;
+      mediaTypeLabels: Record<string, string>;
+    };
+    discovery: {
+      subscribe: string;
+      subscribed: string;
+      likeReview: string;
+      unlikeReview: string;
+      likePost: string;
+      unlikePost: string;
+    };
+    social: {
+      follow: string;
+      following: string;
+      followBack: string;
+      unfollow: string;
+      followedToast: string;
+      unfollowedToast: string;
+      followFailed: string;
+      collectedToast: string;
+      collectedToLibToast: string;
+      goReviewCta: string;
+      collectFailed: string;
+      likeFailed: string;
+      commentSubmitFailed: string;
+      commentDeleteFailed: string;
+      commentLikeFailed: string;
+      feedInLibrary: string;
+      feedCollect: string;
+      feedToday: string;
+      feedYesterday: string;
+    };
+    externalNodes: {
+      meta: string;
+      subscribe: string;
+      subscribing: string;
+      refresh: string;
+      remove: string;
+      badgePrefix: string;
+      directBadgePrefix: string;
+      invalidUrl: string;
+      invalidPayload: string;
+      fetchFailed: string;
+      limitReached: string;
+      subscribedOk: string;
+      refreshedOk: string;
+      errorTag: string;
+      loadingTag: string;
+      readMore: string;
+      expandFull: string;
+      collapse: string;
+    };
+    infiniteFeed: {
+      prefEnabledToast: string;
+      prefDisabledToast: string;
+      prefSaveFailed: string;
+      hideWorkTpl: string;
+      hideThisWork: string;
+      unmuteThisWork: string;
+      hiddenWorkToast: string;
+      mutedUserToast: string;
+      unmutedToast: string;
+      muteFailed: string;
+    };
+    nsfw: {
+      veilRevealAria: string;
+      veilHideAria: string;
+      prefSavedToast: string;
+    };
+    guardrails: {
+      dialogTitle: string;
+      reasonLabel: string;
+      reasonNsfw: string;
+      reasonSpam: string;
+      reasonAbuse: string;
+      reasonOther: string;
+      detailLabel: string;
+      detailPlaceholder: string;
+      cancel: string;
+      submit: string;
+      submitting: string;
+      submittedToast: string;
+      rateLimited: string;
+      failed: string;
+    };
+  };
+}
+
+/** Fragments share one script scope and the original delegated event handlers. */
+export interface ClientScriptParts {
+  setup: string;
+  clicks: Record<string, string>;
+  submit?: string;
+  after: string;
+  writer?: string;
+}
+
+export function renderClientScript(config: ClientScriptConfig): string {
+  const nav = renderNavGlider(config);
+  const workbench = renderLibraryWorkbench(config);
+  const tiermaker = renderTiermakerBoard(config);
+  const comments = renderCommentsWriter(config);
+  const blogReader = renderBlogReader(config);
+  const quickNote = renderQuickNoteScript(config);
+  const workEditSources = renderWorkEditSources(config);
+  const discourseCopyClick = renderDiscourseCopyClickHandler(config);
+  const wave2 = renderWave2ClientScript(config);
+  const discoverySocial = renderDiscoverySocialScript(config);
+  const discoverInfinite = renderDiscoverInfiniteScript(config);
+  const discoverMutes = renderDiscoverMutesScript(config);
+  const reviewDisplay = renderReviewDisplayScript();
+  const externalNodesRuntime = renderExternalNodesRuntimeScript();
+  const externalNodesFeed = renderExternalNodesFeedScript(config);
+  const nsfwClient = renderNsfwClientScript(config);
+  const reportDialog = renderReportDialogScript(config);
+  // Preserve short-circuit ordering, including outside-click dismissal before actions.
+  const clicks = [
+    nsfwClient.clicks.nsfw,
+    reportDialog.clicks.report || '',
+    nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
+    discourseCopyClick, reviewDisplay.clicks.reviewExpand, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
+    workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
+    comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
+  ].join('');
+  return `${renderToastScript()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+    document.addEventListener('click', (e) => {
+${clicks}
+    });
+    document.addEventListener('submit', (e) => {
+${reportDialog.submit || ''}${discoverySocial.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
+    });
+${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${externalNodesFeed.after}${workEditSources}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${comments.writer || ''}`;
+}

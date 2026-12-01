@@ -1,0 +1,436 @@
+import { STARTER_RULE_PACK } from './site-rules/index.js';
+import { createWebAppContext, EXTENSION_STARTER_RULES_PATH, type CreateWebAppOptions } from './context.js';
+import { createBodyLimitMiddleware } from './utils/limits.js';
+import { buildHealthzPayload, TOUCHED_JSON_CORS_HEADERS, type StorageEngine } from './utils/self-host.js';
+import { registerSpaceRoutes } from './routes/space.routes.js';
+import { registerWorksRoutes } from './routes/works.routes.js';
+import { registerBlogRoutes } from './routes/blog.routes.js';
+import { registerAuthSettingsRoutes } from './routes/auth-settings.routes.js';
+import { registerPwaRoutes } from './routes/pwa.routes.js';
+import { registerGuidelinesRoutes } from './routes/guidelines.routes.js';
+import { registerStandaloneDiscoverMutesRoutes } from './routes/discover-mutes.routes.js';
+
+export {
+  extractFromHtmlAndUrl,
+  parseSourceAlias,
+  parseSourceShorthand,
+  type ExtractedWorkCandidate,
+} from './site-rules/index.js';
+export {
+  escapeHtml,
+  generateWorkCardHtml,
+  normalizeRating,
+  normalizeStatus,
+  type ConsumptionStatus,
+  type WorkCategory,
+} from '@touched/widgets';
+export * from './data.js';
+export * from './layout.js';
+export { renderArticleMarkdownHtml, renderCommentInlineHtml } from './views/cards.view.js';
+export { renderDiscoverFeedItemsHtml } from './views/discover-infinite-cards.js';
+export { renderDiscoverPage, type DiscoverViewModel } from './views/discover.view.js';
+export type { CreateWebAppOptions, PersonalNodeWebConfig, WebAppContext } from './context.js';
+export { createMemoryWebRepository, httpUrl, type MemoryRepoOptions } from './data/memory-repository.js';
+export type {
+  WebRepository,
+  ViewerSummary,
+  RegisterStudyInput,
+  UpdateProfileInput,
+  SetOAuthVisibilityInput,
+  SettingsPageData,
+  SpacePageData,
+  RssFeedData,
+  RssMarkItem,
+  ReviewerSocialContext,
+  WorkEditPageData,
+  WorkEditMutationInput,
+  WorkEditMutationResult,
+  PosterStudioData,
+  TopicEditPageData,
+  SaveTopicInput,
+  SaveTopicResult,
+  TierBatchResult,
+  TierMoveResult,
+  WorkKeyResolution,
+  LinkWorkSourceInput,
+  LinkWorkSourceResult,
+  UnlinkWorkSourceResult,
+  WorkPageData,
+  PovPageData,
+  PovRankedItem,
+  WebMarkWorkInput,
+  WebMarkWorkResult,
+  CreateWorkFromWebInput,
+  CreateWorkFromWebResult,
+  DiscoverPageData,
+  DiscoverFeedQueryInput,
+  AddUserMuteInput,
+  ArticleReaderData,
+  WriterPageDataResult,
+  PublishArticleInput,
+  PublishArticleResult,
+} from './data/repository.js';
+export type { WebUserProfile, LinkedOAuthAccount, OAuthProviderAvailability } from './persistence.js';
+export { fetchPublic, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorruptedText } from './persistence-net.js';
+export { normalizeDateIso, calcReadingMinutes, networkErrorText } from './persistence-rss.js';
+export {
+  t,
+  cleanWorkTitle,
+  localizedWorkTitle,
+  resolveWorkOriginalSubtitle,
+  parseLangFilter,
+  proxyImageUrl,
+  workImageUrl,
+  withDisplayContext,
+  type CustomTierLabels,
+  type ThemePreference,
+} from './i18n.js';
+export {
+  VALID_NSFW_MODES,
+  ADULT_WORK_NAMESPACES,
+  nsfwModeContext,
+  currentNsfwMode,
+  normalizeNsfwMode,
+  parseNsfwModeStrict,
+  isAdultNamespace,
+  isWorkNsfw,
+  isArticleNsfw,
+  shouldHideNsfwOnDiscover,
+  shouldHideNsfwOnSpace,
+  shouldBlurNsfwCover,
+  resolveSafeWorkImageUrl,
+  renderNsfwBadgeHtml,
+  renderNsfwMiniThumbHtml,
+  buildNsfwCoverPresentation,
+  type NsfwDisplayMode,
+  type NsfwWorkLike,
+  type NsfwArticleLike,
+  type NsfwCoverPresentation,
+} from './utils/nsfw.js';
+export {
+  DISCOVER_FEED_DEFAULT_LIMIT,
+  DISCOVER_FEED_MAX_LIMIT,
+  clampDiscoverFeedLimit,
+  parseDiscoverFeedTab,
+  parseDiscoverFeedKind,
+  parseExcludeIdsParam,
+  encodeFeedCursor,
+  decodeFeedCursor,
+  feedDayKeyFromIso,
+  compareChronoEntriesDesc,
+  workSourceKeys,
+  collapseSameDayBatchRatings,
+  articleToFeedEntry,
+  scoreRecommendedCandidate,
+  buildWhiteBoxReason,
+  formatFeedReasonText,
+  interleaveByAuthorDiversity,
+  type DecodedFeedCursor,
+  type TastePeerProfile,
+} from './utils/discover-feed-helpers.js';
+export {
+  WORK_TITLE_ALIAS_MAX_CHARS,
+  WORK_TITLE_ALIASES_PER_LOCALE_CAP,
+  STRICT_JAPANESE_NAMESPACES,
+  normalizeTitleLocaleKey,
+  normalizeWorkTitleText,
+  isPlaceholderWorkTitle,
+  detectTitleLocale,
+  mergeTitlesI18n,
+  collectTitleEntriesFromSource,
+  getAllWorkTitleAliases,
+  titlesI18nEqual,
+  compactSearchKey,
+  matchesWorkSearchQuery,
+  formatAliasLocaleBadge,
+  type WorkTitleEntryInput,
+  type WorkTitleLike,
+} from './utils/work-titles.js';
+export {
+  SHORT_ID_ALPHABET,
+  SHORT_ID_LENGTH,
+  SHORT_ID_RE,
+  generateShortId,
+  isShortId,
+  insertWithUniqueShortId,
+} from './short-id.js';
+export {
+  stripArticlePlainText,
+  decodeBasicEntities,
+  isTitlelessArticle,
+  deriveNoteExcerpt,
+  resolveRssArticleTitle,
+  resolveArticleDisplayLabel,
+} from './utils/article-text.js';
+export {
+  foldFootprintsByUserWork,
+  renderFoldedEarlierLogsHtml,
+  resolveMediaTypeSelection,
+  isSilentCollectInput,
+  type FoldedFootprintGroup,
+} from './utils/footprint-fold.js';
+export { sanitizeEditorialStatus } from './utils/format-editorial.js';
+export { parseRssScope, renderRssFeedXml, type RssScope } from './utils/rss-feed.js';
+export {
+  TOUCHED_PROTOCOL_V1,
+  TOUCHED_FOLLOWING_V1,
+  TOUCHED_BACKUP_V1,
+  resolveFullTierLabels,
+  normalizeIsoTimestamp,
+  buildTouchedProtocolPayload,
+  buildFollowingJsonPayload,
+  xmlEscape,
+  renderFollowingOpmlXml,
+  sanitizeBackupFilenameHandle,
+  type TouchedProtocolSource,
+  type TouchedProtocolReviewSource,
+  type TouchedProtocolPostSource,
+  type TouchedProtocolData,
+  type TouchedProtocolPayloadV1,
+  type FollowingExportItem,
+  type FollowingJsonPayloadV1,
+} from './utils/touched-protocol.js';
+export {
+  parseWorkTierParam,
+  effectiveGroupTier,
+  computeWorkTierBreakdown,
+  buildWorkFilterHref,
+  sanitizeSafeRelativePath,
+  type WorkTierFilter,
+} from './utils/work-discovery.js';
+export {
+  resolveWorkSortParam,
+  pairRatingAffinity,
+  computeTasteAffinityScore,
+  sortWorkReviews,
+  type WorkSortMode,
+} from './utils/taste-affinity.js';
+export {
+  validateAndNormalizeEmail,
+  isSyntheticOAuthEmail,
+  evaluatePublicPublishEligibility,
+  type PublicPublishEligibilityInput,
+} from './auth-utils.js';
+export {
+  DiskImageCache,
+  createImageProxyHandler,
+  matchesIfNoneMatch,
+  type ImageCacheOptions,
+  type CachedImageMeta,
+  type CachedImageEntry,
+} from './utils/image-cache.js';
+export {
+  extractClientIp,
+  parsePositiveIntEnv,
+  SlidingWindowRateLimiter,
+  createRateLimitMiddleware,
+  type RateLimitResult,
+  type SlidingWindowOptions,
+  type RateLimitRuleOptions,
+} from './utils/rate-limit.js';
+export {
+  REVIEW_NOTE_MAX,
+  REVIEW_NOTE_MAX_WEIGHT,
+  REVIEW_QUOTE_MAX_CJK,
+  REVIEW_QUOTE_MAX_WEIGHT,
+  STATUS_TEXT_MAX,
+  COMMENT_BODY_MAX,
+  POST_TITLE_MAX,
+  POST_SUMMARY_MAX,
+  POST_MARKDOWN_MAX,
+  POST_CONTENT_HTML_MAX,
+  TOPIC_MAX_COUNT,
+  TOPIC_TITLE_MAX,
+  TOPIC_DESC_MAX,
+  TOPIC_CONTEXT_NOTE_MAX,
+  DISPLAY_NAME_MAX,
+  BIO_MAX,
+  TIER_LABEL_MAX,
+  TIER_LABEL_MAX_WEIGHT,
+  URL_MAX,
+  API_KEYS_MAX_ACTIVE,
+  API_KEY_NAME_MAX,
+  WORK_TITLE_MAX,
+  SORT_TITLE_MAX,
+  BODY_LIMIT_DEFAULT_BYTES,
+  BODY_LIMIT_CONTENT_BYTES,
+  BODY_LIMIT_IMPORT_BYTES,
+  VALID_TIER_LABEL_KEYS,
+  codePointLength,
+  isWithinCodePoints,
+  weightedTextLength,
+  isWithinWeightedLength,
+  getFirstReviewLine,
+  truncateToVisualWeight,
+  splitReviewQuoteAndBody,
+  shouldClampStageBody,
+  shouldClampCardReview,
+  formatReviewCounter,
+  truncateCodePoints,
+  isWithinUrlLimit,
+  validateTierLabelsRecord,
+  parseValidatedTierLabelsInput,
+  isContentBodyLimitPath,
+  isImportBodyLimitPath,
+  createBodyLimitMiddleware,
+  type SplitReviewResult,
+  type ValidTierLabelKey,
+  type ValidatedTierLabels,
+} from './utils/limits.js';
+export {
+  resolvePublicOrigin,
+  resolveAbsoluteOgImageUrl,
+  buildWorkOpenGraph,
+  buildArticleOpenGraph,
+  buildProfileOpenGraph,
+  buildDiscoverOpenGraph,
+  renderOpenGraphHeadTags,
+  type PageOpenGraphMeta,
+} from './utils/opengraph.js';
+export {
+  formatDiscourseMarkdown,
+  buildDiscourseExportPayload,
+  buildPosterWatermarkSignature,
+  type DiscourseMarkdownWorkItem,
+  type FormatDiscourseMarkdownInput,
+  type SerializedDiscourseExport,
+} from './utils/discourse-markdown.js';
+export { getDefaultOgPngBuffer } from './utils/og-default-png.js';
+export {
+  isPubliclyDisplayableProvider,
+  buildPublicBinding,
+  renderPublicBindingIconSvg,
+  renderPublicProfileLinksHtml,
+  type PublicDisplayProvider,
+} from './utils/public-bindings.js';
+export {
+  BRAND_ICON_CACHE_CONTROL,
+  PWA_ICON_CACHE_CONTROL,
+  getFaviconSvg,
+  getAppleTouchIconPng,
+  getFavicon32Png,
+  getPwaIcon192Png,
+  getPwaIcon512Png,
+  getPwaIcon192MaskablePng,
+  getPwaIcon512MaskablePng,
+  registerBrandIconRoutes,
+} from './utils/brand-icons.js';
+export {
+  extractFirstHttpUrl,
+  parseShareTargetQuery,
+  normalizeUrlForMatch,
+  extractTouchedWorkKeyFromUrl,
+  inferMediaTypeFromUrlOnly,
+  workMatchesSourceUrl,
+  type ParsedSharePayload,
+} from './utils/pwa-share-parse.js';
+export {
+  PWA_CACHE_NAME,
+  PWA_PRECACHE_URLS,
+  buildWebAppManifest,
+  buildServiceWorkerScript,
+} from './utils/pwa-sw.js';
+export {
+  EXTERNAL_NODES_STORAGE_KEY,
+  EXTERNAL_NODES_CACHE_KEY,
+  EXTERNAL_NODES_MAX,
+  EXTERNAL_NODE_ITEMS_MAX,
+  EXTERNAL_NODE_CACHE_TTL_MS,
+  EXTERNAL_NODE_FETCH_TIMEOUT_MS,
+  sanitizeExternalHttpUrl,
+  normalizeExternalNodeUrl,
+  deriveNodeSpaceUrl,
+  parseExternalTouchedPayload,
+  createStoredExternalNode,
+  readExternalNodesStore,
+  writeExternalNodesStore,
+  upsertStoredExternalNode,
+  removeStoredExternalNode,
+  readExternalNodeCache,
+  writeExternalNodeCache,
+  buildExternalFeedItems,
+  mergeFeedItemsChronologically,
+  filterFeedItems,
+  mergeFollowingJsonWithExternalNodes,
+  mergeFollowingOpmlWithExternalNodes,
+  normalizeDedupTitle,
+  collectDedupWorkTitles,
+  extractNormalizedSourceKeys,
+  sanitizeFollowedDirectNodes,
+  isDirectItemMatchingHubCard,
+  computeDirectNodeMergePlan,
+  type FollowedDirectNode,
+  type DirectNodeDedupHubCard,
+  type DirectNodeDedupIncoming,
+  type DirectNodeMuteFilter,
+  type DirectNodeMergePlan,
+  type ExternalNodeProfile,
+  type ExternalNodeReview,
+  type ExternalNodePost,
+  type ParsedExternalNodePayload,
+  type StoredExternalNode,
+  type CachedExternalNodeEntry,
+  type ExternalNodesCacheMap,
+  type ExternalFeedItem,
+  type StorageLike,
+} from './utils/external-nodes.js';
+export {
+  TOUCHED_JSON_CORS_HEADERS,
+  isSelfHostMode,
+  getSignupPolicyMode,
+  isSignupAllowedForUserCount,
+  getSelfHostOwnerHandle,
+  getHomeOwnerRedirectHandle,
+  resolveConfiguredPublicOrigin,
+  buildHealthzPayload,
+  applyTouchedJsonCorsHeaders,
+  type SignupPolicyMode,
+  type RuntimeMode,
+  type StorageEngine,
+} from './utils/self-host.js';
+export {
+  createBlogTemplateApp,
+  createVercelBlogApp,
+  createVercelNodeHandler,
+  fetchPersonalSpace,
+  createPersonalSpaceLoader,
+  PersonalSpaceError,
+  type PersonalSpaceErrorCode,
+  type BlogTemplateOptions,
+  type PersonalSpaceOptions,
+  type PersonalSpaceLoaderOptions,
+  type SpaceCacheStatus,
+  type LoadedPersonalSpace,
+  type SpacePayload,
+} from './single-tenant/index.js';
+
+export function createWebApp(options: CreateWebAppOptions = {}) {
+  const ctx = createWebAppContext(options);
+  ctx.app.use('*', createBodyLimitMiddleware({ skipExternalApi: Boolean(ctx.options.apiFetch) }));
+  ctx.app.use('*', ctx.middleware);
+  if (!options.skipHealthz) {
+    ctx.app.get('/healthz', c => {
+      const storage: StorageEngine =
+        options.storageEngine ?? (process.env.DATABASE_URL?.trim() && process.env.VITEST !== 'true' ? 'postgres' : 'pglite');
+      c.header('Cache-Control', 'no-store');
+      return c.json(buildHealthzPayload(storage));
+    });
+  }
+  registerSpaceRoutes(ctx);
+  registerWorksRoutes(ctx);
+  registerBlogRoutes(ctx);
+  registerAuthSettingsRoutes(ctx);
+  registerPwaRoutes(ctx);
+  registerGuidelinesRoutes(ctx);
+  registerStandaloneDiscoverMutesRoutes(ctx);
+  options.registerExtraRoutes?.(ctx);
+  if (ctx.options.apiFetch) {
+    const apiFetch = ctx.options.apiFetch;
+    ctx.app.all('/api/*', c => apiFetch(c.req.raw));
+  } else {
+    const headers = { ...TOUCHED_JSON_CORS_HEADERS, 'Cache-Control': 'public, max-age=300' };
+    ctx.app.options(EXTENSION_STARTER_RULES_PATH, c => c.body(null, 204, headers));
+    ctx.app.get(EXTENSION_STARTER_RULES_PATH, c => c.json(STARTER_RULE_PACK, 200, headers));
+  }
+  return Object.assign(ctx.app, { store: ctx.store, repo: ctx.repo });
+}

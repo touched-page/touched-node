@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <!-- Clean full-bleed circular medallion clip (transparent outside r=256) -->
+    <clipPath id="dCircleClip">
+      <circle cx="256" cy="256" r="256"/>
+    </clipPath>
+
+    <!-- Warm handmade Japanese zine/washi paper backdrop -->
+    <linearGradient id="dPaper" x1="10%" y1="6%" x2="90%" y2="94%">
+      <stop offset="0%" stop-color="#FBF3E6"/>
+      <stop offset="52%" stop-color="#F4E7D3"/>
+      <stop offset="100%" stop-color="#E9D7BC"/>
+    </linearGradient>
+    <radialGradient id="dSunLight" cx="24%" cy="18%" r="62%">
+      <stop offset="0%" stop-color="#FFFDF8" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#FFFDF8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Ultra-subtle tactile paper fiber grain -->
+    <filter id="dPaperGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.74" numOctaves="3" seed="11" result="noise"/>
+      <feColorMatrix type="matrix" values="
+        0 0 0 0 0.52
+        0 0 0 0 0.43
+        0 0 0 0 0.32
+        0 0 0 0.036 0" in="noise"/>
+    </filter>
+
+    <!-- Rich matte deep cozy ink-indigo (unified across the letterform) -->
+    <linearGradient id="dInk" x1="18%" y1="8%" x2="82%" y2="94%">
+      <stop offset="0%" stop-color="#2F3F60"/>
+      <stop offset="52%" stop-color="#24314C"/>
+      <stop offset="100%" stop-color="#1B253B"/>
+    </linearGradient>
+
+    <!-- Organic vermilion-coral seal dot & soft paper ink-bleed bloom -->
+    <radialGradient id="dCoralBloom" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF6752" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#FF836E" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FF836E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dCoralDot" x1="18%" y1="12%" x2="84%" y2="88%">
+      <stop offset="0%" stop-color="#FF7863"/>
+      <stop offset="54%" stop-color="#F75B47"/>
+      <stop offset="100%" stop-color="#E04332"/>
+    </linearGradient>
+
+    <!-- Soft warm letterpress shadow -->
+    <filter id="dInkShadow" x="-18%" y="-18%" width="140%" height="140%">
+      <feDropShadow dx="1" dy="7" stdDeviation="7" flood-color="#5E4B35" flood-opacity="0.14"/>
+    </filter>
+    <filter id="dDotShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="1" dy="6" stdDeviation="7" flood-color="#C94130" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#dCircleClip)">
+    <!-- Warm handmade zine paper circular medallion -->
+    <circle cx="256" cy="256" r="256" fill="url(#dPaper)"/>
+    <circle cx="256" cy="256" r="256" fill="url(#dSunLight)"/>
+    <rect width="512" height="512" filter="url(#dPaperGrain)"/>
+
+    <!-- Optically centered & scaled (1.06) 't' + crisp musical breathing gap + vermilion seal dot -->
+    <g transform="translate(256, 256) scale(1.06) translate(-244, -257)">
+      <!-- Soft warm vermilion bloom halo under the seal dot -->
+      <circle cx="370" cy="348" r="82" fill="url(#dCoralBloom)"/>
+
+      <!-- Unified hand-crafted organic bouncy lowercase 't' -->
+      <g transform="translate(-26, 4) rotate(-3.5 222 256)" filter="url(#dInkShadow)">
+        <path d="
+          M 178 128
+          C 179 107 194 94 212 95
+          C 230 96 242 110 241 130
+          C 239 154 238 166 238 176
+          C 238 180 241 182 246 181
+          C 261 178 275 175 288 172
+          C 305 168 318 179 320 194
+          C 322 210 311 222 295 225
+          C 279 228 262 231 245 233
+          C 239 234 237 237 237 243
+          C 237 268 239 290 243 306
+          C 248 327 258 338 273 337
+          C 280 336 286 333 291 329
+          C 301 320 316 323 322 335
+          C 328 346 325 361 313 370
+          C 297 383 279 390 257 390
+          C 211 390 183 359 178 307
+          C 176 287 175 264 175 244
+          C 175 239 172 236 166 237
+          C 153 238 141 239 130 240
+          C 113 241 101 230 101 214
+          C 101 198 112 187 129 186
+          C 142 185 155 184 168 183
+          C 174 182 176 180 176 174
+          C 176 160 177 144 178 128
+          Z
+        " fill="url(#dInk)"/>
+      </g>
+
+      <!-- Expressive organic matte vermilion-coral seal dot -->
+      <g transform="translate(370, 348)" filter="url(#dDotShadow)">
+        <path d="
+          M 1 -35.5
+          C 21.5 -36 36.5 -20 36 1
+          C 35.5 21.5 20 36.5 -1 36
+          C -21.5 35.5 -36.5 20 -36 -1
+          C -35.5 -21.5 -19.5 -35 1 -35.5
+          Z
+        " fill="url(#dCoralDot)"/>
+      </g>
+    </g>
+
+    <!-- Whisper-subtle inset rim so the light paper edge stays crisp on #ffffff tabs without dark-mode halo -->
+    <circle cx="256" cy="256" r="255" fill="none" stroke="#26324D" stroke-opacity="0.10" stroke-width="3"/>
+  </g>
+</svg>

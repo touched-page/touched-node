@@ -1,0 +1,468 @@
+import type { ConsumptionStatus } from '@touched/widgets';
+import type { ExtractedWorkCandidate } from '../site-rules/index.js';
+import type { CustomTierLabels } from '../i18n.js';
+import type { LayoutUser } from '../layout.js';
+import type { WebUserProfile } from '../persistence.js';
+import type { TouchedProtocolData } from '../utils/touched-protocol.js';
+import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
+import type { NsfwDisplayMode } from '../utils/nsfw.js';
+import type {
+  DemoArticle,
+  DemoFootprint,
+  DemoSourceRef,
+  DemoTopic,
+  DemoUserState,
+  DemoUserStudy,
+  DemoWork,
+  DiscoverFeedKind,
+  DiscoverFeedPageResult,
+  DiscoverFeedTab,
+  DiscoverFollowingPerson,
+  DiscoverViewerWorkState,
+  UserMuteItem,
+  UserMutesResult,
+  ViewerMuteClientSummary,
+} from './types.js';
+
+export interface ViewerSummary extends LayoutUser {
+  checkinDaysCount: number;
+  tierLabels?: CustomTierLabels;
+}
+
+export interface RegisterStudyInput {
+  handle: string;
+  displayName: string;
+  email: string;
+  authUserId: string;
+}
+
+export interface UpdateProfileInput {
+  displayName?: string;
+  avatarUrl?: string;
+  bio?: string;
+  blogUrl?: string;
+  blogUrlPublic?: boolean;
+  nodeUrl?: string;
+  nodeUrlPublic?: boolean;
+  rssUrl?: string;
+  rssSyncMode?: 'all' | 'cards_only';
+  email?: string;
+  themeCssUrl?: string;
+}
+
+export interface SetOAuthVisibilityInput {
+  provider: string;
+  providerAccountId?: string;
+  isPublic: boolean;
+}
+
+export interface SettingsPageData {
+  study: DemoUserStudy;
+  profile: WebUserProfile;
+  canPublishPublicly: boolean;
+  personalizationEnabled?: boolean;
+  nsfwMode?: NsfwDisplayMode;
+  mutes?: UserMutesResult;
+  avatars: Record<string, string>;
+  extraProtocolHtml?: string;
+}
+
+export interface SpacePageData {
+  study: DemoUserStudy;
+  archiveStates: DemoUserState[];
+  blogArticles: DemoArticle[];
+  works: Record<string, DemoWork>;
+  followingUsers: DemoUserStudy[];
+  followerUsers: DemoUserStudy[];
+  viewerStudy: DemoUserStudy | null;
+  viewerFollowingHandles: string[];
+  activeDays: number;
+  checkinDays: string[];
+  showPrivateBanner: boolean;
+  viewerCheckinDaysCount: number;
+  tierLabels?: CustomTierLabels;
+  avatars: Record<string, string>;
+}
+
+export interface RssMarkItem {
+  id: string;
+  workId: string;
+  workTitle: string;
+  rating?: number;
+  statusText?: string;
+  note: string;
+  createdAt: string;
+  kind: 'log' | 'state';
+}
+
+export interface RssFeedData {
+  handle: string;
+  displayName: string;
+  bio: string;
+  preferredLanguage: string;
+  tierLabels?: CustomTierLabels;
+  articles: DemoArticle[];
+  marks: RssMarkItem[];
+}
+
+export interface WorkEditPageData {
+  handle: string;
+  study: DemoUserStudy;
+  work: DemoWork;
+  tierLabels?: CustomTierLabels;
+  avatars: Record<string, string>;
+}
+
+export interface WorkEditMutationInput {
+  body: Record<string, unknown>;
+  isJson: boolean;
+}
+
+export type WorkEditMutationResult =
+  | { kind: 'not_found' }
+  | { kind: 'error'; status: 400; error: string }
+  | { kind: 'deleted_footprint'; footprintId: string }
+  | { kind: 'saved_footprint'; footprintId: string }
+  | { kind: 'saved_state'; state: DemoUserState };
+
+export interface PosterStudioData {
+  study: DemoUserStudy;
+  works: Record<string, DemoWork>;
+  tierLabels?: CustomTierLabels;
+  avatars: Record<string, string>;
+}
+
+export interface TopicEditPageData {
+  handle: string;
+  study: DemoUserStudy;
+  works: Record<string, DemoWork>;
+  topic?: DemoTopic;
+  tierLabels?: CustomTierLabels;
+  avatars: Record<string, string>;
+}
+
+export interface SaveTopicInput {
+  body: Record<string, unknown>;
+  isJson: boolean;
+}
+
+export type SaveTopicResult =
+  | { kind: 'not_found' }
+  | { kind: 'error'; status: 400; error: string }
+  | { kind: 'saved_global'; tierLabels?: CustomTierLabels }
+  | { kind: 'saved_topic'; topic: DemoTopic };
+
+export type TierBatchResult =
+  | { ok: true; topic?: DemoTopic }
+  | { ok: false; status: 400 | 404; error: string };
+
+export type TierMoveResult =
+  | { ok: true; workId: string; targetTier: string; topicId?: string }
+  | { ok: false; status: 400 | 404; error: string };
+
+export interface WorkKeyResolution {
+  canonicalKey: string;
+  matchedVia: 'canonical' | 'merged' | 'alias';
+}
+
+export interface LinkWorkSourceInput {
+  attachOnly?: boolean;
+  sourceInput?: string;
+  url?: string;
+  namespace?: string;
+  externalId?: string;
+  canonicalUrl?: string;
+  title?: string;
+  originalTitle?: string;
+  localizedTitles?: Record<string, string[]>;
+  coverUrl?: string;
+  isNsfw?: boolean;
+}
+
+export type LinkWorkSourceResult =
+  | {
+      ok: true;
+      status: 'linked' | 'already_linked' | 'merged' | 'proposed';
+      workId: string;
+      canonicalKey: string;
+      sourceRef?: DemoSourceRef;
+      mergedWorkId?: string;
+      proposalId?: string;
+      deduplicated?: boolean;
+      message: string;
+    }
+  | { ok: false; status: 400 | 404 | 409; error: string };
+
+export type UnlinkWorkSourceResult =
+  | {
+      ok: true;
+      status: 'unlinked' | 'split';
+      workId: string;
+      canonicalKey: string;
+      removedSourceRefId: string;
+      message: string;
+    }
+  | { ok: false; status: 400 | 404 | 409; error: string };
+
+export interface ReviewerSocialContext {
+  isFollowing: boolean;
+  sharedRatedCount: number;
+  sharedTier5Count: number;
+  affinityScore?: number;
+}
+
+export interface WorkPageData {
+  work: DemoWork;
+  relatedWorks: Array<{ work: DemoWork; relationLabel: string }>;
+  impressions: DemoFootprint[];
+  articles: DemoArticle[];
+  alsoLikedStates: DemoUserState[];
+  worksMap: Record<string, DemoWork>;
+  viewerWorkState: DemoUserState | null;
+  viewerRatedCount?: number;
+  viewerMutedWorkId?: string | null;
+  reviewerContextByHandle: Record<string, ReviewerSocialContext>;
+  avatars: Record<string, string>;
+}
+
+export interface PovRankedItem {
+  workId: string;
+  workTitle: string;
+  topicScore: number;
+  globalRating: number;
+  contextNote: string;
+}
+
+export interface PovPageData {
+  tag: string;
+  description: string;
+  rankedItems: PovRankedItem[];
+  posterStates: DemoUserState[];
+  worksMap: Record<string, DemoWork>;
+  avatars: Record<string, string>;
+}
+
+export interface WebMarkWorkInput {
+  preserveTags?: boolean;
+  status: ConsumptionStatus;
+  systemList: string | undefined;
+  rating: number | undefined;
+  note: string;
+  tags: string[];
+  topicTitle: string;
+  topicScore: unknown;
+  topicNote: string;
+  visibility: 'public' | 'private';
+  allowComments: boolean;
+  justNowLabel: string;
+}
+
+export type WebMarkWorkResult =
+  | { kind: 'not_found' }
+  | { kind: 'error'; status: 400; error: string }
+  | { kind: 'ok'; state: DemoUserState; footprint: DemoFootprint | null };
+
+export interface CreateWorkFromWebInput {
+  title: string;
+  mediaType?: string;
+  sourceUrl?: string;
+  systemList?: string;
+  rating?: number;
+  statusText?: string;
+  note?: string;
+  visibility?: 'public' | 'private';
+  coverUrl?: string;
+  originalTitle?: string;
+  releaseYear?: number;
+  creatorText?: string;
+  isNsfw?: boolean;
+  justNowLabel: string;
+  allowLiveFetch?: boolean;
+}
+
+export type CreateWorkFromWebResult =
+  | { kind: 'error'; status: 400; error: string }
+  | { kind: 'ok'; work: DemoWork; state: DemoUserState; footprint: DemoFootprint | null; created: boolean };
+
+export interface DiscoverPageData {
+  impressions: DemoFootprint[];
+  articles: DemoArticle[];
+  hasFollowingStream: boolean;
+  followingCount: number;
+  followingImpressions: DemoFootprint[];
+  followingArticles: DemoArticle[];
+  followingPeople?: DiscoverFollowingPerson[];
+  followedDirectNodes?: FollowedDirectNode[];
+  viewerStatesByWorkId?: Record<string, DiscoverViewerWorkState>;
+  recommendedFeed?: DiscoverFeedPageResult;
+  followingFeed?: DiscoverFeedPageResult;
+  personalizationEnabled?: boolean;
+  viewerRatedCount?: number;
+  viewerMuted?: ViewerMuteClientSummary;
+  wallPosters: DemoUserState[];
+  tier5Featured: DemoUserState[];
+  tier4Featured: DemoUserState[];
+  works: Record<string, DemoWork>;
+  avatars: Record<string, string>;
+}
+
+export interface DiscoverFeedQueryInput {
+  tab: DiscoverFeedTab;
+  kind?: DiscoverFeedKind;
+  lang?: string;
+  cursor?: string | null;
+  exclude?: string[];
+  limit?: number;
+  personalized?: boolean;
+}
+
+export type AddUserMuteInput =
+  | { targetType: 'work'; workId: string }
+  | { targetType: 'user'; handle: string };
+
+export interface AuthorWorkStateSummary {
+  rating?: number;
+  systemList?: DemoUserState['systemList'];
+  statusText?: string;
+  partContext?: string;
+  summaryNote?: string;
+}
+
+export interface ArticleReaderData {
+  article: DemoArticle;
+  work: DemoWork | null;
+  author: { handle: string; displayName: string; bio: string; avatarUrl?: string } | null;
+  authorWorkStates?: Record<string, AuthorWorkStateSummary>;
+  viewerFollowingAuthor?: boolean;
+  worksMap: Record<string, DemoWork>;
+  showPrivateBanner: boolean;
+  authorCheckinDaysCount: number;
+  tierLabels?: CustomTierLabels;
+  avatars: Record<string, string>;
+}
+
+export type WriterPageDataResult =
+  | { kind: 'not_found' }
+  | { kind: 'forbidden' }
+  | {
+      kind: 'ok';
+      authorStudy: DemoUserStudy;
+      works: Record<string, DemoWork>;
+      workId: string;
+      draft: Record<string, unknown>;
+      showPrivateBanner: boolean;
+      checkinDaysCount: number;
+      avatars: Record<string, string>;
+    };
+
+export interface PublishArticleInput {
+  articleId?: string;
+  title?: string;
+  workId: string;
+  workIds?: string[];
+  contentMarkdown: string;
+  summary?: string;
+  originalUrl: string;
+  visibility: 'public' | 'private';
+  displayMode?: DemoArticle['displayMode'];
+  allowComments: boolean;
+  isNsfw?: boolean;
+}
+
+export type PublishArticleResult =
+  | { kind: 'not_found' }
+  | { kind: 'forbidden' }
+  | { kind: 'error'; error: string }
+  | { kind: 'ok'; article: DemoArticle };
+
+export interface WebRepository {
+  // Auth, sessions & profile settings
+  resolveSession(token: string): Promise<string | null>;
+  createSession(handle: string, demo?: boolean): Promise<string>;
+  revokeSession(token: string): Promise<void>;
+  hasStudy(handle: string): Promise<boolean>;
+  countUsers(): Promise<number>;
+  findHandleByAuthUserId(authUserId: string): Promise<string | null>;
+  registerStudy(input: RegisterStudyInput): Promise<{ handle: string }>;
+  getViewerSummary(handle: string | null): Promise<ViewerSummary | null>;
+  getDemoSwitchHandles(): Promise<string[]>;
+  getSettingsPageData(handle: string): Promise<SettingsPageData | null>;
+  updateProfileSettings(handle: string, input: UpdateProfileInput): Promise<{ ok: true } | { ok: false; error: string }>;
+  setOAuthAccountVisibility(
+    handle: string,
+    input: SetOAuthVisibilityInput,
+  ): Promise<{ ok: true; isPublic: boolean } | { ok: false; status: 400 | 404; error: string }>;
+  verifyBlogDomain(handle: string, trustedOrigin?: string): Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  syncRssFeed(handle: string, rssUrl?: string, rssSyncMode?: 'all' | 'cards_only'): Promise<{ message: string; status: 'ok' | 'error' }>;
+  syncAllRssFeeds(): Promise<Array<{ handle: string; status: 'ok' | 'error'; message: string }>>;
+  generateApiKey(handle: string, name: string, scopes: string[]): Promise<{ item: WebUserProfile['apiKeys'][number]; rawKey: string }>;
+  revokeApiKey(handle: string, id: string): Promise<void>;
+
+  // Space, Discover & RSS
+  getSpacePageData(targetHandle: string, viewerHandle: string | null): Promise<SpacePageData | null>;
+  getDiscoverPageData(viewerHandle: string | null, opts: { lang: string }): Promise<DiscoverPageData>;
+  getDiscoverFeedPage(viewerHandle: string | null, opts: DiscoverFeedQueryInput): Promise<DiscoverFeedPageResult>;
+  getUserMutes(handle: string): Promise<UserMutesResult>;
+  addUserMute(
+    handle: string,
+    input: AddUserMuteInput,
+  ): Promise<{ ok: true; mute: UserMuteItem } | { ok: false; status: 400 | 404; error: string }>;
+  deleteUserMute(handle: string, muteId: string): Promise<{ ok: true; id: string } | { ok: false; status: 404; error: string }>;
+  setPersonalizationEnabled(
+    handle: string,
+    enabled: boolean,
+  ): Promise<{ ok: true; personalizationEnabled: boolean } | { ok: false; status: 404; error: string }>;
+  updateUserPreferences(
+    handle: string,
+    input: { personalizationEnabled?: boolean; nsfwMode?: NsfwDisplayMode },
+  ): Promise<{ ok: true; personalizationEnabled: boolean; nsfwMode: NsfwDisplayMode } | { ok: false; status: 400 | 404; error: string }>;
+  getRssFeedData(handle: string): Promise<RssFeedData | null>;
+  getTouchedProtocolData(handle: string): Promise<TouchedProtocolData | null>;
+  getCheckinCount(handle: string): Promise<number>;
+  toggleFollow(viewerHandle: string, targetHandle: string): Promise<{ ok: true; following: boolean } | { ok: false; status: 400 | 404; error: string }>;
+
+  // Work Edit, Poster, Topics & TierMaker
+  getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null>;
+  saveWorkEdit(handle: string, workId: string, input: WorkEditMutationInput): Promise<WorkEditMutationResult>;
+  deleteWorkFromLibrary(handle: string, workId: string): Promise<void>;
+  getPosterStudioData(handle: string, viewerHandle: string | null): Promise<PosterStudioData | null>;
+  getTopicEditPageData(handle: string, topicId: string | undefined, globalTitle: string): Promise<TopicEditPageData | null>;
+  saveTopic(handle: string, topicIdParam: string | undefined, input: SaveTopicInput): Promise<SaveTopicResult>;
+  deleteTopic(handle: string, topicId: string): Promise<boolean>;
+  resetTiers(handle: string, input: { topicId?: string; category?: string; tag?: string }): Promise<{ count: number; topic?: DemoTopic }>;
+  saveTierBatch(handle: string, input: { topicId?: string; tiers: unknown }): Promise<TierBatchResult>;
+  moveTierItem(handle: string, input: { workId: string; targetTier: string; topicId?: string; targetIndex?: unknown }): Promise<TierMoveResult>;
+
+  // Works, Marks & POV
+  resolveWorkKey(key: string): Promise<WorkKeyResolution | null>;
+  findWorkBySourceUrl(url: string): Promise<DemoWork | null>;
+  searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean }): Promise<DemoWork[]>;
+  getViewerLibraryWorkKeys?(handle: string, workKeys: string[]): Promise<Set<string>>;
+  createOrResolveWorkAndMark(handle: string, input: CreateWorkFromWebInput): Promise<CreateWorkFromWebResult>;
+  linkWorkSource(handle: string, workId: string, input: LinkWorkSourceInput): Promise<LinkWorkSourceResult>;
+  unlinkWorkSource(handle: string, workId: string, sourceRefId: string): Promise<UnlinkWorkSourceResult>;
+  resolveOrCreateWorkFromUrl(url: string, opts?: { html?: string; allowLiveFetch?: boolean }): Promise<{ work: DemoWork; sourceRef: DemoSourceRef; created: boolean; extraction: ExtractedWorkCandidate }>;
+  getWorkPageData(workId: string, viewerHandle: string | null, opts: { lang: string; sort: string }): Promise<WorkPageData | null>;
+  toggleReviewLike(
+    viewerHandle: string,
+    stateId: string,
+  ): Promise<{ ok: true; liked: boolean; likeCount: number } | { ok: false; status: 404; error: string }>;
+  markWorkFromWeb(handle: string, workId: string, input: WebMarkWorkInput): Promise<WebMarkWorkResult>;
+  performQuickWorkAction(handle: string, workId: string, action: 'done' | 'reconsume' | 'favorite'): Promise<{ ok: true; canPublishPublicly: boolean } | { ok: false; status: 404 }>;
+  getPovPageData(rawTag: string): Promise<PovPageData>;
+
+  // Blog, Writer & Studio
+  getArticleReaderData(requestedId: string, viewerHandle: string | null): Promise<ArticleReaderData | null>;
+  toggleArticleLike(
+    viewerHandle: string,
+    articleId: string,
+  ): Promise<{ ok: true; articleId: string; liked: boolean; likeCount: number } | { ok: false; status: 404; error: string }>;
+  getWriterPageData(handle: string, opts: { editId?: string; workId?: string }): Promise<WriterPageDataResult>;
+  getWorksCatalog(): Promise<Record<string, DemoWork>>;
+  saveOrPublishArticle(handle: string, input: PublishArticleInput): Promise<PublishArticleResult>;
+  deleteArticle(handle: string, articleId: string): Promise<'deleted' | 'not_found' | 'forbidden'>;
+
+  // Network & persistence helpers
+  fetchPublic(url: string): Promise<Response>;
+  flush(): Promise<void>;
+}

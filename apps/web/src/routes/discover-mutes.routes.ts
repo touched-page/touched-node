@@ -1,0 +1,128 @@
+import type { WebAppContext } from '../context.js';
+import { withDisplayContext } from '../i18n.js';
+import {
+  clampDiscoverFeedLimit,
+  parseDiscoverFeedKind,
+  parseDiscoverFeedTab,
+  parseExcludeIdsParam,
+} from '../utils/discover-feed-helpers.js';
+import { parseNsfwModeStrict } from '../utils/nsfw.js';
+import { renderDiscoverFeedItemsHtml } from '../views/discover-infinite-cards.js';
+
+export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
+  if (ctx.options.apiFetch) return;
+  const { app, repo, currentHandle, buildDisplayContext, rejectUnauthenticated } = ctx;
+
+  app.get('/api/discover/feed', async c => {
+    const viewer = currentHandle();
+    const tab = parseDiscoverFeedTab(c.req.query('tab') || c.req.query('feed'));
+    const kind = parseDiscoverFeedKind(c.req.query('kind'));
+    const lang = c.req.query('lang') || 'all';
+    const cursor = c.req.query('cursor') || null;
+    const exclude = parseExcludeIdsParam(c.req.query('exclude'));
+    const limit = clampDiscoverFeedLimit(c.req.query('limit'));
+    const rawPersonalized = c.req.query('personalized');
+    const personalized =
+      rawPersonalized === '0' || rawPersonalized === 'false'
+        ? false
+        : rawPersonalized === '1' || rawPersonalized === 'true'
+          ? true
+          : undefined;
+    const lastDayKey = (c.req.query('lastDay') || '').trim();
+
+    const page = await repo.getDiscoverFeedPage(viewer, {
+      tab,
+      kind,
+      lang,
+      cursor,
+      exclude,
+      limit,
+      personalized,
+    });
+    const display = await buildDisplayContext({ avatars: page.avatars });
+    const rendered = withDisplayContext(display, () =>
+      renderDiscoverFeedItemsHtml({
+        items: page.items,
+        works: page.works,
+        cloudContentBase: page.cloudContentBase,
+        localWorkByCloudId: page.localWorkByCloudId,
+        viewerHandle: viewer,
+        viewerStatesByWorkId: page.viewerStatesByWorkId,
+        tabName: tab === 'following' ? 'following' : 'latest',
+        initialLastDayKey: lastDayKey,
+        showDaySeparators: !(tab === 'recommended' && page.personalized),
+      }),
+    );
+
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      items: page.items,
+      html: rendered.html,
+      lastDayKey: rendered.lastDayKey,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+      feedMode: page.feedMode,
+      personalized: page.personalized,
+    });
+  });
+
+  app.get('/api/me/mutes', async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const data = await repo.getUserMutes(viewer);
+    c.header('Cache-Control', 'no-store');
+    return c.json(data, 200);
+  });
+
+  app.post('/api/me/mutes', async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const body = (await c.req.json().catch((error: unknown) => {
+      console.warn('[touched.page] Invalid mute payload:', error);
+      return {};
+    })) as Record<string, unknown>;
+    const targetType = String(body.targetType || '').trim();
+    if (targetType === 'work' && typeof body.workId === 'string' && body.workId.trim()) {
+      const result = await repo.addUserMute(viewer, { targetType: 'work', workId: body.workId.trim() });
+      return result.ok ? c.json(result, 200) : c.json({ error: result.error }, result.status);
+    }
+    if (targetType === 'user' && typeof body.handle === 'string' && body.handle.trim()) {
+      const result = await repo.addUserMute(viewer, { targetType: 'user', handle: body.handle.trim() });
+      return result.ok ? c.json(result, 200) : c.json({ error: result.error }, result.status);
+    }
+    return c.json({ error: 'invalid_mute_target' }, 400);
+  });
+
+  app.delete('/api/me/mutes/:id', async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const result = await repo.deleteUserMute(viewer, c.req.param('id') ?? '');
+    return result.ok ? c.json(result, 200) : c.json({ error: result.error }, result.status);
+  });
+
+  app.patch('/api/me/preferences', async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const body = (await c.req.json().catch((error: unknown) => {
+      console.warn('[touched.page] Invalid preferences payload:', error);
+      return {};
+    })) as Record<string, unknown> | null;
+    const { personalizationEnabled, nsfwMode: rawMode } = body ?? {};
+    if (personalizationEnabled !== undefined && typeof personalizationEnabled !== 'boolean') {
+      return c.json({ error: 'invalid_personalization_flag' }, 400);
+    }
+    const nsfwMode = parseNsfwModeStrict(rawMode);
+    if (rawMode !== undefined && !nsfwMode) return c.json({ error: 'invalid_nsfw_mode' }, 400);
+    if (personalizationEnabled === undefined && !nsfwMode) return c.json({ error: 'invalid_preferences' }, 400);
+    const result = await repo.updateUserPreferences(viewer, { personalizationEnabled, nsfwMode: nsfwMode ?? undefined });
+    if (!result.ok) return c.json({ error: result.error }, result.status);
+    return c.json(
+      {
+        ok: true,
+        ...(personalizationEnabled !== undefined ? { personalizationEnabled: result.personalizationEnabled } : {}),
+        ...(nsfwMode ? { nsfwMode: result.nsfwMode } : {}),
+      },
+      200,
+    );
+  });
+}

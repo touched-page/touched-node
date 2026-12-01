@@ -1,0 +1,260 @@
+import { type ConsumptionStatus, normalizeRating, normalizeStatus } from '@touched/widgets';
+import { localizedWorkTitle, t } from '../i18n.js';
+import { renderWorkPageHtml, renderPovTagPage } from '../views/work.view.js';
+import type { WebAppContext } from '../context.js';
+import { httpUrl } from '../data/memory-repository.js';
+import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
+import { URL_MAX } from '../utils/limits.js';
+import { isWorkNsfw, shouldHideNsfwOnDiscover } from '../utils/nsfw.js';
+import { resolveWorkSortParam } from '../utils/taste-affinity.js';
+import { parseWorkTierParam, type WorkTierFilter } from '../utils/work-discovery.js';
+
+export function registerWorksRoutes(ctx: WebAppContext) {
+  const { app, repo, currentHandle, buildDisplayContext, rejectUnauthenticated, readMutationBody } = ctx;
+  const writeRateLimit = createRateLimitMiddleware({
+    keyPrefix: 'web-work-mark',
+    limit: ctx.options.rateLimits?.write?.limit ?? parsePositiveIntEnv('TOUCHED_RATE_LIMIT_WRITE_MAX', 30),
+    windowMs: ctx.options.rateLimits?.write?.windowMs ?? parsePositiveIntEnv('TOUCHED_RATE_LIMIT_WINDOW_MS', 60_000),
+    trustProxy: ctx.options.rateLimits?.trustProxy,
+  });
+
+  const renderWorkResponse = async (
+    c: any,
+    id: string,
+    langParam: string,
+    sort?: string,
+    tierParam: WorkTierFilter = 'all',
+  ) => {
+    const viewer = currentHandle();
+    const resolvedSort = resolveWorkSortParam(sort, Boolean(viewer));
+    const data = await repo.getWorkPageData(id, viewer, { lang: langParam, sort: resolvedSort });
+    if (!data) return c.notFound();
+    const display = await buildDisplayContext({ avatars: data.avatars });
+    return c.html(
+      renderWorkPageHtml({
+        display,
+        siteOrigin: ctx.publicOrigin(c),
+        work: data.work,
+        relatedWorks: data.relatedWorks,
+        impressions: data.impressions,
+        articles: data.articles,
+        alsoLikedStates: data.alsoLikedStates,
+        worksMap: data.worksMap,
+        viewerWorkState: data.viewerWorkState,
+        viewerRatedCount: data.viewerRatedCount,
+        viewerMutedWorkId: data.viewerMutedWorkId,
+        reviewerContextByHandle: data.reviewerContextByHandle,
+        langParam,
+        sort: resolvedSort,
+        tierParam,
+      }),
+    );
+  };
+
+  const querySearch = (c: any) => new URL(c.req.url).search;
+
+  app.get('/works/:id/edit', async c => {
+    const id = c.req.param('id');
+    const handle = currentHandle();
+    if (!handle) return c.redirect(ctx.loginPath, 302);
+    const resolved = await repo.resolveWorkKey(id);
+    const targetId =
+      resolved && (resolved.matchedVia === 'merged' || resolved.matchedVia === 'alias')
+        ? resolved.canonicalKey
+        : id;
+    return c.redirect(`/@${encodeURIComponent(handle)}/works/${encodeURIComponent(targetId)}/edit?from=work`, 302);
+  });
+
+  app.get('/works/search', async c => {
+    const q = String(c.req.query('q') || '').trim();
+    const limit = Math.min(24, Math.max(1, Number(c.req.query('limit')) || 12));
+    const viewer = currentHandle();
+    const viewerSummary = viewer ? await repo.getViewerSummary(viewer) : null;
+    const matches = await repo.searchWorks(q, { limit, hideNsfw: shouldHideNsfwOnDiscover(viewerSummary) });
+    let inLibIds = new Set<string>();
+    if (viewer && matches.length > 0) {
+      if (repo.getViewerLibraryWorkKeys) {
+        inLibIds = await repo.getViewerLibraryWorkKeys(viewer, matches.map(m => m.id));
+      } else {
+        const space = await repo.getSpacePageData(viewer, viewer);
+        inLibIds = new Set((space?.study.states ?? []).map(st => st.workId));
+      }
+    }
+    return c.json({
+      works: matches.map(w => ({
+        id: w.id,
+        title: localizedWorkTitle(w) || w.primaryTitle,
+        primaryTitle: w.primaryTitle,
+        titlesI18n: w.titlesI18n,
+        category: w.category,
+        subtype: w.subtype,
+        releaseYear: w.releaseYear,
+        creatorText: w.creatorText,
+        coverUrl: w.coverUrl || '',
+        isNsfw: isWorkNsfw(w),
+        inLibrary: inLibIds.has(w.id),
+      })),
+    });
+  });
+
+  app.post('/works/create', writeRateLimit, async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const contentType = c.req.header('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    const body: Record<string, any> = isJson
+      ? await c.req.json().catch((error: unknown) => {
+          console.warn('[touched.page] Invalid JSON create-work payload:', error);
+          return {};
+        })
+      : await c.req.parseBody().catch((error: unknown) => {
+          console.warn('[touched.page] Invalid form create-work payload:', error);
+          return {};
+        });
+    const rawSourceUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl.trim() : '';
+    if (rawSourceUrl.length > URL_MAX) {
+      return c.json({ error: t('limits.urlTooLong') }, 400);
+    }
+    const rawTier = String(body.rating ?? body.systemList ?? 'ready').trim();
+    const rating = rawTier === 'ready' || rawTier === 'archive' ? undefined : (normalizeRating(rawTier) ?? undefined);
+    const result = await repo.createOrResolveWorkAndMark(viewer, {
+      title: String(body.title ?? '').trim(),
+      mediaType: String(body.mediaType ?? body.category ?? 'game').trim(),
+      sourceUrl: rawSourceUrl ? httpUrl(rawSourceUrl) : undefined,
+      systemList: rating ? String(rating) : 'ready',
+      rating,
+      note: String(body.note ?? '').trim(),
+      isNsfw: body.isNsfw === true || body.isNsfw === 'true' || body.isNsfw === 'on' || body.isNsfw === '1',
+      justNowLabel: t('justNow'),
+      allowLiveFetch: ctx.options.allowLiveFetch !== false,
+    });
+    if (result.kind === 'error') return c.json({ error: result.error }, result.status);
+    const redirectUrl = `/@${encodeURIComponent(viewer)}?tab=library&work=${encodeURIComponent(result.work.id)}`;
+    if (isJson || c.req.header('accept')?.includes('application/json') || c.req.header('x-requested-with') === 'fetch') {
+      return c.json({ ok: true, work: result.work, state: result.state, footprint: result.footprint, created: result.created, redirectUrl });
+    }
+    return c.redirect(redirectUrl, 303);
+  });
+
+  app.get('/works/by-url', async c => {
+    const url = httpUrl(c.req.query('url'));
+    if (!url) return c.json({ error: 'Invalid URL' }, 400);
+    const { work } = await repo.resolveOrCreateWorkFromUrl(url, {
+      allowLiveFetch: ctx.options.allowLiveFetch !== false,
+    });
+    return c.redirect('/works/' + encodeURIComponent(work.id), 302);
+  });
+
+  app.get('/works/:id', async c => {
+    const id = c.req.param('id');
+    const resolved = await repo.resolveWorkKey(id);
+    const qs = querySearch(c);
+    if (resolved?.matchedVia === 'merged') {
+      return c.redirect(`/works/${encodeURIComponent(resolved.canonicalKey)}${qs}`, 301);
+    }
+    if (resolved?.matchedVia === 'alias') {
+      return c.redirect(`/works/${encodeURIComponent(resolved.canonicalKey)}${qs}`, 302);
+    }
+    const langParam = c.req.query('lang') || 'all';
+    const tierParam = parseWorkTierParam(c.req.query('tier'));
+    const sort = resolveWorkSortParam(c.req.query('sort'), Boolean(currentHandle()));
+    return renderWorkResponse(c, id, langParam, sort, tierParam);
+  });
+
+  if (!ctx.options.apiFetch) {
+    app.post('/api/reviews/:stateId/like', writeRateLimit, async c => {
+      const viewer = currentHandle();
+      if (!viewer) return c.json({ error: t('signInFirst') }, 401);
+      const res = await repo.toggleReviewLike(viewer, c.req.param('stateId'));
+      if (!res.ok) return c.json({ error: res.error }, res.status);
+      return c.json(res);
+    });
+  }
+
+  app.post('/works/:id/mark', writeRateLimit, async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const id = c.req.param('id');
+    const contentType = c.req.header('content-type') || '';
+    const body: Record<string, any> = contentType.includes('application/json')
+      ? await c.req.json().catch(() => ({}))
+      : await c.req.parseBody().catch(() => ({}));
+
+    const rawStatus = normalizeStatus(String(body.status ?? ''));
+    const status: ConsumptionStatus = String(
+      body.statusText ??
+        body.partContext ??
+        (rawStatus && !['wish', 'doing', 'done', 'on_hold', 'dropped'].includes(rawStatus) ? rawStatus : ''),
+    ).trim();
+    const systemList =
+      body.systemList === 'archive' || body.rating === 'archive' ? 'archive' : (body.systemList ?? body.rating);
+    const rating =
+      systemList === 'archive' || systemList === 'ready' ? undefined : (normalizeRating(systemList) ?? undefined);
+    const submittedTopicScore =
+      body.topicScore === undefined || body.topicScore === '' ? undefined : Number(body.topicScore);
+    if (
+      submittedTopicScore !== undefined &&
+      (!Number.isInteger(submittedTopicScore) || submittedTopicScore < 1 || submittedTopicScore > 5)
+    ) {
+      return c.json({ error: 'topicScore must be 1–5' }, 400);
+    }
+    const tags = [
+      ...new Set(
+        (Array.isArray(body.tags) ? body.tags : String(body.tags ?? '').split(/[,，]/))
+          .map((tag: unknown) => String(tag).trim())
+          .filter(Boolean),
+      ),
+    ] as string[];
+
+    const result = await repo.markWorkFromWeb(viewer, id, {
+      status,
+      systemList: systemList !== undefined ? String(systemList) : undefined,
+      rating,
+      note: String(body.note ?? '').trim(),
+      tags,
+      topicTitle: String(body.topicTitle ?? '').trim(),
+      topicScore: body.topicScore,
+      topicNote: String(body.topicNote ?? ''),
+      visibility: body.visibility === 'private' ? 'private' : 'public',
+      allowComments: contentType.includes('application/json') ? body.allowComments !== false : body.allowComments === 'on',
+      justNowLabel: t('justNow'),
+    });
+    if (result.kind === 'not_found') return c.notFound();
+    if (result.kind === 'error') return c.json({ error: result.error }, result.status);
+
+    if (c.req.header('accept')?.includes('application/json') || c.req.header('x-requested-with') === 'fetch') {
+      return c.json({ ok: true, state: result.state, footprint: result.footprint });
+    }
+    if ((result.footprint?.visibility ?? result.state.visibility) === 'private') return c.redirect(`/@${viewer}?tab=library&work=${encodeURIComponent(id)}`, 303);
+    return renderWorkResponse(c, id, 'all', 'latest');
+  });
+
+  app.post('/works/:id/quick-action', async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const id = c.req.param('id');
+    const { action } = await readMutationBody(c);
+    if (action !== 'done' && action !== 'reconsume' && action !== 'favorite') {
+      return c.json({ error: t('invalidAction') }, 400);
+    }
+    const result = await repo.performQuickWorkAction(viewer, id, action);
+    if (!result.ok) return c.notFound();
+    if (!result.canPublishPublicly) return c.redirect(`/@${viewer}?tab=library&work=${encodeURIComponent(id)}`, 303);
+    return renderWorkResponse(c, id, 'all', 'latest');
+  });
+
+  app.get('/pov/:tag', async c => {
+    const data = await repo.getPovPageData(c.req.param('tag'));
+    const display = await buildDisplayContext({ avatars: data.avatars });
+    return c.html(
+      renderPovTagPage({
+        display,
+        tag: data.tag,
+        description: data.description,
+        rankedItems: data.rankedItems,
+        posterStates: data.posterStates,
+        worksMap: data.worksMap,
+      }),
+    );
+  });
+}

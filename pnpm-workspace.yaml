@@ -1,0 +1,4 @@
+packages:
+  - "packages/widgets"
+  - "apps/personal-node"
+  - "apps/web"
