@@ -168,6 +168,15 @@ describe('Wave 1 — Open Protocol Web Endpoint & /settings Data Sovereignty UI'
           expect(jsonLink?.getAttribute('href')).toBe('/@lin/touched.json');
           expect(jsonLink?.textContent?.trim()).toBe('/@lin/touched.json');
 
+          const docsLink = sec!.querySelector('a[data-protocol-docs-link]');
+          expect(docsLink?.getAttribute('href')).toBe('/docs/guide/protocol');
+          expect(docsLink?.getAttribute('target')).toBe('_blank');
+          expect(docsLink?.getAttribute('rel')).toContain('noopener');
+
+          const footerDocsLink = parsed.doc.querySelector('[data-site-footer] a[data-footer-docs-link]');
+          expect(footerDocsLink?.getAttribute('href')).toBe('/docs');
+          expect(footerDocsLink?.textContent?.trim().length).toBeGreaterThan(0);
+
           const opmlLink = sec!.querySelector('a[data-export-following-opml]');
           expect(opmlLink?.getAttribute('href')).toBe('/api/me/following.opml');
           expect(opmlLink?.textContent?.trim()).toBe(expected.opml);
@@ -200,6 +209,44 @@ describe('Wave 1 — Open Protocol Web Endpoint & /settings Data Sovereignty UI'
           parsed.close();
         }
       }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('redirects /docs and /docs/* cleanly to https://touched-page.github.io/ by viewer locale with safe subpath fallback', async () => {
+    const { app, cleanup } = createIsolatedApp();
+    try {
+      const zhCn = await app.request('/docs?hl=zh-CN', { redirect: 'manual' });
+      expect(zhCn.status).toBe(302);
+      expect(zhCn.headers.get('location')).toBe('https://touched-page.github.io/zh/');
+
+      const zhTw = await app.request('/docs', {
+        headers: { 'Accept-Language': 'zh-TW,zh;q=0.9' },
+        redirect: 'manual',
+      });
+      expect(zhTw.status).toBe(302);
+      expect(zhTw.headers.get('location')).toBe('https://touched-page.github.io/zh/');
+
+      const enRoot = await app.request('/docs?hl=en', { redirect: 'manual' });
+      expect(enRoot.status).toBe(302);
+      expect(enRoot.headers.get('location')).toBe('https://touched-page.github.io/');
+
+      const jaRoot = await app.request('/docs?hl=ja', { redirect: 'manual' });
+      expect(jaRoot.status).toBe(302);
+      expect(jaRoot.headers.get('location')).toBe('https://touched-page.github.io/');
+
+      const zhProto = await app.request('/docs/guide/protocol?hl=zh-CN', { redirect: 'manual' });
+      expect(zhProto.status).toBe(302);
+      expect(zhProto.headers.get('location')).toBe('https://touched-page.github.io/zh/guide/protocol');
+
+      const enProto = await app.request('/docs/guide/protocol?hl=en', { redirect: 'manual' });
+      expect(enProto.status).toBe(302);
+      expect(enProto.headers.get('location')).toBe('https://touched-page.github.io/guide/protocol');
+
+      const unsafe = await app.request('/docs/..%2F..%2Fevil?hl=en', { redirect: 'manual' });
+      expect(unsafe.status).toBe(302);
+      expect(unsafe.headers.get('location')).toBe('https://touched-page.github.io/');
     } finally {
       cleanup();
     }

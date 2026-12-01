@@ -1,67 +1,118 @@
+<div align="center">
+
 # touched-node
 
-`touched.page` 的开源单人个人媒体库、个人博客与开放协议节点（MIT 协议）。无需云端账号或 OAuth，单容器内置嵌入式 PGlite 即可运行，也支持 PostgreSQL、浏览器扩展一键收录、开放协议 `touched.json` / RSS，以及可选连接免费的 `touched.page` 云端账号。
+**Self-hosted Personal Media Library, blog, and open-protocol node for [touched.page](https://touched.page).**
 
-Open-core single-user Personal Media Library, personal blog, and `touched.page/v1` open protocol node (MIT). Runs standalone in one Docker container with embedded PGlite (or PostgreSQL), no OAuth required, with optional sync to a free `touched.page` cloud account.
+[![CI](https://github.com/touched-page/touched-node/actions/workflows/ci.yml/badge.svg)](https://github.com/touched-page/touched-node/actions/workflows/ci.yml) [![Docker Image](https://img.shields.io/badge/ghcr.io-touched--node-2563EB?logo=docker&logoColor=white)](https://github.com/touched-page/touched-node/actions/workflows/release-image.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6)](./LICENSE) [![Docs](https://img.shields.io/badge/docs-touched--page.github.io-0F172A)](https://touched-page.github.io/guide/self-hosting)
+
+English | [简体中文](./README.zh-CN.md) | [Full Documentation](https://touched-page.github.io/guide/self-hosting)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/library-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="https://touched-page.github.io/screenshots/library-light.png" />
+  <img alt="touched-node Personal Media Library workbench" src="https://touched-page.github.io/screenshots/library-light.png" />
+</picture>
 
 ---
 
-## 3 分钟自建启动（Docker + 嵌入式 PGlite）
+## Why `touched-node` Exists
 
-预构建镜像 `ghcr.io/touched-page/touched-node:latest` 同时支持 `linux/amd64` 与 `linux/arm64`，默认数据持久化在 `./data/pglite`：
+Modern review platforms trap your games, books, anime, and music inside vertical silos and collapse personal taste into meaningless average scores. `touched.page` flips the model around **People <-> Works** cross-medium taste exchange—and **`touched-node`** guarantees you never have to trust a central server to own your library.
+
+- **Personal tool first**: Full Playnite/Emby-style cross-medium workbench (`Me · Posts · Library`), subjective 5-tier TierMaker, Poster Studio, custom Theme Lists, and Markdown blog—usable offline forever with zero OAuth.
+- **Single container, zero external DB**: Ships with embedded **PGlite** on disk (`./data/pglite`), or switches automatically to external PostgreSQL / Neon / Supabase whenever `DATABASE_URL` is set.
+- **Strong distribution, weak center**: Serves CORS-enabled `/touched.json` (`touched.page/v1`) and `/rss.xml`, supports idempotent `touched.page/backup/v1` migration, optional Cloud Account Bridge at `/cloud`, and opt-in **Direct Node Pull** so followers fetch your latest updates straight from your server.
+- **NSFW text/media separation**: Adult work covers render directly in the browser without server proxy caching or `og:image` leaks.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["Browser / Extension / Android"] --> Node["touched-node :4411"]
+  Node --> DB["Embedded PGlite or PostgreSQL"]
+  Node --> Public["/touched.json (CORS *) & /rss.xml"]
+  Node -. "Optional /cloud Sync" .-> Cloud["touched.page Cloud Hub"]
+  PeerBrowser["Follower Browser"] -. "Direct CORS Pull" .-> Public
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/node-cloud-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="https://touched-page.github.io/screenshots/node-cloud-light.png" />
+  <img alt="touched-node Cloud Bridge and Direct Node Pull status" src="https://touched-page.github.io/screenshots/node-cloud-light.png" />
+</picture>
+
+## 30-Second Quick Start (Docker + Embedded PGlite)
+
+Prebuilt multi-arch image `ghcr.io/touched-page/touched-node:latest` supports both `linux/amd64` and `linux/arm64`:
 
 ```bash
 git clone https://github.com/touched-page/touched-node.git
 cd touched-node
-mkdir -p data && chmod 700 data
-sudo chown 1000:1000 data
+mkdir -p data && chmod 700 data && sudo chown 1000:1000 data
 cp .env.example .env
 printf 'OWNER_KEY=tp_live_%s\n' "$(openssl rand -hex 32)" >> .env
 docker compose up -d
 ```
 
-验证节点运行状态与开放协议：
+Verify health and open protocol headers:
 
 ```bash
 curl -s http://127.0.0.1:4411/healthz
 # {"ok":true,"mode":"personal-node","storage":"pglite","cloudLinked":false}
+
 curl -sI http://127.0.0.1:4411/touched.json | grep -iE 'HTTP/|access-control-allow-origin'
 ```
 
-打开 `http://127.0.0.1:4411/unlock`，输入 `.env` 中的 `OWNER_KEY` 即可编辑个人库与发布随笔。外接 PostgreSQL、反向代理与全量备份迁移见 [docs/SELF-HOSTING.md](./docs/SELF-HOSTING.md)。
+Visit `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. See [docs/SELF-HOSTING.md](./docs/SELF-HOSTING.md) or the [Online Self-Hosting Guide](https://touched-page.github.io/guide/self-hosting) for Caddy HTTPS reverse proxy, external PostgreSQL, Cloud Bridge, and Direct Node Pull.
 
----
+## Configuration Reference
 
-## 配套开源项目
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `OWNER_HANDLE` | Public space handle (without `@`) | `owner` |
+| `OWNER_DISPLAY_NAME` | Site display name | `owner` |
+| `SITE_TITLE` | Custom top-bar title | empty |
+| `OWNER_KEY` | Owner `/unlock` & extension Bearer key (`tp_live_...` prefix recommended) | empty |
+| `PGLITE_DATA_DIR` | Embedded PGlite storage path (used when `DATABASE_URL` is unset) | `/data/pglite` |
+| `DATABASE_URL` | External PostgreSQL connection string (overrides PGlite) | empty |
+| `TOUCHED_PUBLIC_ORIGIN` | Public HTTPS origin for RSS, `touched.json`, and canonical links | auto |
+| `BIND_IP` / `HOST_PORT` | Host interface & port mapped by Compose | `127.0.0.1` / `4411` |
+| `CLOUD_API_URL` / `CLOUD_API_KEY` | Optional preconfigured Cloud Bridge settings | `https://touched.page` / empty |
 
-| 仓库 | 说明 |
+### Key Public Endpoints
+
+| Endpoint | Description |
 | --- | --- |
-| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge MV3 浏览器一键收录扩展与 12 站点官方规则包 |
-| [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | 社区声明式站点规则商店索引 |
-| [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | 零数据库 Vercel 个人博客前端模板 |
-| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Android WebView 薄壳客户端（系统分享收录 + 节点切换） |
+| `GET /healthz` | Runtime mode, storage backend (`pglite` / `postgres`), and cloud link status |
+| `GET /touched.json` | Public `touched.page/v1` payload (`Access-Control-Allow-Origin: *`) |
+| `GET /rss.xml?scope=all\|posts\|reviews` | Standard RSS feed for reviews and essays |
+| `GET /api/export.json` / `POST /api/import` | Authenticated full backup & idempotent restore (`touched.page/backup/v1`) |
+| `GET /extension.zip` | Downloadable MV3 browser extension package |
 
----
-
-## 仓库结构
-
-| 目录 | 说明 |
-| --- | --- |
-| `apps/personal-node` | 单人个人节点运行时（Hono + PGlite / PostgreSQL + Cloud Bridge + Dockerfile） |
-| `apps/web` | SSR 个人空间、随笔编辑器、排榜与设置界面 |
-| `packages/widgets` | `<touched-work-card>` 独立 Web Component 嵌入卡片 |
-| `docs/` | [自建部署](./docs/SELF-HOSTING.md) · [开放协议](./docs/PROTOCOL.md) |
-
-## 本地开发（Node 24 + pnpm 10）
+## Local Development (Node 24 + pnpm 10)
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm build
 pnpm exec vitest run --maxWorkers=2
-pnpm --filter @touched/personal-node start
+pnpm start
 ```
 
-## License
+## Ecosystem
 
-[MIT](./LICENSE) © touched.page
+| Repository | Role | Docs |
+| --- | --- | --- |
+| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library, blog & open-protocol node (Docker + embedded PGlite / PostgreSQL) | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) |
+| [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | Zero-DB Vercel personal blog & library template + `<touched-work-card>` Web Component | [Frontend & Embeds](https://touched-page.github.io/guide/frontend) |
+| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension & 12-site starter rule pack | [Extension Guide](https://touched-page.github.io/guide/extension) |
+| [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | Community declarative site-rules registry (`registry.json` + automated security validator) | [Submit Rule PR](https://touched-page.github.io/guide/extension#submit-a-site-rule-pr) |
+| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android WebView thin-shell with `ACTION_SEND` share capture & zero-CORS native bridge | [Android Shell](https://touched-page.github.io/guide/android) |
+| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official website, manifesto, `touched.json v1` open protocol & bilingual developer docs | [Live Docs](https://touched-page.github.io/) |
+
+## Contributing & License
+
+Read [CONTRIBUTING.md](./CONTRIBUTING.md) to get started. Released under the [MIT License](./LICENSE).

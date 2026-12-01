@@ -451,6 +451,8 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
     <div class="tp-site-footer-inner">
       <span class="tp-site-footer-brand">touched.page</span>
       <span class="tp-site-footer-sep" aria-hidden="true">·</span>
+      <a href="/docs" class="tp-site-footer-link" target="_blank" rel="noopener noreferrer" data-footer-docs-link>${escapeHtml(t('guardrails.docsLink'))}</a>
+      <span class="tp-site-footer-sep" aria-hidden="true">·</span>
       <a href="/guidelines" class="tp-site-footer-link" data-footer-guidelines-link>${escapeHtml(t('guardrails.footerLink'))}</a>
     </div>
   </footer>` : ''}

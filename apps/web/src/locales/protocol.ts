@@ -2,6 +2,7 @@ export const PROTOCOL_MESSAGES = {
   'zh-CN': {
     'protocol.sectionTitle': '数据与开放协议',
     'protocol.openProtocolLabel': '开放协议',
+    'protocol.docsLink': '开放协议文档',
     'protocol.exportImportLabel': '订阅与备份',
     'protocol.exportOpml': '导出关注 OPML',
     'protocol.exportFollowingJson': '导出关注 JSON',
@@ -38,6 +39,7 @@ export const PROTOCOL_MESSAGES = {
   'zh-TW': {
     'protocol.sectionTitle': '資料與開放協議',
     'protocol.openProtocolLabel': '開放協議',
+    'protocol.docsLink': '開放協議文件',
     'protocol.exportImportLabel': '訂閱與備份',
     'protocol.exportOpml': '匯出關注 OPML',
     'protocol.exportFollowingJson': '匯出關注 JSON',
@@ -74,6 +76,7 @@ export const PROTOCOL_MESSAGES = {
   ja: {
     'protocol.sectionTitle': 'データとオープンプロトコル',
     'protocol.openProtocolLabel': 'オープンプロトコル',
+    'protocol.docsLink': 'プロトコル仕様',
     'protocol.exportImportLabel': '購読とバックアップ',
     'protocol.exportOpml': 'フォロー OPML を書き出す',
     'protocol.exportFollowingJson': 'フォロー JSON を書き出す',
@@ -110,6 +113,7 @@ export const PROTOCOL_MESSAGES = {
   ko: {
     'protocol.sectionTitle': '데이터 및 오픈 프로토콜',
     'protocol.openProtocolLabel': '오픈 프로토콜',
+    'protocol.docsLink': '프로토콜 문서',
     'protocol.exportImportLabel': '구독 및 백업',
     'protocol.exportOpml': '팔로우 OPML 내보내기',
     'protocol.exportFollowingJson': '팔로우 JSON 내보내기',
@@ -146,6 +150,7 @@ export const PROTOCOL_MESSAGES = {
   en: {
     'protocol.sectionTitle': 'Data & Open Protocol',
     'protocol.openProtocolLabel': 'Open protocol',
+    'protocol.docsLink': 'Protocol docs',
     'protocol.exportImportLabel': 'Export & import',
     'protocol.exportOpml': 'Export following OPML',
     'protocol.exportFollowingJson': 'Export following JSON',

@@ -7,6 +7,7 @@ const ICON_ATTRS =
   'width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
 const JSON_BRACES_SVG = `<svg ${ICON_ATTRS}><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/></svg>`;
+const BOOK_DOCS_SVG = `<svg ${ICON_ATTRS}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
 const OPML_FEED_SVG = `<svg ${ICON_ATTRS}><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>`;
 const DOWNLOAD_SVG = `<svg ${ICON_ATTRS}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 const UPLOAD_SVG = `<svg ${ICON_ATTRS}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
@@ -24,6 +25,7 @@ export function renderSettingsProtocolSection(handle: string): string {
           <div class="tp-setting-control">
             <div class="tp-settings-outbound-links">
               <a href="/@${escapeHtml(handle)}/touched.json" class="pill tp-outbound-pill" data-protocol-json-link>${JSON_BRACES_SVG}<code>/@${escapeHtml(handle)}/touched.json</code></a>
+              <a href="/docs/guide/protocol" target="_blank" rel="noopener noreferrer" class="pill tp-outbound-pill" data-protocol-docs-link>${BOOK_DOCS_SVG}<span>${escapeHtml(t('protocol.docsLink'))}</span></a>
             </div>
           </div>
         </div>
