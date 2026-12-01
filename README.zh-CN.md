@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/touched-page/touched-node/actions/workflows/ci.yml/badge.svg)](https://github.com/touched-page/touched-node/actions/workflows/ci.yml) [![Docker Image](https://img.shields.io/badge/ghcr.io-touched--node-2563EB?logo=docker&logoColor=white)](https://github.com/touched-page/touched-node/actions/workflows/release-image.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6)](./LICENSE) [![Docs](https://img.shields.io/badge/docs-touched--page.github.io-0F172A)](https://touched-page.github.io/guide/self-hosting)
 
-[English](./README.md) | 简体中文 | [在线中文文档](https://touched-page.github.io/zh/guide/self-hosting)
+[English](./README.md) | 简体中文 | [自建部署文档](https://touched-page.github.io/zh/guide/self-hosting) | [系统架构与开源边界](https://touched-page.github.io/zh/guide/architecture) | [在线协议演练场](https://touched-page.github.io/zh/guide/protocol#%E5%9C%A8%E7%BA%BF%E5%8D%8F%E8%AE%AE%E6%A0%A1%E9%AA%8C%E4%B8%8E%E9%A2%84%E8%A7%88%E6%BC%94%E7%BB%83%E5%9C%BA)
 
 </div>
 
@@ -20,12 +20,12 @@
 
 ## 为什么做 `touched-node`
 
-主流书影音平台把你的游戏、动画、书页与唱片锁在各自的孤岛里，还把真实审美压扁成一个毫无区分度的全局均分。`touched.page` 围绕 **人 ⇄ 作品** 跨媒介品味交换重新设计，而 **`touched-node`** 保证你不需要把数据主权交给任何中心服务器。
+多年的观影、游戏、阅读记录与随笔不该押注在任何一家中心服务器上。`touched-node` 是 MIT 协议开源的单人媒体库节点：离线也能完整自用，打开域名即可接入 `touched.json v1` 跨节点网络。完整开源范围见 [Open-Core 开源边界表](https://touched-page.github.io/zh/guide/architecture#_3-%E9%80%8F%E6%98%8E%E7%9A%84-open-core-%E5%BC%80%E6%BA%90%E8%BE%B9%E7%95%8C)。
 
-- **先是好用的个人工具**：内置桌面媒体库工作台（`我 · 随笔 · 库`）、主观五档排榜（TierMaker）、海报工作室、多选主题清单与 Markdown 随笔博客，无需 OAuth、可终身离线自用。
-- **单容器零外置数据库**：默认内置嵌入式 **PGlite**（数据落在宿主机 `./data/pglite`），配置 `DATABASE_URL` 后自动平滑切换至外接 PostgreSQL / Neon / Supabase。
-- **强分发、弱中心**：原生提供带 CORS 的 `/touched.json`（`touched.page/v1`）与 `/rss.xml`，完整支持 `touched.page/backup/v1` 幂等迁入迁出，可在 `/cloud` 可选桥接免费云端账号，并主动开启 **独立节点直连** 让关注者浏览器直连拉取你的最新记录。
-- **NSFW 文本与媒体分离**：标记 NSFW 的封面由浏览器直接加载并本地模糊，绝不经过服务端图片代理缓存或写入 `og:image`。
+- **个人工具优先**：桌面双栏工作台（`我 · 随笔 · 库`）、主观五档排榜、海报工作室、多选主题清单与 Markdown 随笔，无需 OAuth 登录。
+- **单容器内置 PGlite**：数据默认保存在宿主机的 `./data/pglite`。如需外接 PostgreSQL，将 `DATABASE_URL` 指向已启动的数据库。
+- **可选云端桥接与节点直连**：随时可在 `/cloud` 桥接免费主站账号同步 WorkDB，并主动开启独立节点直连，让关注者通过浏览器 CORS 直接拉取你的最新内容。
+- **NSFW 文本与媒体分离**：成人向作品封面由浏览器直连并本地模糊，绝不经过服务端图片代理缓存或泄露到 `og:image`。
 
 ## 系统架构
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ## 30 秒快速启动（Docker + 嵌入式 PGlite）
 
-官方预构建多架构镜像 `ghcr.io/touched-page/touched-node:latest` 同时支持 `linux/amd64` 与 `linux/arm64`：
+预构建多架构镜像 `ghcr.io/touched-page/touched-node:latest` 支持 `linux/amd64` 与 `linux/arm64`：
 
 ```bash
 git clone https://github.com/touched-page/touched-node.git
@@ -57,7 +57,7 @@ printf 'OWNER_KEY=tp_live_%s\n' "$(openssl rand -hex 32)" >> .env
 docker compose up -d
 ```
 
-验证健康检查与开放协议响应头：
+验证健康检查后，可把你的公开 `https://.../touched.json` 直接贴进 **[在线协议演练场](https://touched-page.github.io/zh/guide/protocol#%E5%9C%A8%E7%BA%BF%E5%8D%8F%E8%AE%AE%E6%A0%A1%E9%AA%8C%E4%B8%8E%E9%A2%84%E8%A7%88%E6%BC%94%E7%BB%83%E5%9C%BA)** 检验 CORS 与零隐私泄漏：
 
 ```bash
 curl -s http://127.0.0.1:4411/healthz
@@ -66,7 +66,7 @@ curl -s http://127.0.0.1:4411/healthz
 curl -sI http://127.0.0.1:4411/touched.json | grep -iE 'HTTP/|access-control-allow-origin'
 ```
 
-访问 `http://127.0.0.1:4411/unlock` 输入 `.env` 中的 `OWNER_KEY` 即可编辑。Caddy HTTPS 反向代理、外接 PostgreSQL、云端桥接与节点直连见 [docs/SELF-HOSTING.md](./docs/SELF-HOSTING.md) 或 [在线部署文档](https://touched-page.github.io/zh/guide/self-hosting)。
+打开 `http://127.0.0.1:4411/unlock` 输入 `.env` 中的 `OWNER_KEY` 即可编辑。Caddy HTTPS 反向代理、外接 PostgreSQL、云端桥接与节点直连见 [docs/SELF-HOSTING.md](./docs/SELF-HOSTING.md) 或 [在线部署文档](https://touched-page.github.io/zh/guide/self-hosting)。
 
 ## 核心配置一览
 
@@ -104,14 +104,14 @@ pnpm start
 
 ## 开源生态矩阵
 
-| 仓库 | 定位 | 文档 |
+| 仓库 | 定位 | 文档与在线工具 |
 | --- | --- | --- |
-| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | 单人自建个人媒体库、博客与开放协议节点（Docker + 嵌入式 PGlite / PostgreSQL） | [自建部署](https://touched-page.github.io/zh/guide/self-hosting) |
+| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | 单人自建个人媒体库、博客与开放协议节点（Docker + 嵌入式 PGlite / PostgreSQL） | [自建部署](https://touched-page.github.io/zh/guide/self-hosting) · [系统架构](https://touched-page.github.io/zh/guide/architecture) |
 | [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | 零数据库 Vercel 独立前端模板与 `<touched-work-card>` 独立嵌入卡片 | [前端与卡片](https://touched-page.github.io/zh/guide/frontend) |
-| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge（Manifest V3）一键收录扩展与 12 站点官方声明式规则包 | [扩展指南](https://touched-page.github.io/zh/guide/extension) |
-| [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | 社区声明式站点规则商店注册表（`registry.json` + 自动化安全校验） | [提交规则 PR](https://touched-page.github.io/zh/guide/extension#%E6%8F%90%E4%BA%A4%E4%BD%A0%E7%9A%84%E7%AB%99%E7%82%B9%E8%A7%84%E5%88%99) |
-| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | 轻量级 Android WebView 薄壳客户端（系统分享直收 + 端侧零跨域桥接） | [Android 客户端](https://touched-page.github.io/zh/guide/android) |
-| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | 官方网站、产品理念、`touched.json v1` 开放协议与双语开发文档 | [在线中文文档](https://touched-page.github.io/zh/) |
+| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge（Manifest V3）一键收录扩展与 12 站点官方声明式规则包 | [扩展指南](https://touched-page.github.io/zh/guide/extension) · [规则校验器](https://touched-page.github.io/zh/guide/extension#%E5%9C%A8%E7%BA%BF%E8%A7%84%E5%88%99%E5%8C%85%E6%A0%A1%E9%AA%8C%E4%B8%8E-url-%E6%B5%8B%E8%AF%95%E5%99%A8) |
+| [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | 社区声明式站点规则商店注册表（`registry.json` + 自动 ReDoS/Schema 校验） | [提交规则 PR](https://touched-page.github.io/zh/guide/extension#%E6%8F%90%E4%BA%A4%E4%BD%A0%E7%9A%84%E7%AB%99%E7%82%B9%E8%A7%84%E5%88%99) |
+| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | 轻量级 Android WebView 薄壳客户端（系统分享直收 + 端侧零跨域桥接） | [Android 客户端](https://touched-page.github.io/zh/guide/android) · [下载 APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
+| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | 官方网站、产品理念、系统架构、`touched.json v1` 演练场与规则校验器 | [中文文档](https://touched-page.github.io/zh/) · [协议演练场](https://touched-page.github.io/zh/guide/protocol#%E5%9C%A8%E7%BA%BF%E5%8D%8F%E8%AE%AE%E6%A0%A1%E9%AA%8C%E4%B8%8E%E9%A2%84%E8%A7%88%E6%BC%94%E7%BB%83%E5%9C%BA) |
 
 ## 参与共建与协议
 

@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/touched-page/touched-node/actions/workflows/ci.yml/badge.svg)](https://github.com/touched-page/touched-node/actions/workflows/ci.yml) [![Docker Image](https://img.shields.io/badge/ghcr.io-touched--node-2563EB?logo=docker&logoColor=white)](https://github.com/touched-page/touched-node/actions/workflows/release-image.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6)](./LICENSE) [![Docs](https://img.shields.io/badge/docs-touched--page.github.io-0F172A)](https://touched-page.github.io/guide/self-hosting)
 
-English | [简体中文](./README.zh-CN.md) | [Full Documentation](https://touched-page.github.io/guide/self-hosting)
+English | [简体中文](./README.zh-CN.md) | [Self-Hosting Guide](https://touched-page.github.io/guide/self-hosting) | [Architecture & Open-Core](https://touched-page.github.io/guide/architecture) | [Protocol Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground)
 
 </div>
 
@@ -20,12 +20,12 @@ English | [简体中文](./README.zh-CN.md) | [Full Documentation](https://touch
 
 ## Why `touched-node` Exists
 
-Modern review platforms trap your games, books, anime, and music inside vertical silos and collapse personal taste into meaningless average scores. `touched.page` flips the model around **People <-> Works** cross-medium taste exchange—and **`touched-node`** guarantees you never have to trust a central server to own your library.
+You should not have to trust a central server to keep decades of reviews, rankings, and essays. `touched-node` is the MIT-licensed single-user runtime behind `touched.page`—giving you a fast cross-medium media library that works offline forever and plugs directly into the open `touched.json v1` network whenever you choose. See our transparent [Open-Core boundary table](https://touched-page.github.io/guide/architecture#_3-transparent-open-core-boundaries).
 
-- **Personal tool first**: Full Playnite/Emby-style cross-medium workbench (`Me · Posts · Library`), subjective 5-tier TierMaker, Poster Studio, custom Theme Lists, and Markdown blog—usable offline forever with zero OAuth.
-- **Single container, zero external DB**: Ships with embedded **PGlite** on disk (`./data/pglite`), or switches automatically to external PostgreSQL / Neon / Supabase whenever `DATABASE_URL` is set.
-- **Strong distribution, weak center**: Serves CORS-enabled `/touched.json` (`touched.page/v1`) and `/rss.xml`, supports idempotent `touched.page/backup/v1` migration, optional Cloud Account Bridge at `/cloud`, and opt-in **Direct Node Pull** so followers fetch your latest updates straight from your server.
-- **NSFW text/media separation**: Adult work covers render directly in the browser without server proxy caching or `og:image` leaks.
+- **Personal tool first**: Desktop workbench (`Me · Posts · Library`), subjective 5-tier TierMaker, Poster Studio, custom Theme Lists, and Markdown essays—zero OAuth required.
+- **Single container, embedded PGlite**: Stores data in `./data/pglite` by default. To use PostgreSQL, set `DATABASE_URL` to a running database.
+- **Optional Cloud Bridge & Direct Node Pull**: Sync optionally with a free `touched.page` account at `/cloud`, and opt in to publish your `/touched.json` URL so followers pull fresh updates directly from your server over CORS.
+- **NSFW text/media separation**: Adult covers load directly in the browser without server image proxy caching or `og:image` leaks.
 
 ## Architecture
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ## 30-Second Quick Start (Docker + Embedded PGlite)
 
-Prebuilt multi-arch image `ghcr.io/touched-page/touched-node:latest` supports both `linux/amd64` and `linux/arm64`:
+Prebuilt multi-arch image `ghcr.io/touched-page/touched-node:latest` supports `linux/amd64` and `linux/arm64`:
 
 ```bash
 git clone https://github.com/touched-page/touched-node.git
@@ -57,7 +57,7 @@ printf 'OWNER_KEY=tp_live_%s\n' "$(openssl rand -hex 32)" >> .env
 docker compose up -d
 ```
 
-Verify health and open protocol headers:
+Verify health and test your live `/touched.json` immediately in the browser **[Interactive Protocol Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground)**:
 
 ```bash
 curl -s http://127.0.0.1:4411/healthz
@@ -66,7 +66,7 @@ curl -s http://127.0.0.1:4411/healthz
 curl -sI http://127.0.0.1:4411/touched.json | grep -iE 'HTTP/|access-control-allow-origin'
 ```
 
-Visit `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. See [docs/SELF-HOSTING.md](./docs/SELF-HOSTING.md) or the [Online Self-Hosting Guide](https://touched-page.github.io/guide/self-hosting) for Caddy HTTPS reverse proxy, external PostgreSQL, Cloud Bridge, and Direct Node Pull.
+Open `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. For Caddy HTTPS reverse proxy, external PostgreSQL, Cloud Bridge, and Direct Node Pull, see [docs/SELF-HOSTING.md](./docs/SELF-HOSTING.md) or the [Online Self-Hosting Guide](https://touched-page.github.io/guide/self-hosting).
 
 ## Configuration Reference
 
@@ -82,7 +82,7 @@ Visit `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. See [docs/SE
 | `BIND_IP` / `HOST_PORT` | Host interface & port mapped by Compose | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | Optional preconfigured Cloud Bridge settings | `https://touched.page` / empty |
 
-### Key Public Endpoints
+### Key Endpoints
 
 | Endpoint | Description |
 | --- | --- |
@@ -104,14 +104,14 @@ pnpm start
 
 ## Ecosystem
 
-| Repository | Role | Docs |
+| Repository | Role | Docs & Tools |
 | --- | --- | --- |
-| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library, blog & open-protocol node (Docker + embedded PGlite / PostgreSQL) | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) |
-| [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | Zero-DB Vercel personal blog & library template + `<touched-work-card>` Web Component | [Frontend & Embeds](https://touched-page.github.io/guide/frontend) |
-| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension & 12-site starter rule pack | [Extension Guide](https://touched-page.github.io/guide/extension) |
-| [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | Community declarative site-rules registry (`registry.json` + automated security validator) | [Submit Rule PR](https://touched-page.github.io/guide/extension#submit-a-site-rule-pr) |
-| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android WebView thin-shell with `ACTION_SEND` share capture & zero-CORS native bridge | [Android Shell](https://touched-page.github.io/guide/android) |
-| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official website, manifesto, `touched.json v1` open protocol & bilingual developer docs | [Live Docs](https://touched-page.github.io/) |
+| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library, blog & open-protocol node (Docker + embedded PGlite / PostgreSQL) | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) · [Architecture](https://touched-page.github.io/guide/architecture) |
+| [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | Zero-DB Vercel personal blog & library template + `<touched-work-card>` Web Component | [Frontend Guide](https://touched-page.github.io/guide/frontend) |
+| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension & 12-site starter rule pack | [Extension Guide](https://touched-page.github.io/guide/extension) · [Rule Validator](https://touched-page.github.io/guide/extension#interactive-rule-pack-validator) |
+| [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | Community declarative site-rules registry (`registry.json` + automated ReDoS/schema validator) | [Submit Rule PR](https://touched-page.github.io/guide/extension#submit-a-site-rule-pr) |
+| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android WebView thin-shell with `ACTION_SEND` share capture & zero-CORS bridge | [Android Shell](https://touched-page.github.io/guide/android) · [Preview APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
+| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official site, manifesto, Open-Core architecture, `touched.json v1` playground & rule validator | [Live Docs](https://touched-page.github.io/) · [Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground) |
 
 ## Contributing & License
 
