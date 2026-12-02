@@ -2,6 +2,7 @@ import MarkdownIt from 'markdown-it';
 import { makeEditorialCoverDataUri } from '../data/covers.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { isWorkNsfw, resolveSafeWorkImageUrl, type NsfwWorkLike } from '../utils/nsfw.js';
+import { isVerifiedSourceUrl } from '../utils/verified-sources.js';
 import type {
   DisplayMode,
   SpaceArticle,
@@ -191,10 +192,11 @@ export function prose(text = '', works: (SpaceWorkState & SingleTenantWorkRating
     );
     const systemList = normalizeSystemListAttr(attrs['system-list'] || matchedWork?.systemList, attrs.rating);
     const parsedRating = Number(attrs.rating);
+    const rawWorkUrl = attrs['work-url'] || matchedWork?.workUrl;
     const synthetic: SpaceWorkState & SingleTenantWorkRating = {
       id: matchedWork?.id || attrs['work-id'] || 'embedded-work',
       workTitle: attrs['work-title'] || matchedWork?.workTitle || '未命名作品',
-      workUrl: attrs['work-url'] || matchedWork?.workUrl,
+      workUrl: isVerifiedSourceUrl(rawWorkUrl) ? rawWorkUrl : undefined,
       coverUrl: attrs['cover-url'] || matchedWork?.customCoverUrl || matchedWork?.coverUrl,
       isNsfw: attrs['is-nsfw'] === 'true' || attrs['content-warning'] === 'nsfw' || Boolean(matchedWork && isSingleTenantWorkNsfw(matchedWork)),
       category: attrs.category || matchedWork?.category || matchedWork?.mediaType,
@@ -259,10 +261,15 @@ export function publicFootprints(space: SpacePayload): SpaceFootprint[] {
   );
 }
 
+export function safePublicWorkUrl(raw?: string | null): string {
+  const safe = safeUrl(raw ?? undefined);
+  return safe && isVerifiedSourceUrl(safe) ? safe : '';
+}
+
 export function poster(work: SpaceWorkState & SingleTenantWorkRating): string {
   const title = cleanTitle(work.workTitle || '');
   const coverSrc = resolveWorkCover(work);
-  const href = safeUrl(work.workUrl);
+  const href = safePublicWorkUrl(work.workUrl);
   const note = (work.note ?? '').trim();
   const nsfw = isSingleTenantWorkNsfw(work);
   const imgMarkup = `<img class="poster-img" src="${escapeHtml(coverSrc)}" alt="${escapeHtml(title)}" loading="lazy" referrerpolicy="no-referrer"${nsfw ? ' data-no-proxy="1"' : ''}>`;
@@ -287,7 +294,7 @@ export function workCard(work: SpaceWorkState & SingleTenantWorkRating, options:
   const effectiveCover = directWorkCover(work.customCoverUrl || work.coverUrl, nsfw);
   const coverSrc = resolveWorkCover(work);
   const title = cleanTitle(work.workTitle || '');
-  const href = safeUrl(work.workUrl);
+  const href = safePublicWorkUrl(work.workUrl);
   const cat = normalizeWorkCategory(work.category || work.mediaType);
   const status = sanitizeEditorialStatus(work.statusText);
   const note = (work.note ?? '').trim();
@@ -301,7 +308,7 @@ export function workCard(work: SpaceWorkState & SingleTenantWorkRating, options:
 
   const attrs: Record<string, string> = {
     'work-title': work.workTitle || '',
-    'work-url': safeUrl(work.workUrl) ? (work.workUrl ?? '') : '',
+    'work-url': href,
     'cover-url': safeUrl(effectiveCover) ? effectiveCover : '',
     category: cat !== 'other' ? cat : (work.category || ''),
     rating: tierNum,

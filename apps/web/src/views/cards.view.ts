@@ -12,6 +12,7 @@ import { renderReviewerOverlapHtml, renderReviewerSubscribeHtml, type ReviewerCa
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { normalizeDedupTitle } from '../utils/direct-node-dedup.js';
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
+import { isVerifiedSourceRef } from '../utils/verified-sources.js';
 export { computeHeatmapActivity, renderCheckinCalendarHtml } from '../utils/heatmap.js';
 export { renderArticleMarkdownHtml } from '../utils/article-markdown.js';
 const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
@@ -277,8 +278,9 @@ export function renderFootprintCard(
     expandBtnHtml: reviewParts.expandBtnHtml,
   });
   const workAliasesAttr = work ? ` data-work-aliases="${escapeHtml(getAllWorkTitleAliases(work).join(' '))}"` : '';
+  const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef) ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"` : '';
   return `
-    <article class="study-card" data-feed-kind="review" data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr} data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}">
+    <article class="study-card" data-feed-kind="review" data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
       <div class="card-meta-row${subBtnHtml ? ' has-reviewer-action' : ''}">
         ${renderUserAvatarHtml({ handle: fp.userHandle, name: localizedPersonName(fp.userName, fp.userHandle) })}
         <div class="tp-card-meta-main">

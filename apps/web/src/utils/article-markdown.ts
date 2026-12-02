@@ -4,6 +4,7 @@ import MarkdownIt from 'markdown-it';
 import { makeEditorialCoverDataUri, type DemoWork } from '../data.js';
 import { cleanWorkTitle, localizedWorkTitle, renderInSiteWorkCardMarkup, t } from '../i18n.js';
 import { isAdultNamespace, isWorkNsfw } from './nsfw.js';
+import { filterPublicSourceRefs, isVerifiedSourceUrl } from './verified-sources.js';
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
 md.renderer.rules.paragraph_open = () => '<p class="essay-p">';
@@ -41,15 +42,21 @@ export function renderArticleMarkdownHtml(
     const rawTitle = work ? localizedWorkTitle(work) : card['work-title'] || t('unnamedWork');
     const cleanedTitle = cleanWorkTitle(rawTitle);
     const resolvedCover = coverUrl || work?.coverUrl || makeEditorialCoverDataUri(cleanedTitle, normalizeCategory(card.category || work?.category).toUpperCase());
-    const parsedAttrSources = parseWorkCardSourcesAttr(card['work-sources']);
-    const workSources = work?.sourceRefs
+    const parsedAttrSources = filterPublicSourceRefs(parseWorkCardSourcesAttr(card['work-sources']));
+    const verifiedWorkRefs = filterPublicSourceRefs(work?.sourceRefs ?? []);
+    const workSources = verifiedWorkRefs
       .filter(sr => sr.canonicalUrl)
-      .map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl })) ?? [];
+      .map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl }));
     const mergedSources = workSources.length > 0 ? workSources : (parsedAttrSources.length > 0 ? parsedAttrSources : undefined);
+    const rawCardWorkUrl = card['work-url'] || '';
+    const safePublicWorkUrl =
+      (rawCardWorkUrl && (isVerifiedSourceUrl(rawCardWorkUrl) || rawCardWorkUrl.startsWith('/works/')) ? rawCardWorkUrl : '') ||
+      verifiedWorkRefs[0]?.canonicalUrl ||
+      (work ? `/works/${encodeURIComponent(work.id)}` : '');
     const cardIsNsfw = isWorkNsfw(work) || Boolean(mergedSources?.some(s => isAdultNamespace(s.namespace)));
     const omitCover = Boolean(opts?.hideNsfwCovers && cardIsNsfw);
     output.push(`<div class="essay-work-card" data-embedded-work-card data-work-card-raw="${escapeHtml(match[0])}" contenteditable="false">${renderInSiteWorkCardMarkup({
-      workUrl: card['work-url'] || work?.sourceRefs[0]?.canonicalUrl || '',
+      workUrl: safePublicWorkUrl,
       sources: mergedSources,
       workTitle: cleanedTitle,
       category: normalizeCategory(card.category || work?.category), subtype: work?.subtype, coverUrl: omitCover ? '' : resolvedCover,

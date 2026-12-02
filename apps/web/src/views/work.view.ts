@@ -18,6 +18,7 @@ import {
 } from '../utils/work-discovery.js';
 import { renderPosterCard, renderFootprintCard, renderArticleCard } from './cards.view.js';
 import { renderSourcePillHtml } from './space-library.view.js';
+import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 
 export interface WorkPageViewModel {
   display: RenderDisplayContext;
@@ -137,6 +138,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
     const ambientBgHtml = workNsfw
       ? `<div class="emby-ambient-bg is-nsfw-neutral" aria-hidden="true"></div>`
       : `<div class="emby-ambient-bg" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(backdropSrc, false)))});" aria-hidden="true"></div>`;
+    const publicSourceRefs = filterPublicSourceRefs(work.sourceRefs);
 
     const bodyHtml = `
       <div class="tp-work-page-shell">
@@ -166,10 +168,10 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
               <span class="sr-only">${t('revisit')}${viewerWorkState?.reconsumeCount ? ` (${t('revisitCount', { count: viewerWorkState.reconsumeCount })})` : ''}</span>
               <div class="emby-action-icons">
                 ${heroQuickEditIconHtml}
-                ${work.sourceRefs
+                ${publicSourceRefs
                   .map((sr) => renderSourcePillHtml(sr, 'emby-pill-btn'))
                   .join('')}
-                <a href="/studio?workId=${encodeURIComponent(work.id)}${work.sourceRefs[0]?.canonicalUrl ? `&amp;url=${encodeURIComponent(work.sourceRefs[0].canonicalUrl)}` : ''}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('embed'))} · ${escapeHtml(t('embedHint'))}" aria-label="${escapeHtml(t('embed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="sr-only">${t('embed')}</span></a>
+                <a href="/studio?workId=${encodeURIComponent(work.id)}${publicSourceRefs[0]?.canonicalUrl ? `&amp;url=${encodeURIComponent(publicSourceRefs[0].canonicalUrl)}` : ''}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('embed'))} · ${escapeHtml(t('embedHint'))}" aria-label="${escapeHtml(t('embed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="sr-only">${t('embed')}</span></a>
                 ${viewerHandle ? `<button type="button" class="emby-pill-btn tp-icon-btn tp-work-mute-btn${vm.viewerMutedWorkId ? ' is-muted' : ''}" data-work-page-mute-btn data-work-id="${escapeHtml(work.id)}" data-work-title="${escapeHtml(workDisplayTitle)}" data-mute-id="${escapeHtml(vm.viewerMutedWorkId || '')}" aria-pressed="${vm.viewerMutedWorkId ? 'true' : 'false'}" title="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}" aria-label="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="sr-only">${escapeHtml(t('mute.hideThisWork'))}</span></button><button type="button" class="emby-pill-btn tp-icon-btn tp-work-report-btn" data-report-trigger data-report-target-type="work" data-report-target-id="${escapeHtml(work.id)}" data-report-work-id="${escapeHtml(work.id)}" data-report-label="${escapeHtml(formatWorkTitleRef(workDisplayTitle))}" title="${escapeHtml(t('guardrails.reportAction'))}" aria-label="${escapeHtml(t('guardrails.reportAction'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span class="sr-only">${escapeHtml(t('guardrails.reportAction'))}</span></button>` : ''}
               </div>
             </div>

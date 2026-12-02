@@ -194,12 +194,14 @@ export type LinkWorkSourceResult =
       workId: string;
       canonicalKey: string;
       sourceRef?: DemoSourceRef;
+      verified?: boolean;
+      badge?: { label: string; bg: string; fg: string; icon?: string };
       mergedWorkId?: string;
       proposalId?: string;
       deduplicated?: boolean;
       message: string;
     }
-  | { ok: false; status: 400 | 404 | 409; error: string };
+  | { ok: false; status: 400 | 403 | 404 | 409; error: string };
 
 export type UnlinkWorkSourceResult =
   | {

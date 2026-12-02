@@ -23,6 +23,7 @@ import {
   wrapWorkTitleHtml,
 } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { isVerifiedSourceRef } from '../utils/verified-sources.js';
 import { formatEditorialDate, resolveFootprintBadges } from '../utils/format-editorial.js';
 import { collectDedupWorkTitles, extractNormalizedSourceKeys } from '../utils/direct-node-dedup.js';
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
@@ -147,6 +148,9 @@ export function renderSteamReviewCard(
   const reasonHtml = opts.reasonHtml || '';
   const muteMenuHtml = opts.muteMenuHtml || '';
 
+  const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef)
+    ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"`
+    : '';
   if (!bodyContent) {
     const ratedSentence = escapeHtml(t('feed.ratedWork', { work: '__WORK__' })).replace('__WORK__', workLinkHtml);
     const likeFooterHtml = renderReviewLikeFooter({
@@ -158,7 +162,7 @@ export function renderSteamReviewCard(
       readOnlyLikes: Boolean(opts.cloudContentBase),
     });
     return `
-      <article class="study-card tp-feed-micro-card" data-feed-kind="review" data-feed-compact="true"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr} data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}">
+      <article class="study-card tp-feed-micro-card" data-feed-kind="review" data-feed-compact="true"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
         <a href="${workHref}" class="tp-micro-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
           <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
         </a>
@@ -208,7 +212,7 @@ export function renderSteamReviewCard(
   });
 
   return `
-    <article class="study-card tp-steam-review-card" data-feed-kind="review"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr} data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}">
+    <article class="study-card tp-steam-review-card" data-feed-kind="review"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
       ${reasonHtml}
       <div class="card-meta-row tp-steam-meta-row${muteMenuHtml ? ' has-card-more' : ''}">
         ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName })}

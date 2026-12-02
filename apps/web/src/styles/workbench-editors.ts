@@ -315,5 +315,18 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     background: #059669; color: #FFFFFF; font-size: 0.72rem; font-weight: 800;
     display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
+  .pn-source-personal-badge {
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    padding: 0.08rem 0.45rem; border-radius: 999px;
+    border: 1px solid var(--tp-border-strong);
+    background: var(--tp-bg-inset);
+    color: var(--tp-ink-muted);
+    font-size: 0.7rem; font-weight: 500; line-height: 1.4; white-space: nowrap;
+  }
+  html[data-theme="light"] .pn-source-personal-badge {
+    background: rgba(15, 23, 42, 0.04);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: var(--tp-ink-secondary);
+  }
 
 ${WORKBENCH_FULL_PAGE_EDITOR_CSS}`;

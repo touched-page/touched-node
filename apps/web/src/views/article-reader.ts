@@ -18,6 +18,7 @@ import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js'
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
 import { buildArticleOpenGraph } from '../utils/opengraph.js';
+import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 import { renderArticleBodyWithToc, renderArticleTocMobile, renderArticleTocSidebar } from './blog-index.view.js';
 import { estimateReadingMinutes, formatArticleDate, renderInlineComments } from './cards.view.js';
 import { renderArticleLikeControl } from './review-display.js';
@@ -71,11 +72,12 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
         sanitizeEditorialStatus(authorState?.statusText) || sanitizeEditorialStatus(authorState?.partContext);
       const rawAuthorNote = (authorState?.summaryNote || '').trim();
       const authorReviewQuote = rawAuthorNote ? splitReviewQuoteAndBody(rawAuthorNote).quote : '';
-      const workSources = targetWork.sourceRefs
+      const verifiedRefs = filterPublicSourceRefs(targetWork.sourceRefs);
+      const workSources = verifiedRefs
         .filter(sr => sr.canonicalUrl)
         .map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl }));
       return renderInSiteWorkCardMarkup({
-        workUrl: targetWork.sourceRefs[0]?.canonicalUrl ?? `/works/${encodeURIComponent(targetWork.id)}`,
+        workUrl: verifiedRefs[0]?.canonicalUrl ?? `/works/${encodeURIComponent(targetWork.id)}`,
         sources: workSources.length > 0 ? workSources : undefined,
         workTitle: fullTitle,
         category: targetWork.category,

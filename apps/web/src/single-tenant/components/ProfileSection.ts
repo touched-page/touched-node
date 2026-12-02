@@ -13,6 +13,7 @@ import {
   publicTopics,
   resolveTierLabel,
   resolveWorkCover,
+  safePublicWorkUrl,
   safeUrl,
   sanitizeEditorialStatus,
   stripMarkdownSummary,
@@ -120,8 +121,9 @@ export function ProfileSection(space: SpacePayload, _options?: { siteOrigin?: st
           const rawStatus = sanitizeEditorialStatus(item.partProgressText) || sanitizeEditorialStatus(item.statusAtLog);
           const statusText = rawStatus && rawStatus !== tierLabel ? rawStatus : '';
           const noteText = (item.text ?? item.content ?? '').trim();
-          const workHref = work ? (safeUrl(work.workUrl) || `/?tab=library#work-${encodeURIComponent(work.id)}`) : '';
-          const isExternalWork = Boolean(work && safeUrl(work.workUrl));
+          const verifiedWorkHref = work ? safePublicWorkUrl(work.workUrl) : '';
+          const workHref = work ? (verifiedWorkHref || `/?tab=library#work-${encodeURIComponent(work.id)}`) : '';
+          const isExternalWork = Boolean(verifiedWorkHref);
           return `<div class="timeline-entry">
             <div class="timeline-meta">
               ${dateLabel ? `<time datetime="${escapeHtml(dateLabel)}">${escapeHtml(dateLabel)}</time>` : ''}

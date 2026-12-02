@@ -133,6 +133,22 @@ export {
   type TastePeerProfile,
 } from './utils/discover-feed-helpers.js';
 export {
+  DEFAULT_UNVERIFIED_BADGE,
+  VERIFIED_SOURCE_REGISTRY,
+  matchVerifiedSourceByUrl,
+  isVerifiedSourceUrl,
+  isVerifiedSourceRef,
+  filterPublicSourceRefs,
+  filterOwnerVisibleSourceRefs,
+  getVerifiedSourceDisplayName,
+  resolveSourceBadge,
+  renderSourceBadgeSvg,
+  renderClientSourceBadgeHelpers,
+  type VerifiedSourceDefinition,
+  type SourceRefLike,
+  type ResolvedSourceBadge,
+} from './utils/verified-sources.js';
+export {
   WORK_TITLE_ALIAS_MAX_CHARS,
   WORK_TITLE_ALIASES_PER_LOCALE_CAP,
   STRICT_JAPANESE_NAMESPACES,

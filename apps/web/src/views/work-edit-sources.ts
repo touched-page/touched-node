@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoSourceRef, DemoWork } from '../data.js';
 import { t } from '../i18n.js';
+import { isVerifiedSourceRef } from '../utils/verified-sources.js';
 import { getSourcePlatformName, renderSourcePillHtml } from './space-library.view.js';
 
 export interface WorkEditSourceFeedback {
@@ -31,15 +32,19 @@ function resolveFeedbackTone(status: string): 'success' | 'info' | 'error' {
 
 function renderSourceRow(handle: string, workId: string, sr: DemoSourceRef, canUnlink: boolean): string {
   const ns = sr.namespace.toLowerCase();
-  const pName = getSourcePlatformName(ns) || sr.label || sr.namespace;
+  const pName = getSourcePlatformName(ns, sr.canonicalUrl) || sr.label || sr.namespace;
+  const verified = isVerifiedSourceRef(sr);
   const unlinkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(workId)}/sources/${encodeURIComponent(sr.id)}/delete`;
   const unlinkLabel = t('sources.unlinkBtn');
+  const personalBadgeHtml = verified
+    ? ''
+    : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
   return `
-    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}">
+    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}">
       <div class="pn-edit-source-row-left">
         ${renderSourcePillHtml(sr)}
         <div class="pn-edit-source-meta">
-          <strong class="pn-edit-source-name">${escapeHtml(pName)}</strong>
+          <strong class="pn-edit-source-name">${escapeHtml(pName)}</strong>${personalBadgeHtml}
           <a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="tp-link-muted pn-source-id-link">${escapeHtml(sr.namespace)}:${escapeHtml(sr.externalId)} ${EXT_ARROW_SVG}</a>
         </div>
       </div>
@@ -69,7 +74,9 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-unlinking-label="${escapeHtml(t('sources.unlinking'))}"
       data-link-btn-label="${escapeHtml(t('sources.linkBtn'))}"
       data-empty-msg="${escapeHtml(t('sources.emptyInput'))}"
-      data-error-msg="${escapeHtml(t('sources.requestFailed'))}">
+      data-error-msg="${escapeHtml(t('sources.requestFailed'))}"
+      data-personal-link-badge="${escapeHtml(t('sources.personalLinkBadge'))}"
+      data-personal-link-hint="${escapeHtml(t('sources.personalLinkHint'))}">
       <div class="pn-edit-sec-head pn-edit-sources-head">
         <span class="pn-edit-label">${t('sources.sectionTitle')}</span>
         <span class="badge-mono pn-sources-count" data-sources-count>${work.sourceRefs.length}</span>

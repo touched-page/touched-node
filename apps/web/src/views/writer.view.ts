@@ -7,6 +7,7 @@ import { POST_MARKDOWN_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, STATUS_TEXT_
 import { renderArticleMarkdownHtml } from './cards.view.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
+import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 
 export { renderArticleReaderPage, type ArticleReaderViewModel } from './article-reader.js';
 export interface WriterPageViewModel {
@@ -26,12 +27,15 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
     const { authorStudy, works, workId, draft = {}, error = '', siteOrigin, showPrivateBanner, checkinDaysCount } = vm;
     const authorHandle = authorStudy.handle;
     const studyStates = authorStudy.states;
-    const snippetFor = (item: DemoWork) => generateWorkCardHtml({
-      workUrl: item.sourceRefs[0]?.canonicalUrl || `${siteOrigin}/works/${item.id}`,
-      sources: item.sourceRefs.filter(sr => sr.canonicalUrl).map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl })),
-      workTitle: localizedWorkTitle(item),
-      category: item.category, rating: 5, status: 'done', note: studyStates.find(st => st.workId === item.id)?.summaryNote || '',
-    });
+    const snippetFor = (item: DemoWork) => {
+      const verifiedRefs = filterPublicSourceRefs(item.sourceRefs);
+      return generateWorkCardHtml({
+        workUrl: verifiedRefs[0]?.canonicalUrl || `${siteOrigin}/works/${item.id}`,
+        sources: verifiedRefs.filter(sr => sr.canonicalUrl).map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl })),
+        workTitle: localizedWorkTitle(item),
+        category: item.category, rating: 5, status: 'done', note: studyStates.find(st => st.workId === item.id)?.summaryNote || '',
+      });
+    };
     const content = typeof draft.contentMarkdown === 'string' ? draft.contentMarkdown : workId && works[workId] ? snippetFor(works[workId]) : '';
     const title = typeof draft.title === 'string' ? draft.title : '';
     const articleId = typeof draft.articleId === 'string' ? draft.articleId : '';
@@ -266,8 +270,9 @@ export function renderStudioResponse(input: {
       Object.values(works)[0];
 
     const unnamedTitle = t('unnamedWork');
+    const verifiedStudioRefs = work ? filterPublicSourceRefs(work.sourceRefs) : [];
     const source = work
-      ? (work.sourceRefs[0] ?? { canonicalUrl: `${siteOrigin}/works/${work.id}`, namespace: 'web', externalId: work.id })
+      ? (verifiedStudioRefs[0] ?? { canonicalUrl: `${siteOrigin}/works/${work.id}`, namespace: 'web', externalId: work.id })
       : { canonicalUrl: siteOrigin, namespace: 'web', externalId: '' };
     const workTitle = work ? localizedWorkTitle(work) : unnamedTitle;
     const workCover = work
@@ -305,7 +310,7 @@ export function renderStudioResponse(input: {
     const allowComments = params.allowComments !== 'false';
     const discussUrl = work ? `${siteOrigin}/works/${work.id}` : siteOrigin;
     const cardSources = work
-      ? work.sourceRefs.filter(sr => sr.canonicalUrl).map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl }))
+      ? verifiedStudioRefs.filter(sr => sr.canonicalUrl).map(sr => ({ namespace: sr.namespace, label: sr.label, url: sr.canonicalUrl }))
       : undefined;
     const cardProps = {
       workUrl: extracted.canonicalUrl,

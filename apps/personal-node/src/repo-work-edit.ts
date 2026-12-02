@@ -11,6 +11,7 @@ import {
   normalizeRating,
   parseSourceShorthand,
   removeWorkTitleAlias,
+  resolveSourceBadge,
   REVIEW_NOTE_MAX_WEIGHT,
   SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
@@ -276,12 +277,16 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
             `UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`,
             [Boolean(found.row.is_nsfw) || isNsfw, JSON.stringify(mergedTitles), new Date().toISOString(), found.row.id],
           );
+          const mappedExisting = mapSourceRef(existing, found.row.public_id);
+          const badgeInfo = resolveSourceBadge(mappedExisting);
           return {
             ok: true,
             status: 'already_linked',
             workId: found.row.public_id,
             canonicalKey: found.row.public_id,
-            sourceRef: mapSourceRef(existing, found.row.public_id),
+            sourceRef: mappedExisting,
+            verified: badgeInfo.verified,
+            badge: badgeInfo.badge,
             deduplicated: true,
             message: t('sources.alreadyLinked'),
           };
@@ -298,12 +303,16 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         `UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`,
         [Boolean(found.row.is_nsfw) || isNsfw, JSON.stringify(mergedTitles), new Date().toISOString(), found.row.id],
       );
+      const mappedInserted = mapSourceRef(inserted, found.row.public_id);
+      const badgeInfo = resolveSourceBadge(mappedInserted);
       return {
         ok: true,
         status: 'linked',
         workId: found.row.public_id,
         canonicalKey: found.row.public_id,
-        sourceRef: mapSourceRef(inserted, found.row.public_id),
+        sourceRef: mappedInserted,
+        verified: badgeInfo.verified,
+        badge: badgeInfo.badge,
         message: t('sources.linkedSuccess'),
       };
     },

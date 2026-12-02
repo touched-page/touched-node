@@ -19,6 +19,7 @@ import { renderSettingsNavScript } from './settings-nav.js';
 import { renderToastScript } from './toast.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
 import { renderReportDialogScript } from './report-dialog.js';
+import { renderClientSourceBadgeHelpers } from '../utils/verified-sources.js';
 
 /** Server-resolved labels and identity used by the inline browser script. */
 export interface ClientScriptConfig {
@@ -207,7 +208,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
-  return `${renderToastScript()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+  return `${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });

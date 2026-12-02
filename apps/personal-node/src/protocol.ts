@@ -5,6 +5,7 @@ import {
   BODY_LIMIT_DEFAULT_BYTES,
   BODY_LIMIT_IMPORT_BYTES,
   buildFollowingJsonPayload,
+  filterPublicSourceRefs,
   generateWorkCardHtml,
   httpUrl,
   normalizeRating,
@@ -173,9 +174,11 @@ export function mountDataRoutes(
     if (!bodyRes.ok) return c.json({ error: 'Expected JSON body' }, 400);
     const result = await repo.captureWork(bodyRes.data as ExtensionCaptureInput);
     if (!result.ok) return c.json({ error: result.error }, result.status);
+    const verifiedRefs = filterPublicSourceRefs(result.work.sourceRefs);
+    const discussUrl = `${resolvePublicOrigin(c)}/works/${result.work.id}`;
     const cardHtml = generateWorkCardHtml({
-      workUrl: result.sourceRef.canonicalUrl,
-      sources: result.work.sourceRefs.map(sr => ({ namespace: sr.namespace, url: sr.canonicalUrl })),
+      workUrl: verifiedRefs[0]?.canonicalUrl ?? discussUrl,
+      sources: verifiedRefs.length > 0 ? verifiedRefs.map(sr => ({ namespace: sr.namespace, url: sr.canonicalUrl })) : undefined,
       workTitle: result.work.primaryTitle,
       category: result.work.category,
       coverUrl: result.work.isNsfw ? undefined : (result.state.customCoverUrl || result.work.coverUrl),
@@ -183,7 +186,7 @@ export function mountDataRoutes(
       partContext: result.state.statusText,
       rating: result.state.rating,
       note: result.state.summaryNote,
-      discussUrl: `${resolvePublicOrigin(c)}/works/${result.work.id}`,
+      discussUrl,
     });
     c.header('Cache-Control', 'no-store');
     return c.json({ ok: true, created: result.created, work: result.work, sourceRef: result.sourceRef, state: result.state, cardHtml }, 200);

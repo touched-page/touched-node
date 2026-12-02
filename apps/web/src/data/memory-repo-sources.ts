@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { extractFromHtmlAndUrl, parseSourceShorthand } from '../site-rules/index.js';
 import { t } from '../i18n.js';
 import { isAdultNamespace, isWorkNsfw } from '../utils/nsfw.js';
+import { resolveSourceBadge } from '../utils/verified-sources.js';
 import { collectTitleEntriesFromSource, mergeTitlesI18n, type WorkTitleEntryInput } from '../utils/work-titles.js';
 import type { DemoSourceRef, DemoWork } from './types.js';
 import { httpUrl, type WebStoreInstance } from './memory-repository.js';
@@ -240,7 +241,26 @@ export function createMemoryWorkSourcesMethods(
       }
 
       const { namespace, externalId, canonicalUrl, extractedTitle, originalTitle, localizedTitles } = parsed.data;
+      const resolvedBadge = resolveSourceBadge({ namespace, externalId, canonicalUrl });
+      const isVerified = resolvedBadge.verified;
       const isNsfw = input.isNsfw === true || parsed.data.isNsfw === true || isAdultNamespace(namespace);
+      const actorOwnsTarget = Boolean(
+        studies[handle]?.states.some(st => st.workId === targetWork.id) ||
+        studies[handle]?.topics.some(tp => tp.items.some(item => item.workId === targetWork.id)) ||
+        studies[handle]?.articles.some(art => art.workId === targetWork.id),
+      );
+      const targetReferencedByOther = Object.entries(studies).some(([studyHandle, study]) => {
+        if (studyHandle === handle) return false;
+        return (
+          study.states.some(st => st.workId === targetWork.id) ||
+          study.topics.some(tp => tp.items.some(item => item.workId === targetWork.id)) ||
+          study.articles.some(art => art.workId === targetWork.id) ||
+          study.footprints.some(fp => fp.workId === targetWork.id)
+        );
+      });
+      if (!isVerified && !actorOwnsTarget && targetReferencedByOther) {
+        return { ok: false, status: 403, error: t('sources.unverifiedCrossUserBlocked') };
+      }
       const incomingTitleEntries = collectTitleEntriesFromSource({
         title: extractedTitle,
         originalTitle,
@@ -264,6 +284,8 @@ export function createMemoryWorkSourcesMethods(
           workId: targetWork.id,
           canonicalKey: targetWork.id,
           sourceRef: existingOnTarget,
+          verified: isVerified,
+          badge: resolvedBadge.badge,
           deduplicated: true,
           message: t('sources.alreadyLinked'),
         };
@@ -286,12 +308,39 @@ export function createMemoryWorkSourcesMethods(
           );
         });
         if (referencedByOtherUser) {
+          if (!isVerified) {
+            // Unverified personal link: never cross-user merge or propose; attach cleanly to actor's own work.
+            const safePart = `${namespace}-${externalId}`.replace(/[^a-z0-9-_]/gi, '-').toLowerCase().slice(0, 64);
+            const personalRef: DemoSourceRef = {
+              id: `sr-${safePart}-${randomUUID().slice(0, 6)}`,
+              workId: targetWork.id,
+              namespace: namespace as DemoSourceRef['namespace'],
+              label: namespace,
+              externalId,
+              canonicalUrl,
+              extractedTitle: extractedTitle || targetWork.primaryTitle,
+            };
+            targetWork.sourceRefs.push(personalRef);
+            store.save();
+            return {
+              ok: true,
+              status: 'linked',
+              workId: targetWork.id,
+              canonicalKey: targetWork.id,
+              sourceRef: personalRef,
+              verified: false,
+              badge: resolvedBadge.badge,
+              message: t('sources.linkedSuccess'),
+            };
+          }
           return {
             ok: true,
             status: 'proposed',
             workId: targetWork.id,
             canonicalKey: targetWork.id,
             proposalId: `prop-${randomUUID().slice(0, 8)}`,
+            verified: true,
+            badge: resolvedBadge.badge,
             message: t('sources.mergeProposed'),
           };
         }
@@ -317,6 +366,8 @@ export function createMemoryWorkSourcesMethods(
           workId: targetWork.id,
           canonicalKey: targetWork.id,
           sourceRef: movedRef,
+          verified: isVerified,
+          badge: resolvedBadge.badge,
           mergedWorkId,
           message: t('sources.mergedSuccess'),
         };
@@ -348,6 +399,8 @@ export function createMemoryWorkSourcesMethods(
         workId: targetWork.id,
         canonicalKey: targetWork.id,
         sourceRef: newRef,
+        verified: isVerified,
+        badge: resolvedBadge.badge,
         message: t('sources.linkedSuccess'),
       };
     },

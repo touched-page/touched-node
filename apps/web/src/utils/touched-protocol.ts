@@ -3,6 +3,7 @@ import type { PublicBinding } from '../data/types.js';
 import { sanitizeEditorialStatus } from './format-editorial.js';
 import { normalizeExternalNodeUrl } from './node-url.js';
 import { isAdultNamespace } from './nsfw.js';
+import { filterPublicSourceRefs } from './verified-sources.js';
 
 export const TOUCHED_PROTOCOL_V1 = 'touched.page/v1' as const;
 export const TOUCHED_FOLLOWING_V1 = 'touched.page/following/v1' as const;
@@ -249,7 +250,7 @@ export function buildTouchedProtocolPayload(
               : null,
           coverUrl: review.work.coverUrl?.trim() || null,
           workUrl: `${origin}/works/${encodeURIComponent(review.work.publicId)}`,
-          sources: review.work.sources.map(src => ({
+          sources: filterPublicSourceRefs(review.work.sources).map(src => ({
             namespace: src.namespace,
             externalId: src.externalId,
             canonicalUrl: src.canonicalUrl,
@@ -274,7 +275,7 @@ export function buildTouchedProtocolPayload(
         updatedAt: normalizeIsoTimestamp(post.updatedAt),
         ...(isNsfw ? { contentWarning: 'nsfw' as const } : {}),
         workPublicIds: [...new Set(post.workPublicIds.filter(Boolean))],
-        workSources: post.workSources.map(src => ({
+        workSources: filterPublicSourceRefs(post.workSources).map(src => ({
           workPublicId: src.workPublicId,
           namespace: src.namespace,
           externalId: src.externalId,

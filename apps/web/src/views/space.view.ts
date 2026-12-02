@@ -12,8 +12,9 @@ import { buildProfileOpenGraph } from '../utils/opengraph.js';
 import { renderPublicProfileLinksHtml } from '../utils/public-bindings.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import type { BlogQueryOptions } from './blog-index.view.js';
-import { renderSpaceLibrary } from './space-library.view.js';
+import { getSourcePlatformName, renderSpaceLibrary } from './space-library.view.js';
 import { renderSpacePanels, resolveStageHeroBackdrop, type SpaceViewModel } from './space-panels.view.js';
+import { filterPublicSourceRefs, resolveSourceBadge } from '../utils/verified-sources.js';
 
 export interface StudyPageQuery {
   tab?: string;
@@ -276,7 +277,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                   data-pn-note="${escapeHtml(st.summaryNote)}"
                   data-pn-updated="${escapeHtml(formatEditorialDate(st.updatedAt))}"
                   data-pn-tags="${escapeHtml(JSON.stringify(st.tags || []))}"
-                  data-pn-sources="${escapeHtml(JSON.stringify((w?.sourceRefs || []).map(sr => ({ ns: sr.namespace, label: `${sr.namespace}:${sr.externalId}`, url: sr.canonicalUrl }))))}"
+                  data-pn-sources="${escapeHtml(JSON.stringify(filterPublicSourceRefs(w?.sourceRefs || [], { includeUnverified: isOwner }).map(sr => { const resolved = resolveSourceBadge(sr); return { ns: sr.namespace, label: `${sr.namespace}:${sr.externalId}`, url: sr.canonicalUrl, name: getSourcePlatformName(sr.namespace, sr.canonicalUrl) || resolved.displayName || sr.label || sr.namespace, badge: resolved.badge }; })))}"
                 >
                   ${thumbHtml}
                    ${titleHtml}

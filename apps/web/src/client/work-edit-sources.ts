@@ -3,14 +3,6 @@ import type { ClientScriptConfig } from './index.js';
 export function renderWorkEditSources(config: ClientScriptConfig): string {
   return `    (() => {
       const srcNames = ${JSON.stringify(config.i18nStrings.sourceNames)};
-      const srcIcons = {
-        steam: '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#132E53"/><path fill="#ffffff" d="M15.907 4.386c-2.496 0-4.524 2.029-4.524 4.524v.059l-2.861 4.142c-.063-.002-.125-.006-.188-.006-.709 0-1.367.219-1.912.59L.022 11.037C-.007 11.355 0 14.12 0 14.12l5.048 2.084c.315 1.554 1.696 2.727 3.331 2.727 1.875 0 3.39-1.521 3.39-3.396 0-.054-.004-.107-.004-.159l4.076-2.911h.105c2.494 0 4.524-2.028 4.524-4.525s-2.03-4.527-4.524-4.527zm-8.367 13.824l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012zm8.4-6.288c-1.665 0-3.015-1.35-3.015-3.015 0-1.662 1.35-3.015 3.015-3.015 1.662 0 3.015 1.353 3.015 3.015 0 1.665-1.352 3.015-3.015 3.015zm0-5.28c-1.252 0-2.265 1.014-2.265 2.266 0 1.251 1.012 2.265 2.265 2.265 1.249 0 2.266-1.014 2.266-2.265 0-1.252-1.017-2.266-2.266-2.266z"/></svg>',
-        douban: '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#00B51D"/><g fill="#FFFFFF" transform="translate(5.8, 5.8) scale(0.85)"><path d="M15.64 15.72l-.912 3.168H9.216l-.984-3.168h7.408zM21.6 3.6v2.4H2.4V3.6h19.2zm-2.184 4.104v7.992H18l-.888 3.192h4.488V21.6H2.4v-2.712h4.608l-.984-3.192H4.584V7.704h14.832zm-2.808 2.4H7.392v3.192h9.216v-3.192z"/></g></svg>',
-        bangumi: '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#F09199"/><path d="M11.5 6.8L14.6 10h2.8l3.1-3.2" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="10" width="18" height="14" rx="4.2" fill="#FFFFFF"/><rect x="9.5" y="12.4" width="13" height="9.2" rx="2.4" fill="#F09199"/><rect x="12.2" y="14.6" width="1.8" height="3.6" rx="0.9" fill="#FFFFFF"/><rect x="18" y="14.6" width="1.8" height="3.6" rx="0.9" fill="#FFFFFF"/></svg>',
-        vndb: '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#142841"/><path d="M7.2 11.2L11 21l3.8-9.8M17.2 21V11.2L23.8 21V11.2" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-        erogamescape: '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#D97706"/><path d="M14 11H8.8v10H14M8.8 16h4.4M22.8 12.6c-.5-1-1.5-1.6-2.8-1.6h-1.4c-1.4 0-2.5 1-2.5 2.4 0 1.3 1 2.3 2.4 2.5l1.6.2c1.4.2 2.4 1.1 2.4 2.5 0 1.4-1.1 2.4-2.6 2.4h-1.6c-1.3 0-2.3-.6-2.8-1.6" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      };
-      const defIcon = '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#334155"/><circle cx="16" cy="16" r="9" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><path d="M7.6 13h16.8M7.6 19h16.8M16 7a14 14 0 0 1 0 18M16 7a14 14 0 0 0 0 18" fill="none" stroke="#FFFFFF" stroke-width="1.6"/></svg>';
       const unlinkIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const extArrowIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
       const esc = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -38,19 +30,25 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         return '<button type="submit" formaction="' + esc(unlinkAction) + '" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="' + esc(sourceRefId) + '" title="' + esc(unlinkLabel) + '" aria-label="' + esc(unlinkLabel) + '">' + unlinkIcon + '<span class="sr-only">' + esc(unlinkLabel) + '</span></button>';
       };
 
-      const buildSourceRowHtml = (section, sr, canUnlink) => {
+      const buildSourceRowHtml = (section, sr, canUnlink, meta) => {
         const ns = String(sr.namespace || '').toLowerCase();
         const pName = srcNames[ns] || sr.label || sr.namespace || '';
-        const icon = srcIcons[ns] || defIcon;
+        const icon = typeof renderSourceBadgeSvgClient === 'function' ? renderSourceBadgeSvgClient(meta && meta.badge) : '';
+        const isVerified = meta && typeof meta.verified === 'boolean' ? meta.verified : Boolean(srcNames[ns]);
+        const personalBadgeLabel = section.getAttribute('data-personal-link-badge') || 'Personal link';
+        const personalBadgeHint = section.getAttribute('data-personal-link-hint') || '';
+        const personalBadgeHtml = isVerified
+          ? ''
+          : '<span class="pn-source-personal-badge" data-source-unverified="true" title="' + esc(personalBadgeHint) + '">' + esc(personalBadgeLabel) + '</span>';
         const fullRef = (sr.namespace || '') + ':' + (sr.externalId || '');
         const tooltip = (sr.label || pName) + ' · ' + (sr.externalId || '');
         const href = safeHref(sr.canonicalUrl);
-        const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
-        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '">' +
+        const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
+        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '">' +
           '<div class="pn-edit-source-row-left">' +
             pillHtml +
             '<div class="pn-edit-source-meta">' +
-              '<strong class="pn-edit-source-name">' + esc(pName) + '</strong>' +
+              '<strong class="pn-edit-source-name">' + esc(pName) + '</strong>' + personalBadgeHtml +
               '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="tp-link-muted pn-source-id-link">' + esc(fullRef) + ' ' + extArrowIcon + '</a>' +
             '</div>' +
           '</div>' +
@@ -154,7 +152,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
                 (el) => el.getAttribute('data-source-ref-id') === data.sourceRef.id,
               );
               if (!exists) {
-                listEl.insertAdjacentHTML('beforeend', buildSourceRowHtml(section, data.sourceRef, true));
+                listEl.insertAdjacentHTML('beforeend', buildSourceRowHtml(section, data.sourceRef, true, { verified: data.verified, badge: data.badge }));
               }
             }
             syncSourcesUi(section);
