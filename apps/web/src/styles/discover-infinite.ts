@@ -11,8 +11,8 @@ export const DISCOVER_INFINITE_CSS = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: var(--tp-ctrl-xs, 28px);
-    padding: 0 0.56rem;
+    height: var(--tp-ctrl-sm, 32px);
+    padding: 0 0.62rem;
     line-height: 1;
   }
   .tp-pref-toggle-pill {
@@ -21,8 +21,8 @@ export const DISCOVER_INFINITE_CSS = `
     align-items: center;
     justify-content: center;
     gap: 0.38rem;
-    height: var(--tp-ctrl-xs, 28px);
-    padding: 0 0.68rem;
+    height: var(--tp-ctrl-sm, 32px);
+    padding: 0 0.72rem;
     border-radius: 999px;
     border: 1px solid var(--tp-border-strong);
     background: var(--tp-bg-inset);

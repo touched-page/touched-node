@@ -71,8 +71,8 @@ describe('Batch A (Web) — 5-Locale Onboarding, Random Pseudonym Generator & Op
     expect(defaultProfileHtml).not.toContain('LinPrivateLD');
 
     const settingsHtml = await (await app.request('/settings')).text();
-    expect(settingsHtml).toContain('在个人主页公开展示此绑定');
-    expect(settingsHtml).toContain('在个人主页公开展示此链接');
+    expect(settingsHtml).toContain('公开绑定');
+    expect(settingsHtml).toContain('公开博客链接');
     expect(settingsHtml).toContain('https://lin-notes.me');
     expect(settingsHtml).toContain('@LinPrivateGH');
     expect(settingsHtml).toContain('@LinPrivateLD');

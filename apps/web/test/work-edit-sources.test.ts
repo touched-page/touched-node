@@ -37,7 +37,7 @@ describe('@touched/web — work edit multi-platform sources management', () => {
 
       const section = doc.querySelector('[data-work-sources-section]')!;
       expect(section).not.toBeNull();
-      expect(section.textContent).toContain('多平台来源');
+      expect(section.textContent).toContain('来源');
       expect(doc.querySelector('[data-sources-count]')?.textContent?.trim()).toBe('5');
 
       const rows = Array.from(doc.querySelectorAll('[data-work-sources-list] .pn-edit-source-row'));

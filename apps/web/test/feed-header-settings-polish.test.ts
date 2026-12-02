@@ -232,9 +232,9 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
     expect(SETTINGS_NAV_CSS).toContain('overflow-x: auto;');
     expect(SETTINGS_NAV_CSS).toContain('scrollbar-width: none;');
     expect(SETTINGS_NAV_CSS).not.toContain('grid-template-columns: repeat(2');
-    expect(SETTINGS_NAV_CSS).toContain('padding: 0 0.65rem;');
-    expect(SETTINGS_NAV_CSS).toContain('gap: 0.38rem;');
-    expect(SETTINGS_NAV_CSS).toContain('font-size: 0.78rem;');
+    expect(SETTINGS_NAV_CSS).toContain('padding: 0 0.5rem;');
+    expect(SETTINGS_NAV_CSS).toContain('gap: 0.28rem;');
+    expect(SETTINGS_NAV_CSS).toContain('font-size: 0.75rem;');
     expect(SETTINGS_NAV_CSS).toContain('mask-image: linear-gradient(to right,');
     expect(SETTINGS_NAV_CSS).toContain('scroll-margin-top: 124px;');
     expect(SETTINGS_NAV_CSS).toContain('scroll-margin-top: 64px;');

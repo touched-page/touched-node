@@ -338,7 +338,12 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
       siteOrigin: vm.siteOrigin || 'https://touched.page',
     };
     const trimmedBio = (study.bio || '').trim();
-    const aboutProse = (study.aboutMe || study.bio || t('defaultBio')).trim();
+    const rawAboutProse = (study.aboutMe || study.bio || '').trim();
+    const aboutProseHtml = rawAboutProse
+      ? `<p class="gh-about-prose">${escapeHtml(rawAboutProse)}</p>`
+      : isOwner
+        ? `<p class="gh-about-prose"><a href="/settings#settings-profile" class="tp-inline-link gh-about-edit-link" style="margin-left:0;" data-complete-profile-link>${escapeHtml(t('profile.completeProfileCta'))}</a></p>`
+        : '';
     const cleanStudyName = cleanPersonName(study.displayName);
     const isFollowingStudy = Boolean(viewerHandle && vm.viewerFollowingHandles.includes(study.handle));
     const bodyHtml = `
@@ -380,7 +385,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                   <span class="gh-about-heading"><strong>${escapeHtml(t('profile.aboutHeading'))}</strong></span>
                   <span>${t('works')} <strong>${study.states.length}</strong> · ${t('posts')} <strong data-profile-article-count>${study.articles.length}</strong> · ${t('logs')} <strong>${study.footprints.length}</strong></span>
                 </div>
-                <p class="gh-about-prose">${escapeHtml(aboutProse)}${isOwner && !trimmedBio ? ` <a href="/settings#settings-profile" class="tp-inline-link gh-about-edit-link" data-complete-profile-link>${escapeHtml(t('profile.completeProfileCta'))}</a>` : ''}</p>
+                ${aboutProseHtml}
                 <div class="gh-about-footer">
                   <div class="pill-bar">
                     ${study.topics.filter((tp) => (tp.visibility ?? 'public') === 'public').slice(0, 3).map((tp) => `<a href="/t/${encodeURIComponent(tp.id)}" class="badge-mono badge-topic tp-bio-topic-link" data-bio-topic-link="${escapeHtml(tp.id)}">${escapeHtml(tp.title)}</a>`).join('')}

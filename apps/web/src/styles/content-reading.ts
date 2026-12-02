@@ -178,7 +178,11 @@ export const CONTENT_READING_CSS = `
   .essay-header-copy { min-width: 0; }
   .essay-header-copy .essay-byline { margin-bottom: 0; }
   .essay-reader-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2.5rem; font-size: 0.82rem; }
-  .essay-reader-actions > a { color: var(--tp-ink-secondary); }
+  .essay-reader-actions > a,
+  .tp-writer-header-left > a.tp-link-muted {
+    box-sizing: border-box; display: inline-flex; align-items: center; height: var(--tp-ctrl-sm, 32px);
+    line-height: 1; white-space: nowrap; color: var(--tp-ink-secondary);
+  }
   .essay-title { font-size: 2rem; line-height: 1.3; letter-spacing: -0.025em; margin: 0 0 1.5rem; overflow-wrap: anywhere; }
   .essay-byline { color: var(--tp-ink-muted); font-size: 0.8rem; row-gap: 0.65rem; margin-bottom: 2.75rem; }
   .essay-body { color: var(--tp-ink); font-family: var(--tp-font-serif, Georgia, serif); font-size: 1.08rem; line-height: 1.95; overflow-wrap: anywhere; }
@@ -251,7 +255,7 @@ export const CONTENT_READING_CSS = `
   .tp-blog-compact-card .pn-mob-edit-trigger:hover { border-color: var(--tp-border-strong); color: var(--tp-ink); background: var(--tp-bg-inset); }
   .tp-blog-compact-card .pn-mob-edit-trigger.tp-blog-delete-btn:hover { color: #E11D48; border-color: rgba(225, 29, 72, 0.38); background: rgba(225, 29, 72, 0.1); }
   .tp-blog-compact-card .pn-mob-submeta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
-  .tp-blog-work-badge { display: inline-flex; align-items: center; padding: 0.1rem 0.48rem; border-radius: 5px; font-size: 0.7rem; font-weight: 600; background: var(--tp-bg-inset); border: 1px solid var(--tp-border); color: var(--tp-ink-secondary); text-decoration: none; line-height: 1.4; }
+  .tp-blog-work-badge { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: var(--tp-badge-h, 22px); padding: 0 0.48rem; border-radius: 5px; font-size: 0.7rem; font-weight: 600; background: var(--tp-bg-inset); border: 1px solid var(--tp-border); color: var(--tp-ink-secondary); text-decoration: none; line-height: 1; white-space: nowrap; }
   .tp-blog-work-badge:hover { color: var(--tp-ink); border-color: var(--tp-border-strong); }
   .tp-blog-compact-card .pn-mob-meta-text { font-size: 0.74rem; color: var(--tp-ink-muted); font-variant-numeric: tabular-nums; }
   .tp-blog-compact-card .pn-mob-note { margin: 0.1rem 0 0 !important; font-size: 0.86rem; line-height: 1.56; color: var(--tp-ink-secondary); }

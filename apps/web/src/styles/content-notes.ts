@@ -32,8 +32,10 @@ export const CONTENT_NOTES_CSS = `
   .tp-note-permalink { color: var(--tp-ink-secondary) !important; text-decoration: none; transition: color 0.14s ease; }
   .tp-note-permalink:hover { color: var(--tp-accent) !important; }
   .tp-note-private-badge {
-    display: inline-flex; align-items: center; gap: 0.22rem; padding: 0.08rem 0.45rem; border-radius: 999px;
-    font-size: 0.68rem; font-weight: 600; line-height: 1.35;
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.22rem;
+    height: var(--tp-badge-h, 22px); padding: 0 0.48rem; border-radius: 999px;
+    font-size: 0.68rem; font-weight: 600; line-height: 1; white-space: nowrap;
     background: var(--tp-amber-soft); color: var(--tp-amber); border: 1px solid rgba(245, 158, 11, 0.28);
   }
   html[data-theme="light"] .tp-note-private-badge { color: #B45309; border-color: rgba(217, 119, 6, 0.3); }

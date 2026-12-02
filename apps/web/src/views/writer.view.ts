@@ -71,6 +71,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
     }).join('');
     const proseCount = content.replace(/<touched-work-card\b[\s\S]*?<\/touched-work-card\s*>/gi, '').replace(/<script\b[^>]*\bsrc=["'][^"']*\/widgets\.js["'][^>]*>\s*<\/script\s*>/gi, '').replace(/[#>*`~\-\s]+/g, '').length;
     const readMins = Math.max(1, Math.ceil(proseCount / 400));
+    const wordCountInitial = proseCount > 0 ? `${proseCount} ${t('writer.chars')} · ${readMins} ${t('minRead')}` : `0 ${t('writer.chars')}`;
     const bodyHtml = `${renderPrivateBanner(showPrivateBanner, checkinDaysCount)}
       <article class="essay-reader-shell tp-live-writer-shell is-live-mode" data-writer-shell>
         <div class="essay-reader-actions tp-writer-header">
@@ -78,7 +79,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
             <h1 class="serif-heading sr-only">${t('writePost')}${workId ? ' · 一、初遇时的印象' : ''}</h1>
             <a href="/@${escapeHtml(authorHandle)}?tab=blog" class="tp-link-muted">← ${t('myBlog')}</a>
             <span class="tp-sep" aria-hidden="true">·</span>
-            <span id="blog-live-wordcount" class="badge-mono tp-writer-wordcount" aria-live="polite">${proseCount} ${t('writer.chars')} · ${readMins} ${t('minRead')}</span>
+            <span id="blog-live-wordcount" class="badge-mono tp-writer-wordcount" data-chars-unit="${escapeHtml(t('writer.chars'))}" data-min-read-unit="${escapeHtml(t('minRead'))}" aria-live="polite">${wordCountInitial}</span>
             <p id="blog-preview-status" role="status" class="tp-writer-status-inline"></p>
           </div>
           <div class="pill-bar">
@@ -136,7 +137,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
             </div>
 
             <div class="tp-writer-canvas-stage" aria-label="${t('livePreview')}">
-              <div id="blog-live-preview" class="essay-body tp-live-canvas" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${t('body')}" data-live-editor>${renderArticleMarkdownHtml(content, works)}</div>
+              <div id="blog-live-preview" class="essay-body tp-live-canvas" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${t('body')}" data-placeholder="${escapeHtml(t('body'))}" data-live-editor>${renderArticleMarkdownHtml(content, works)}</div>
               <div id="blog-bubble-menu" class="tp-bubble-menu" role="toolbar" aria-label="${t('body')}" hidden>
                 <button type="button" class="tp-live-cmd-btn" data-live-cmd="bold" title="Bold" aria-label="Bold"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button>
                 <button type="button" class="tp-live-cmd-btn" data-live-cmd="italic" title="Italic" aria-label="Italic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button>
@@ -161,7 +162,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
             <div class="tp-settings-group tp-writer-settings-group">
               <div class="tp-sec-bar">
                 <h2 class="tp-sec-title">${t('writer.publishOptions')}</h2>
-                <span class="tp-meta-text">${t('publicPostsRss', { feed: `<a href="/@${escapeHtml(authorHandle)}/rss.xml">${t('rssFeed')}</a>` })}</span>
+                <span class="tp-meta-text">${t('publicPostsRss', { feed: `<a href="/@${escapeHtml(authorHandle)}/rss.xml">RSS</a>` })}</span>
               </div>
               <div class="tp-setting-row">
                 <div class="tp-setting-label">${t('writer.interactionPerms')}</div>
@@ -182,7 +183,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
                 </div>
               </div>
               <div class="tp-setting-row tp-setting-row-last">
-                <div class="tp-setting-label">${escapeHtml(t('nsfw.postToggleLabel'))}</div>
+                <div class="tp-setting-label">NSFW</div>
                 <div class="tp-setting-control tp-nsfw-editor-toggle">
                   <label class="tp-nsfw-check-label">
                     <input type="checkbox" name="isNsfw" value="true"${initialIsNsfw ? ' checked' : ''} data-writer-nsfw-toggle />

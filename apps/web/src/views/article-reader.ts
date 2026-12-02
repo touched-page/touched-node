@@ -141,9 +141,10 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       { hideNsfwCovers: hideLinkedNsfwCover },
     );
 
+    const backAuthorLabel = t('backToAuthorBlog', { name: authorDisplay });
     const actionsBarHtml = `
       <div class="essay-reader-actions">
-        <a href="${authorPath}?tab=blog" class="tp-link-muted">${t('backToAuthorBlog', { name: escapeHtml(art.userName) })}</a>
+        <a href="${authorPath}?tab=blog" class="tp-link-muted" title="${escapeHtml(backAuthorLabel)}" aria-label="${escapeHtml(backAuthorLabel)}">← ${escapeHtml(t('notes.tab'))}</a>
         <div class="pill-bar">${
           viewerHandle === art.userHandle
             ? `<a href="/write?edit=${encodeURIComponent(art.id)}" class="pill tp-icon-pill" data-edit-article="${escapeHtml(art.id)}" title="${escapeHtml(t('workEdit.editFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.editFootprintBtn'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span class="sr-only">${t('workEdit.editFootprintBtn')}</span></a><form method="POST" action="/articles/${encodeURIComponent(art.id)}/delete" style="display:inline-flex;align-items:center;margin:0;"><button type="submit" class="pill tp-icon-pill" data-delete-article="${escapeHtml(art.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">${t('workEdit.deleteFootprintBtn')}</span></button></form>`
@@ -264,7 +265,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
               <time class="tp-comments-ctx-date">${escapeHtml(formatArticleDate(art.publishedAt))}</time>
             </div>
           </div>
-          <a href="/articles/${encodeURIComponent(art.id)}?tab=article" class="pill tp-comments-ctx-back" data-np-tab-btn="article">${escapeHtml(isTitleless ? t('wave2.backToFullNote') : t('wave2.backToFullArticle'))} →</a>
+          <a href="/articles/${encodeURIComponent(art.id)}?tab=article" class="pill tp-comments-ctx-back" data-np-tab-btn="article">${escapeHtml(isTitleless ? t('wave2.backToFullNote') : t('wave2.backToFullArticle'))}</a>
         </div>
         ${isTitleless
           ? `<p class="tp-comments-ctx-excerpt">${escapeHtml(commentsContextExcerpt)}</p>`

@@ -58,7 +58,7 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
         // Footer holds only the quiet remove action in normal document flow (no duplicate save button)
         const footer = doc.querySelector('[data-work-edit-footer]')!;
         expect(footer.querySelector('[data-work-edit-save-btn]')).toBeNull();
-        expect(footer.querySelector('[data-delete-work-btn]')?.textContent?.trim()).toBe('从作品库移除');
+        expect(footer.querySelector('[data-delete-work-btn]')?.textContent?.trim()).toBe('移出作品库');
 
         // Typing into form reveals amber dirty dot on topbar Save button + dirty dot on active tab
         const noteInput = doc.querySelector('textarea[name="note"]') as unknown as HappyInput;

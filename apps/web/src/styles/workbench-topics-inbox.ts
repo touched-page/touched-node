@@ -120,15 +120,17 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   .pn-topic-picker-controls {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
   }
+  .pn-edit-input.pn-topic-search-input,
   .pn-topic-search-input {
-    flex: 1 1 210px; max-width: 280px; height: 34px; padding: 0 0.75rem;
+    box-sizing: border-box; flex: 1 1 210px; max-width: 280px; height: var(--tp-ctrl-sm, 32px); padding: 0 0.75rem;
     font-size: 0.82rem; border-radius: 8px;
   }
   .pn-topic-filter-pills {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
   }
   .pn-topic-filter-pill {
-    height: 30px; padding: 0 0.72rem; border-radius: 999px;
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-sm, 32px); padding: 0 0.72rem; border-radius: 999px; line-height: 1;
     border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
     color: var(--tp-ink-secondary); font-family: var(--tp-font-sans);
     font-size: 0.76rem; font-weight: 600; cursor: pointer; white-space: nowrap;

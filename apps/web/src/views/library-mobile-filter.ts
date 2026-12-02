@@ -193,6 +193,7 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
         <button type="button" class="pn-filter-reset-btn${initialFilterCount > 0 ? ' is-active' : ''}" data-mob-filter-reset${initialFilterCount > 0 ? '' : ' disabled'}>${t('library.reset')}</button>
       </div>
       <div class="pn-filter-body">
+        ${resonanceSectionHtml}
         ${topicsSectionHtml}
         <div class="pn-filter-section" data-mob-filter-rating-sec>
           <div class="pn-filter-sec-label">${t('sidebar.filterRating')}</div>
@@ -202,7 +203,6 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
           <div class="pn-filter-sec-label">${t('sidebar.filterType')}</div>
           <div class="pn-filter-pills">${catPillsHtml}</div>
         </div>
-        ${resonanceSectionHtml}
         ${tagsSectionHtml}
       </div>
     </div>`;

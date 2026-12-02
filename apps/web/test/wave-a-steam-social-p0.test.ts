@@ -195,7 +195,9 @@ describe('De-Roughness Wave A — Steam Feed, Full-Site AJAX Social/Toast & P0 R
       const extPanel = railChildren[extIdx];
       expect(extPanel.classList.contains('is-collapsed')).toBe(true);
       expect(extPanel.querySelector('[data-ext-nodes-toggle]')?.getAttribute('aria-expanded')).toBe('false');
-      expect(extPanel.querySelector('[data-external-nodes-count]')?.textContent?.trim()).toBe('(0)');
+      const extCountEl = extPanel.querySelector('[data-external-nodes-count]') as HappyElement | null;
+      expect(extCountEl?.hasAttribute('hidden')).toBe(true);
+      expect(extCountEl?.textContent?.trim()).toBe('');
 
       // Works rail cards show real work metadata (N 人评价 · 类型), never single-user progress
       const railPosterSubs = Array.from(doc.querySelectorAll('.tp-discover-works-grid .poster-sub')).map(el => el.textContent?.trim() || '');

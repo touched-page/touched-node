@@ -268,6 +268,10 @@ export function renderBlogWorkbench(input: BlogWorkbenchInput): string {
 
   const pageSizes = [...(perPage !== 5 && perPage !== 10 && perPage !== 20 ? [perPage] : []), 5, 10, 20];
   const statusTemplate = t('blog.pageStatus', { page: '{page}', totalPages: '{totalPages}', total: '{total}' });
+  const singleStatusTemplate = t('blog.singlePageStatus', { total: '{total}' });
+  const initialPageStatus = totalPages <= 1
+    ? t('blog.singlePageStatus', { total: matchedDescriptors.length })
+    : t('blog.pageStatus', { page: currentPage, totalPages, total: matchedDescriptors.length });
   const rssIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>`;
   const collapseSidebarSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><line x1="9" y1="3" x2="9" y2="21"/><path d="m16 15-3-3 3-3"/></svg>`;
   const expandSidebarSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><line x1="9" y1="3" x2="9" y2="21"/><path d="m14 9 3 3-3 3"/></svg>`;
@@ -281,7 +285,7 @@ export function renderBlogWorkbench(input: BlogWorkbenchInput): string {
 
   if (isEmptyVisitor) {
     return `
-    <div class="pn-workbench tp-blog-workbench is-zero-notes is-empty-visitor" data-blog-workbench data-blog-is-owner="false" data-blog-per-page="${perPage}" data-blog-current-page="1" data-blog-active-time="all" data-blog-active-work="all" data-blog-active-vis="all" data-blog-sort-order="${sortOrder}" data-blog-page-status-tpl="${escapeHtml(statusTemplate)}">
+    <div class="pn-workbench tp-blog-workbench is-zero-notes is-empty-visitor" data-blog-workbench data-blog-is-owner="false" data-blog-per-page="${perPage}" data-blog-current-page="1" data-blog-active-time="all" data-blog-active-work="all" data-blog-active-vis="all" data-blog-sort-order="${sortOrder}" data-blog-page-status-tpl="${escapeHtml(statusTemplate)}" data-blog-single-status-tpl="${escapeHtml(singleStatusTemplate)}">
       <div class="pn-stage tp-blog-stage is-empty-visitor-stage">
         <div class="tp-blog-zero-empty" data-blog-zero-empty>
           <h2 class="serif-heading tp-blog-zero-title">${escapeHtml(t('authorBlog', { name: cleanPersonName(study.displayName) }))}</h2>
@@ -292,7 +296,7 @@ export function renderBlogWorkbench(input: BlogWorkbenchInput): string {
   }
 
   return `
-    <div class="pn-workbench tp-blog-workbench${hasZeroNotes ? ' is-zero-notes' : ''}${isBlogFiltered ? ' is-blog-filtered' : ''}${isBlogMultiPage ? ' is-blog-multipage' : ''}" data-blog-workbench data-blog-is-owner="${isOwner ? 'true' : 'false'}" data-blog-per-page="${perPage}" data-blog-current-page="${currentPage}" data-blog-active-time="${escapeHtml(activeTime)}" data-blog-active-work="all" data-blog-active-vis="all" data-blog-sort-order="${sortOrder}" data-blog-page-status-tpl="${escapeHtml(statusTemplate)}">
+    <div class="pn-workbench tp-blog-workbench${hasZeroNotes ? ' is-zero-notes' : ''}${isBlogFiltered ? ' is-blog-filtered' : ''}${isBlogMultiPage ? ' is-blog-multipage' : ''}" data-blog-workbench data-blog-is-owner="${isOwner ? 'true' : 'false'}" data-blog-per-page="${perPage}" data-blog-current-page="${currentPage}" data-blog-active-time="${escapeHtml(activeTime)}" data-blog-active-work="all" data-blog-active-vis="all" data-blog-sort-order="${sortOrder}" data-blog-page-status-tpl="${escapeHtml(statusTemplate)}" data-blog-single-status-tpl="${escapeHtml(singleStatusTemplate)}">
       <aside class="pn-sidebar tp-blog-time-rail" data-blog-time-rail aria-label="${escapeHtml(t('blog.timeIndex'))}">
         <div class="pn-sidebar-header">
           <div class="pn-sidebar-toprow">
@@ -340,7 +344,7 @@ export function renderBlogWorkbench(input: BlogWorkbenchInput): string {
           <div class="tp-blog-stage-title-group">
             <button type="button" class="pn-sidebar-ghost-btn tp-blog-expand-rail-btn" data-blog-sidebar-toggle aria-expanded="false" title="${escapeHtml(t('sidebar.expand'))}" aria-label="${escapeHtml(t('sidebar.expand'))}">${expandSidebarSvg}<span class="sr-only">${t('sidebar.expand')}</span></button>
             <h2 class="serif-heading tp-blog-stage-heading" data-blog-stage-heading style="font-size:1.18rem;margin:0;">${t('notes.tab')} (${study.articles.length})</h2>
-            <span class="badge-mono" data-blog-page-status>${escapeHtml(t('blog.pageStatus', { page: currentPage, totalPages, total: matchedDescriptors.length }))}</span>
+            <span class="badge-mono" data-blog-page-status>${escapeHtml(initialPageStatus)}</span>
           </div>
           <div class="tp-blog-stage-actions">
             <div class="tp-segmented-control tp-blog-sort-switch" role="group" aria-label="${escapeHtml(t('latest'))}">

@@ -104,7 +104,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
       max-width: 100%;
     }
     .pn-topic-edit-row {
-      grid-template-columns: minmax(0, 1fr) 92px 26px; gap: 0.38rem; align-items: center; padding: 0.45rem 0;
+      grid-template-columns: minmax(0, 1fr) 96px var(--tp-ctrl-sm, 32px); gap: 0.38rem; align-items: center; padding: 0.45rem 0;
     }
     .pn-topic-row-badge {
       order: 1; justify-self: start;
@@ -117,7 +117,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
       order: 3; justify-self: end;
     }
     .pn-topic-edit-row > input.pn-edit-input {
-      order: 4; grid-column: 1 / -1; height: 31px; font-size: 0.74rem; padding: 0 0.48rem;
+      order: 4; grid-column: 1 / -1; height: var(--tp-ctrl-sm, 32px); font-size: 0.76rem; padding: 0 0.55rem;
     }
     .pn-edit-fp-grid {
       grid-template-columns: minmax(0, 1fr) 142px; gap: 0.48rem;

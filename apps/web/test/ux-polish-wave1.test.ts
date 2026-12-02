@@ -44,7 +44,7 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
         expect(footer).not.toBeNull();
         expect(footer?.querySelector('[data-work-edit-save-btn]')).toBeNull();
         const delBtn = footer?.querySelector('[data-delete-work-btn]');
-        expect(delBtn?.textContent?.trim()).toBe('从作品库移除');
+        expect(delBtn?.textContent?.trim()).toBe('移出作品库');
       } finally {
         close();
       }
@@ -136,7 +136,7 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
         const firstTab = doc.querySelector('.header-space-tabs .np-tab-trigger:first-of-type');
         expect(firstTab?.textContent?.trim()).toBe('TA');
         expect(firstTab?.getAttribute('aria-label')).toBe('@ukiyo-dev');
-        expect(html).toContain('max-width: min(calc(100% - 94px), calc(100vw - 116px))');
+        expect(html).toContain('max-width: min(calc(100% - 96px), calc(100vw - 118px))');
         expect(html).toContain('.header-space-tabs .np-tab-trigger:first-of-type');
         expect(html).toContain('text-overflow: ellipsis; white-space: nowrap;');
         expect(html).toContain('positionCustomSelectPopover');

@@ -114,7 +114,7 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     <div class="pn-edit-shell">
       <header class="pn-edit-topbar">
         <div class="pn-edit-topbar-left">
-          <a href="${escapeHtml(backHref)}" class="pill pn-edit-back">← ${t('library.backToLibrary')}</a>
+          <a href="${escapeHtml(backHref)}" class="pill pn-edit-back" title="${escapeHtml(t('library.backToLibrary'))}" aria-label="${escapeHtml(t('library.backToLibrary'))}">← ${t('workEdit.back')}</a>
           <h1 class="serif-heading pn-edit-heading">${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}</h1>
         </div>
         ${
@@ -123,10 +123,10 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
                 ${
                   !isGlobalTopic
                     ? `<button type="button" class="pill tp-icon-pill tp-icon-btn" data-copy-topic-url="/t/${escapeHtml(topic.id)}" title="${escapeHtml(t('topicPage.shareTopic'))}" aria-label="${escapeHtml(t('topicPage.shareTopic'))}">${shareLinkSvg}<span class="sr-only">${escapeHtml(t('topicPage.shareTopic'))}</span></button>
-                       <a href="/t/${escapeHtml(topic.id)}" class="pill">${escapeHtml(t('topicPage.viewTopicPage'))} →</a>`
+                       <a href="/t/${escapeHtml(topic.id)}" class="pill">${escapeHtml(t('topicPage.viewTopicPage'))}</a>`
                     : ''
                 }
-                <a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill">${t('library.tiermakerRankings')} →</a>
+                <a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill">${t('library.tiermakerRankings')}</a>
               </div>`
             : ''
         }
@@ -218,7 +218,6 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
           <div class="pn-topic-picker-head">
             <div class="pn-topic-picker-titles">
               <h2 class="pn-topic-picker-title">${t('topicEdit.worksLabel')}</h2>
-              <p class="pn-topic-picker-sub">${t('topicEdit.worksHint')}</p>
             </div>
             <div class="pn-topic-picker-controls">
               <input type="search" class="pn-edit-input pn-topic-search-input" data-topic-work-search placeholder="${t('library.searchByTitleOrTag')}" aria-label="${t('library.searchByTitleOrTag')}" />

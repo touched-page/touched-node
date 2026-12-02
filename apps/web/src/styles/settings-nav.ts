@@ -113,7 +113,7 @@ export const SETTINGS_NAV_CSS = `
       flex-direction: row;
       flex-wrap: nowrap;
       align-items: center;
-      gap: 0.26rem;
+      gap: 0.22rem;
       padding: 0.5rem 2rem;
       overflow-x: auto;
       overflow-y: hidden;
@@ -134,7 +134,7 @@ export const SETTINGS_NAV_CSS = `
       position: sticky;
       top: 0;
       z-index: 2;
-      flex: 0 0 18px;
+      flex: 0 0 14px;
       height: calc(var(--tp-ctrl-sm, 32px) + 1rem);
       margin-block: -0.5rem;
       pointer-events: none;
@@ -145,14 +145,14 @@ export const SETTINGS_NAV_CSS = `
     .tp-settings-nav::before {
       left: -2rem;
       margin-left: -2rem;
-      margin-right: calc(-18px - 0.26rem + 2rem);
+      margin-right: calc(-14px - 0.22rem + 2rem);
       -webkit-mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.28) 52%, rgba(0, 0, 0, 0.9) 100%);
       mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.28) 52%, rgba(0, 0, 0, 0.9) 100%);
     }
     .tp-settings-nav::after {
       right: -2rem;
       margin-right: -2rem;
-      margin-left: calc(-18px - 0.26rem + 2rem);
+      margin-left: calc(-14px - 0.22rem + 2rem);
       -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.28) 52%, rgba(0, 0, 0, 0.9) 100%);
       mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.28) 52%, rgba(0, 0, 0, 0.9) 100%);
     }
@@ -163,10 +163,10 @@ export const SETTINGS_NAV_CSS = `
     .tp-settings-nav-link {
       flex: 0 0 auto;
       height: var(--tp-ctrl-sm, 32px);
-      padding: 0 0.65rem;
+      padding: 0 0.5rem;
       border-radius: 999px;
-      font-size: 0.78rem;
-      gap: 0.38rem;
+      font-size: 0.75rem;
+      gap: 0.28rem;
       border-color: var(--tp-border);
       background: var(--tp-bg-elevated);
     }
@@ -203,12 +203,12 @@ export const SETTINGS_NAV_CSS = `
     .tp-settings-nav::before {
       left: -0.75rem;
       margin-left: -0.75rem;
-      margin-right: calc(-18px - 0.26rem + 0.75rem);
+      margin-right: calc(-14px - 0.22rem + 0.75rem);
     }
     .tp-settings-nav::after {
       right: -0.75rem;
       margin-right: -0.75rem;
-      margin-left: calc(-18px - 0.26rem + 0.75rem);
+      margin-left: calc(-14px - 0.22rem + 0.75rem);
     }
     .tp-settings-anchor {
       scroll-margin-top: 64px;
@@ -282,7 +282,14 @@ export const SETTINGS_NAV_CSS = `
   }
   .tp-mcp-snippet-bar {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .tp-mcp-clients-hint {
+    font-size: 0.74rem;
+    color: var(--tp-ink-muted);
+    min-width: 0;
   }
   .tp-mcp-code {
     margin: 0;

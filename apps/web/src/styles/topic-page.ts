@@ -53,7 +53,9 @@ html[data-theme="light"] .tp-topic-mosaic-empty {
 .tp-topic-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; min-width: 0; }
 .tp-topic-author-cluster { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; min-width: 0; }
 .tp-topic-author-link {
-  display: inline-flex; align-items: center; gap: 0.42rem; color: var(--tp-ink); text-decoration: none; min-width: 0;
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; gap: 0.42rem; height: var(--tp-ctrl-xs, 28px); line-height: 1;
+  color: var(--tp-ink); text-decoration: none; min-width: 0;
 }
 .tp-topic-author-link:hover .tp-topic-author-name { color: var(--tp-accent); }
 .tp-topic-author-avatar { width: 24px !important; height: 24px !important; font-size: 0.72rem !important; flex-shrink: 0; }
@@ -80,7 +82,8 @@ html[data-theme="light"] .tp-topic-follow-btn.pill.is-active {
 .tp-topic-actions .tp-btn-outline,
 .tp-topic-actions .tp-segmented-control,
 .tp-topic-actions .tp-icon-btn { height: var(--tp-ctrl-sm, 32px); box-sizing: border-box; }
-.tp-topic-copy-btn.is-copied { background: var(--tp-emerald) !important; border-color: rgba(255, 255, 255, 0.2) !important; }
+.tp-topic-copy-btn.is-copied { border-color: rgba(16, 185, 129, 0.45) !important; background: var(--tp-emerald-soft) !important; color: var(--tp-emerald) !important; }
+html[data-theme="light"] .tp-topic-copy-btn.is-copied { color: #047857 !important; }
 .tp-topic-view-switch { align-self: center; }
 .tp-topic-lib-link { margin-left: auto; }
 
@@ -104,8 +107,8 @@ html[data-theme="light"] .tp-topic-follow-btn.pill.is-active {
 }
 .tp-track-row:last-child { border-bottom: 1px solid var(--tp-border); }
 .tp-track-num {
-  width: 26px; flex-shrink: 0; padding-top: 0.2rem; font-family: var(--tp-font-mono);
-  font-variant-numeric: tabular-nums; font-size: 0.82rem; font-weight: 700;
+  width: 26px; flex-shrink: 0; padding-top: 0; font-family: var(--tp-font-mono);
+  font-variant-numeric: tabular-nums; font-size: 0.82rem; font-weight: 700; line-height: 22px;
   color: var(--tp-ink-muted); text-align: right; user-select: none;
 }
 .tp-track-poster {
@@ -116,7 +119,7 @@ html[data-theme="light"] .tp-topic-follow-btn.pill.is-active {
 .tp-track-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 0.42rem; }
 .tp-track-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.65rem; min-width: 0; }
 .tp-track-title-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; flex: 1 1 0; }
-.tp-track-title { font-size: 1rem; font-weight: 700; line-height: 1.38; color: var(--tp-ink); text-decoration: none; overflow-wrap: anywhere; }
+.tp-track-title { font-size: 1rem; font-weight: 700; line-height: 22px; color: var(--tp-ink); text-decoration: none; overflow-wrap: anywhere; }
 .tp-track-title:hover { color: var(--tp-accent); }
 .tp-track-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; min-width: 0; }
 .tp-track-tier { font-size: 0.72rem; padding: 0.12rem 0.52rem; }
@@ -125,7 +128,7 @@ html[data-theme="light"] .tp-topic-follow-btn.pill.is-active {
   margin: 0.1rem 0 0; font-size: 0.86rem; line-height: 1.62; color: var(--tp-ink-secondary);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
-.tp-track-action { flex-shrink: 0; display: inline-flex; align-items: center; }
+.tp-track-action { flex-shrink: 0; display: inline-flex; align-items: center; margin-top: -3px; }
 .tp-track-collected-tag {
   box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
   height: var(--tp-ctrl-xs, 28px); padding: 0 0.62rem; border-radius: 7px;
@@ -310,11 +313,12 @@ html[data-theme="light"] .tp-manage-topic-btn.tp-icon-btn.is-copied { color: #04
   .tp-topic-hero { grid-template-columns: 1fr; gap: 1rem; padding: 1.15rem; border-radius: 16px; }
   .tp-topic-mosaic { width: 96px; height: 96px; border-radius: 12px; }
   .tp-topic-title { font-size: 1.28rem; }
-  .tp-topic-lib-link { margin-left: 0; }
+  .tp-topic-actions { gap: 0.42rem; }
+  .tp-topic-lib-link { margin-left: auto; }
   .tp-track-row { gap: 0.65rem; padding: 0.85rem 0.1rem; }
   .tp-track-num { width: 20px; font-size: 0.74rem; }
   .tp-track-head { gap: 0.45rem; }
-  .tp-track-title { font-size: 0.94rem; }
+  .tp-track-title { font-size: 0.94rem; line-height: 22px; }
   .tp-topic-tier-row { grid-template-columns: 64px minmax(0, 1fr); border-radius: 10px; }
   .tp-topic-tier-track { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.55rem 0.6rem; }
   .tp-topic-tier-title { font-size: 0.7rem; }

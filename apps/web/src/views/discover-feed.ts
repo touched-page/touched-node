@@ -171,12 +171,10 @@ export function renderSteamReviewCard(
           <div class="tp-micro-headline">
             <div class="tp-micro-headline-main">
               ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar' })}
-              <span class="tp-micro-copy">
+              <div class="tp-micro-copy">
                 <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
-                <span class="tp-feed-action-verb">${ratedSentence}</span>
-              </span>
-              ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
-              ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+                <span class="tp-feed-action-verb">${ratedSentence}</span>${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+              </div>
             </div>
             ${muteMenuHtml}
           </div>

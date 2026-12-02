@@ -64,7 +64,7 @@ describe('@touched/web — SSR work editor, RSS sync, image proxy, and disk snap
     const window = new Window();
     window.document.body.innerHTML = await (await app.request(path)).text();
     expect(window.document.querySelector('[data-placement="inbox"] input[value="inbox"]')).not.toBeNull();
-    expect(window.document.querySelector('[data-placement="inbox"]')?.textContent).toContain('放入归档');
+    expect(window.document.querySelector('[data-placement="inbox"]')?.textContent).toContain('归档');
     const response = await app.request(path, jsonPost({ placement: 'inbox', rating: 4, visibility: 'public' }));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ state: { systemList: 'archive', rating: 4 } });

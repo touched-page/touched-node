@@ -87,7 +87,7 @@ describe('Realignment Batch B — Work-First Discovery, Work Hub & Evaluation-St
 
         const guidance = followingPanel.querySelector('[data-discover-subs-empty]');
         expect(guidance).not.toBeNull();
-        expect(guidance?.textContent).toContain('挑一部打动过你的作品');
+        expect(guidance?.textContent).toContain('还没有关注');
 
         const switchBtn = guidance?.querySelector('[data-subs-switch-latest]') as HappyElement;
         expect(switchBtn).not.toBeNull();

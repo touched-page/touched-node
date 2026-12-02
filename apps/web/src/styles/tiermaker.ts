@@ -408,9 +408,10 @@ export const SHARE_CSS = `
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem;
   }
   .tp-poster-tier-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 3.5rem; height: 32px; padding: 0 0.72rem;
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 3.5rem; height: var(--tp-ctrl-sm, 32px); padding: 0 0.72rem;
     border-radius: 8px; border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
-    color: var(--tp-ink-muted); font-size: 0.79rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    color: var(--tp-ink-muted); font-size: 0.79rem; font-weight: 700; line-height: 1; cursor: pointer; white-space: nowrap;
     transition: all 0.15s ease; opacity: 0.56;
   }
   .tp-poster-tier-btn .tp-poster-tier-check {
@@ -434,9 +435,11 @@ export const SHARE_CSS = `
     display: flex; align-items: center; gap: 0.4rem;
   }
   .tp-poster-preset-btn {
-    height: 28px; padding: 0 0.65rem; border-radius: 7px; border: 1px solid var(--tp-border-strong);
-    background: var(--tp-bg-elevated); color: var(--tp-ink-secondary); font-size: 0.74rem;
-    font-weight: 600; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease;
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-sm, 32px); padding: 0 0.72rem; border-radius: 8px; border: 1px solid var(--tp-border-strong);
+    background: var(--tp-bg-elevated); color: var(--tp-ink-secondary); font-size: 0.76rem;
+    font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease;
   }
   .tp-poster-preset-btn:hover {
     color: var(--tp-ink); border-color: var(--tp-accent);

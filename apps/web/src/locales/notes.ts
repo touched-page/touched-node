@@ -26,8 +26,8 @@ const notesZhCN = {
   'comments.replyAction': '回复',
   'comments.replyTarget': '回复 {target}',
   'comments.writePlaceholder': '写下回复…',
-  'comments.eligibilityNotice': '发表公开回复需要先解锁公开发布权限（绑定符合条件的第三方账号，或累计活跃满 30 天）。',
-  'comments.eligibilitySettingsCta': '前往设置解锁公开发布 →',
+  'comments.eligibilityNotice': '公开回复需解锁发布权限',
+  'comments.eligibilitySettingsCta': '查看解锁条件',
 } as const;
 
 export type NotesMessageKey = keyof typeof notesZhCN;
@@ -63,8 +63,8 @@ export const NOTES_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Note
     'comments.replyAction': '回覆',
     'comments.replyTarget': '回覆 {target}',
     'comments.writePlaceholder': '寫下回覆…',
-    'comments.eligibilityNotice': '發表公開回覆需要先解鎖公開發布權限（綁定符合條件的第三方帳號，或累計活躍滿 30 天）。',
-    'comments.eligibilitySettingsCta': '前往設定解鎖公開發布 →',
+    'comments.eligibilityNotice': '公開回覆需解鎖發布權限',
+    'comments.eligibilitySettingsCta': '查看解鎖條件',
   },
   ja: {
     'notes.tab': '投稿',
@@ -94,8 +94,8 @@ export const NOTES_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Note
     'comments.replyAction': '返信',
     'comments.replyTarget': '返信 {target}',
     'comments.writePlaceholder': '返信を書く…',
-    'comments.eligibilityNotice': '公開返信には公開投稿権限が必要です（条件を満たす外部アカウント連携、または30日間の活動で解放されます）。',
-    'comments.eligibilitySettingsCta': '設定で公開権限を確認 →',
+    'comments.eligibilityNotice': '公開返信には公開投稿権限が必要です',
+    'comments.eligibilitySettingsCta': '条件を見る',
   },
   ko: {
     'notes.tab': '포스트',
@@ -125,8 +125,8 @@ export const NOTES_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Note
     'comments.replyAction': '답글',
     'comments.replyTarget': '답글 {target}',
     'comments.writePlaceholder': '답글 쓰기…',
-    'comments.eligibilityNotice': '공개 답글을 작성하려면 공개 게시 권한이 필요합니다(외부 계정 연동 또는 30일 활동 시 잠금 해제).',
-    'comments.eligibilitySettingsCta': '설정에서 공개 게시 권한 확인 →',
+    'comments.eligibilityNotice': '공개 답글은 공개 게시 권한이 필요합니다',
+    'comments.eligibilitySettingsCta': '조건 보기',
   },
   en: {
     'notes.tab': 'Posts',
@@ -156,7 +156,7 @@ export const NOTES_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Note
     'comments.replyAction': 'Reply',
     'comments.replyTarget': 'to {target}',
     'comments.writePlaceholder': 'Write a reply…',
-    'comments.eligibilityNotice': 'Replying requires public publishing eligibility (link a qualifying external account or reach 30 active days).',
-    'comments.eligibilitySettingsCta': 'Unlock public publishing in Settings →',
+    'comments.eligibilityNotice': 'Public replies require publishing access',
+    'comments.eligibilitySettingsCta': 'View requirements',
   },
 };

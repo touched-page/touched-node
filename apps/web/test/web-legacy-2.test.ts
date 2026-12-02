@@ -231,7 +231,7 @@ it('persists quick actions, daily check-ins, settings, RSS sync and extension do
       expect(state.study.states.find((st: any) => st.workId === 'disco-elysium').reconsumeCount).toBe(2);
       const checkin = await post('/@lin/checkin');
       expect(checkin.status).toBe(200);
-      expect(await checkin.text()).toContain('共 97 个活跃记录日');
+      expect(await checkin.text()).toContain('活跃 97 天');
       expect(readState().checkinDays).toHaveLength(97);
       await post('/@lin/checkin');
       expect(readState().checkinDays).toHaveLength(97);
@@ -312,7 +312,7 @@ it('publishes native Markdown essays, previews safely, persists them and exports
       expect(writerHtml).toContain('data-insert-work-card');
       expect(writerHtml).toContain('一、初遇时的印象');
       expect(writerHtml).toContain('value="invisible-cities"');
-      expect(writerHtml).toContain('发布随笔');
+      expect(writerHtml).toContain('>发布</button>');
       const contentMarkdown = '## 雨后的城\n\n一篇来自原生编辑器的随笔。\n\n<touched-work-card work-url="https://book.douban.com/subject/1046265/" work-title="看不见的城市" category="book" rating="5" status="done" note="雨夜的共鸣"></touched-work-card>\n\n> 留一盏灯。\n\n## 与旧友重逢\n\n<script>alert(1)</script>\n\n]]>';
       const preview = await blogApp.request('/write/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contentMarkdown }) });
       expect(preview.status).toBe(200);

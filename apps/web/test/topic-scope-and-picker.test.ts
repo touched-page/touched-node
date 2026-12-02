@@ -134,7 +134,7 @@ describe('Topic Single-Select Rating Scope Unification & TierMaker Picker Portal
         const secOrder = Array.from(popover.querySelectorAll('.pn-filter-body > .pn-filter-section')).map(el =>
           el.querySelector('.pn-filter-sec-label')?.textContent?.trim(),
         );
-        expect(secOrder.slice(0, 3)).toEqual(['主题清单', '评价', '类型']);
+        expect(secOrder.slice(0, 3)).toEqual(['主题', '评价', '类型']);
         const topicPills = Array.from(popover.querySelectorAll('[data-pn-filter-topic]')) as unknown as HappyElement[];
         expect(topicPills.map(p => p.getAttribute('data-pn-filter-topic'))).toEqual(['topic-wang', 'topic-rain']);
         expect(topicPills.some(p => (p.textContent || '').includes('全部作品'))).toBe(false);

@@ -230,7 +230,12 @@ export function renderSettings(vm: SettingsViewModel): string {
           <div class="tp-setting-control">
             ${accountsHtml}
             ${connectRowHtml}
-            <p class="tp-eligibility-note${eligible ? ' is-ok' : ''}">${escapeHtml(eligibilityNote)}</p>
+            ${eligible
+              ? `<p class="tp-eligibility-note is-ok">${escapeHtml(eligibilityNote)}</p>`
+              : `<details class="tp-eligibility-details" data-eligibility-details>
+                  <summary class="tp-eligibility-summary">${escapeHtml(t('settings.eligibilitySummary'))}</summary>
+                  <p class="tp-eligibility-note">${escapeHtml(eligibilityNote)} (${checkinCount}/30)</p>
+                </details>`}
           </div>
         </div>`}
 

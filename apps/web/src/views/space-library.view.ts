@@ -341,7 +341,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                     <span id="pn-stage-updated" class="pn-meta-text"${stageUpdatedText ? '' : ' hidden'}>${escapeHtml(stageUpdatedText)}</span>
                   </div>
                   <div class="pn-hero-actions">
-                    <a id="pn-stage-worklink" href="/works/${escapeHtml(stageWork.id)}" class="pn-btn-primary"><span>${t('library.openWorkPage')}</span><span aria-hidden="true">→</span></a>
+                    <a id="pn-stage-worklink" href="/works/${escapeHtml(stageWork.id)}" class="pn-btn-primary"><span>${t('library.openWorkPage')}</span></a>
                     ${isOwner ? `
                       <a id="pn-stage-editlink" href="/@${escapeHtml(study.handle)}/works/${escapeHtml(stageWork.id)}/edit" class="pn-btn-glass tp-icon-btn" title="${escapeHtml(t('library.editArchive'))}" aria-label="${escapeHtml(t('library.editArchive'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span class="sr-only">${t('library.editArchive')}</span></a>
                     ` : ''}

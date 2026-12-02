@@ -159,7 +159,6 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </span>
         <h2 class="serif-heading tp-subs-empty-title">${escapeHtml(t('discover.subsEmptyTitle'))}</h2>
-        <p class="tp-subs-empty-desc">${escapeHtml(t('discover.subsEmptyDesc'))}</p>
         <div class="tp-subs-empty-actions">
           <a href="${discoverTabHref('latest')}" class="tp-btn-solid" data-discover-tab-switch="latest" data-subs-switch-latest>${escapeHtml(t('discover.subsEmptyLatestCta'))}</a>
           <button type="button" class="tp-btn-outline" data-discover-focus-search>${escapeHtml(t('discover.subsEmptySearchCta'))}</button>
@@ -253,7 +252,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
           <button type="button" class="tp-ext-nodes-head-btn" data-ext-nodes-toggle aria-expanded="false" aria-label="${escapeHtml(t('protocol.extNodesTitle'))}">
             <span class="tp-ext-nodes-head-left">
               <span class="serif-heading tp-discover-rail-title">${escapeHtml(t('protocol.extNodesTitle'))}</span>
-              <span class="tp-ext-nodes-meta" data-external-nodes-count>(0)</span>
+              <span class="tp-ext-nodes-meta" data-external-nodes-count hidden></span>
             </span>
             <svg class="tp-ext-nodes-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>

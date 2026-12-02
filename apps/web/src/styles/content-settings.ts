@@ -420,8 +420,18 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
   .tp-oauth-connect-row {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-top: 0.25rem;
   }
+  .tp-eligibility-details {
+    margin: 0.2rem 0 0;
+  }
+  .tp-eligibility-summary {
+    display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;
+    font-size: 0.78rem; font-weight: 600; color: var(--tp-ink-secondary); user-select: none;
+  }
+  .tp-eligibility-summary:hover {
+    color: var(--tp-ink);
+  }
   .tp-eligibility-note {
-    margin: 0.2rem 0 0; font-size: 0.78rem; line-height: 1.55; color: var(--tp-ink-secondary);
+    margin: 0.25rem 0 0; font-size: 0.78rem; line-height: 1.55; color: var(--tp-ink-secondary);
   }
   .tp-eligibility-note.is-ok {
     color: var(--tp-emerald);

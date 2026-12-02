@@ -60,7 +60,13 @@ ${renderExternalNodesCardBuilders(config)}
         if (!listEl || !panel) return;
         const nodes = tpExternalNodes.loadNodes();
         if (countEl) {
-          countEl.textContent = '(' + nodes.length + ')';
+          if (nodes.length > 0) {
+            countEl.textContent = '(' + nodes.length + ')';
+            countEl.hidden = false;
+          } else {
+            countEl.textContent = '';
+            countEl.hidden = true;
+          }
         }
         if (!userToggledPanel) {
           const shouldCollapse = nodes.length === 0;

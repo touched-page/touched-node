@@ -31,7 +31,7 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; min-width: 0;
     }
     .pn-mob-title {
-      font-size: 0.96rem; font-weight: 600; line-height: 1.34; color: var(--tp-ink);
+      font-size: 0.96rem; font-weight: 600; line-height: 22px; color: var(--tp-ink);
       text-decoration: none; flex: 1; min-width: 0; word-break: break-word;
     }
     .pn-mob-submeta {
@@ -41,17 +41,22 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
       font-size: 0.72rem; color: var(--tp-ink-muted);
     }
     .pn-mob-edit-trigger {
-      margin-left: auto; flex-shrink: 0; width: 26px; height: 26px; border-radius: 6px;
+      box-sizing: border-box;
+      margin-left: auto; margin-top: -2px; flex-shrink: 0; width: 26px; height: 26px; border-radius: 6px;
       border: 1px solid var(--tp-border); background: transparent; color: var(--tp-ink-secondary);
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1; cursor: pointer;
     }
     .pn-mob-collect-btn {
-      margin-left: auto; flex-shrink: 0; padding: 0.14rem 0.5rem; border-radius: 999px;
+      box-sizing: border-box;
+      margin-left: auto; margin-top: -2px; flex-shrink: 0; height: 26px; padding: 0 0.55rem; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1;
       border: 1px solid var(--tp-accent); background: var(--tp-accent-soft); color: var(--tp-accent);
       font-family: var(--tp-font-sans); font-size: 0.68rem; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .pn-mob-collected-tag {
-      margin-left: auto; flex-shrink: 0; padding: 0.14rem 0.48rem; border-radius: 999px;
+      box-sizing: border-box;
+      margin-left: auto; margin-top: -2px; flex-shrink: 0; height: 26px; padding: 0 0.52rem; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1;
       border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(5, 150, 105, 0.14); color: #10B981;
       font-family: var(--tp-font-sans); font-size: 0.68rem; font-weight: 700; white-space: nowrap;
     }
@@ -91,8 +96,10 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
       display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.25rem;
     }
     .pn-mob-tier-badge {
-      display: inline-flex; align-items: center; justify-content: center; min-width: 1.85rem; flex-shrink: 0; padding: 0.14rem 0.48rem; border-radius: 5px;
-      font-size: 0.68rem; font-weight: 700; line-height: 1.3; white-space: nowrap; color: var(--tp-tier-5-badge-ink);
+      box-sizing: border-box;
+      display: inline-flex; align-items: center; justify-content: center; min-width: 1.85rem; flex-shrink: 0;
+      height: var(--tp-badge-h, 22px); padding: 0 0.48rem; border-radius: 5px;
+      font-size: 0.68rem; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--tp-tier-5-badge-ink);
       background: var(--tp-tier-5-badge-bg); border: 1px solid var(--tp-tier-5-badge-border);
     }
     .pn-mob-tier-badge[data-tier="4"] { background: var(--tp-tier-4-badge-bg); color: var(--tp-tier-4-badge-ink); border-color: var(--tp-tier-4-badge-border); }

@@ -314,7 +314,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
               <div class="pn-edit-status-placement-row">
                 <label class="pn-edit-field pn-edit-status-col">
                   <span class="pn-edit-label">${t('library.currentStatus')}</span>
-                  <input type="text" name="statusText" maxlength="${STATUS_TEXT_MAX}" value="${escapeHtml(statusVal)}" placeholder="${t('library.writeAStatus2')}" class="pn-edit-input" data-edit-status-input />
+                  <input type="text" name="statusText" maxlength="${STATUS_TEXT_MAX}" value="${escapeHtml(statusVal)}" class="pn-edit-input" data-edit-status-input />
                 </label>
 
                 <div class="pn-edit-field pn-edit-placement-col">
@@ -352,7 +352,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
             <div class="pn-edit-tag-cluster">
               <div class="pn-edit-sec-head">
                 <label class="pn-edit-label" for="pn-edit-tag-draft">${t('topicEdit.titleLabel')}</label>
-                <a href="/@${escapeHtml(handle)}/topics/new?workId=${encodeURIComponent(work.id)}" class="tp-link-muted" data-work-edit-leave-link>${t('topicEdit.newBtn')} →</a>
+                <a href="/@${escapeHtml(handle)}/topics/new?workId=${encodeURIComponent(work.id)}" class="tp-link-muted" data-work-edit-leave-link>${t('topicEdit.newBtn')}</a>
               </div>
               <input id="pn-edit-tags-input" type="hidden" name="tags" value="${escapeHtml(attachedThemes.map((item) => item.title).join(', '))}" data-tags-hidden-input />
               <div class="pn-tag-composer-row">

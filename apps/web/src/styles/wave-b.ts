@@ -78,7 +78,7 @@ export const WAVE_B_CSS = `
     margin-bottom: 0; min-width: 0;
   }
   .tp-taste-zero-hint {
-    margin: -0.35rem 0 0.95rem; font-size: 0.8rem; line-height: 1.55;
+    margin: -0.25rem 0 0.75rem; font-size: 0.76rem; line-height: 1.45;
     color: var(--tp-ink-muted);
   }
 

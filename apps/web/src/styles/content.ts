@@ -90,7 +90,7 @@ export const DISCOVER_CSS = `
     .header-space-tabs {
       position: relative !important; bottom: auto !important; left: auto !important; transform: none !important;
       height: 44px; padding: 0 0.22rem !important; gap: 0.12rem !important; border-radius: 999px !important; box-sizing: border-box;
-      min-width: 0; max-width: min(calc(100% - 94px), calc(100vw - 116px)); overflow: hidden;
+      min-width: 0; max-width: min(calc(100% - 96px), calc(100vw - 118px)); overflow: hidden;
       background: var(--tp-surface-glass) !important;
       backdrop-filter: blur(18px) !important;
       -webkit-backdrop-filter: blur(18px) !important;
@@ -152,8 +152,8 @@ export const DISCOVER_CSS = `
   .np-folder-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; border-bottom: 1px solid var(--tp-border); margin-bottom: 1.25rem; padding-bottom: 0.65rem; }
   .np-discover-feed-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; border-bottom: 1px solid var(--tp-border); margin-bottom: 1.25rem; padding-bottom: 0.6rem; }
   .np-discover-feed-header .np-folder-tabs { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-  .np-feed-filter-group { background: var(--tp-bg-inset); padding: 0.22rem; border-radius: 12px; gap: 0.2rem; }
-  .np-feed-filter-group .pill { border-color: transparent; background: transparent; height: 28px; padding: 0 0.72rem; font-size: 0.78rem; border-radius: 9px; }
+  .np-feed-filter-group { box-sizing: border-box; display: inline-flex; flex-wrap: nowrap; align-items: center; height: var(--tp-ctrl-sm, 32px); background: var(--tp-bg-inset); border: 1px solid var(--tp-border); padding: 2px; border-radius: 10px; gap: 2px; }
+  .np-feed-filter-group .pill { border-color: transparent; background: transparent; height: 100%; padding: 0 0.72rem; font-size: 0.78rem; border-radius: 7px; }
   .np-feed-filter-group .pill.is-active { background: var(--tp-bg-elevated); border-color: var(--tp-border-strong); color: var(--tp-ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
   html[data-theme="light"] .np-feed-filter-group .pill.is-active { border-color: var(--tp-border); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); }
   .np-masonry { column-count: 3; column-gap: 1.25rem; }
@@ -271,7 +271,9 @@ export const CONTROLS_CSS = `
   .pill.is-active, .tab-btn.is-active { background: var(--tp-accent-soft); border-color: var(--tp-accent-border); color: var(--tp-accent); font-weight: 700; }
 
   .badge-mono {
-    display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.55rem;
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem;
+    height: var(--tp-badge-h, 22px); padding: 0 0.52rem; line-height: 1; white-space: nowrap;
     border-radius: 6px; font-size: 0.73rem; font-weight: 600; background: var(--tp-bg-inset);
     color: var(--tp-ink-secondary); border: 1px solid var(--tp-border);
   }

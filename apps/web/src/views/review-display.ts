@@ -74,10 +74,11 @@ export function renderArticleCardFooter(opts: {
   const editLinkHtml = canEdit
     ? `<a href="/write?edit=${encodeURIComponent(art.id)}" class="tp-post-footer-ctrl tp-post-footer-icon tp-link-muted" title="${escapeHtml(t('workEdit.editFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.editFootprintBtn'))}" data-edit-article-link="${escapeHtml(art.id)}">${EDIT_PENCIL_SVG}<span class="sr-only">${t('workEdit.editFootprintBtn')}</span></a>`
     : '';
+  const replyCountAria = art.comments.length === 1 ? t('comments.replyCountOne') : `${art.comments.length} ${t('replies')}`;
   const commentHtml = !art.allowComments
     ? `<span class="tp-post-footer-ctrl comment-quiet-note" title="${escapeHtml(t('commentsAreDisabled2'))}">${t('commentsOff')}</span><span class="sr-only">${t('commentsAreDisabled2')}</span>`
     : art.comments.length > 0
-      ? `<a href="${articleHref}#comments" class="tp-post-footer-ctrl tp-link-muted comment-count-link" data-article-comment-count="${art.comments.length}">${REPLY_BUBBLE_SVG}<span>${art.comments.length === 1 ? t('comments.replyCountOne') : `${art.comments.length} ${t('replies')}`}</span></a>`
+      ? `<a href="${articleHref}#comments" class="tp-post-footer-ctrl tp-link-muted comment-count-link" data-article-comment-count="${art.comments.length}" title="${escapeHtml(replyCountAria)}" aria-label="${escapeHtml(replyCountAria)}">${REPLY_BUBBLE_SVG}<span>${art.comments.length}</span></a>`
       : !hasTitle
         ? `<a href="${articleHref}#comments" class="tp-post-footer-ctrl tp-post-footer-icon tp-link-muted comment-count-link" title="${escapeHtml(t('reply'))}" aria-label="${escapeHtml(t('reply'))}">${REPLY_BUBBLE_SVG}<span class="sr-only">${t('reply')}</span></a>`
         : '';

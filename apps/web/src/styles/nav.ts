@@ -100,9 +100,10 @@ export const NAV_CSS = `
     border-color: var(--tp-accent); box-shadow: none;
   }
   .header-user-chip {
-    display: inline-flex; align-items: center; gap: 0.48rem; padding: 0.22rem 0.62rem 0.22rem 0.24rem;
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; gap: 0.48rem; height: var(--tp-ctrl-sm, 32px); padding: 0 0.42rem 0 0.22rem;
     border-radius: 999px 0 0 999px; background: transparent; border: none; font-size: 0.84rem;
-    font-weight: 600; color: var(--tp-ink); text-decoration: none; transition: background 0.15s ease, color 0.15s ease;
+    font-weight: 600; line-height: 1; color: var(--tp-ink); text-decoration: none; transition: background 0.15s ease, color 0.15s ease;
   }
   .header-user-chip:hover {
     background: var(--tp-bg-inset); color: var(--tp-ink);
@@ -134,7 +135,8 @@ export const NAV_CSS = `
     display: none;
   }
   .header-dropdown-trigger {
-    height: 30px; padding: 0 0.52rem 0 0.15rem; border-radius: 0 999px 999px 0; border: none;
+    box-sizing: border-box;
+    width: 28px; height: var(--tp-ctrl-sm, 32px); padding: 0; border-radius: 0 999px 999px 0; border: none;
     background: transparent; color: var(--tp-ink-secondary); display: inline-flex; align-items: center;
     justify-content: center; cursor: pointer; transition: color 0.15s ease, background 0.15s ease;
   }
@@ -143,7 +145,7 @@ export const NAV_CSS = `
     color: var(--tp-ink); background: var(--tp-bg-inset);
   }
   .header-dropdown-chevron {
-    transition: transform 0.18s ease;
+    display: block; flex-shrink: 0; transition: transform 0.18s ease;
   }
   .header-dropdown[open] .header-dropdown-chevron {
     transform: rotate(180deg);
@@ -277,7 +279,7 @@ export const NAV_CSS = `
       order: 1; display: inline-flex; position: relative; flex-shrink: 0;
     }
     .brand-identity::before {
-      content: ""; position: absolute; top: 0; left: 0; width: 86px; height: 44px;
+      content: ""; position: absolute; top: 0; left: 0; width: 88px; height: 44px;
       border-radius: 999px; background: var(--tp-surface-glass);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -296,7 +298,7 @@ export const NAV_CSS = `
     }
     .header-space-tabs {
       order: 3; margin-left: 0.45rem !important; min-width: 0; flex: 0 1 auto;
-      max-width: min(calc(100% - 94px), calc(100vw - 116px)); overflow: hidden;
+      max-width: min(calc(100% - 96px), calc(100vw - 118px)); overflow: hidden;
     }
     body:has(.pn-topic-studio-layout) .site-header,
     body:has(#blog-markdown-editor) .site-header {
@@ -310,11 +312,11 @@ export const NAV_CSS = `
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
     .brand-discover-icon {
-      display: block;
+      display: block; flex-shrink: 0;
     }
     .brand-logo,
     html[data-theme="light"] .brand-logo {
-      width: 42px; height: 44px; padding: 0 0.1rem 0 0.45rem; border-radius: 999px 0 0 999px;
+      width: 44px; height: 44px; padding: 0; gap: 0; border-radius: 999px 0 0 999px;
       display: inline-flex; align-items: center; justify-content: center;
       background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
       border: none; box-shadow: none; color: var(--tp-ink-secondary);
@@ -341,7 +343,7 @@ export const NAV_CSS = `
     html[data-theme="light"] .header-dropdown-trigger,
     html[data-theme="light"] .header-dropdown-trigger:hover,
     html[data-theme="light"] .header-dropdown[open] > .header-dropdown-trigger {
-      width: 44px; height: 44px; padding: 0 0.4rem 0 0.15rem; border-radius: 0 999px 999px 0;
+      width: 44px; height: 44px; padding: 0; border-radius: 0 999px 999px 0;
       display: inline-flex; align-items: center; justify-content: center;
       background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
       border: none; box-shadow: none;

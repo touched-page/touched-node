@@ -185,7 +185,7 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
           </label>
 
           <label class="tp-poster-field">
-            <span class="tp-poster-field-label">${t('filter')}</span>
+            <span class="tp-poster-field-label">${t('sidebar.filterType')}</span>
             <select name="cat" data-poster-cat data-tp-select class="tp-input tp-input-sm">
               <option value="all" ${activeCategory === 'all' ? 'selected' : ''}>${t('library.allTypes')}</option>
               <option value="game" ${activeCategory === 'game' ? 'selected' : ''}>${t('library.games')}</option>
@@ -254,7 +254,6 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
           </div>
           <div class="np-share-foot">
             <div style="font-size:0.78rem;color:var(--tp-ink-secondary);font-family:var(--tp-font-mono);">touched.page/@${escapeHtml(study.handle)}</div>
-            <button type="button" class="pill is-active" data-download-share-png>${t('downloadHighResolutionPng')}</button>
           </div>
         </div>
       </div>

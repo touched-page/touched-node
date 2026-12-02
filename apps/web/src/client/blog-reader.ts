@@ -154,9 +154,12 @@ ${renderBlogFilterPopoverSetup()}    const syncBlogWorkbench = (wb, opts = {}) =
 
       const statusEl = wb.querySelector('[data-blog-page-status]');
       const tpl = wb.getAttribute('data-blog-page-status-tpl') || 'Page {page} / {totalPages} · {total}';
+      const singleTpl = wb.getAttribute('data-blog-single-status-tpl') || '{total}';
       if (statusEl) {
         statusEl.hidden = totalItems === 0;
-        statusEl.textContent = tpl.replace('{page}', String(currentPage)).replace('{totalPages}', String(totalPages)).replace('{total}', String(matched.length));
+        statusEl.textContent = totalPages <= 1
+          ? singleTpl.replace('{total}', String(matched.length))
+          : tpl.replace('{page}', String(currentPage)).replace('{totalPages}', String(totalPages)).replace('{total}', String(matched.length));
       }
 
       const numsEl = wb.querySelector('[data-blog-page-numbers]');

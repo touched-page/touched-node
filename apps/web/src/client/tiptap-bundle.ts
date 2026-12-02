@@ -127,11 +127,12 @@ export function initTouchedTiptapEditor(): void {
   previewEl.removeAttribute('contenteditable');
   const initialHtml = previewEl.innerHTML;
   previewEl.innerHTML = '';
+  const editorPlaceholder = previewEl.getAttribute('data-placeholder') || previewEl.getAttribute('aria-label') || '正文';
   const editor = new Editor({
     element: previewEl,
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
-      Placeholder.configure({ placeholder: '写下你的所思所感，输入 / 唤出命令或插入作品卡片…' }),
+      Placeholder.configure({ placeholder: editorPlaceholder }),
       TouchedWorkCard,
     ],
     content: initialHtml,

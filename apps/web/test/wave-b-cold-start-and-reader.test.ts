@@ -48,7 +48,7 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       expect(mePanel.querySelector('.gh-about-heading')?.textContent?.trim()).toBe('简介');
       const completeLink = mePanel.querySelector('[data-complete-profile-link]');
       expect(completeLink?.getAttribute('href')).toBe('/settings#settings-profile');
-      expect(completeLink?.textContent?.trim()).toBe('完善资料 →');
+      expect(completeLink?.textContent?.trim()).toBe('编辑简介');
 
       const onboarding = mePanel.querySelector('[data-me-owner-onboarding]');
       expect(onboarding).not.toBeNull();
@@ -195,7 +195,7 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       expect(parsed.doc.querySelector('.emby-hero-stage blockquote.pn-editorial-quote')).toBeNull();
       expect(parsed.doc.querySelector('.tp-work-reviews-sec')?.classList.contains('is-single-review')).toBe(true);
       expect(parsed.doc.querySelector('[data-impressions-list]')?.classList.contains('tp-reviews-single')).toBe(true);
-      expect(parsed.doc.querySelector('[data-work-taste-zero-hint]')?.textContent?.trim()).toContain('评价几部作品后');
+      expect(parsed.doc.querySelector('[data-work-taste-zero-hint]')?.textContent?.trim()).toContain('评价作品后，可按品味排序');
       expect(parsed.doc.querySelector('[data-also-liked]')).toBeNull();
     } finally {
       parsed.close();
@@ -292,7 +292,7 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       expect(authorCard.querySelector('[data-follow-toggle-btn]')?.textContent?.trim()).toBe('+ 关注');
 
       const workCard = v.doc.querySelector('.essay-work-card')!;
-      expect(workCard.querySelector('.discuss-link')?.textContent?.trim()).toBe('查看作品页与同好评价 →');
+      expect(workCard.querySelector('.discuss-link')?.textContent?.trim()).toBe('作品页 →');
       expect(workCard.textContent).not.toContain('在 touched.page 查看同好评价');
       expect(workCard.querySelector('.work-note')?.textContent?.trim()).toBe('作者自己的作品评价金句。');
       expect(workCard.textContent).not.toContain('不应该被复制到作品卡片里');

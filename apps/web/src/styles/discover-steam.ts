@@ -178,9 +178,9 @@ export const DISCOVER_STEAM_CSS = `
   }
   .tp-micro-headline-main {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.3rem 0.36rem;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
     flex: 1 1 0;
     min-width: 0;
   }
@@ -188,11 +188,22 @@ export const DISCOVER_STEAM_CSS = `
     width: 22px !important;
     height: 22px !important;
     font-size: 0.68rem !important;
+    flex-shrink: 0;
   }
   .tp-micro-copy {
-    display: inline;
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
     font-size: 0.86rem;
+    line-height: 22px;
     color: var(--tp-ink);
+    overflow-wrap: anywhere;
+  }
+  .tp-micro-copy .rating,
+  .tp-micro-copy .badge-mono {
+    vertical-align: middle;
+    margin-left: 0.28rem !important;
+    transform: translateY(-0.5px);
   }
   .tp-micro-footer {
     display: flex;

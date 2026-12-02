@@ -78,7 +78,7 @@ describe('Classic UI Preserved Functional Bug Fixes', () => {
       calWin.document.body.innerHTML = calHtml;
       const litRects = calWin.document.querySelectorAll('svg rect.np-day-cell.is-l1, svg rect.np-day-cell.is-l2, svg rect.np-day-cell.is-l3, svg rect.np-day-cell.is-l4');
       expect(litRects.length).toBe(5);
-      expect(calWin.document.querySelector('[data-heatmap-count-badge]')?.textContent).toContain('共 5 个活跃记录日');
+      expect(calWin.document.querySelector('[data-heatmap-count-badge]')?.textContent).toContain('活跃 5 天');
     } finally {
       calWin.happyDOM.close();
     }

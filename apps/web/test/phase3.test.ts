@@ -200,7 +200,7 @@ describe('Phase 3 automated library and blog integration', () => {
       const searchInp = blogWin.document.querySelector('[data-blog-search]') as unknown as HTMLInputElement;
       searchInp.value = '极乐迪斯科';
       searchInp.dispatchEvent(new blogWin.Event('input', { bubbles: true }));
-      expect(blogWin.document.querySelector('[data-blog-page-status]')?.textContent).toContain('第 1 / 1 页 · 共 1 篇');
+      expect(blogWin.document.querySelector('[data-blog-page-status]')?.textContent).toBe('1 篇');
       const resetBtn = blogWin.document.querySelector('[data-blog-reset]') as unknown as HTMLElement;
       resetBtn.click();
       expect(blogWin.document.querySelector('[data-blog-page-status]')?.textContent).toContain('第 1 / 2 页 · 共 2 篇');

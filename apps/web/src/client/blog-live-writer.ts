@@ -51,9 +51,14 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
         if (!wordCountBadge) return;
         const raw = blogEditor.value || '';
         const count = raw.replace(/<touched-work-card\\b[\\s\\S]*?<\\/touched-work-card\\s*>/gi, '').replace(/[#>*\`~\\-\\s]+/g, '').length;
+        const charsUnit = wordCountBadge.getAttribute('data-chars-unit') || '字';
+        const minReadUnit = wordCountBadge.getAttribute('data-min-read-unit') || '分钟阅读';
+        if (count === 0) {
+          wordCountBadge.textContent = '0 ' + charsUnit;
+          return;
+        }
         const mins = Math.max(1, Math.ceil(count / 400));
-        const suffix = (wordCountBadge.textContent || '').split('·')[1]?.trim().replace(/^\\d+\\s*/, '') || '分钟阅读';
-        wordCountBadge.textContent = count + ' 字 · ' + mins + ' ' + suffix;
+        wordCountBadge.textContent = count + ' ' + charsUnit + ' · ' + mins + ' ' + minReadUnit;
       };
       const syncToolbarActiveState = () => {
         const tiptap = getActiveTiptap();

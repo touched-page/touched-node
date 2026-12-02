@@ -8,7 +8,6 @@ const ICON_ATTRS =
 
 const JSON_BRACES_SVG = `<svg ${ICON_ATTRS}><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/></svg>`;
 const BOOK_DOCS_SVG = `<svg ${ICON_ATTRS}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
-const OPML_FEED_SVG = `<svg ${ICON_ATTRS}><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>`;
 const DOWNLOAD_SVG = `<svg ${ICON_ATTRS}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 const UPLOAD_SVG = `<svg ${ICON_ATTRS}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
 
@@ -34,8 +33,8 @@ export function renderSettingsProtocolSection(handle: string): string {
           <div class="tp-setting-label">${escapeHtml(t('protocol.exportImportLabel'))}</div>
           <div class="tp-setting-control">
             <div class="tp-settings-outbound-links">
-              <a href="/api/me/following.opml" download="touched-following.opml" class="pill tp-outbound-pill" data-export-following-opml>${OPML_FEED_SVG}<span>${escapeHtml(t('protocol.exportOpml'))}</span></a>
-              <a href="/api/me/following.json" download="touched-following.json" class="pill tp-outbound-pill" data-export-following-json>${DOWNLOAD_SVG}<span>${escapeHtml(t('protocol.exportFollowingJson'))}</span></a>
+              <a href="/api/me/following.opml" download="touched-following.opml" class="pill tp-outbound-pill" data-export-following-opml title="${escapeHtml(t('protocol.exportOpmlAria'))}" aria-label="${escapeHtml(t('protocol.exportOpmlAria'))}">${DOWNLOAD_SVG}<span>${escapeHtml(t('protocol.exportOpml'))}</span></a>
+              <a href="/api/me/following.json" download="touched-following.json" class="pill tp-outbound-pill" data-export-following-json title="${escapeHtml(t('protocol.exportFollowingJsonAria'))}" aria-label="${escapeHtml(t('protocol.exportFollowingJsonAria'))}">${DOWNLOAD_SVG}<span>${escapeHtml(t('protocol.exportFollowingJson'))}</span></a>
               <a href="/api/me/export.json" download="touched-backup-${escapeHtml(safeHandle)}.json" class="pill tp-outbound-pill" data-export-backup-json>${DOWNLOAD_SVG}<span>${escapeHtml(t('protocol.exportBackup'))}</span></a>
               <button type="button" class="pill tp-outbound-pill" data-import-backup-trigger>${UPLOAD_SVG}<span>${escapeHtml(t('protocol.importBackup'))}</span></button>
             </div>

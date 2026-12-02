@@ -181,7 +181,7 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
         const ctxCard = ndoc.querySelector('[data-np-tab-panel="comments"] [data-comments-context-card]');
         expect(ctxCard).not.toBeNull();
         expect(ctxCard?.querySelector('.tp-comments-ctx-excerpt')?.textContent).toContain('深夜重听原声带');
-        expect(ctxCard?.querySelector('.tp-comments-ctx-back')?.textContent).toContain('查看完整随笔');
+        expect(ctxCard?.querySelector('.tp-comments-ctx-back')?.textContent).toContain('查看正文');
       } finally {
         nclose();
       }
@@ -331,7 +331,6 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
         expect(cta).not.toBeNull();
         expect(cta?.getAttribute('data-taste-overlap-mode')).toBe('unseen');
         expect(cta?.getAttribute('href')).toBe('/@lin?tab=library&resonance=unseen');
-        expect(cta?.textContent).toContain('探索 @lin 推荐的');
         expect(cta?.textContent).toContain('未看宝藏');
       } finally {
         meClose();

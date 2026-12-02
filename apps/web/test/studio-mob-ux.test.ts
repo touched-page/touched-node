@@ -163,7 +163,7 @@ describe('Essay Publishing Flow Restoration & Mobile Library [ + ] / [ ⋯ ] Cle
 
         const posterLink = menu.querySelector('[data-mob-more-poster]');
         expect(posterLink?.getAttribute('href')).toBe('/@lin/poster');
-        expect(posterLink?.textContent?.trim()).toBe('生成排榜海报');
+        expect(posterLink?.textContent?.trim()).toBe('生成海报');
 
         const copyItem = menu.querySelector('[data-copy-discourse-md="mobile"]');
         expect(copyItem?.textContent?.trim()).toBe('复制 Markdown');
@@ -178,7 +178,7 @@ describe('Essay Publishing Flow Restoration & Mobile Library [ + ] / [ ⋯ ] Cle
         expect(editActiveLink?.hidden).toBe(true);
 
         const archiveBtn = menu.querySelector('[data-mob-more-archive]') as HappyElement;
-        expect(archiveBtn?.textContent).toContain('查看归档');
+        expect(archiveBtn?.textContent).toContain('归档');
 
         // Escape key closes menu
         doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

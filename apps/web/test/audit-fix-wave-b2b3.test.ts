@@ -103,6 +103,6 @@ describe('Live Audit Fix Wave — Bundle 2 (7 P1s + 80x120/60x90 Cards) & Bundle
     // Owner sidebar shows private lock icon & TierMaker ready pool has empty hint
     const libHtml = await (await ownerApp.request('/@lin?tab=library')).text();
     expect(libHtml).toContain('pn-list-private-icon');
-    expect(libHtml).toContain('data-empty-hint="所有作品都已排榜"');
+    expect(libHtml).toContain('data-empty-hint="无待排作品"');
   });
 });

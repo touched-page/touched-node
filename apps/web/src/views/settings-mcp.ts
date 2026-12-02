@@ -36,7 +36,7 @@ export function renderSettingsMcpSection(opts: { origin: string; isPersonalNode:
           <div class="tp-setting-control">
             <div class="tp-mcp-endpoint-row">
               <code class="tp-mcp-endpoint-code" data-mcp-endpoint-url>${escapeHtml(endpoint)}</code>
-              <button type="button" class="tp-btn-outline tp-btn-sm tp-mcp-copy-btn" data-copy-text="${escapeHtml(endpoint)}" data-copy-toast="${escapeHtml(t('mcp.copiedUrl'))}" data-copy-error="${escapeHtml(t('mcp.copyFailed'))}" data-mcp-copy-url>${COPY_SVG}<span>${escapeHtml(t('mcp.copy'))}</span></button>
+              <button type="button" class="tp-btn-outline tp-icon-btn tp-mcp-copy-btn" data-copy-text="${escapeHtml(endpoint)}" data-copy-toast="${escapeHtml(t('mcp.copiedUrl'))}" data-copy-error="${escapeHtml(t('mcp.copyFailed'))}" data-mcp-copy-url title="${escapeHtml(t('mcp.copy'))}" aria-label="${escapeHtml(t('mcp.copy'))}">${COPY_SVG}<span class="sr-only">${escapeHtml(t('mcp.copy'))}</span></button>
             </div>
           </div>
         </div>
@@ -48,7 +48,8 @@ export function renderSettingsMcpSection(opts: { origin: string; isPersonalNode:
               <summary class="tp-mcp-summary">${escapeHtml(t('mcp.configSummary'))}</summary>
               <div class="tp-mcp-snippet-body">
                 <div class="tp-mcp-snippet-bar">
-                  <button type="button" class="tp-btn-outline tp-btn-sm tp-mcp-copy-btn" data-copy-text="${escapeHtml(snippet)}" data-copy-toast="${escapeHtml(t('mcp.copiedConfig'))}" data-copy-error="${escapeHtml(t('mcp.copyFailed'))}" data-mcp-copy-config>${COPY_SVG}<span>${escapeHtml(t('mcp.copyConfig'))}</span></button>
+                  <span class="tp-mcp-clients-hint">Claude Desktop · Cursor · OpenCode</span>
+                  <button type="button" class="tp-btn-outline tp-icon-btn tp-mcp-copy-btn" data-copy-text="${escapeHtml(snippet)}" data-copy-toast="${escapeHtml(t('mcp.copiedConfig'))}" data-copy-error="${escapeHtml(t('mcp.copyFailed'))}" data-mcp-copy-config title="${escapeHtml(t('mcp.copyConfig'))}" aria-label="${escapeHtml(t('mcp.copyConfig'))}">${COPY_SVG}<span class="sr-only">${escapeHtml(t('mcp.copyConfig'))}</span></button>
                 </div>
                 <pre class="code-snippet tp-mcp-code" data-mcp-config-snippet>${escapeHtml(snippet)}</pre>
               </div>

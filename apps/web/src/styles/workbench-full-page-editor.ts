@@ -347,7 +347,7 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   /* Custom Theme Lists Compact Rows (.pn-topic-edit-row) */
   .pn-topic-edit-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.4rem; }
   .pn-topic-edit-row {
-    display: grid; grid-template-columns: minmax(120px, auto) 112px minmax(0, 1fr) 26px;
+    display: grid; grid-template-columns: minmax(120px, auto) 112px minmax(0, 1fr) var(--tp-ctrl-sm, 32px);
     gap: 0.5rem; align-items: center; padding: 0.45rem 0;
     border: none; border-bottom: 1px solid var(--tp-border); border-radius: 0; background: transparent;
   }
@@ -362,23 +362,24 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   html[data-theme="light"] .pn-topic-row-badge .badge-topic {
     color: #1D4ED8; border-color: rgba(37, 99, 235, 0.28); background: rgba(59, 130, 246, 0.1);
   }
-  .pn-topic-edit-row > .tp-custom-select .tp-select-trigger,
+  .pn-edit-shell .pn-topic-edit-row > .tp-custom-select .tp-select-trigger,
   .pn-topic-edit-row > select.pn-edit-select {
-    height: 28px; padding: 0 0.55rem; border-radius: 6px; font-size: 0.76rem;
+    box-sizing: border-box; height: var(--tp-ctrl-sm, 32px); padding: 0 0.55rem; border-radius: 7px; font-size: 0.78rem;
     background: var(--tp-bg-inset); border-color: var(--tp-border-strong);
   }
   .pn-topic-edit-row > input.pn-edit-input {
-    height: 31px; padding: 0 0.6rem; border-radius: 6px; font-size: 0.8rem;
+    box-sizing: border-box; height: var(--tp-ctrl-sm, 32px); padding: 0 0.62rem; border-radius: 7px; font-size: 0.8rem;
     background: var(--tp-bg-inset); border-color: var(--tp-border-strong);
   }
-  .pn-topic-remove-btn {
-    width: 26px; height: 26px; padding: 0; justify-content: center;
-    font-size: 0.95rem; line-height: 1; border-radius: 6px;
+  .pn-topic-edit-row .pn-topic-remove-btn {
+    box-sizing: border-box; width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px); padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.95rem; line-height: 1; border-radius: 7px;
   }
 
   /* Multi-Platform Sources Management (.pn-edit-sources-sec) */
   .pn-sidebar-source-add-btn {
-    width: 24px; height: 24px; padding: 0; border-radius: 50%;
+    box-sizing: border-box; width: 30px; height: 30px; padding: 0; border-radius: 50%;
     border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
     color: var(--tp-ink-secondary); display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; flex-shrink: 0;

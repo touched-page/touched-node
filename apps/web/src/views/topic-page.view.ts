@@ -252,7 +252,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
               <span class="tp-topic-count-strip" data-topic-count-strip>${escapeHtml(countStripText)}</span>
             </div>
             <div class="tp-topic-actions">
-              <button type="button" class="tp-btn-solid tp-btn-sm tp-topic-copy-btn" data-copy-topic-url="/t/${escapeHtml(topic.id)}">${LINK_ICON_SVG}<span>${escapeHtml(t('topicPage.copyLink'))}</span></button>
+              <button type="button" class="tp-btn-outline tp-icon-btn tp-topic-copy-btn" data-copy-topic-url="/t/${escapeHtml(topic.id)}" title="${escapeHtml(t('topicPage.copyLink'))}" aria-label="${escapeHtml(t('topicPage.copyLink'))}">${LINK_ICON_SVG}<span class="sr-only">${escapeHtml(t('topicPage.copyLink'))}</span></button>
               <div class="tp-segmented-control tp-topic-view-switch" role="tablist" aria-label="${escapeHtml(t('topicPage.viewModeAria'))}">
                 <button type="button" role="tab" class="tp-seg-btn${initialView === 'list' ? ' is-active' : ''}" data-topic-view-btn="list" aria-selected="${initialView === 'list' ? 'true' : 'false'}" aria-controls="tp-topic-panel-list">${escapeHtml(t('topicPage.viewList'))}</button>
                 <button type="button" role="tab" class="tp-seg-btn${initialView === 'tier' ? ' is-active' : ''}" data-topic-view-btn="tier" aria-selected="${initialView === 'tier' ? 'true' : 'false'}" aria-controls="tp-topic-panel-tier">${escapeHtml(t('topicPage.viewTier'))}</button>
@@ -261,7 +261,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                 isOwner
                   ? `<a href="/@${encodedHandle}/poster?topic=${encodeURIComponent(topic.id)}" class="tp-btn-outline tp-icon-btn" title="${escapeHtml(t('topicPage.generatePoster'))}" aria-label="${escapeHtml(t('topicPage.generatePoster'))}">${POSTER_ICON_SVG}<span class="sr-only">${escapeHtml(t('topicPage.generatePoster'))}</span></a>
                      <a href="/@${encodedHandle}/topics/${encodeURIComponent(topic.id)}/edit" class="tp-btn-outline tp-icon-btn" title="${escapeHtml(t('topicPage.editTopic'))}" aria-label="${escapeHtml(t('topicPage.editTopic'))}">${EDIT_ICON_SVG}<span class="sr-only">${escapeHtml(t('topicPage.editTopic'))}</span></a>`
-                  : `<a href="${escapeHtml(visitorLibHref)}" class="tp-btn-outline tp-btn-sm tp-topic-lib-link">${escapeHtml(t('topicPage.viewInLibrary'))} →</a>`
+                  : `<a href="${escapeHtml(visitorLibHref)}" class="tp-btn-outline tp-btn-sm tp-topic-lib-link">${escapeHtml(t('topicPage.viewInLibrary'))}</a>`
               }
             </div>
           </div>

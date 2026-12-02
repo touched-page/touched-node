@@ -161,7 +161,7 @@ describe('Unified Mobile & PC Filter Popover Upgrade', () => {
         expect(pop.querySelector('[data-mob-filter-resonance-sec]')).toBeNull();
 
         const secLabels = Array.from(pop.querySelectorAll('.pn-filter-body > .pn-filter-section .pn-filter-sec-label')).map(el => el.textContent?.trim());
-        expect(secLabels).toEqual(['主题清单', '评价', '类型', '标签']);
+        expect(secLabels).toEqual(['主题', '评价', '类型', '标签']);
 
         toggle.click();
         expect(pop.classList.contains('is-open')).toBe(true);

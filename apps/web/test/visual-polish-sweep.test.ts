@@ -242,7 +242,7 @@ describe('Full-Site Visual Polish Sweep', () => {
       try {
         const collectCta = uncDoc.querySelector('.emby-action-bar [data-work-hero-primary="collect"]');
         expect(collectCta).not.toBeNull();
-        expect(collectCta?.textContent).toContain('收藏到我的库');
+        expect(collectCta?.textContent?.trim()).toBe('+ 收藏');
       } finally {
         await closeUnc();
       }
