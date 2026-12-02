@@ -12,6 +12,28 @@ export function renderLibraryFilterPillsSetup(): string {
         return [];
       }
     };
+    const syncActiveTopicMenuShortcut = (scope, topic) => {
+      const selector = scope
+        ? '[data-edit-active-topic][data-edit-topic-scope="' + scope + '"]'
+        : '[data-edit-active-topic]';
+      document.querySelectorAll(selector).forEach((link) => {
+        const labelEl = link.querySelector('[data-edit-active-topic-label]') || link;
+        if (topic && topic.id) {
+          const base = link.getAttribute('data-edit-topic-base') || '';
+          const tpl = link.getAttribute('data-edit-topic-tpl') || 'Edit "{title}"';
+          const text = tpl.replace('{title}', String(topic.title || ''));
+          link.setAttribute('href', base + '/' + encodeURIComponent(topic.id) + '/edit');
+          link.setAttribute('title', text);
+          labelEl.textContent = text;
+          link.hidden = false;
+        } else {
+          link.setAttribute('href', '#');
+          link.removeAttribute('title');
+          labelEl.textContent = '';
+          link.hidden = true;
+        }
+      });
+    };
     const syncTagScrollFadeAll = () => {
       document.querySelectorAll('.pn-tag-pills-wrap').forEach((wrap) => {
         if (!wrap._tpScrollFadeBound) {
@@ -89,6 +111,7 @@ ${renderLibraryMobileFilterSetup()}    const parseLibraryItemData = (item) => {
         const baseHref = rankBtn.getAttribute('data-base-rank-href') || '';
         rankBtn.setAttribute('href', activeTopicId ? (baseHref + '&topic=' + encodeURIComponent(activeTopicId)) : baseHref);
       }
+      syncActiveTopicMenuShortcut('desktop', activeTopic);
       sidebar.querySelectorAll('[data-pn-filter-tier]').forEach((pill) => {
         const tierKey = pill.getAttribute('data-pn-filter-tier') || '';
         const defLbl = pill.getAttribute('data-default-label') || '';

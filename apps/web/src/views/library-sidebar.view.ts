@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy } from '../data.js';
 import { getSystemList, t } from '../i18n.js';
+import { renderDesktopLibraryMoreMenu, type ActiveTopicRef } from './library-manage-topics.js';
 
 export interface LibrarySidebarInput {
   study: DemoUserStudy;
@@ -10,6 +11,7 @@ export interface LibrarySidebarInput {
   categoryFilter: string;
   resonanceFilter: string;
   activeTopicId?: string;
+  activeTopic?: ActiveTopicRef;
   visibleStudyStates: DemoUserState[];
   filteredStates: DemoUserState[];
   archiveStates: DemoUserState[];
@@ -42,6 +44,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
   const {
     study, isOwner, hasViewer, libraryView, categoryFilter, resonanceFilter,
     activeTopicId = '',
+    activeTopic,
     visibleStudyStates, filteredStates, archiveStates, sharedStates, unseenStates,
     tier5States, tier4States, tier3States, archivedStates, readyPoolStates,
     tier2Count, tier1Count, timeBuckets, allStudyTags,
@@ -167,7 +170,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                   </div>
                   <div class="pn-sidebar-actions">
                     <a href="/@${handle}?tab=library&view=tiermaker${activeTopicId ? `&topic=${encodeURIComponent(activeTopicId)}` : ''}" data-base-rank-href="/@${handle}?tab=library&view=tiermaker" class="pn-sidebar-rank-btn ${libraryView === 'tiermaker' ? 'is-active' : ''}" data-library-view-btn="tiermaker" title="${escapeHtml(t('library.tiermakerRankings'))}" aria-label="${escapeHtml(t('library.tiermakerRankings'))}">${RANK_GRID_SVG}<span>${t('library.rankShort')}</span></a>
-                    ${isOwner ? `<button type="button" class="pn-sidebar-add-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${ADD_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>` : ''}
+                    ${isOwner ? `<button type="button" class="pn-sidebar-add-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${ADD_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>${renderDesktopLibraryMoreMenu({ handle: study.handle, activeTopic })}` : ''}
                   </div>
                 </div>
                 <div class="pn-sidebar-searchrow">

@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import { currentLocale, getRatingSemanticLabel, t } from '../i18n.js';
 import { formatReviewCounter, REVIEW_NOTE_MAX_WEIGHT, REVIEW_QUOTE_MAX_WEIGHT, URL_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
+import { renderEditActiveTopicMenuItem, renderManageTopicsMenuItem, type ActiveTopicRef } from './library-manage-topics.js';
 
 export function renderAddWorkDialog(
   studyHandle: string,
@@ -126,30 +127,29 @@ export function renderMobileLibraryMoreMenu(input: {
   isOwner: boolean;
   hasPublicExport: boolean;
   archiveCount: number;
+  activeTopic?: ActiveTopicRef;
 }): string {
-  const { handle, isOwner, hasPublicExport, archiveCount } = input;
+  const { handle, isOwner, hasPublicExport, archiveCount, activeTopic } = input;
   const moreLabel = escapeHtml(t('wave2.mobMoreActions'));
   const posterHref = `/@${encodeURIComponent(handle)}/poster`;
-  const newTopicHref = `/@${encodeURIComponent(handle)}/topics/new`;
   const ellipsisSvg =
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5" cy="12" r="1.65" fill="currentColor"/><circle cx="12" cy="12" r="1.65" fill="currentColor"/><circle cx="19" cy="12" r="1.65" fill="currentColor"/></svg>';
   const posterSvg =
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
   const copySvg =
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-  const topicSvg =
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
   const archiveSvg =
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>';
 
   return `<div class="tp-mob-more-wrap" data-mob-more-wrap>
     <button type="button" class="tp-mobile-toolbar-btn pn-mob-action-btn tp-icon-btn tp-mob-more-trigger" data-mob-more-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="pn-mob-more-menu" title="${moreLabel}" aria-label="${moreLabel}">${ellipsisSvg}<span class="sr-only">${moreLabel}</span></button>
-    <div id="pn-mob-more-menu" class="tp-select-popover tp-mob-more-popover" data-mob-more-menu role="menu" aria-label="${moreLabel}" hidden>
-      <a href="${escapeHtml(posterHref)}" class="tp-mob-more-item" role="menuitem" data-open-poster-page data-mob-more-poster>${posterSvg}<span>${escapeHtml(t('wave2.mobMenuPoster'))}</span></a>
-      ${hasPublicExport ? `<button type="button" class="tp-mob-more-item tp-copy-md-btn" role="menuitem" data-copy-discourse-md="mobile" data-copy-md-menu-item="true">${copySvg}<span>${escapeHtml(t('wave2.mobMenuCopyMd'))}</span></button>` : ''}
-      ${isOwner ? `<div class="tp-mob-more-sep" role="separator"></div>
-      <a href="${escapeHtml(newTopicHref)}" class="tp-mob-more-item" role="menuitem" data-mob-more-new-topic>${topicSvg}<span>${escapeHtml(t('wave2.mobMenuNewTopic'))}</span></a>
-      <button type="button" class="tp-mob-more-item" role="menuitem" data-library-view-btn="inbox" data-mob-more-archive>${archiveSvg}<span>${escapeHtml(t('wave2.mobMenuArchive'))}</span><span class="tp-mob-more-count">${archiveCount}</span></button>` : ''}
+    <div id="pn-mob-more-menu" class="tp-select-popover tp-mob-more-popover" data-mob-more-menu="mobile" role="menu" aria-label="${moreLabel}" hidden>
+      ${isOwner ? `${renderEditActiveTopicMenuItem({ handle, scope: 'mobile', activeTopic })}
+      ${renderManageTopicsMenuItem('mobile')}
+      <div class="tp-mob-more-sep" role="separator"></div>` : ''}
+      <a href="${escapeHtml(posterHref)}" class="tp-mob-more-item" role="menuitem" data-open-poster-page data-mob-more-poster>${posterSvg}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuPoster'))}</span></a>
+      ${hasPublicExport ? `<button type="button" class="tp-mob-more-item tp-copy-md-btn" role="menuitem" data-copy-discourse-md="mobile" data-copy-md-menu-item="true">${copySvg}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuCopyMd'))}</span></button>` : ''}
+      ${isOwner ? `<button type="button" class="tp-mob-more-item" role="menuitem" data-library-view-btn="inbox" data-mob-more-archive>${archiveSvg}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuArchive'))}</span><span class="tp-mob-more-count">${archiveCount}</span></button>` : ''}
     </div>
   </div>`;
 }

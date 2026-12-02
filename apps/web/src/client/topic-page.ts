@@ -39,7 +39,8 @@ export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptP
             ta.setAttribute('readonly', '');
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
-            document.body.appendChild(ta);
+            const mount = copyTopicBtn.closest('dialog') || document.body;
+            mount.appendChild(ta);
             ta.select();
             const ok = document.execCommand('copy');
             ta.remove();

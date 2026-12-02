@@ -113,10 +113,22 @@ export const WAVE2_CSS = `
   .tp-mob-more-item {
     width: 100%; border: none; background: transparent; color: var(--tp-ink);
     padding: 0.56rem 0.68rem; border-radius: 8px; font-family: var(--tp-font-sans);
-    font-size: 0.82rem; font-weight: 500; line-height: 1.3;
+    font-size: 0.82rem; font-weight: 500; line-height: 1.3; min-width: 0;
     display: flex; align-items: center; gap: 0.55rem; cursor: pointer;
     text-align: left; text-decoration: none; box-sizing: border-box;
     transition: background 0.12s ease, color 0.12s ease;
+  }
+  .tp-mob-more-item[hidden] {
+    display: none !important;
+  }
+  .tp-mob-more-label {
+    flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tp-more-edit-topic-item {
+    font-weight: 600; color: var(--tp-accent);
+  }
+  .tp-more-edit-topic-item svg {
+    color: var(--tp-accent);
   }
   .tp-mob-more-item svg {
     flex-shrink: 0; color: var(--tp-ink-secondary); transition: color 0.12s ease;

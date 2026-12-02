@@ -168,9 +168,14 @@ describe('Essay Publishing Flow Restoration & Mobile Library [ + ] / [ ⋯ ] Cle
         const copyItem = menu.querySelector('[data-copy-discourse-md="mobile"]');
         expect(copyItem?.textContent?.trim()).toBe('复制 Markdown');
 
-        const newTopicLink = menu.querySelector('[data-mob-more-new-topic]');
-        expect(newTopicLink?.getAttribute('href')).toBe('/@lin/topics/new');
-        expect(newTopicLink?.textContent?.trim()).toBe('新建主题清单');
+        expect(menu.querySelector('[data-mob-more-new-topic]')).toBeNull();
+        const manageTopicsBtn = menu.querySelector('[data-mob-more-manage-topics]') as HappyElement | null;
+        expect(manageTopicsBtn).not.toBeNull();
+        expect(manageTopicsBtn?.hasAttribute('data-open-manage-topics')).toBe(true);
+        expect(manageTopicsBtn?.textContent?.trim()).toBe('管理主题');
+        const editActiveLink = menu.querySelector('[data-edit-active-topic]') as HappyElement | null;
+        expect(editActiveLink).not.toBeNull();
+        expect(editActiveLink?.hidden).toBe(true);
 
         const archiveBtn = menu.querySelector('[data-mob-more-archive]') as HappyElement;
         expect(archiveBtn?.textContent).toContain('查看归档');

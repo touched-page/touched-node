@@ -80,7 +80,8 @@ export function renderToastScript(): string {
       el.hidden = false;
       if (typeof el.showPopover === 'function') {
         try {
-          if (!el.matches(':popover-open')) el.showPopover();
+          if (el.matches(':popover-open') && typeof el.hidePopover === 'function') el.hidePopover();
+          el.showPopover();
         } catch (error) {
           console.warn('[touched.page] Toast showPopover fallback:', error);
         }

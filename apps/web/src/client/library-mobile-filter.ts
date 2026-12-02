@@ -132,6 +132,7 @@ export function renderLibraryMobileFilterSetup(): string {
       const tagInputVal = (pop?.querySelector('[data-mob-filter-tag-input]')?.value || '').trim().toLowerCase();
 
       const mobTopic = activeMobTopicId ? (getStudyTopicsData().find((tp) => tp.id === activeMobTopicId) || null) : null;
+      if (typeof syncActiveTopicMenuShortcut === 'function') syncActiveTopicMenuShortcut('mobile', mobTopic);
       const topicItemMap = new Map();
       if (mobTopic && Array.isArray(mobTopic.items)) {
         mobTopic.items.forEach((it, idx) => {

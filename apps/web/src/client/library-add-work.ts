@@ -36,7 +36,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
       const vw = window.innerWidth || document.documentElement.clientWidth || 360;
       const vh = window.innerHeight || document.documentElement.clientHeight || 700;
       const bottomReserve = vw <= 768 ? 78 : 16;
-      const popW = Math.min(220, Math.max(188, vw - 24));
+      const popW = Math.min(244, Math.max(204, vw - 24));
       const left = Math.max(12, Math.min(rect.right - popW, vw - popW - 12));
       const spaceBelow = Math.max(0, vh - rect.bottom - bottomReserve - 8);
       const spaceAbove = Math.max(0, rect.top - 16);
@@ -92,6 +92,17 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         }
         if (mobMoreAction.hasAttribute('data-library-view-btn')) {
           // Fall through to workbench.clicks.library to swap cleanly to the archive/inbox view.
+        }
+      }
+      const openManageTopicsBtn = e.target.closest('[data-open-manage-topics]');
+      if (openManageTopicsBtn) {
+        const dlg = document.getElementById('tp-manage-topics-dialog');
+        if (dlg) {
+          e.preventDefault();
+          closeMobMoreMenus();
+          openStageDialog(dlg);
+          if (typeof dlg.focus === 'function') dlg.focus({ preventScroll: true });
+          return;
         }
       }
       const openAddWorkBtn = e.target.closest('[data-open-add-work-dialog], [data-me-onboarding-add-work]');
@@ -402,6 +413,14 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const openTopicsDlg = document.getElementById('tp-manage-topics-dialog');
+        if (openTopicsDlg && openTopicsDlg.hasAttribute('open')) {
+          e.preventDefault();
+          closeStageDialog(openTopicsDlg);
+          return;
+        }
+      }
       const openWrap = document.querySelector('[data-mob-more-wrap].is-open');
       if (!openWrap) return;
       const menu = getMobMoreMenu(openWrap);
@@ -411,7 +430,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         closeMobMoreMenus(null, true);
         return;
       }
-      const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+      const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).filter((el) => !el.hidden);
       if (!items.length) return;
       const idx = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown') {

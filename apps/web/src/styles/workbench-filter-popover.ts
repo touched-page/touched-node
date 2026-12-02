@@ -1,21 +1,21 @@
 export const WORKBENCH_FILTER_POPOVER_CSS = `
   /* Shared PC Sidebar Family Header, Underline Tabs & Footer (Library + Posts) */
   .pn-sidebar-heading {
-    display: inline-flex; align-items: baseline; gap: 0.38rem; min-width: 0;
+    display: inline-flex; align-items: baseline; gap: 0.34rem; min-width: 0; overflow: hidden;
   }
   .pn-sidebar-title {
     font-size: 0.94rem; font-weight: 700; letter-spacing: -0.015em;
-    color: var(--tp-ink); line-height: 1.25; white-space: nowrap;
+    color: var(--tp-ink); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .pn-sidebar-count {
     font-family: var(--tp-font-mono); font-size: 0.74rem; font-weight: 600;
-    font-variant-numeric: tabular-nums; color: var(--tp-ink-secondary); line-height: 1;
+    font-variant-numeric: tabular-nums; color: var(--tp-ink-secondary); line-height: 1; flex-shrink: 0;
   }
   .pn-sidebar-actions {
-    display: inline-flex; align-items: center; gap: 0.32rem; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 0.26rem; flex-shrink: 0;
   }
   .pn-sidebar-rank-btn {
-    height: 32px; padding: 0 0.62rem; border-radius: 8px;
+    height: 32px; padding: 0 0.54rem; border-radius: 8px;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.34rem;
     font-family: var(--tp-font-sans); font-size: 0.76rem; font-weight: 600; line-height: 1;
     white-space: nowrap; text-decoration: none; cursor: pointer;
@@ -64,8 +64,14 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   .pn-sidebar-ghost-btn:hover {
     background: rgba(255, 255, 255, 0.07); color: var(--tp-ink);
   }
+  .pn-sidebar-ghost-btn.is-open {
+    border-color: rgba(96, 165, 250, 0.38); background: var(--tp-accent-soft); color: var(--tp-accent);
+  }
   html[data-theme="light"] .pn-sidebar-ghost-btn:hover {
     background: rgba(15, 23, 42, 0.06); color: var(--tp-ink);
+  }
+  html[data-theme="light"] .pn-sidebar-ghost-btn.is-open {
+    border-color: rgba(37, 99, 235, 0.32); background: var(--tp-accent-soft); color: #1D4ED8;
   }
   .pn-sidebar-rank-btn:focus-visible,
   .pn-sidebar-add-btn:focus-visible,

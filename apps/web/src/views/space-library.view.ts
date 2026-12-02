@@ -8,6 +8,7 @@ import { buildDiscourseExportPayload } from '../utils/discourse-markdown.js';
 import { renderTiermakerToolbar } from './tiermaker-toolbar.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { injectTiermakerQuickBtn, renderAddWorkDialog, renderMobileLibraryMoreMenu, renderTiermakerWave2Overlays } from './library-add-work.js';
+import { renderManageTopicsDialog } from './library-manage-topics.js';
 import { renderStageReviewBlock } from './review-display.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
@@ -237,7 +238,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                   initialCount: mobileLibFilter.initialFilterCount,
                   popoverHtml: mobileLibFilter.popoverHtml,
                 },
-                actionsHtml: `${isOwner ? `<button type="button" class="tp-mobile-toolbar-btn pn-mob-action-btn tp-icon-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${MOBILE_TOOLBAR_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>` : ''}${renderMobileLibraryMoreMenu({ handle: study.handle, isOwner, hasPublicExport, archiveCount: archiveStates.length })}`,
+                actionsHtml: `${isOwner ? `<button type="button" class="tp-mobile-toolbar-btn pn-mob-action-btn tp-icon-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${MOBILE_TOOLBAR_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>` : ''}${renderMobileLibraryMoreMenu({ handle: study.handle, isOwner, hasPublicExport, archiveCount: archiveStates.length, activeTopic: activeTopicObj ? { id: activeTopicObj.id, title: activeTopicObj.title } : undefined })}`,
                 search: {
                   inputAttr: 'data-mob-lib-search',
                   clearAttr: 'data-mob-lib-search-clear',
@@ -307,6 +308,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
               categoryFilter,
               resonanceFilter,
               activeTopicId: activeTopicObj?.id || '',
+              activeTopic: activeTopicObj ? { id: activeTopicObj.id, title: activeTopicObj.title } : undefined,
               visibleStudyStates,
               filteredStates,
               archiveStates,
@@ -484,7 +486,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
               </div>`}
           </section>` : ''}
           </div>
-          ${isOwner ? renderAddWorkDialog(study.handle, study.tierLabels) : ''}
+          ${isOwner ? `${renderAddWorkDialog(study.handle, study.tierLabels)}${renderManageTopicsDialog(study.handle, study.topics)}` : ''}
           ${renderEditConfirmDialog()}
 
 `;
