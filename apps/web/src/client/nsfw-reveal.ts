@@ -53,6 +53,9 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
         e.preventDefault();
         e.stopPropagation();
         toggleNsfwCoverReveal(nsfwCover);
+        if (e.detail > 0 && document.activeElement === nsfwCover && typeof nsfwCover.blur === 'function') {
+          nsfwCover.blur();
+        }
         return;
       }
       const nsfwModeBtn = e.target.closest('[data-settings-nsfw-mode]');

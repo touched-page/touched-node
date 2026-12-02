@@ -9,7 +9,7 @@ export const CONTENT_NOTES_CSS = `
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Legacy Titleless Note Cards (Stream, Profile & Discover — unified 80x120 / 60x90 right-poster) */
+  /* Legacy Titleless Note Cards (Stream, Profile & Discover — locked 80x120 right-poster) */
   .tp-blog-compact-card.is-quick-note .tp-note-mini-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .tp-note-body-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.65rem; min-width: 0; }
   .tp-note-prose {

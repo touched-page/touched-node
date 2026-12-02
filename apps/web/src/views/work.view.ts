@@ -221,7 +221,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
         }
       </section>
 
-      <section class="section-panel tp-work-reviews-sec${reviewSecDensityClass}" aria-label="${t('logsAndWords')}">
+      <section class="section-panel tp-work-reviews-sec${reviewSecDensityClass}" data-work-reviews-region aria-label="${t('logsAndWords')}">
         <div class="section-title-row">
           <h2 class="serif-heading" style="font-size:1.2rem;">${t('shortReviews')}</h2>
           <nav class="pill-bar tp-work-sort-bar" data-work-sort-bar aria-label="${escapeHtml(t('shortReviews'))}">

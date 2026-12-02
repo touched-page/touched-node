@@ -19,6 +19,7 @@ import { renderSettingsNavScript } from './settings-nav.js';
 import { renderToastScript } from './toast.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
 import { renderReportDialogScript } from './report-dialog.js';
+import { renderWorkReviewsSwitchScript } from './work-reviews-switch.js';
 import { renderClientSourceBadgeHelpers } from '../utils/verified-sources.js';
 
 /** Server-resolved labels and identity used by the inline browser script. */
@@ -199,16 +200,17 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const externalNodesFeed = renderExternalNodesFeedScript(config);
   const nsfwClient = renderNsfwClientScript(config);
   const reportDialog = renderReportDialogScript(config);
+  const workReviews = renderWorkReviewsSwitchScript();
   // Preserve short-circuit ordering, including outside-click dismissal before actions.
   const clicks = [
     nsfwClient.clicks.nsfw,
     reportDialog.clicks.report || '',
     nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
-    discourseCopyClick, reviewDisplay.clicks.reviewExpand, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
+    discourseCopyClick, reviewDisplay.clicks.reviewExpand, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
-  return `${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+  return `${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });

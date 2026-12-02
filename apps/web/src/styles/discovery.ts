@@ -188,7 +188,16 @@ export const DISCOVERY_CSS = `
   }
   .tp-review-like-count:empty { display: none; }
 
-  /* Work Page 3-Mode Sort Segmented Bar */
+  /* Work Page 3-Mode Sort Segmented Bar & In-Place Reviews Region */
+  [data-work-reviews-region] {
+    transition: opacity 0.16s ease;
+  }
+  [data-work-reviews-region].is-loading {
+    opacity: 0.56;
+  }
+  [data-work-reviews-region].is-loading [data-impressions-list] {
+    pointer-events: none;
+  }
   .tp-work-sort-bar {
     background: var(--tp-bg-inset); padding: 0.22rem; border-radius: 12px; gap: 0.2rem;
     border: 1px solid var(--tp-border);

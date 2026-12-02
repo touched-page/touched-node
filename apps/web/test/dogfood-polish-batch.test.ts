@@ -62,7 +62,7 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
     }
   });
 
-  it('Part B.1: unifies Post and Review Discover card header/body/poster geometry (80x120 desktop, 60x90 mobile) & full-width footer', async () => {
+  it('Part B.1: unifies Post and Review Discover card header/body/poster geometry (locked 80x120 across all viewports) & full-width footer', async () => {
     const { app, cleanup } = createIsolatedApp('haruka');
     try {
       await app.repo.setPersonalizationEnabled('haruka', false);
@@ -107,7 +107,7 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
       expect(GLOBAL_STUDY_CSS).toContain('.feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px;');
       expect(GLOBAL_STUDY_CSS).toContain('.essay-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px;');
       expect(GLOBAL_STUDY_CSS).toContain('width: 80px; height: 120px; border-radius: 8px;');
-      expect(GLOBAL_STUDY_CSS).toContain('width: 60px; height: 90px; border-radius: 8px;');
+      expect(GLOBAL_STUDY_CSS).not.toContain('width: 60px; height: 90px;');
     } finally {
       cleanup();
     }
