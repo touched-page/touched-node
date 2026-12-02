@@ -36,24 +36,20 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
     };
     const makeAddedBadgeLink = (href) => {
       const link = document.createElement('a');
-      link.href = href;
-      link.className = 'tp-add-work-added-tag tp-catalog-added-link';
-      link.setAttribute('data-added', 'true');
-      link.textContent = TP_CATALOG_STR.addedBadge;
+      link.href = href; link.className = 'tp-add-work-added-tag tp-catalog-added-link';
+      link.setAttribute('data-added', 'true'); link.textContent = TP_CATALOG_STR.addedBadge;
       return link;
     };
     const setMediaPillSelection = (scope, sel, activeBtn) => {
       scope.querySelectorAll(sel).forEach((b) => {
         const active = b === activeBtn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
+        b.classList.toggle('is-active', active); b.setAttribute('aria-pressed', String(active));
       });
     };
     const stripNsfwCoverVeil = (wrap) => {
       if (!wrap) return;
       wrap.classList.remove('tp-nsfw-cover', 'is-nsfw-blurred', 'is-nsfw-revealed', 'is-nsfw-compact');
-      ['role', 'tabindex', 'aria-pressed', 'aria-label', 'title', 'data-nsfw-cover', 'data-nsfw-revealed', 'data-nsfw-reveal-label', 'data-nsfw-hide-label']
-        .forEach((a) => wrap.removeAttribute(a));
+      ['role', 'tabindex', 'aria-pressed', 'aria-label', 'title', 'data-nsfw-cover', 'data-nsfw-revealed', 'data-nsfw-reveal-label', 'data-nsfw-hide-label'].forEach((a) => wrap.removeAttribute(a));
       wrap.querySelectorAll('[data-nsfw-veil], [data-nsfw-reblur-chip]').forEach((el) => el.remove());
     };
     const collectVisibleLocalWorkIds = (container) => {
@@ -79,18 +75,33 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
     const resolveCatalogCoverSrc = (url, isNsfw) => {
       const raw = String(url || '').trim();
       if (!raw) return '';
-      if (isNsfw) return raw;
-      return TP_CATALOG_PROXY_RE.test(raw) ? '/api/proxy/image?url=' + encodeURIComponent(raw) : raw;
+      return isNsfw ? raw : (TP_CATALOG_PROXY_RE.test(raw) ? '/api/proxy/image?url=' + encodeURIComponent(raw) : raw);
     };
     const makeClientEditorialCover = (title, sub) => {
       const safeT = escapeClientHtml(String(title || '').slice(0, 10) || 'T');
       const safeS = escapeClientHtml(String(sub || 'WORK').slice(0, 12));
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      const bg = light ? '#EEF2F7' : '#17171C', bd = light ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.1)';
+      const fg = light ? '#0F172A' : '#E4E4E7', subFg = light ? '#64748B' : '#787882';
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180"><rect width="120" height="180" fill="#17171C"/>'
-        + '<rect x="10" y="10" width="100" height="160" rx="4" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>'
-        + '<text x="60" y="88" text-anchor="middle" fill="#E4E4E7" font-family="sans-serif" font-size="13" font-weight="600">' + safeT + '</text>'
-        + '<text x="60" y="112" text-anchor="middle" fill="#787882" font-family="sans-serif" font-size="9">' + safeS + '</text></svg>'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180"><rect width="120" height="180" fill="' + bg + '"/>'
+        + '<rect x="10" y="10" width="100" height="160" rx="4" fill="none" stroke="' + bd + '" stroke-width="1"/>'
+        + '<text x="60" y="88" text-anchor="middle" fill="' + fg + '" font-family="sans-serif" font-size="13" font-weight="600">' + safeT + '</text>'
+        + '<text x="60" y="112" text-anchor="middle" fill="' + subFg + '" font-family="sans-serif" font-size="9">' + safeS + '</text></svg>'
       );
+    };
+    const recoverCatalogCoverImg = (img) => {
+      if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-catalog-cover')) return;
+      const step = img.getAttribute('data-fallback-step') || '0', isNsfw = img.getAttribute('data-cover-nsfw') === '1', fb = img.getAttribute('data-cover-fallback') || '';
+      if (step === '0' && fb) {
+        img.setAttribute('data-fallback-step', '1'); img.setAttribute('data-resolved-cover-url', fb);
+        img.src = resolveCatalogCoverSrc(fb, isNsfw); return;
+      }
+      if (step !== '2') {
+        img.setAttribute('data-fallback-step', '2'); img.setAttribute('data-resolved-cover-url', '');
+        img.src = makeClientEditorialCover(img.getAttribute('alt') || '', img.getAttribute('data-cover-sub') || '');
+        stripNsfwCoverVeil(img.closest('.tp-nsfw-cover'));
+      }
     };
     const cleanCatalogTitle = (raw) =>
       String(raw || '').replace(/\\s*[\\(（][^\\)）]*[\\)）]\\s*$/, '').trim() || String(raw || '').trim();
@@ -138,7 +149,7 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
         const badgeHtml = '<span class="tp-catalog-source-badge" aria-hidden="true">' + renderSourceBadgeSvgClient(c.badge || TP_CATALOG_FALLBACK_BADGES[ns] || null) + '</span>';
         const mediaText = TP_CATALOG_MEDIA_LABELS[c.mediaType] || TP_CATALOG_MEDIA_LABELS[c.category] || c.mediaType || '';
         const subParts = [String(c.sourceName || ns || '').trim(), mediaText, Number(c.releaseYear) > 0 ? String(c.releaseYear) : '', String(c.creator || c.creatorText || '').trim()].filter(Boolean);
-        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass, imgClass, coverUrl: c.coverUrl || '', coverFallbackUrl: c.coverFallbackUrl || '', isNsfw, title, subLabel: mediaText, href: existingHref });
+        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass, imgClass, coverUrl: c.coverUrl || '', coverFallbackUrl: c.coverFallbackUrl || c.fallbackCoverUrl || '', isNsfw, title, subLabel: mediaText, href: existingHref });
         const titleEl = existingHref
           ? '<a href="' + escapeClientHtml(existingHref) + '" class="tp-catalog-item-title-link" data-catalog-title-slot>' + escapeClientHtml(title) + '</a>'
           : '<span class="tp-catalog-item-title-text" data-catalog-title-slot>' + escapeClientHtml(title) + '</span>';
@@ -352,18 +363,24 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
         if (materializeBtn.disabled) return;
         const candidate = tpCatalogCandidates.get(materializeBtn.getAttribute('data-catalog-materialize') || '');
         if (!candidate) return;
+        const row = materializeBtn.closest('.tp-catalog-row');
+        const rowImg = row ? row.querySelector('img[data-catalog-cover]') : null;
+        const fbStep = rowImg ? (rowImg.getAttribute('data-fallback-step') || '0') : '0';
+        const resolvedCover = rowImg ? (rowImg.getAttribute('data-resolved-cover-url') || '') : '';
+        const payload = fbStep === '1' && resolvedCover
+          ? { ...candidate, coverUrl: resolvedCover }
+          : (fbStep === '2' ? { ...candidate, coverUrl: undefined } : candidate);
         materializeBtn.disabled = true;
         materializeBtn.textContent = TP_CATALOG_STR.addingBtn;
         fetch('/works/catalog-materialize', {
           method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify(candidate),
+          body: JSON.stringify(payload),
         })
           .then(async (res) => {
             if (res.status === 401) { location.href = ${JSON.stringify(loginBase)} + encodeURIComponent(location.pathname + location.search); return; }
             const data = await res.json().catch((error) => { console.warn('[touched.page] Catalog materialize JSON parse fallback:', error); return null; });
             if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || TP_CATALOG_STR.materializeFailed);
             const targetHref = data.canonicalPath || ('/works/' + encodeURIComponent(data.publicId || data.workId || ''));
-            const row = materializeBtn.closest('.tp-catalog-row');
             materializeBtn.replaceWith(makeAddedBadgeLink(targetHref));
             const titleSlot = row ? row.querySelector('[data-catalog-title-slot]') : null;
             if (titleSlot && titleSlot.tagName !== 'A') {
@@ -407,8 +424,7 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
         if (input) input.value = '';
         wsClearBtn.hidden = true;
         ['[data-ws-hint]', '[data-ws-external-section]'].forEach((sel) => { const el = root.querySelector(sel); if (el) el.hidden = true; });
-        root.setAttribute('data-ws-ext-active', '0');
-        root.removeAttribute('data-ws-ext-query');
+        root.setAttribute('data-ws-ext-active', '0'); root.removeAttribute('data-ws-ext-query');
         const media = root.getAttribute('data-ws-media') || 'all';
         syncWsUrl('', media); loadWsLocalResults(root, '', media);
         if (input) input.focus();
@@ -453,33 +469,20 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
         return;
       }
 `,
-    after: `    document.addEventListener('error', (ev) => {
-      const img = ev.target;
-      if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-catalog-cover')) return;
-      const step = img.getAttribute('data-fallback-step') || '0', isNsfw = img.getAttribute('data-cover-nsfw') === '1', fb = img.getAttribute('data-cover-fallback') || '';
-      if (step === '0' && fb) { img.setAttribute('data-fallback-step', '1'); img.src = resolveCatalogCoverSrc(fb, isNsfw); return; }
-      if (step !== '2') {
-        img.setAttribute('data-fallback-step', '2');
-        img.src = makeClientEditorialCover(img.getAttribute('alt') || '', img.getAttribute('data-cover-sub') || '');
-        stripNsfwCoverVeil(img.closest('.tp-nsfw-cover'));
-      }
-    }, true);
+    after: `    document.addEventListener('error', (ev) => recoverCatalogCoverImg(ev.target), true);
     document.addEventListener('input', (e) => {
       if (!e.target || !e.target.matches?.('[data-ws-search-input]')) return;
       const root = e.target.closest('[data-works-search-page]');
       if (!root) return;
       const val = e.target.value || '', clearBtn = root.querySelector('[data-ws-search-clear]'), hintEl = root.querySelector('[data-ws-hint]');
-      if (clearBtn) clearBtn.hidden = !val.trim();
-      if (hintEl) hintEl.hidden = true;
+      if (clearBtn) clearBtn.hidden = !val.trim(); if (hintEl) hintEl.hidden = true;
       const media = root.getAttribute('data-ws-media') || 'all';
       clearTimeout(tpWsLocalTimer);
       tpWsLocalTimer = setTimeout(() => { syncWsUrl(val.trim(), media); loadWsLocalResults(root, val.trim(), media); }, 140);
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target && e.target.matches?.('[data-add-work-search]')) {
-        e.preventDefault();
-        const dlg = e.target.closest('[data-add-work-dialog]');
-        if (dlg) triggerAddWorkExternalSearch(dlg);
+        e.preventDefault(); const dlg = e.target.closest('[data-add-work-dialog]'); if (dlg) triggerAddWorkExternalSearch(dlg);
       }
     });
     const initWorksSearchMount = () => {
@@ -488,6 +491,7 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
       if (!root) return;
       const input = root.querySelector('[data-ws-search-input]'), clearBtn = root.querySelector('[data-ws-search-clear]');
       if (input && clearBtn) clearBtn.hidden = !input.value.trim();
+      root.querySelectorAll('img[data-catalog-cover]').forEach((img) => { if (img.complete && img.naturalWidth === 0) recoverCatalogCoverImg(img); });
     };
 `,
   };

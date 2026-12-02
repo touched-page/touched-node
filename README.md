@@ -22,10 +22,11 @@ English | [简体中文](./README.zh-CN.md) | [Self-Hosting Guide](https://touch
 
 You should not have to trust a central server to keep decades of reviews, rankings, and posts. `touched-node` is the MIT-licensed single-user runtime behind `touched.page`—giving you a fast cross-medium media library that works offline forever and plugs directly into `touched.json v1` and MCP whenever you choose. See our transparent [Open-Core boundary table](https://touched-page.github.io/guide/architecture#_3-transparent-open-core-boundaries).
 
-- **Personal tool first**: Desktop workbench (`Me · Posts · Library`), subjective 5-tier TierMaker, Poster Studio, playlist-style shareable `/t/:topicId` topics (`public` / `unlisted` / `private`), Verified Public Domains source badges, and Markdown posts—zero OAuth required.
+- **Personal tool first (`N = 1`)**: Playnite-inspired tree + Emby theater stage, subjective 5-tier TierMaker, Poster Studio, in-app federated official-API catalog search (Bangumi / Steam / VNDB / Apple Music / Google Books with 2-step cover fallback), shareable `/t/:topicId` topics (`public` / `unlisted` / `private`), official Simple Icons + geometric `VN` circular badges, and Markdown posts—zero OAuth required.
+- **Pure Carbon Gallery Dark (`#09090B`) & Porcelain Light (`#F4F5F8`)**: Neutral carbon canvas with `1px` specular highlights so 2:3 artwork leads, `tp_theme` SSR cookie + `color-scheme: only light`, plus a native-feel mobile Soft-Nav shell and iOS-style drill-down `/settings`.
 - **Single container, embedded PGlite**: Stores data in `./data/pglite` by default. To use PostgreSQL, set `DATABASE_URL` to a running database.
-- **Built-in `/mcp` & Optional Cloud Bridge**: Connect Claude Desktop, Cursor, or OpenCode directly to `/mcp` with your `OWNER_KEY`; optionally sync with a free `touched.page` account at `/cloud` and publish your `/touched.json` URL for browser Direct Node Pull.
-- **NSFW text/media separation**: Adult covers load directly in the browser without server image proxy caching or `og:image` leaks.
+- **Built-in `/mcp` & Optional Cloud Bridge**: Connect Claude Desktop, Cursor, or OpenCode directly to `/mcp` with your `OWNER_KEY`; optionally sync with a free `touched.page` account at `/cloud` and publish your `/touched.json` URL for zero-SSRF browser Direct Node Pull.
+- **NSFW text/media separation**: Adult covers load browser-direct (`data-no-proxy="1"`) without server image proxy caching or `og:image` leaks.
 
 ## Architecture
 
@@ -38,6 +39,12 @@ flowchart LR
   Node -. "Optional /cloud Sync" .-> Cloud["touched.page Cloud Hub"]
   PeerBrowser["Follower Browser"] -. "Direct CORS Pull" .-> Public
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/en/catalog-search-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="https://touched-page.github.io/screenshots/en/catalog-search-light.png" />
+  <img alt="touched-node in-app federated catalog search across Bangumi, Steam, and Apple Music" src="https://touched-page.github.io/screenshots/en/catalog-search-light.png" />
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/en/node-cloud-dark.png" />
@@ -109,13 +116,14 @@ pnpm start
 
 | Repository | Role | Docs & Tools |
 | --- | --- | --- |
-| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library, blog, `/t/:id` topics & `/mcp` node (Docker + embedded PGlite / PostgreSQL) | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) · [Architecture](https://touched-page.github.io/guide/architecture) |
+| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library, blog, federated catalog search, `/t/:id` topics & `/mcp` node (Docker + embedded PGlite / PostgreSQL) | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) · [Architecture](https://touched-page.github.io/guide/architecture) |
 | [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | Zero-DB Vercel personal blog & library template + `<touched-work-card>` Web Component | [Frontend Guide](https://touched-page.github.io/guide/frontend) |
-| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension & `v1.2.0` 12-site starter rule pack with safe circular badges | [Extension Guide](https://touched-page.github.io/guide/extension) · [Rule Validator](https://touched-page.github.io/guide/extension#interactive-rule-pack-validator) |
+| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension (`defaultVisibility: public`) & `v1.2.0` 12-site starter rule pack with safe circular badges | [Extension Guide](https://touched-page.github.io/guide/extension) · [Rule Validator](https://touched-page.github.io/guide/extension#interactive-rule-pack-validator) |
 | [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | Community declarative site-rules registry (`registry.json` + automated ReDoS/badge/schema validator) | [Submit Rule PR](https://touched-page.github.io/guide/extension#submit-a-site-rule-pr) |
-| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android WebView thin-shell with `ACTION_SEND` share capture & zero-CORS bridge | [Android Shell](https://touched-page.github.io/guide/android) · [Preview APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
-| [`touched-page/mcp`](https://github.com/touched-page/mcp) | Official Model Context Protocol (MCP) server (Remote Streamable HTTP `/mcp` + local `stdio` CLI) for Claude, Cursor & OpenCode | [MCP Guide](https://touched-page.github.io/guide/mcp) |
-| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official site, manifesto, Open-Core architecture, `touched.json v1` playground & badge/rule validator | [Live Docs](https://touched-page.github.io/) · [Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground) |
+| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android thin-shell (`touched`) with `ACTION_SEND` share capture, zero-CORS bridge & native Soft-Nav mobile shell | [Android Shell](https://touched-page.github.io/guide/android) · [Preview APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
+| [`touched-page/mcp`](https://github.com/touched-page/mcp) | Official Model Context Protocol (MCP) server (Remote Streamable HTTP `/mcp` + local `stdio` CLI) with 12 safe tools | [MCP Guide](https://touched-page.github.io/guide/mcp) |
+| [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official site, founder manifesto, Open-Core architecture, `touched.json v1` playground & badge/rule validator | [Live Docs](https://touched-page.github.io/) · [Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground) |
+| [`touched-page/.github`](https://github.com/touched-page/.github) | Organization profile, ecosystem index & community standards | [EN Profile](https://github.com/touched-page) · [简体中文](https://github.com/touched-page/.github/blob/main/profile/README.zh-CN.md) |
 
 ## Contributing & License
 
