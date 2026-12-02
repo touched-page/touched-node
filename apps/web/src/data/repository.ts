@@ -453,7 +453,7 @@ export interface WebRepository {
   // Works, Marks & POV
   resolveWorkKey(key: string): Promise<WorkKeyResolution | null>;
   findWorkBySourceUrl(url: string): Promise<DemoWork | null>;
-  searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean }): Promise<DemoWork[]>;
+  searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean; category?: string }): Promise<DemoWork[]>;
   getViewerLibraryWorkKeys?(handle: string, workKeys: string[]): Promise<Set<string>>;
   createOrResolveWorkAndMark(handle: string, input: CreateWorkFromWebInput): Promise<CreateWorkFromWebResult>;
   linkWorkSource(handle: string, workId: string, input: LinkWorkSourceInput): Promise<LinkWorkSourceResult>;

@@ -121,11 +121,13 @@ export function createWorksOperations(db: PersonalNodeDb) {
       ) ?? null;
     },
 
-    async searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean }): Promise<DemoWork[]> {
+    async searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean; category?: string }): Promise<DemoWork[]> {
       const q = (query || '').trim();
       const limit = Math.min(24, Math.max(1, opts?.limit ?? 12));
       const snap = await loadFullSnapshot(db);
-      const all = Object.values(snap.worksMap).filter(w => !opts?.hideNsfw || !isWorkNsfw(w));
+      const all = Object.values(snap.worksMap).filter(
+        w => (!opts?.hideNsfw || !isWorkNsfw(w)) && (!opts?.category || w.category === opts.category),
+      );
       const matched = q
         ? all.filter(w =>
             matchesWorkSearchQuery(

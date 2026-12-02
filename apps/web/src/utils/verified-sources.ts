@@ -130,10 +130,23 @@ const CURATED_VERIFIED_SOURCES: readonly VerifiedSourceDefinition[] = [
   },
   {
     namespace: 'applemusic',
-    aliases: ['apple_music', 'apple-music'],
+    aliases: ['apple_music', 'apple-music', 'itunes'],
     displayName: 'Apple Music',
-    hosts: ['music.apple.com'],
+    hosts: ['music.apple.com', 'itunes.apple.com'],
     badge: { label: 'AM', bg: '#D9264E', fg: '#FFFFFF', icon: 'music' },
+  },
+  {
+    namespace: 'googlebooks',
+    aliases: ['google_books', 'gbooks'],
+    displayName: 'Google Books',
+    hosts: [
+      'books.google.com',
+      'books.google.co.jp',
+      'books.google.co.uk',
+      'books.google.com.tw',
+      'books.google.com.hk',
+    ],
+    badge: { label: 'GB', bg: '#1A73E8', fg: '#FFFFFF', icon: 'book' },
   },
   {
     namespace: 'netease',

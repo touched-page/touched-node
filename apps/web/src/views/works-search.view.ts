@@ -1,0 +1,157 @@
+import { escapeHtml } from '@touched/widgets';
+import { makeEditorialCoverDataUri, type DemoWork } from '../data.js';
+import {
+  cleanWorkTitle,
+  getCategoryBadgeLabel,
+  localizedWorkTitle,
+  t,
+  withDisplayContext,
+  workImageUrl,
+} from '../i18n.js';
+import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
+import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { filterPublicSourceRefs, renderSourceBadgeSvg, resolveSourceBadge } from '../utils/verified-sources.js';
+import {
+  CATALOG_GLOBE_ICON,
+  renderCatalogMediaPills,
+  renderCatalogSkeletonRows,
+  type CatalogMediaFilter,
+} from './library-add-work.js';
+
+export interface WorksSearchPageInput {
+  display: RenderDisplayContext;
+  query: string;
+  media: CatalogMediaFilter;
+  works: DemoWork[];
+  inLibraryIds: Set<string>;
+  loginPath: string;
+}
+
+const SEARCH_ICON_SVG =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+
+const CLEAR_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: boolean): string {
+  const displayTitle = localizedWorkTitle(work) || work.primaryTitle;
+  const cleanTitle = cleanWorkTitle(displayTitle);
+  const workHref = `/works/${encodeURIComponent(work.id)}`;
+  const nsfw = isWorkNsfw(work);
+  const categoryLabel = getCategoryBadgeLabel(work.category, work.subtype);
+  const trimmedCover = (work.coverUrl || '').trim();
+  const hasArtwork = Boolean(trimmedCover) && !/^data:image\/svg\+xml/i.test(trimmedCover);
+  const rawCover = trimmedCover || makeEditorialCoverDataUri(cleanTitle, work.category.toUpperCase());
+  const imgSrc = workImageUrl(rawCover, nsfw);
+  const nc = buildNsfwCoverPresentation(nsfw && hasArtwork, {
+    compact: true,
+    revealLabel: t('nsfw.veilRevealAria'),
+    hideLabel: t('nsfw.veilHideAria'),
+  });
+  const nsfwImgAttrs = nsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : '';
+  const thumbImg = `<img class="tp-ws-thumb" data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}" referrerpolicy="no-referrer" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"${nsfwImgAttrs} />`;
+  const thumbHtml = nc.blurred
+    ? `<div class="tp-ws-thumb-wrap${nc.wrapClass}"${nc.wrapAttrs}>${thumbImg}${nc.veilHtml}</div>`
+    : `<a href="${escapeHtml(workHref)}" class="tp-ws-thumb-wrap"${nc.wrapAttrs}>${thumbImg}</a>`;
+
+  const publicSources = filterPublicSourceRefs(work.sourceRefs).slice(0, 3);
+  const badgesHtml = publicSources.length
+    ? `<span class="tp-catalog-badge-strip" aria-hidden="true">${publicSources
+        .map(sr => renderSourceBadgeSvg(resolveSourceBadge(sr).badge, { size: 18, className: 'tp-catalog-source-svg' }))
+        .join('')}</span>`
+    : '';
+
+  const subParts = [
+    categoryLabel,
+    work.releaseYear > 0 ? String(work.releaseYear) : '',
+    work.creatorText || '',
+  ].filter(Boolean);
+
+  const actionHtml = !isSignedIn
+    ? ''
+    : inLibrary
+      ? `<div class="tp-ws-action"><a href="${escapeHtml(workHref)}" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">${escapeHtml(t('catalog.addedBadge'))}</a></div>`
+      : `<div class="tp-ws-action"><button type="button" class="tp-btn-outline tp-btn-sm tp-ws-collect-btn" data-ws-local-collect="${escapeHtml(work.id)}">${escapeHtml(t('catalog.addBtn'))}</button></div>`;
+
+  return `<article class="tp-ws-row" role="listitem" data-ws-work-id="${escapeHtml(work.id)}">
+    ${thumbHtml}
+    <div class="tp-ws-meta">
+      <div class="tp-catalog-item-title-row">
+        <a href="${escapeHtml(workHref)}" class="tp-ws-item-title">${escapeHtml(cleanTitle)}</a>${renderNsfwBadgeHtml(nsfw)}
+      </div>
+      ${badgesHtml || subParts.length ? `<div class="tp-ws-item-sub">${badgesHtml}${subParts.length ? `<span class="tp-catalog-sub-text">${escapeHtml(subParts.join(' · '))}</span>` : ''}</div>` : ''}
+    </div>
+    ${actionHtml}
+  </article>`;
+}
+
+export function renderWorksSearchPage(input: WorksSearchPageInput): string {
+  const { display, query, media, works, inLibraryIds, loginPath } = input;
+  const isSignedIn = Boolean(display.viewer);
+
+  const bodyHtml = withDisplayContext(display, () => {
+    const loginHref = `${loginPath}?returnTo=/works/search`;
+    const rowsHtml = works.map(w => renderLocalWorkRow(w, inLibraryIds.has(w.id), isSignedIn)).join('');
+    const submitBtnHtml = isSignedIn
+      ? `<button type="submit" class="tp-btn-solid tp-catalog-search-btn tp-ws-submit-btn" data-ws-external-btn>${CATALOG_GLOBE_ICON}<span data-catalog-btn-label>${escapeHtml(t('catalog.searchExternalBtn'))}</span></button>`
+      : `<button type="submit" class="tp-btn-solid tp-catalog-search-btn tp-ws-submit-btn" data-ws-local-submit-btn>${SEARCH_ICON_SVG}<span>${escapeHtml(t('catalog.searchSubmitBtn'))}</span></button>`;
+
+    return `<section class="tp-works-search-page" data-works-search-page data-ws-signed-in="${isSignedIn ? 'true' : 'false'}" data-ws-media="${escapeHtml(media)}" data-ws-ext-active="0">
+      <div class="tp-ws-head">
+        <h1 class="serif-heading tp-ws-title">${escapeHtml(t('catalog.pageTitle'))}</h1>
+      </div>
+      <form class="tp-ws-search-form" method="GET" action="/works/search" data-works-search-form>
+        <input type="hidden" name="media" value="${escapeHtml(media)}" data-ws-media-input />
+        <div class="tp-catalog-search-row tp-ws-search-row">
+          <div class="pn-search-box tp-ws-search-box">
+            ${SEARCH_ICON_SVG}
+            <input type="search" name="q" value="${escapeHtml(query)}" data-ws-search-input placeholder="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" aria-label="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" autocomplete="off" />
+            <button type="button" class="tp-ws-search-clear" data-ws-search-clear aria-label="${escapeHtml(t('common.close'))}"${query ? '' : ' hidden'}>${CLEAR_ICON_SVG}</button>
+          </div>
+          ${submitBtnHtml}
+        </div>
+        ${renderCatalogMediaPills(media, 'data-ws-media-pill')}
+      </form>
+      ${
+        isSignedIn
+          ? '<p class="tp-catalog-inline-hint" data-ws-hint role="status" hidden></p>'
+          : `<p class="tp-ws-guest-hint" data-ws-guest-hint><span>${escapeHtml(t('catalog.guestExternalHint'))}</span><a href="${escapeHtml(loginHref)}" class="tp-inline-link">${escapeHtml(t('signIn'))}</a></p>`
+      }
+      <section class="tp-ws-section" data-ws-local-section>
+        <div class="tp-catalog-sec-head">
+          <h2 class="tp-catalog-sec-title">${escapeHtml(t('catalog.localSectionTitle'))}</h2>
+          <span class="tp-catalog-sec-count" data-ws-local-count>${works.length}</span>
+        </div>
+        <div class="tp-ws-results" data-ws-local-results role="list">${rowsHtml}</div>
+        <div class="tp-ws-empty" data-ws-local-empty${works.length > 0 ? ' hidden' : ''}>
+          <p>${escapeHtml(t('catalog.localEmpty'))}</p>
+        </div>
+      </section>
+      ${
+        isSignedIn
+          ? `<section class="tp-ws-section tp-catalog-ext-section" data-ws-external-section aria-live="polite" hidden>
+        <div class="tp-catalog-sec-head">
+          <h2 class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</h2>
+          <span class="tp-catalog-sec-note" data-ws-external-note hidden></span>
+        </div>
+        <div class="tp-catalog-skeleton-list" data-ws-external-loading aria-hidden="true" hidden>
+          ${renderCatalogSkeletonRows(3)}
+        </div>
+        <div class="tp-ws-results tp-catalog-results" data-ws-external-results role="list"></div>
+        <p class="tp-catalog-status" data-ws-external-status hidden></p>
+      </section>`
+          : ''
+      }
+    </section>`;
+  });
+
+  return renderPageLayout({
+    title: withDisplayContext(display, () => t('catalog.pageTitle')),
+    activeNav: 'discover',
+    locale: display.locale,
+    currentUser: display.viewer,
+    tierLabels: display.tierLabels,
+    avatars: display.avatars,
+    bodyHtml,
+  });
+}

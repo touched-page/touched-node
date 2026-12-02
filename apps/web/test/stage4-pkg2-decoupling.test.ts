@@ -29,6 +29,7 @@ const EXPECTED_VIEWS = [
   'topic-page.view.ts',
   'work-edit.view.ts',
   'work.view.ts',
+  'works-search.view.ts',
   'writer.view.ts',
 ];
 

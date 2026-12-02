@@ -135,6 +135,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof syncSettingsExternalNodesSummary === 'function') syncSettingsExternalNodesSummary();
         if (typeof window.__tpReadSettingsFlashToast === 'function') window.__tpReadSettingsFlashToast();
         if (typeof initLibraryAddWorkMount === 'function') initLibraryAddWorkMount();
+        if (typeof initWorksSearchMount === 'function') initWorksSearchMount();
         if (typeof initFollowDialogDeepLinkMount === 'function') initFollowDialogDeepLinkMount();
         if (typeof syncReviewNoteCounter === 'function') {
           document.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);

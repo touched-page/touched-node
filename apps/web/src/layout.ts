@@ -268,6 +268,13 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         linkCopied: t('topicPage.linkCopied'),
         copyFailed: t('growth.copyFailed'),
       },
+      catalog: {
+        mediaAll: t('catalog.mediaAll'), mediaGame: t('catalog.mediaGame'), mediaFilm: t('catalog.mediaFilm'), mediaBook: t('catalog.mediaBook'), mediaAudio: t('catalog.mediaAudio'),
+        searchExternalBtn: t('catalog.searchExternalBtn'), searchingExternal: t('catalog.searchingExternal'), externalSectionTitle: t('catalog.externalSectionTitle'), localSectionTitle: t('catalog.localSectionTitle'),
+        addBtn: t('catalog.addBtn'), addingBtn: t('catalog.addingBtn'), addedBadge: t('catalog.addedBadge'), addedToast: t('catalog.addedToast'), openWorkCta: t('catalog.openWorkCta'),
+        externalEmpty: t('catalog.externalEmpty'), externalQueryRequired: t('catalog.externalQueryRequired'), externalFailed: t('catalog.externalFailed'), externalUnavailable: t('catalog.externalUnavailable'),
+        materializeFailed: t('catalog.materializeFailed'), partialDegraded: t('catalog.partialDegraded'), localEmpty: t('catalog.localEmpty'), modalExternalPrompt: t('catalog.modalExternalPrompt'),
+      },
     },
   });
   const ogTags = renderOpenGraphHeadTags(options.og);

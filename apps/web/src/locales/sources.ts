@@ -7,6 +7,8 @@ const communitySourceNames = {
   'source.tmdb': 'TMDB',
   'source.rym': 'RateYourMusic',
   'source.musicbrainz': 'MusicBrainz',
+  'source.applemusic': 'Apple Music',
+  'source.googlebooks': 'Google Books',
 } as const;
 
 const sourcesZhCN = {

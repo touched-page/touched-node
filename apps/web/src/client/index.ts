@@ -7,6 +7,7 @@ import { renderQuickNoteScript } from './quick-note.js';
 import { renderWorkEditSources } from './work-edit-sources.js';
 import { renderDiscourseCopyClickHandler } from './discourse-copy.js';
 import { renderWave2ClientScript } from './library-add-work.js';
+import { renderCatalogSearchSharedScript } from './catalog-search-shared.js';
 import { renderDiscoverySocialScript } from './discovery-social.js';
 import { renderDiscoverInfiniteScript } from './discover-infinite.js';
 import { renderDiscoverMutesScript } from './discover-mutes.js';
@@ -178,6 +179,30 @@ export interface ClientScriptConfig {
       linkCopied: string;
       copyFailed: string;
     };
+    catalog?: {
+      mediaAll: string;
+      mediaGame: string;
+      mediaFilm: string;
+      mediaBook: string;
+      mediaAudio: string;
+      searchExternalBtn: string;
+      searchingExternal: string;
+      externalSectionTitle: string;
+      localSectionTitle: string;
+      addBtn: string;
+      addingBtn: string;
+      addedBadge: string;
+      addedToast: string;
+      openWorkCta: string;
+      externalEmpty: string;
+      externalQueryRequired: string;
+      externalFailed: string;
+      externalUnavailable: string;
+      materializeFailed: string;
+      partialDegraded: string;
+      localEmpty: string;
+      modalExternalPrompt: string;
+    };
   };
 }
 
@@ -199,6 +224,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const quickNote = renderQuickNoteScript(config);
   const workEditSources = renderWorkEditSources(config);
   const discourseCopyClick = renderDiscourseCopyClickHandler(config);
+  const catalogSearch = renderCatalogSearchSharedScript(config);
   const wave2 = renderWave2ClientScript(config);
   const discoverySocial = renderDiscoverySocialScript(config);
   const discoverInfinite = renderDiscoverInfiniteScript(config);
@@ -215,17 +241,17 @@ export function renderClientScript(config: ClientScriptConfig): string {
     nsfwClient.clicks.nsfw,
     reportDialog.clicks.report || '',
     nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
-    topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
+    topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });
     document.addEventListener('submit', (e) => {
-${reportDialog.submit || ''}${discoverySocial.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
+${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }

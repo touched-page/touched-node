@@ -3,6 +3,36 @@ import { currentLocale, getRatingSemanticLabel, t } from '../i18n.js';
 import { formatReviewCounter, REVIEW_NOTE_MAX_WEIGHT, REVIEW_QUOTE_MAX_WEIGHT, URL_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { renderEditActiveTopicMenuItem, renderManageTopicsMenuItem, type ActiveTopicRef } from './library-manage-topics.js';
 
+export type CatalogMediaFilter = 'all' | 'game' | 'film' | 'book' | 'audio';
+
+export const CATALOG_GLOBE_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+export function renderCatalogMediaPills(activeMedia: CatalogMediaFilter, dataAttr: string): string {
+  const options: ReadonlyArray<readonly [CatalogMediaFilter, string]> = [
+    ['all', t('catalog.mediaAll')],
+    ['game', t('catalog.mediaGame')],
+    ['film', t('catalog.mediaFilm')],
+    ['book', t('catalog.mediaBook')],
+    ['audio', t('catalog.mediaAudio')],
+  ];
+  return `<div class="tp-catalog-media-pills" role="group" aria-label="${escapeHtml(t('wave2.mediaTypeLabel'))}">${options
+    .map(([key, label]) => {
+      const active = key === activeMedia;
+      return `<button type="button" class="tp-catalog-media-pill${active ? ' is-active' : ''}" ${dataAttr}="${key}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
+    })
+    .join('')}</div>`;
+}
+
+export function renderCatalogSkeletonRows(count = 3): string {
+  return Array.from({ length: count })
+    .map(
+      () =>
+        '<div class="tp-catalog-skel-row"><div class="tp-catalog-skel-block tp-catalog-skel-thumb"></div><div class="tp-catalog-skel-meta"><div class="tp-catalog-skel-block tp-catalog-skel-line"></div><div class="tp-catalog-skel-block tp-catalog-skel-line is-short"></div></div><div class="tp-catalog-skel-block tp-catalog-skel-btn"></div></div>',
+    )
+    .join('');
+}
+
 export function renderAddWorkDialog(
   studyHandle: string,
   tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>,
@@ -14,7 +44,7 @@ export function renderAddWorkDialog(
   const searchIcon =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
   return `
-<dialog id="pn-add-work-dialog" class="pn-modal-dialog tp-add-work-dialog" data-add-work-dialog data-study-handle="${escapeHtml(studyHandle)}" aria-labelledby="pn-add-work-title">
+<dialog id="pn-add-work-dialog" class="pn-modal-dialog tp-add-work-dialog" data-add-work-dialog data-add-work-active-media="all" data-ext-active="0" data-study-handle="${escapeHtml(studyHandle)}" aria-labelledby="pn-add-work-title">
   <div class="tp-add-work-head">
     <h3 id="pn-add-work-title" class="serif-heading tp-add-work-title">${escapeHtml(t('wave2.addWorkTitle'))}</h3>
     <button type="button" class="tp-close-btn tp-add-work-close" data-close-stage-dialog aria-label="${escapeHtml(t('common.close'))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -24,14 +54,44 @@ export function renderAddWorkDialog(
     <button type="button" class="tp-seg-btn" role="tab" aria-selected="false" data-add-work-tab="create">${escapeHtml(t('wave2.createNewTab'))}</button>
   </div>
   <div class="tp-add-work-panel" data-add-work-panel="search">
-    <div class="pn-search-box tp-add-work-search-box">
-      ${searchIcon}
-      <input type="search" data-add-work-search placeholder="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" aria-label="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" autocomplete="off" />
+    <div class="tp-catalog-search-row">
+      <div class="pn-search-box tp-add-work-search-box">
+        ${searchIcon}
+        <input type="search" data-add-work-search placeholder="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" aria-label="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" autocomplete="off" />
+      </div>
+      <button type="button" class="tp-btn-solid tp-btn-sm tp-catalog-search-btn" data-add-work-external-btn>
+        ${CATALOG_GLOBE_ICON}
+        <span data-catalog-btn-label>${escapeHtml(t('catalog.searchExternalBtn'))}</span>
+      </button>
     </div>
-    <div class="tp-add-work-results" data-add-work-results role="list"></div>
-    <div class="tp-add-work-empty" data-add-work-empty hidden>
-      <p>${escapeHtml(t('wave2.searchWorksEmpty'))}</p>
-      <button type="button" class="tp-btn-outline tp-btn-sm" data-add-work-switch-create>${escapeHtml(t('wave2.switchToCreateCta'))}</button>
+    ${renderCatalogMediaPills('all', 'data-add-work-media')}
+    <p class="tp-catalog-inline-hint" data-add-work-hint role="status" hidden></p>
+    <div class="tp-add-work-scroll-area" data-add-work-scroll-area data-has-local="0">
+      <div class="tp-catalog-sec-head" data-add-work-local-head hidden>
+        <span class="tp-catalog-sec-title">${escapeHtml(t('catalog.localSectionTitle'))}</span>
+      </div>
+      <div class="tp-add-work-results" data-add-work-results role="list"></div>
+      <div class="tp-add-work-empty" data-add-work-empty hidden>
+        <p>${escapeHtml(t('wave2.searchWorksEmpty'))}</p>
+        <div class="tp-add-work-empty-actions">
+          <button type="button" class="tp-btn-solid tp-btn-sm" data-add-work-empty-external hidden>${CATALOG_GLOBE_ICON}<span>${escapeHtml(t('catalog.searchExternalBtn'))}</span></button>
+          <button type="button" class="tp-btn-outline tp-btn-sm" data-add-work-switch-create>${escapeHtml(t('wave2.switchToCreateCta'))}</button>
+        </div>
+      </div>
+      <section class="tp-catalog-ext-section" data-add-work-external-section aria-live="polite" hidden>
+        <div class="tp-catalog-sec-head">
+          <span class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</span>
+          <span class="tp-catalog-sec-note" data-add-work-external-note hidden></span>
+        </div>
+        <div class="tp-catalog-skeleton-list" data-add-work-external-loading aria-hidden="true" hidden>
+          ${renderCatalogSkeletonRows(3)}
+        </div>
+        <div class="tp-catalog-results" data-add-work-external-results role="list"></div>
+        <p class="tp-catalog-status" data-add-work-external-status hidden></p>
+        <div class="tp-catalog-ext-create-row" data-add-work-ext-create hidden>
+          <button type="button" class="tp-catalog-ext-create-link" data-add-work-switch-create>${escapeHtml(t('wave2.switchToCreateCta'))}</button>
+        </div>
+      </section>
     </div>
   </div>
   <div class="tp-add-work-panel" data-add-work-panel="create" hidden>

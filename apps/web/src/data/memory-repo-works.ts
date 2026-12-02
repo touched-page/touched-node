@@ -56,10 +56,12 @@ export function createMemoryWorksMethods(
       return Object.values(works).find(w => workMatchesSourceUrl(w, trimmed, extraction)) ?? null;
     },
 
-    async searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean }): Promise<DemoWork[]> {
+    async searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean; category?: string }): Promise<DemoWork[]> {
       const q = (query || '').trim();
       const limit = Math.min(24, Math.max(1, opts?.limit ?? 12));
-      const all = Object.values(works).filter(w => !opts?.hideNsfw || !isWorkNsfw(w));
+      const all = Object.values(works).filter(
+        w => (!opts?.hideNsfw || !isWorkNsfw(w)) && (!opts?.category || w.category === opts.category),
+      );
       const matches = q
         ? all.filter(w => {
             const fields = [

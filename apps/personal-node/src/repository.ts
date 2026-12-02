@@ -367,7 +367,7 @@ export class PersonalNodeRepository implements WebRepository {
   unlinkWorkSource(h: string, w: string, s: string) { return this.workEditOps.unlinkWorkSource(h, w, s); }
   resolveWorkKey(k: string) { return this.worksOps.resolveWorkKey(k); }
   findWorkBySourceUrl(u: string) { return this.worksOps.findWorkBySourceUrl(u); }
-  searchWorks(q: string, o?: { limit?: number; hideNsfw?: boolean }) { return this.worksOps.searchWorks(q, o); }
+  searchWorks(q: string, o?: { limit?: number; hideNsfw?: boolean; category?: string }) { return this.worksOps.searchWorks(q, o); }
   createOrResolveWorkAndMark(h: string, i: CreateWorkFromWebInput) { return this.worksOps.createOrResolveWorkAndMark(h, i); }
   resolveOrCreateWorkFromUrl(u: string, o?: { html?: string; allowLiveFetch?: boolean }) { return this.worksOps.resolveOrCreateWorkFromUrl(u, o); }
   getWorkPageData(w: string, v: string | null, o: { lang: string; sort: string }) { return this.worksOps.getWorkPageData(w, v, o); }

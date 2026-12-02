@@ -21,6 +21,7 @@ import { SETTINGS_MOBILE_CSS } from './settings-mobile.js';
 import { SETTINGS_ACCOUNT_CONTROLS_CSS } from './settings-account-controls.js';
 import { WAVE_A_CSS } from './wave-a.js';
 import { SOFT_NAV_CSS } from './soft-nav.js';
+import { WAVE_D_CATALOG_CSS } from './wave-d-catalog.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -52,5 +53,6 @@ export const GLOBAL_STUDY_CSS = [
   SETTINGS_ACCOUNT_CONTROLS_CSS,
   WAVE_A_CSS,
   SOFT_NAV_CSS,
+  WAVE_D_CATALOG_CSS,
   RATING_OVERRIDES_CSS
 ].join('');

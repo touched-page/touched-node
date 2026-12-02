@@ -44,6 +44,18 @@ export interface CreateWebAppOptions {
   registerExtraRoutes?: (ctx: WebAppContext) => void;
   authFetch?: typeof fetch;
   apiFetch?: (req: Request) => Response | Promise<Response>;
+  catalogSearch?: (input: {
+    q: string;
+    media: string;
+    locale: string;
+    limit: number;
+    viewerHandle: string;
+    nsfwMode: string;
+  }) => Promise<Record<string, unknown>> | Record<string, unknown>;
+  catalogMaterialize?: (input: {
+    viewerHandle: string;
+    payload: Record<string, unknown>;
+  }) => Promise<{ status?: number; body: Record<string, unknown> }> | { status?: number; body: Record<string, unknown> };
   seedDemo?: boolean;
   enableDemoAuth?: boolean;
   repo?: WebRepository;
@@ -73,7 +85,7 @@ function parseAcceptLanguage(header?: string): string | undefined {
 }
 
 const MUTATING_ROUTE_PATTERN =
-  /^(?:\/share|\/api\/users\/[^/]+\/follow|\/works\/[^/]+\/(?:mark|quick-action)|\/@[^/]+\/(?:blog|checkin|tier-move|tier-reset|tier-batch|tier-save|follow|topics(?:\/[^/]+\/(?:edit|delete))?|works\/[^/]+\/(?:edit|delete|sources(?:\/[^/]+\/delete)?))|\/write\/publish|\/articles\/[^/]+\/(?:delete|edit)|\/settings\/)/;
+  /^(?:\/share|\/api\/users\/[^/]+\/follow|\/works\/catalog-materialize|\/works\/[^/]+\/(?:mark|quick-action)|\/@[^/]+\/(?:blog|checkin|tier-move|tier-reset|tier-batch|tier-save|follow|topics(?:\/[^/]+\/(?:edit|delete))?|works\/[^/]+\/(?:edit|delete|sources(?:\/[^/]+\/delete)?))|\/write\/publish|\/articles\/[^/]+\/(?:delete|edit)|\/settings\/)/;
 
 export function createWebAppContext(options: CreateWebAppOptions = {}) {
   const singleTenantHandle = options.singleTenantHandle || process.env.TOUCHED_SINGLE_HANDLE;

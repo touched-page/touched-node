@@ -77,6 +77,28 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
       allowImageProxyUrl: async url =>
         (await db.query(`SELECT 1 FROM works WHERE is_nsfw = true AND $1 IN (cover_url, backdrop_url) LIMIT 1`, [url]))
           .rows.length === 0,
+      catalogSearch: async ({ q, media, locale, limit }) => {
+        const cfg = await repo.getOwnerConfig();
+        const base = cfg.cloudApiUrl?.trim().replace(/\/+$/, '');
+        const key = cfg.cloudApiKey?.trim();
+        if (!base || !key) {
+          return { query: q, media, candidates: [], providersUsed: [], degradedProviders: [], cached: false, unavailable: true };
+        }
+        try {
+          const qs = new URLSearchParams({ q, media, locale, limit: String(limit) });
+          const res = await (options.fetch ?? fetch)(`${base}/api/catalog/search?${qs.toString()}`, {
+            headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!res.ok) {
+            return { query: q, media, candidates: [], providersUsed: [], degradedProviders: [], cached: false, unavailable: true };
+          }
+          return (await res.json()) as Record<string, unknown>;
+        } catch (error) {
+          console.warn('[personal-node] Cloud catalog search unavailable:', error);
+          return { query: q, media, candidates: [], providersUsed: [], degradedProviders: [], cached: false, unavailable: true };
+        }
+      },
       personalNode: {
         getOwnerHandle: async () => (await ownerConfig()).handle,
         getSiteTitle: async () => (await ownerConfig()).site_title,

@@ -116,6 +116,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         if (dlg) {
           e.preventDefault();
           setAddWorkTab(dlg, 'search');
+          resetAddWorkExternalState(dlg, true);
           openStageDialog(dlg);
           dlg.querySelectorAll('[data-review-note-input]').forEach((el) => syncReviewNoteCounter(el));
           const searchIn = dlg.querySelector('[data-add-work-search]');
@@ -305,39 +306,44 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
     }
     function renderAddWorkSearchItems(dlg, items) {
       const box = dlg.querySelector('[data-add-work-results]');
+      const scrollArea = dlg.querySelector('[data-add-work-scroll-area]');
       const emptyEl = dlg.querySelector('[data-add-work-empty]');
+      const localHead = dlg.querySelector('[data-add-work-local-head]');
+      const emptyExtBtn = dlg.querySelector('[data-add-work-empty-external]');
+      const q = (dlg.querySelector('[data-add-work-search]')?.value || '').trim();
+      const extActive = dlg.getAttribute('data-ext-active') === '1';
       if (!box) return;
       if (!items || items.length === 0) {
         box.innerHTML = '';
-        if (emptyEl) emptyEl.hidden = false;
+        if (scrollArea) scrollArea.setAttribute('data-has-local', '0');
+        if (localHead) localHead.hidden = true;
+        if (emptyEl) emptyEl.hidden = extActive;
+        const extMatchesQ = extActive && dlg.getAttribute('data-ext-query') === q;
+        if (emptyExtBtn) emptyExtBtn.hidden = !(Boolean(q) && !extMatchesQ);
         return;
       }
+      if (scrollArea) scrollArea.setAttribute('data-has-local', '1');
       if (emptyEl) emptyEl.hidden = true;
+      if (localHead) localHead.hidden = !extActive;
       const catLabels = ${JSON.stringify(w2.mediaTypeLabels)};
       box.innerHTML = items.map((w) => {
-        const clean = String(w.title || '').replace(/\\s*[\\(（][^\\)）]*[\\)）]\\s*$/, '').trim() || w.title || '';
-        const blur = w.isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
-        const cover = w.coverUrl
-          ? (w.isNsfw ? w.coverUrl : '/api/proxy/image?url=' + encodeURIComponent(w.coverUrl))
-          : ('data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180"><rect width="120" height="180" fill="#17171C"/><text x="60" y="96" text-anchor="middle" fill="#A1A1AA" font-family="sans-serif" font-size="14">' + escapeClientHtml(clean.slice(0, 6)) + '</text></svg>'));
+        const clean = cleanCatalogTitle(w.title || '');
+        const isNsfw = Boolean(w.isNsfw);
+        const showNsfwTag = isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
         const catText = catLabels[w.subtype] || catLabels[w.category] || w.category || '';
         const subParts = [catText, w.releaseYear > 0 ? String(w.releaseYear) : '', w.creatorText || ''].filter(Boolean);
+        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-add-work-thumb-wrap', imgClass: 'tp-add-work-thumb', coverUrl: w.coverUrl || '', isNsfw, title: clean, subLabel: catText });
         const btnHtml = w.inLibrary
           ? '<span class="tp-add-work-added-tag" data-added="true">' + escapeClientHtml(${JSON.stringify(w2.addedToLib)}) + '</span>'
           : '<button type="button" class="tp-btn-outline tp-btn-sm tp-add-work-pick-btn" data-add-work-collect="' + escapeClientHtml(w.id) + '">' + escapeClientHtml(${JSON.stringify(w2.addToLibBtn)}) + '</button>';
-        return '<div class="tp-add-work-row" role="listitem">'
-          + '<span class="tp-add-work-thumb-wrap' + (blur ? ' is-nsfw-thumb-blurred' : '') + '"><img class="tp-add-work-thumb"' + (w.isNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : '') + ' referrerpolicy="no-referrer" src="' + escapeClientHtml(cover) + '" alt="' + escapeClientHtml(clean) + '" loading="lazy" /></span>'
-          + '<div class="tp-add-work-meta">'
-          + '<div class="tp-add-work-item-title">' + escapeClientHtml(clean) + (blur ? ' <span class="tp-nsfw-tag">NSFW</span>' : '') + '</div>'
-          + (subParts.length ? '<div class="tp-add-work-item-sub">' + escapeClientHtml(subParts.join(' · ')) + '</div>' : '')
-          + '</div>'
-          + btnHtml
-          + '</div>';
+        return '<div class="tp-add-work-row" role="listitem" data-local-work-id="' + escapeClientHtml(w.id) + '">' + coverHtml + '<div class="tp-add-work-meta"><div class="tp-add-work-item-title">' + escapeClientHtml(clean) + (showNsfwTag ? ' <span class="tp-nsfw-tag">NSFW</span>' : '') + '</div>' + (subParts.length ? '<div class="tp-add-work-item-sub">' + escapeClientHtml(subParts.join(' · ')) + '</div>' : '') + '</div>' + btnHtml + '</div>';
       }).join('');
+      if (typeof pruneDuplicateExternalRows === 'function') pruneDuplicateExternalRows(box, dlg.querySelector('[data-add-work-external-results]'), dlg.querySelector('[data-add-work-external-status]'));
     }
     function loadAddWorkSearchResults(dlg, q) {
-      fetch('/works/search?q=' + encodeURIComponent(q || '') + '&limit=12', {
-        headers: { 'accept': 'application/json' },
+      const media = dlg.getAttribute('data-add-work-active-media') || 'all';
+      fetch('/works/search?format=json&q=' + encodeURIComponent(q || '') + '&media=' + encodeURIComponent(media) + '&limit=12', {
+        headers: { accept: 'application/json' },
       })
         .then((r) => (r.ok ? r.json() : { works: [] }))
         .then((data) => renderAddWorkSearchItems(dlg, data.works || []))
@@ -402,6 +408,8 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
       if (e.target && e.target.matches?.('[data-add-work-search]')) {
         const dlg = e.target.closest('[data-add-work-dialog]');
         if (!dlg) return;
+        const hintEl = dlg.querySelector('[data-add-work-hint]');
+        if (hintEl) hintEl.hidden = true;
         const val = e.target.value || '';
         clearTimeout(addWorkSearchTimer);
         addWorkSearchTimer = setTimeout(() => loadAddWorkSearchResults(dlg, val), 140);
@@ -460,6 +468,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
           const dlg = document.getElementById('pn-add-work-dialog');
           if (dlg) {
             setAddWorkTab(dlg, 'search');
+            resetAddWorkExternalState(dlg, true);
             openStageDialog(dlg);
             loadAddWorkSearchResults(dlg, '');
             params.delete('add');
