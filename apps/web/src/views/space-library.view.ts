@@ -308,7 +308,6 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
               categoryFilter,
               resonanceFilter,
               activeTopicId: activeTopicObj?.id || '',
-              activeTopic: activeTopicObj ? { id: activeTopicObj.id, title: activeTopicObj.title } : undefined,
               visibleStudyStates,
               filteredStates,
               archiveStates,

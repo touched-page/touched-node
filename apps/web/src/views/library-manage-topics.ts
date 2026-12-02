@@ -7,10 +7,6 @@ export interface ActiveTopicRef {
   title: string;
 }
 
-const ELLIPSIS_SVG =
-  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5" cy="12" r="1.65" fill="currentColor"/><circle cx="12" cy="12" r="1.65" fill="currentColor"/><circle cx="19" cy="12" r="1.65" fill="currentColor"/></svg>';
-const POSTER_SVG =
-  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
 const MANAGE_TOPICS_SVG =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
 const EDIT_PEN_SVG =
@@ -28,7 +24,7 @@ const VIS_PRIVATE_SVG =
 
 export function renderEditActiveTopicMenuItem(input: {
   handle: string;
-  scope: 'mobile' | 'desktop';
+  scope: 'mobile';
   activeTopic?: ActiveTopicRef;
 }): string {
   const { handle, scope, activeTopic } = input;
@@ -39,27 +35,8 @@ export function renderEditActiveTopicMenuItem(input: {
   return `<a href="${escapeHtml(href)}" class="tp-mob-more-item tp-more-edit-topic-item" role="menuitem" data-edit-active-topic data-edit-topic-scope="${scope}" data-edit-topic-base="${escapeHtml(baseHref)}" data-edit-topic-tpl="${escapeHtml(tpl)}"${activeTopic ? ` title="${escapeHtml(label)}"` : ' hidden'}>${EDIT_PEN_SVG}<span class="tp-mob-more-label" data-edit-active-topic-label>${escapeHtml(label)}</span></a>`;
 }
 
-export function renderManageTopicsMenuItem(scope: 'mobile' | 'desktop'): string {
-  const markerAttr = scope === 'mobile' ? 'data-mob-more-manage-topics' : 'data-pc-more-manage-topics';
-  return `<button type="button" class="tp-mob-more-item" role="menuitem" data-open-manage-topics ${markerAttr}>${MANAGE_TOPICS_SVG}<span class="tp-mob-more-label">${escapeHtml(t('topicPage.manageTopics'))}</span></button>`;
-}
-
-export function renderDesktopLibraryMoreMenu(input: {
-  handle: string;
-  activeTopic?: ActiveTopicRef;
-}): string {
-  const { handle, activeTopic } = input;
-  const moreLabel = escapeHtml(t('wave2.mobMoreActions'));
-  const posterHref = `/@${encodeURIComponent(handle)}/poster`;
-  return `<div class="tp-mob-more-wrap tp-pc-more-wrap" data-mob-more-wrap data-pc-more-wrap>
-    <button type="button" class="pn-sidebar-ghost-btn tp-mob-more-trigger" data-mob-more-trigger data-pc-more-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="pn-pc-more-menu" title="${moreLabel}" aria-label="${moreLabel}">${ELLIPSIS_SVG}<span class="sr-only">${moreLabel}</span></button>
-    <div id="pn-pc-more-menu" class="tp-select-popover tp-mob-more-popover" data-mob-more-menu="desktop" role="menu" aria-label="${moreLabel}" hidden>
-      ${renderEditActiveTopicMenuItem({ handle, scope: 'desktop', activeTopic })}
-      ${renderManageTopicsMenuItem('desktop')}
-      <div class="tp-mob-more-sep" role="separator"></div>
-      <a href="${escapeHtml(posterHref)}" class="tp-mob-more-item" role="menuitem" data-open-poster-page data-pc-more-poster>${POSTER_SVG}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuPoster'))}</span></a>
-    </div>
-  </div>`;
+export function renderManageTopicsMenuItem(scope: 'mobile'): string {
+  return `<button type="button" class="tp-mob-more-item" role="menuitem" data-open-manage-topics data-mob-more-manage-topics data-manage-scope="${scope}">${MANAGE_TOPICS_SVG}<span class="tp-mob-more-label">${escapeHtml(t('topicPage.manageTopics'))}</span></button>`;
 }
 
 function renderTopicVisibilityBadge(rawVisibility?: DemoTopic['visibility']): string {

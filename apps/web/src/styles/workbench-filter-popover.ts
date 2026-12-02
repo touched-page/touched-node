@@ -304,9 +304,23 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   .pn-filter-section {
     display: flex; flex-direction: column; gap: 0.44rem;
   }
+  .pn-filter-sec-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  }
   .pn-filter-sec-label {
     font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
     color: var(--tp-ink-secondary); line-height: 1.2;
+  }
+  .pn-filter-sec-action {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0.1rem 0.28rem; margin: -0.1rem -0.28rem; border: none; border-radius: 6px;
+    background: transparent; color: var(--tp-ink-secondary);
+    font-family: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.2;
+    cursor: pointer; white-space: nowrap; transition: color 0.14s ease, background 0.14s ease;
+  }
+  .pn-filter-sec-action:hover,
+  .pn-filter-sec-action:focus-visible {
+    color: var(--tp-accent); background: var(--tp-accent-soft); outline: none;
   }
   .pn-filter-pills {
     display: flex; flex-wrap: wrap; gap: 0.38rem;

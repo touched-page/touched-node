@@ -1,7 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy } from '../data.js';
 import { getSystemList, t } from '../i18n.js';
-import { renderDesktopLibraryMoreMenu, type ActiveTopicRef } from './library-manage-topics.js';
 
 export interface LibrarySidebarInput {
   study: DemoUserStudy;
@@ -11,7 +10,6 @@ export interface LibrarySidebarInput {
   categoryFilter: string;
   resonanceFilter: string;
   activeTopicId?: string;
-  activeTopic?: ActiveTopicRef;
   visibleStudyStates: DemoUserState[];
   filteredStates: DemoUserState[];
   archiveStates: DemoUserState[];
@@ -44,7 +42,6 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
   const {
     study, isOwner, hasViewer, libraryView, categoryFilter, resonanceFilter,
     activeTopicId = '',
-    activeTopic,
     visibleStudyStates, filteredStates, archiveStates, sharedStates, unseenStates,
     tier5States, tier4States, tier3States, archivedStates, readyPoolStates,
     tier2Count, tier1Count, timeBuckets, allStudyTags,
@@ -119,7 +116,10 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
 
   const topicsSectionHtml = study.topics.length > 0
     ? `<div class="pn-filter-section" data-pn-filter-topics-sec>
-        <div class="pn-filter-sec-label">${t('sidebar.filterThemes')}</div>
+        <div class="pn-filter-sec-head">
+          <div class="pn-filter-sec-label">${t('sidebar.filterThemes')}</div>
+          ${isOwner ? `<button type="button" class="pn-filter-sec-action" data-open-manage-topics data-pc-filter-manage-topics title="${escapeHtml(t('topicPage.manageTopics'))}" aria-label="${escapeHtml(t('topicPage.manageTopics'))}">${escapeHtml(t('topicPage.manageShort'))}</button>` : ''}
+        </div>
         <div class="pn-filter-pills pn-filter-topics-wrap">
           ${study.topics.map((tp) => {
             const tpSet = topicWorkSets.get(tp.id);
@@ -170,7 +170,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                   </div>
                   <div class="pn-sidebar-actions">
                     <a href="/@${handle}?tab=library&view=tiermaker${activeTopicId ? `&topic=${encodeURIComponent(activeTopicId)}` : ''}" data-base-rank-href="/@${handle}?tab=library&view=tiermaker" class="pn-sidebar-rank-btn ${libraryView === 'tiermaker' ? 'is-active' : ''}" data-library-view-btn="tiermaker" title="${escapeHtml(t('library.tiermakerRankings'))}" aria-label="${escapeHtml(t('library.tiermakerRankings'))}">${RANK_GRID_SVG}<span>${t('library.rankShort')}</span></a>
-                    ${isOwner ? `<button type="button" class="pn-sidebar-add-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${ADD_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>${renderDesktopLibraryMoreMenu({ handle: study.handle, activeTopic })}` : ''}
+                    ${isOwner ? `<button type="button" class="pn-sidebar-add-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${ADD_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>` : ''}
                   </div>
                 </div>
                 <div class="pn-sidebar-searchrow">
@@ -228,7 +228,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                   <div data-pn-topics-tree>
                     <div data-pn-topic-group="global">${renderSidebarGroup(t('library.globalRankings'), globalStates, false, true).replace('</summary>', `${globalActions}</summary>`)}</div>
                     ${topicGroupsHtml}
-                    ${isOwner ? `<a href="/@${handle}/topics/new" class="pn-new-topic-inline-link" data-pn-new-topic-link>${NEW_TOPIC_PLUS_SVG}<span>${escapeHtml(t('topicEdit.newBtn').replace(/^\+\s*/, ''))}</span></a>` : ''}
+                    ${isOwner ? `<div class="pn-topics-tab-footer"><a href="/@${handle}/topics/new" class="pn-new-topic-inline-link" data-pn-new-topic-link>${NEW_TOPIC_PLUS_SVG}<span>${escapeHtml(t('topicEdit.newBtn').replace(/^\+\s*/, ''))}</span></a><button type="button" class="pn-manage-topics-inline-btn" data-open-manage-topics data-pc-tab-manage-topics title="${escapeHtml(t('topicPage.manageTopics'))}" aria-label="${escapeHtml(t('topicPage.manageTopics'))}">${escapeHtml(t('topicPage.manageShort'))}</button></div>` : ''}
                   </div>
                 </div>
                 <div data-pn-groups-panel="time" style="display:none;">

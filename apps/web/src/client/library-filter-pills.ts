@@ -111,7 +111,6 @@ ${renderLibraryMobileFilterSetup()}    const parseLibraryItemData = (item) => {
         const baseHref = rankBtn.getAttribute('data-base-rank-href') || '';
         rankBtn.setAttribute('href', activeTopicId ? (baseHref + '&topic=' + encodeURIComponent(activeTopicId)) : baseHref);
       }
-      syncActiveTopicMenuShortcut('desktop', activeTopic);
       sidebar.querySelectorAll('[data-pn-filter-tier]').forEach((pill) => {
         const tierKey = pill.getAttribute('data-pn-filter-tier') || '';
         const defLbl = pill.getAttribute('data-default-label') || '';

@@ -1,14 +1,30 @@
 export const WAVE2_CSS = `
   /* Wave 2 — Add Work Modal & Theme List Inline CTA (P1 #1) */
+  .pn-topics-tab-footer {
+    display: flex; align-items: center; gap: 0.38rem; margin: 0.42rem 0.35rem 0.2rem;
+  }
   .pn-new-topic-inline-link {
-    display: flex; align-items: center; gap: 0.45rem;
-    margin: 0.4rem 0.35rem 0.2rem; padding: 0.42rem 0.65rem;
+    flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: var(--tp-ctrl-sm);
+    display: inline-flex; align-items: center; gap: 0.42rem; padding: 0 0.65rem;
     border-radius: 8px; border: 1px dashed var(--tp-border-strong);
-    color: var(--tp-ink-secondary); font-size: 0.78rem; font-weight: 600;
-    text-decoration: none; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    color: var(--tp-ink-secondary); font-size: 0.78rem; font-weight: 600; line-height: 1;
+    white-space: nowrap; text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
   }
   .pn-new-topic-inline-link:hover {
     border-color: var(--tp-accent); color: var(--tp-accent); background: var(--tp-accent-soft);
+  }
+  .pn-manage-topics-inline-btn {
+    flex-shrink: 0; box-sizing: border-box; height: var(--tp-ctrl-sm); padding: 0 0.62rem;
+    border-radius: 8px; border: 1px solid var(--tp-border); background: transparent;
+    color: var(--tp-ink-secondary); font-family: inherit; font-size: 0.76rem; font-weight: 600;
+    line-height: 1; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .pn-manage-topics-inline-btn:hover,
+  .pn-manage-topics-inline-btn:focus-visible {
+    border-color: var(--tp-accent); color: var(--tp-accent); background: var(--tp-accent-soft); outline: none;
   }
   .tp-add-work-dialog {
     width: min(560px, 94vw); max-height: min(86vh, 680px);

@@ -69,38 +69,49 @@ function parseDoc(html: string, url = 'https://touched.page/@lin?tab=library') {
 }
 
 describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑「当前主题」 Shortcut', () => {
-  it('consolidates standalone 新建主题 into unified 管理主题 in both Mobile & Desktop ⋯ menus and dynamically toggles 编辑「<title>」 on topic filter change', async () => {
+  it('keeps Desktop sidebar header clean (2 buttons only, no ⋯) while placing 管理 triggers in Filter Popover & 按主题 tab, and keeps dynamic 编辑「<title>」 + 管理主题 in Mobile ⋯ menu', async () => {
     const env = createManageTopicsEnv('lin');
     try {
-      // 1) Global view (no topic active): 编辑「...」 is hidden on BOTH Mobile & Desktop; 管理主题 replaces 新建主题清单
+      // 1) Global view (no topic active): Desktop header has strictly [排榜] + [+] (no ⋯); Mobile ⋯ has hidden 编辑「...」 + 管理主题
       const globalHtml = await (await env.app.request('https://touched.page/@lin?tab=library')).text();
       const g = parseDoc(globalHtml, 'https://touched.page/@lin?tab=library');
       try {
         const mobMenu = g.doc.getElementById('pn-mob-more-menu') as unknown as HappyElement;
-        const pcMenu = g.doc.getElementById('pn-pc-more-menu') as unknown as HappyElement;
         expect(mobMenu).not.toBeNull();
-        expect(pcMenu).not.toBeNull();
 
-        // Zero standalone 新建主题清单 entry inside either ⋯ dropdown
+        // Desktop sidebar header MUST NOT have ⋯ button or #pn-pc-more-menu — strictly 2 controls: [排榜] + [+]
+        expect(g.doc.getElementById('pn-pc-more-menu')).toBeNull();
+        expect(g.doc.querySelector('[data-pc-more-trigger]')).toBeNull();
+        const pcHeaderActions = g.doc.querySelector('.pn-sidebar-toprow .pn-sidebar-actions') as unknown as HappyElement;
+        expect(pcHeaderActions).not.toBeNull();
+        expect(pcHeaderActions.children.length).toBe(2);
+        expect(pcHeaderActions.querySelector('[data-library-view-btn="tiermaker"]')).not.toBeNull();
+        expect(pcHeaderActions.querySelector('[data-open-add-work-dialog]')).not.toBeNull();
+
+        // Desktop still exposes quiet inline 管理 triggers in #pn-filter-popover and 按主题 tab
+        const pcFilterManage = g.doc.querySelector('#pn-filter-popover [data-pc-filter-manage-topics]') as unknown as HappyElement;
+        const pcTabManage = g.doc.querySelector('[data-pn-groups-panel="topic"] [data-pc-tab-manage-topics]') as unknown as HappyElement;
+        expect(pcFilterManage).not.toBeNull();
+        expect(pcFilterManage.textContent?.trim()).toBe('管理');
+        expect(pcFilterManage.hasAttribute('data-open-manage-topics')).toBe(true);
+        expect(pcTabManage).not.toBeNull();
+        expect(pcTabManage.textContent?.trim()).toBe('管理');
+        expect(pcTabManage.hasAttribute('data-open-manage-topics')).toBe(true);
+
+        // Zero standalone 新建主题清单 entry inside Mobile ⋯ dropdown
         expect(mobMenu.querySelector('[data-mob-more-new-topic]')).toBeNull();
         expect(mobMenu.textContent).not.toContain('新建主题清单');
-        expect(pcMenu.textContent).not.toContain('新建主题清单');
         expect(g.doc.querySelector('.pn-sidebar [data-copy-discourse-md]')).toBeNull();
         expect(g.doc.querySelector('.pn-sidebar-toprow [data-library-view-btn="inbox"]')).toBeNull();
 
-        // Unified 管理主题 button exists in both menus
+        // Unified 管理主题 button exists in Mobile ⋯ menu
         const mobManage = mobMenu.querySelector('[data-mob-more-manage-topics]') as unknown as HappyElement;
-        const pcManage = pcMenu.querySelector('[data-pc-more-manage-topics]') as unknown as HappyElement;
         expect(mobManage.textContent?.trim()).toBe('管理主题');
-        expect(pcManage.textContent?.trim()).toBe('管理主题');
 
-        // Dynamic 编辑「...」 shortcut is hidden in global view, positioned right above 管理主题
+        // Dynamic 编辑「...」 shortcut is hidden in global view, positioned right above 管理主题 in Mobile ⋯
         const mobEditShortcut = mobMenu.querySelector('[data-edit-active-topic]') as unknown as HappyElement;
-        const pcEditShortcut = pcMenu.querySelector('[data-edit-active-topic]') as unknown as HappyElement;
         expect(mobEditShortcut.hidden).toBe(true);
-        expect(pcEditShortcut.hidden).toBe(true);
         expect(mobEditShortcut.nextElementSibling).toBe(mobManage);
-        expect(pcEditShortcut.nextElementSibling).toBe(pcManage);
 
         // Mobile live topic selection via Filter Popover updates 编辑「王不见王」 dynamically!
         const mobTopicPill = g.doc.querySelector('#pn-mob-lib-filter-popover [data-mob-filter-topic="pub12345"]') as unknown as HappyElement;
@@ -120,32 +131,19 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
         mobTopicPill2.click();
         expect(mobEditShortcut.hidden).toBe(true);
         expect(mobEditShortcut.getAttribute('href')).toBe('#');
-
-        // Desktop live topic selection via Filter Popover updates desktop ⋯ shortcut dynamically!
-        const pcTopicPill = g.doc.querySelector('#pn-filter-popover [data-pn-filter-topic="pub12345"]') as unknown as HappyElement;
-        pcTopicPill.click();
-        expect(pcEditShortcut.hidden).toBe(false);
-        expect(pcEditShortcut.textContent?.trim()).toBe('编辑「王不见王」');
-        expect(pcEditShortcut.getAttribute('href')).toBe('/@lin/topics/pub12345/edit');
-
-        // Desktop reset clears topic and hides shortcut cleanly
-        const pcResetBtn = g.doc.querySelector('#pn-filter-popover [data-pn-filter-reset]') as unknown as HappyElement;
-        pcResetBtn.click();
-        expect(pcEditShortcut.hidden).toBe(true);
       } finally {
         await g.close();
       }
 
-      // 2) SSR deep-link with ?topic=pub12345 renders 编辑「王不见王」 immediately visible on BOTH Mobile & Desktop
+      // 2) SSR deep-link with ?topic=pub12345 renders 编辑「王不见王」 immediately visible in Mobile ⋯ menu
       const scopedHtml = await (await env.app.request('https://touched.page/@lin?tab=library&topic=pub12345')).text();
       const s = parseDoc(scopedHtml, 'https://touched.page/@lin?tab=library&topic=pub12345');
       try {
-        for (const menuId of ['pn-mob-more-menu', 'pn-pc-more-menu']) {
-          const editLink = s.doc.querySelector(`#${menuId} [data-edit-active-topic]`) as unknown as HappyElement;
-          expect(editLink.hidden).toBe(false);
-          expect(editLink.textContent?.trim()).toBe('编辑「王不见王」');
-          expect(editLink.getAttribute('href')).toBe('/@lin/topics/pub12345/edit');
-        }
+        const editLink = s.doc.querySelector('#pn-mob-more-menu [data-edit-active-topic]') as unknown as HappyElement;
+        expect(editLink.hidden).toBe(false);
+        expect(editLink.textContent?.trim()).toBe('编辑「王不见王」');
+        expect(editLink.getAttribute('href')).toBe('/@lin/topics/pub12345/edit');
+        expect(s.doc.getElementById('pn-pc-more-menu')).toBeNull();
       } finally {
         await s.close();
       }
@@ -218,11 +216,21 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
         doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(dlg.hasAttribute('open')).toBe(false);
 
-        // Re-open via Desktop ⋯ menu, then backdrop click closes dialog
-        const pcTrig = doc.querySelector('[data-pc-more-trigger]') as unknown as HappyElement;
-        pcTrig.click();
-        const pcManage = doc.querySelector('#pn-pc-more-menu [data-open-manage-topics]') as unknown as HappyElement;
-        pcManage.click();
+        // Re-open via Desktop Filter Popover inline 管理 button -> closes popover and opens dialog; backdrop click closes dialog
+        const pcFilterToggle = doc.querySelector('[data-pn-filter-toggle]') as unknown as HappyElement;
+        const pcFilterPop = doc.getElementById('pn-filter-popover') as unknown as HappyElement;
+        pcFilterToggle.click();
+        expect(pcFilterPop.classList.contains('is-open')).toBe(true);
+        const pcFilterManage = pcFilterPop.querySelector('[data-pc-filter-manage-topics]') as unknown as HappyElement;
+        pcFilterManage.click();
+        expect(pcFilterPop.classList.contains('is-open')).toBe(false);
+        expect(dlg.hasAttribute('open')).toBe(true);
+        dlg.click();
+        expect(dlg.hasAttribute('open')).toBe(false);
+
+        // Also re-open via Desktop 按主题 tab footer 管理 button
+        const pcTabManage = doc.querySelector('[data-pn-groups-panel="topic"] [data-pc-tab-manage-topics]') as unknown as HappyElement;
+        pcTabManage.click();
         expect(dlg.hasAttribute('open')).toBe(true);
         dlg.click();
         expect(dlg.hasAttribute('open')).toBe(false);
@@ -295,6 +303,13 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
     }
 
     // Verify rendered HTML in en/ja/ko honors locale copy cleanly
+    const expectedManageShort: Record<(typeof locales)[number], string> = {
+      'zh-CN': '管理',
+      'zh-TW': '管理',
+      en: 'Manage',
+      ja: '管理',
+      ko: '관리',
+    };
     const env = createManageTopicsEnv('lin');
     try {
       for (const [loc, editExpect] of [
@@ -308,8 +323,9 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
         try {
           expect(parsed.doc.querySelector('#pn-mob-more-menu [data-open-manage-topics]')?.textContent?.trim()).toBe(expectedManage[loc]);
           expect(parsed.doc.querySelector('#pn-mob-more-menu [data-edit-active-topic]')?.textContent?.trim()).toBe(editExpect);
-          expect(parsed.doc.querySelector('#pn-pc-more-menu [data-open-manage-topics]')?.textContent?.trim()).toBe(expectedManage[loc]);
-          expect(parsed.doc.querySelector('#pn-pc-more-menu [data-edit-active-topic]')?.textContent?.trim()).toBe(editExpect);
+          expect(parsed.doc.getElementById('pn-pc-more-menu')).toBeNull();
+          expect(parsed.doc.querySelector('#pn-filter-popover [data-pc-filter-manage-topics]')?.textContent?.trim()).toBe(expectedManageShort[loc]);
+          expect(parsed.doc.querySelector('[data-pn-groups-panel="topic"] [data-pc-tab-manage-topics]')?.textContent?.trim()).toBe(expectedManageShort[loc]);
         } finally {
           await parsed.close();
         }
