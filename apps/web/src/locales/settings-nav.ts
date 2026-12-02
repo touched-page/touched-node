@@ -18,6 +18,7 @@ export const SETTINGS_NAV_MESSAGES = {
     'settingsNav.personalNodeBadge': '独立节点',
     'settingsNav.personalNodeCloudLinked': '已连云端',
     'settingsNav.backAria': '返回设置',
+    'settingsNav.aboutTitle': '关于',
   },
   'zh-TW': {
     'settingsNav.ariaLabel': '設定目錄',
@@ -38,6 +39,7 @@ export const SETTINGS_NAV_MESSAGES = {
     'settingsNav.personalNodeBadge': '獨立節點',
     'settingsNav.personalNodeCloudLinked': '已連雲端',
     'settingsNav.backAria': '返回設定',
+    'settingsNav.aboutTitle': '關於',
   },
   ja: {
     'settingsNav.ariaLabel': '設定メニュー',
@@ -58,6 +60,7 @@ export const SETTINGS_NAV_MESSAGES = {
     'settingsNav.personalNodeBadge': '個人ノード',
     'settingsNav.personalNodeCloudLinked': 'クラウド連携中',
     'settingsNav.backAria': '設定に戻る',
+    'settingsNav.aboutTitle': 'このサイトについて',
   },
   ko: {
     'settingsNav.ariaLabel': '설정 탐색',
@@ -78,6 +81,7 @@ export const SETTINGS_NAV_MESSAGES = {
     'settingsNav.personalNodeBadge': '개인 노드',
     'settingsNav.personalNodeCloudLinked': '클라우드 연결됨',
     'settingsNav.backAria': '설정으로 돌아가기',
+    'settingsNav.aboutTitle': '정보',
   },
   en: {
     'settingsNav.ariaLabel': 'Settings sections',
@@ -98,5 +102,6 @@ export const SETTINGS_NAV_MESSAGES = {
     'settingsNav.personalNodeBadge': 'Personal Node',
     'settingsNav.personalNodeCloudLinked': 'Cloud linked',
     'settingsNav.backAria': 'Back to settings',
+    'settingsNav.aboutTitle': 'About',
   },
 } as const;

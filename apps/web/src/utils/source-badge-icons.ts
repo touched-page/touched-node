@@ -1,5 +1,6 @@
 import { DeclarativeRuleBadgeSchema, type DeclarativeRuleBadge } from '../site-rules/index.js';
 import { escapeHtml } from '@touched/widgets';
+import { MONOGRAM_STROKE_GLYPHS, renderMonogramStrokeBody } from './source-badge-glyphs.js';
 
 export const DEFAULT_UNVERIFIED_BADGE: DeclarativeRuleBadge = {
   label: 'WEB',
@@ -7,6 +8,20 @@ export const DEFAULT_UNVERIFIED_BADGE: DeclarativeRuleBadge = {
   fg: '#FFFFFF',
   icon: 'globe',
 };
+
+const CIRCLE_24 = 'M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24Z';
+
+const STEAM_OFFICIAL_D =
+  'M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z';
+
+const SPOTIFY_OFFICIAL_D =
+  'M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z';
+
+const BILIBILI_OFFICIAL_D =
+  'M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.689.4-.947.249-.257.56-.386.933-.386Z';
+
+const DOUBAN_OFFICIAL_D =
+  'M.51 3.06h22.98V.755H.51V3.06Zm20.976 2.537v9.608h-2.137l-1.669 5.76H24v2.28H0v-2.28h6.32l-1.67-5.76H2.515V5.597h18.972Zm-5.066 9.608H7.58l1.67 5.76h5.501l1.67-5.76ZM18.367 7.9H5.634v5.025h12.733V7.9Z';
 
 /**
  * Monochrome SVG inner glyphs for iconic brands and fallback globe.
@@ -17,13 +32,13 @@ const ICONIC_BADGE_GLYPHS: Record<string, { viewBox: string; body: string }> = {
     viewBox: '0 0 24 24',
     body:
       '<circle cx="12" cy="12" r="12" fill="{{BG}}"/>' +
-      '<path fill="{{FG}}" d="M15.907 4.386c-2.496 0-4.524 2.029-4.524 4.524v.059l-2.861 4.142c-.063-.002-.125-.006-.188-.006-.709 0-1.367.219-1.912.59L.022 11.037C-.007 11.355 0 14.12 0 14.12l5.048 2.084c.315 1.554 1.696 2.727 3.331 2.727 1.875 0 3.39-1.521 3.39-3.396 0-.054-.004-.107-.004-.159l4.076-2.911h.105c2.494 0 4.524-2.028 4.524-4.525s-2.03-4.527-4.524-4.527zm-8.367 13.824l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012zm8.4-6.288c-1.665 0-3.015-1.35-3.015-3.015 0-1.662 1.35-3.015 3.015-3.015 1.662 0 3.015 1.353 3.015 3.015 0 1.665-1.352 3.015-3.015 3.015zm0-5.28c-1.252 0-2.265 1.014-2.265 2.266 0 1.251 1.012 2.265 2.265 2.265 1.249 0 2.266-1.014 2.266-2.265 0-1.252-1.017-2.266-2.266-2.266z"/>',
+      `<path fill="{{FG}}" fill-rule="evenodd" d="${CIRCLE_24} ${STEAM_OFFICIAL_D}"/>`,
   },
   douban: {
     viewBox: '0 0 32 32',
     body:
       '<circle cx="16" cy="16" r="16" fill="{{BG}}"/>' +
-      '<g fill="{{FG}}" transform="translate(5.8, 5.8) scale(0.85)"><path d="M15.64 15.72l-.912 3.168H9.216l-.984-3.168h7.408zM21.6 3.6v2.4H2.4V3.6h19.2zm-2.184 4.104v7.992H18l-.888 3.192h4.488V21.6H2.4v-2.712h4.608l-.984-3.192H4.584V7.704h14.832zm-2.808 2.4H7.392v3.192h9.216v-3.192z"/></g>',
+      `<g fill="{{FG}}" transform="translate(6.6,6.6) scale(0.78)"><path d="${DOUBAN_OFFICIAL_D}"/></g>`,
   },
   bangumi: {
     viewBox: '0 0 32 32',
@@ -45,15 +60,13 @@ const ICONIC_BADGE_GLYPHS: Record<string, { viewBox: string; body: string }> = {
     viewBox: '0 0 32 32',
     body:
       '<circle cx="16" cy="16" r="16" fill="{{BG}}"/>' +
-      '<path d="M11.2 8.2L14 11h4l2.8-2.8" fill="none" stroke="{{FG}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<rect x="7.5" y="11" width="17" height="12.6" rx="3.4" fill="none" stroke="{{FG}}" stroke-width="2"/>' +
-      '<path d="M12.5 15.6v2.6M19.5 15.6v2.6" fill="none" stroke="{{FG}}" stroke-width="2.1" stroke-linecap="round"/>',
+      `<g fill="{{FG}}" transform="translate(6.4,6.4) scale(0.8)"><path d="${BILIBILI_OFFICIAL_D}"/></g>`,
   },
   spotify: {
-    viewBox: '0 0 32 32',
+    viewBox: '0 0 24 24',
     body:
-      '<circle cx="16" cy="16" r="16" fill="{{BG}}"/>' +
-      '<path d="M9.5 12.6c4.3-1.2 9.4-.9 13.2 1.2M10.4 16.4c3.6-1 7.8-.7 11 1.1M11.4 20c2.9-.7 6.3-.5 8.9.9" fill="none" stroke="{{FG}}" stroke-width="2.1" stroke-linecap="round"/>',
+      '<circle cx="12" cy="12" r="12" fill="{{BG}}"/>' +
+      `<path fill="{{FG}}" fill-rule="evenodd" d="${CIRCLE_24} ${SPOTIFY_OFFICIAL_D}"/>`,
   },
   netease: {
     viewBox: '0 0 32 32',
@@ -76,8 +89,8 @@ export function sanitizeDeclarativeBadge(badge?: unknown): DeclarativeRuleBadge 
 }
 
 /**
- * Renders a declarative circular SVG badge (zero remote URLs, zero untrusted SVG/HTML).
- * Iconic brand keys render crisp monochrome vector glyphs; all other badges render crisp centered monograms.
+ * Renders a declarative circular SVG badge (zero remote URLs, zero untrusted SVG/HTML, zero `<text>`).
+ * Iconic brand keys render official vector glyphs; all other badges render VN-style rounded geometric stroke monograms.
  */
 export function renderSourceBadgeSvg(
   rawBadge: unknown,
@@ -94,9 +107,8 @@ export function renderSourceBadgeSvg(
     return `<svg class="${cls}" width="${size}" height="${size}" viewBox="${iconic.viewBox}" aria-hidden="true">${inner}</svg>`;
   }
 
-  const fontSize = badge.label.length >= 3 ? '9.5' : badge.label.length === 2 ? '11.5' : '13';
-  const letterSpacing = badge.label.length >= 3 ? '-0.4' : '-0.2';
-  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="${badge.bg}"/><text x="16" y="16.5" text-anchor="middle" dominant-baseline="central" fill="${badge.fg}" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="${fontSize}" font-weight="800" letter-spacing="${letterSpacing}">${escapeHtml(badge.label)}</text></svg>`;
+  const strokeBody = renderMonogramStrokeBody(badge.label, badge.fg);
+  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 32 32" data-badge-monogram="${escapeHtml(badge.label.toUpperCase())}" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="${badge.bg}"/>${strokeBody}</svg>`;
 }
 
 /**
@@ -104,10 +116,33 @@ export function renderSourceBadgeSvg(
  */
 export function renderClientSourceBadgeHelpers(): string {
   return `    const TP_BADGE_GLYPHS = ${JSON.stringify(ICONIC_BADGE_GLYPHS)};
+    const TP_MONOGRAM_GLYPHS = ${JSON.stringify(MONOGRAM_STROKE_GLYPHS)};
     const TP_DEFAULT_BADGE = ${JSON.stringify(DEFAULT_UNVERIFIED_BADGE)};
     const TP_HEX_RE = /^#[0-9A-Fa-f]{6}$/;
     const TP_LABEL_RE = /^[A-Za-z0-9.+]{1,3}$/;
     const escapeBadgeAttr = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const renderMonogramStrokeClient = (label, fg) => {
+      const chars = Array.from(String(label || '').toUpperCase()).filter((ch) => Object.prototype.hasOwnProperty.call(TP_MONOGRAM_GLYPHS, ch));
+      if (!chars.length) return '';
+      const gap = chars.length >= 3 ? 2.1 : 2.5;
+      let totalW = 0;
+      let paths = '';
+      for (let i = 0; i < chars.length; i += 1) {
+        const g = TP_MONOGRAM_GLYPHS[chars[i]];
+        const ox = Number(totalW.toFixed(2));
+        paths += ox === 0 ? '<path d="' + g.d + '"/>' : '<path d="' + g.d + '" transform="translate(' + ox + ',0)"/>';
+        totalW += g.w + (i < chars.length - 1 ? gap : 0);
+      }
+      const baseScale = chars.length === 1 ? 1.08 : chars.length === 2 ? 0.98 : 0.78;
+      const maxW = chars.length >= 3 ? 21.6 : 19.6;
+      const scale = Math.min(baseScale, maxW / Math.max(totalW, 1));
+      const visualStroke = chars.length >= 3 ? 2.0 : 2.3;
+      const sw = Number((visualStroke / scale).toFixed(2));
+      const tx = Number(((32 - totalW * scale) / 2).toFixed(2));
+      const ty = Number(((32 - 10 * scale) / 2).toFixed(2));
+      const s = Number(scale.toFixed(4));
+      return '<g transform="translate(' + tx + ',' + ty + ') scale(' + s + ')" fill="none" stroke="' + fg + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round">' + paths + '</g>';
+    };
     const renderSourceBadgeSvgClient = (rawBadge) => {
       const b = rawBadge && typeof rawBadge === 'object' ? rawBadge : TP_DEFAULT_BADGE;
       const bg = typeof b.bg === 'string' && TP_HEX_RE.test(b.bg) ? b.bg : TP_DEFAULT_BADGE.bg;
@@ -119,9 +154,7 @@ export function renderClientSourceBadgeHelpers(): string {
       if (glyph) {
         return '<svg class="pn-source-icon" width="32" height="32" viewBox="' + glyph.viewBox + '" aria-hidden="true">' + glyph.body.replace(/\\{\\{BG\\}\\}/g, bg).replace(/\\{\\{FG\\}\\}/g, fg) + '</svg>';
       }
-      const fs = label.length >= 3 ? '9.5' : label.length === 2 ? '11.5' : '13';
-      const ls = label.length >= 3 ? '-0.4' : '-0.2';
-      return '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="' + bg + '"/><text x="16" y="16.5" text-anchor="middle" dominant-baseline="central" fill="' + fg + '" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="' + fs + '" font-weight="800" letter-spacing="' + ls + '">' + escapeBadgeAttr(label) + '</text></svg>';
+      return '<svg class="pn-source-icon" width="32" height="32" viewBox="0 0 32 32" data-badge-monogram="' + escapeBadgeAttr(label.toUpperCase()) + '" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="' + bg + '"/>' + renderMonogramStrokeClient(label, fg) + '</svg>';
     };
 `;
 }

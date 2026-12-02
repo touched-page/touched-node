@@ -125,6 +125,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
             avatarUrl: viewerSummary.avatarUrl,
             canPublishPublicly: viewerSummary.canPublishPublicly,
             nsfwMode: viewerSummary.nsfwMode ?? 'blur',
+            defaultWorkVisibility: viewerSummary.defaultWorkVisibility ?? 'public',
           }
         : null,
       tierLabels: extra?.tierLabels ?? viewerSummary?.tierLabels,

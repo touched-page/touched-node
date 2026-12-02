@@ -8,14 +8,15 @@ import { formatEditorialDate, formatEditorialDateTime, resolveFootprintBadges, s
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from '../utils/article-text.js';
 import { COMMENT_BODY_MAX, splitReviewQuoteAndBody } from '../utils/limits.js';
 import { renderArticleCardFooter, renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
+import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { renderReviewerOverlapHtml, renderReviewerSubscribeHtml, type ReviewerCardSocialOptions } from '../utils/work-discovery.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { normalizeDedupTitle } from '../utils/direct-node-dedup.js';
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
 import { isVerifiedSourceRef } from '../utils/verified-sources.js';
+import { renderCommentMarkdownHtml } from '../utils/comment-markdown.js';
 export { computeHeatmapActivity, renderCheckinCalendarHtml } from '../utils/heatmap.js';
 export { renderArticleMarkdownHtml } from '../utils/article-markdown.js';
-const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
 const mdQuick = new MarkdownIt({ html: false, linkify: true, breaks: true });
 mdQuick.renderer.rules.paragraph_open = () => '<p>';
 export function formatArticleDate(raw?: string): string {
@@ -33,10 +34,7 @@ export function estimateReadingMinutes(art: { readingMinutes?: number; contentMa
   return Math.max(1, Math.ceil(raw.length / 400));
 }
 export function renderCommentInlineHtml(raw: string): string {
-  const rendered = md.renderInline((raw ?? '').replace(/^@@+/, '@'));
-  return rendered
-    .replace(/^@([A-Za-z0-9_.-]+(?:\s+[A-Z][A-Za-z0-9_.-]+)*|[^\s:：<]+)/, '<span class="comment-mention">@$1</span>')
-    .replace(/\|\|([^|]+)\|\|/g, '<span class="comment-spoiler">$1</span>');
+  return renderCommentMarkdownHtml(raw);
 }
 export function renderInlineComments(
   allowComments: boolean,
@@ -149,9 +147,9 @@ export function renderInlineComments(
           <div class="tp-comment-composer-box">
             <div class="tp-comment-composer-tools">
               ${mdToolbarHtml}
-              <button type="button" class="tp-comment-preview-btn" data-comment-preview-toggle data-show-label="${escapeHtml(t('comments.showPreview'))}" data-hide-label="${escapeHtml(t('comments.hidePreview'))}">${t('comments.showPreview')}</button>
+              <button type="button" class="tp-comment-preview-btn" data-comment-preview-toggle aria-pressed="false" data-show-label="${escapeHtml(t('comments.showPreview'))}" data-hide-label="${escapeHtml(t('comments.hidePreview'))}">${t('comments.showPreview')}</button>
             </div>
-            <div class="tp-comment-preview-stage comment-prose" data-comment-preview-stage hidden></div>
+            <div class="tp-comment-preview-stage comment-prose" data-comment-preview-stage data-empty-preview="${escapeHtml(t('comments.emptyPreview'))}" hidden></div>
             <textarea name="reply" rows="2" maxlength="${COMMENT_BODY_MAX}" class="tp-textarea comment-reply-input tp-article-reply-textarea" placeholder="${escapeHtml(replyPlaceholder)}" data-default-placeholder="${escapeHtml(replyPlaceholder)}" aria-label="${escapeHtml(t('writeAReply2'))}"></textarea>
             <div class="tp-article-reply-bar">
               <span class="tp-comment-char-count" data-comment-char-count>0 / ${COMMENT_BODY_MAX}</span>
@@ -323,9 +321,7 @@ export function renderHomeTimelineItem(fp: DemoFootprint, worksMap: Record<strin
   const clean = cleanWorkTitle(fullTitle);
   const sr = clean !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
   const bodyQuote = splitReviewQuoteAndBody(fp.content || '').quote;
-  const privHtml = fp.visibility === 'private'
-    ? `<span class="tp-note-private-badge" data-work-visibility="private"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>${escapeHtml(t('private'))}</span></span>`
-    : '';
+  const privHtml = fp.visibility === 'private' ? renderPrivateLockBadgeHtml(t('private'), { attrs: 'data-work-visibility="private"' }) : '';
   return `
     <article class="gh-timeline-item" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}">
       <div class="gh-timeline-meta">
@@ -372,9 +368,7 @@ export function renderArticleCard(
   const canEdit = Boolean(!options.cloudContentBase && effectiveViewer && effectiveViewer === art.userHandle);
   const readMins = estimateReadingMinutes(art);
   const isExternalSummaryOnly = Boolean(!options.cloudContentBase && hasTitle && art.originalUrl && (art.displayMode === 'title_only' || (art.displayMode === 'summary' && (!art.contentMarkdown || art.contentMarkdown.replace(/<[^>]*>/g, '').trim() === rawSummary))));
-  const privateBadgeHtml = art.visibility === 'private'
-    ? `<span class="tp-note-private-badge" data-note-visibility="private"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>${escapeHtml(t('notes.privateBadge'))}</span></span>`
-    : '';
+  const privateBadgeHtml = art.visibility === 'private' ? renderPrivateLockBadgeHtml(t('notes.privateBadge'), { attrs: 'data-note-visibility="private"' }) : '';
   const linkedAliases = linkedWorks.flatMap(w => getAllWorkTitleAliases(w)).join(' ');
   const linkedAliasesAttr = linkedAliases ? ` data-work-aliases="${escapeHtml(linkedAliases)}"` : '';
   const articleHref = discoverContentHref('/articles/', art.id, options.cloudContentBase);

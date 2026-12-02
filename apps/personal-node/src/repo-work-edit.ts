@@ -188,6 +188,7 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         }
       }
 
+      patch.defaultVisibility = owner.defaultWorkVisibility;
       const savedRow = await upsertWorkState(db, workRow, refRow, patch);
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [workRow.id]);
       const updatedWork = (await db.queryOne<WorkRow>(`SELECT * FROM works WHERE id = $1`, [workRow.id])) ?? workRow;

@@ -133,14 +133,14 @@ const WORKBENCH_RESPONSIVE_CSS = `
     }
     .pn-edit-footer {
       position: static; bottom: auto; z-index: auto;
-      display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: center; justify-content: flex-end;
       margin: 0.25rem 0 0; padding: 1rem 0 0.5rem;
       background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
       border: none; border-top: 1px solid var(--tp-border); border-radius: 0;
       box-shadow: none;
     }
     .pn-edit-footer .pn-delete-work-btn {
-      margin: 0 auto; height: var(--tp-ctrl-sm); padding: 0 0.9rem; font-size: 0.78rem;
+      margin: 0 0 0 auto; height: var(--tp-ctrl-sm); padding: 0 0.9rem; font-size: 0.78rem;
     }
     .pn-history-list {
       grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--tp-border);

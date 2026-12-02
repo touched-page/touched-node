@@ -115,7 +115,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     return c.html(
       renderSettings({
         display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
-        personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, mutes: data.mutes,
+        personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, mutes: data.mutes,
         providers: getConfiguredOAuthProviders(), message, isError, rawKey,
         publicOrigin: publicOrigin(c), extraProtocolHtml: data.extraProtocolHtml,
         initialSection, mobileSavedNotice,

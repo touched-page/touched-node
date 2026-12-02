@@ -4,7 +4,7 @@ import type { ReviewerSocialContext } from '../data/repository.js';
 import { workImageUrl, cleanWorkTitle as cleanTitle, formatRatingCount, formatWorkTitleRef, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
-import { buildLoginHref } from '../utils/auth-path.js';
+import { buildLoginHref, resolveLoginPath } from '../utils/auth-path.js';
 import { buildWorkOpenGraph } from '../utils/opengraph.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
 import { resolveWorkSortParam } from '../utils/taste-affinity.js';
@@ -12,8 +12,10 @@ import {
   buildWorkFilterHref,
   computeWorkTierBreakdown,
   effectiveReviewTier,
+  parseWorkTabParam,
   parseWorkTierParam,
   WORK_TIER_LEVELS,
+  type WorkDetailTab,
   type WorkTierFilter,
 } from '../utils/work-discovery.js';
 import { renderPosterCard, renderFootprintCard, renderArticleCard } from './cards.view.js';
@@ -36,6 +38,7 @@ export interface WorkPageViewModel {
   langParam: string;
   sort?: string;
   tierParam?: WorkTierFilter;
+  tabParam?: WorkDetailTab;
 }
 
 export function renderWorkPageHtml(vm: WorkPageViewModel): string {
@@ -51,6 +54,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       reviewerContextByHandle = {},
     } = vm;
     const activeTier = parseWorkTierParam(vm.tierParam);
+    const activeTab = parseWorkTabParam(vm.tabParam);
     const viewerHandle = vm.display.viewer?.handle ?? null;
     const activeSort = resolveWorkSortParam(vm.sort, Boolean(viewerHandle));
     const seenReviewAuthors = new Set<string>();
@@ -65,15 +69,23 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       activeTier === 'all'
         ? uniqueReviews
         : uniqueReviews.filter(review => String(effectiveReviewTier(review) ?? '') === activeTier);
-    const currentWorkHref = buildWorkFilterHref(work.id, { sort: activeSort, tier: activeTier });
+    const currentWorkHref = buildWorkFilterHref(work.id, { sort: activeSort, tier: activeTier, tab: activeTab });
     const resetHref = buildWorkFilterHref(work.id, {
       sort: activeSort,
       tier: 'all',
+      tab: 'reviews',
     });
-    const tasteHref = buildWorkFilterHref(work.id, { sort: 'taste', tier: activeTier });
+    const reviewsTabHref = buildWorkFilterHref(work.id, { sort: activeSort, tier: activeTier, tab: 'reviews' });
+    const postsTabHref = buildWorkFilterHref(work.id, { sort: activeSort, tier: 'all', tab: 'posts' });
+    const tasteHref = buildWorkFilterHref(work.id, { sort: 'taste', tier: activeTier, tab: activeTab });
     const tasteLinkHref = viewerHandle ? tasteHref : buildLoginHref(tasteHref);
-    const latestHref = buildWorkFilterHref(work.id, { sort: 'latest', tier: activeTier });
-    const topHref = buildWorkFilterHref(work.id, { sort: 'top', tier: activeTier });
+    const latestHref = buildWorkFilterHref(work.id, { sort: 'latest', tier: activeTier, tab: activeTab });
+    const topHref = buildWorkFilterHref(work.id, { sort: 'top', tier: activeTier, tab: activeTab });
+    const writePostHref = viewerHandle
+      ? `/@${encodeURIComponent(viewerHandle)}/blog/new?workId=${encodeURIComponent(work.id)}`
+      : buildLoginHref(`/write?work=${encodeURIComponent(work.id)}`);
+    const gridIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>';
+    const listIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
     const workFullTitle = localizedWorkTitle(work);
     const workDisplayTitle = cleanTitle(workFullTitle);
     const originalSubtitle = resolveWorkOriginalSubtitle(work, workDisplayTitle);
@@ -221,77 +233,90 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
         }
       </section>
 
-      <section class="section-panel tp-work-reviews-sec${reviewSecDensityClass}" data-work-reviews-region aria-label="${t('logsAndWords')}">
-        <div class="section-title-row">
-          <h2 class="serif-heading" style="font-size:1.2rem;">${t('shortReviews')}</h2>
-          <nav class="pill-bar tp-work-sort-bar" data-work-sort-bar aria-label="${escapeHtml(t('shortReviews'))}">
-            <a class="pill ${activeSort === 'taste' ? 'is-active' : ''}" href="${escapeHtml(tasteLinkHref)}" data-work-sort="taste"${!viewerHandle ? ' data-work-sort-guest' : ''}${activeSort === 'taste' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTaste'))}</a>
-            <a class="pill ${activeSort === 'latest' ? 'is-active' : ''}" href="${escapeHtml(latestHref)}" data-work-sort="latest"${activeSort === 'latest' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortLatest'))}</a>
-            <a class="pill ${activeSort === 'top' ? 'is-active' : ''}" href="${escapeHtml(topHref)}" data-work-sort="top"${activeSort === 'top' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTop'))}</a>
-          </nav>
-        </div>
-        <nav class="pill-bar tp-work-tier-bar" data-work-tier-filter aria-label="${escapeHtml(t('work.tierFilterLabel'))}">
-          <a class="pill tp-work-tier-pill ${activeTier === 'all' ? 'is-active' : ''}" href="${escapeHtml(buildWorkFilterHref(work.id, { sort: activeSort, tier: 'all' }))}" data-work-tier-pill="all"${activeTier === 'all' ? ' aria-current="true"' : ''}><span>${escapeHtml(t('all'))}</span><span class="tp-tier-pill-count" data-tier-count="all">${tierBreakdown.total}</span></a>
-          ${WORK_TIER_LEVELS.map(level => {
-            const key = String(level) as '5' | '4' | '3' | '2' | '1';
-            const count = tierBreakdown.counts[key];
-            const isActive = activeTier === key;
-            const label = getBaseRatingSemanticLabel(level) ?? '';
-            return `<a class="pill tp-work-tier-pill${isActive ? ' is-active' : ''}${count === 0 ? ' is-zero' : ''}" href="${escapeHtml(buildWorkFilterHref(work.id, { sort: activeSort, tier: key }))}" data-work-tier-pill="${key}"${isActive ? ' aria-current="true"' : ''}><span>${escapeHtml(label)}</span><span class="tp-tier-pill-count" data-tier-count="${key}">${count}</span></a>`;
-          }).join('')}
-        </nav>
-        ${showTasteZeroHint ? `<p class="tp-taste-zero-hint" data-work-taste-zero-hint>${escapeHtml(t('work.tasteZeroRatedHint'))}</p>` : ''}
-        ${
-          filteredReviews.length > 0
-            ? `<div data-impressions-list class="${reviewsListClass}">
-          ${filteredReviews
-            .map(review =>
-              renderFootprintCard(review, worksMap, {
-                showWorkTitle: false,
-                viewerHandle,
-                returnTo: currentWorkHref,
-                reviewerSocial: {
-                  context: reviewerContextByHandle[review.userHandle],
-                  returnTo: currentWorkHref,
-                  showInlineSubscribe: true,
-                },
-              }),
-            )
-            .join('')}
-        </div>`
-            : `<div data-impressions-list>
-          <div class="study-card tp-work-tier-empty" data-work-tier-empty>
-            <p class="tp-work-tier-empty-text">${escapeHtml(activeTier !== 'all' ? t('work.tierEmptyDesc') : t('noLogsYet'))}</p>
-            ${activeTier !== 'all' ? `<a href="${escapeHtml(resetHref)}" class="tp-btn-outline" data-work-tier-reset>${escapeHtml(t('work.tierEmptyReset'))}</a>` : ''}
+      <section class="section-panel tp-work-reviews-sec${reviewSecDensityClass}" data-work-reviews-region data-work-active-tab="${activeTab}" data-work-layout="grid" data-work-id="${escapeHtml(work.id)}" data-work-sort-active="${activeSort}" data-work-tier-active="${activeTier}" data-work-has-viewer="${viewerHandle ? '1' : '0'}" data-work-login-path="${escapeHtml(resolveLoginPath())}" aria-label="${escapeHtml(t('work.tabsAria'))}">
+        <div class="section-title-row tp-work-tabs-toolbar">
+          <div class="tp-work-dual-tabs" role="tablist" aria-label="${escapeHtml(t('work.tabsAria'))}">
+            <a role="tab" aria-selected="${activeTab === 'reviews' ? 'true' : 'false'}" class="tp-work-dual-tab${activeTab === 'reviews' ? ' is-active' : ''}" href="${escapeHtml(reviewsTabHref)}" data-work-tab="reviews"><span>${escapeHtml(t('logs'))}</span><span class="tp-work-tab-count" data-work-tab-count="reviews">${uniqueReviews.length}</span></a>
+            <a role="tab" aria-selected="${activeTab === 'posts' ? 'true' : 'false'}" class="tp-work-dual-tab${activeTab === 'posts' ? ' is-active' : ''}" href="${escapeHtml(postsTabHref)}" data-work-tab="posts"><span>${escapeHtml(t('article'))}</span><span class="tp-work-tab-count" data-work-tab-count="posts">${articles.length}</span></a>
           </div>
-        </div>`
-        }
+          <div class="tp-work-toolbar-right">
+            <nav class="pill-bar tp-work-sort-bar" data-work-sort-bar aria-label="${escapeHtml(t('shortReviews'))}">
+              <a class="pill ${activeSort === 'taste' ? 'is-active' : ''}" href="${escapeHtml(tasteLinkHref)}" data-work-sort="taste"${!viewerHandle ? ' data-work-sort-guest' : ''}${activeSort === 'taste' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTaste'))}</a>
+              <a class="pill ${activeSort === 'latest' ? 'is-active' : ''}" href="${escapeHtml(latestHref)}" data-work-sort="latest"${activeSort === 'latest' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortLatest'))}</a>
+              <a class="pill ${activeSort === 'top' ? 'is-active' : ''}" href="${escapeHtml(topHref)}" data-work-sort="top"${activeSort === 'top' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTop'))}</a>
+            </nav>
+            <div class="tp-work-layout-toggle" role="group" aria-label="${escapeHtml(t('work.layoutGrid'))}" data-work-layout-toggle>
+              <button type="button" class="tp-work-layout-btn is-active" data-work-layout-btn="grid" aria-pressed="true" title="${escapeHtml(t('work.layoutGrid'))}" aria-label="${escapeHtml(t('work.layoutGrid'))}">${gridIconSvg}<span class="sr-only">${escapeHtml(t('work.layoutGrid'))}</span></button>
+              <button type="button" class="tp-work-layout-btn" data-work-layout-btn="list" aria-pressed="false" title="${escapeHtml(t('work.layoutList'))}" aria-label="${escapeHtml(t('work.layoutList'))}">${listIconSvg}<span class="sr-only">${escapeHtml(t('work.layoutList'))}</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="tp-work-tab-panel" role="tabpanel" data-work-tab-panel="reviews"${activeTab === 'reviews' ? '' : ' hidden'}>
+          <nav class="pill-bar tp-work-tier-bar" data-work-tier-filter aria-label="${escapeHtml(t('work.tierFilterLabel'))}">
+            <a class="pill tp-work-tier-pill ${activeTier === 'all' ? 'is-active' : ''}" href="${escapeHtml(buildWorkFilterHref(work.id, { sort: activeSort, tier: 'all', tab: 'reviews' }))}" data-work-tier-pill="all"${activeTier === 'all' ? ' aria-current="true"' : ''}><span>${escapeHtml(t('all'))}</span><span class="tp-tier-pill-count" data-tier-count="all">${tierBreakdown.total}</span></a>
+            ${WORK_TIER_LEVELS.map(level => {
+              const key = String(level) as '5' | '4' | '3' | '2' | '1';
+              const count = tierBreakdown.counts[key];
+              const isActive = activeTier === key;
+              const label = getBaseRatingSemanticLabel(level) ?? '';
+              return `<a class="pill tp-work-tier-pill${isActive ? ' is-active' : ''}${count === 0 ? ' is-zero' : ''}" href="${escapeHtml(buildWorkFilterHref(work.id, { sort: activeSort, tier: key, tab: 'reviews' }))}" data-work-tier-pill="${key}"${isActive ? ' aria-current="true"' : ''}><span>${escapeHtml(label)}</span><span class="tp-tier-pill-count" data-tier-count="${key}">${count}</span></a>`;
+            }).join('')}
+          </nav>
+          ${showTasteZeroHint ? `<p class="tp-taste-zero-hint" data-work-taste-zero-hint>${escapeHtml(t('work.tasteZeroRatedHint'))}</p>` : ''}
+          ${
+            filteredReviews.length > 0
+              ? `<div data-impressions-list class="tp-work-cards-grid ${reviewsListClass}">
+            ${filteredReviews
+              .map(review =>
+                renderFootprintCard(review, worksMap, {
+                  showWorkTitle: false,
+                  viewerHandle,
+                  returnTo: currentWorkHref,
+                  reviewerSocial: {
+                    context: reviewerContextByHandle[review.userHandle],
+                    returnTo: currentWorkHref,
+                    showInlineSubscribe: true,
+                  },
+                }),
+              )
+              .join('')}
+          </div>`
+              : `<div data-impressions-list>
+            <div class="study-card tp-work-tier-empty" data-work-tier-empty>
+              <p class="tp-work-tier-empty-text">${escapeHtml(activeTier !== 'all' ? t('work.tierEmptyDesc') : t('noLogsYet'))}</p>
+              ${activeTier !== 'all' ? `<a href="${escapeHtml(resetHref)}" class="tp-btn-outline" data-work-tier-reset>${escapeHtml(t('work.tierEmptyReset'))}</a>` : ''}
+            </div>
+          </div>`
+          }
+        </div>
+        <div class="tp-work-tab-panel" role="tabpanel" data-work-tab-panel="posts"${activeTab === 'posts' ? '' : ' hidden'}>
+          ${viewerHandle && activeSort === 'taste' && vm.viewerRatedCount === 0 && articles.length > 0 ? `<p class="tp-taste-zero-hint" data-work-posts-taste-zero-hint>${escapeHtml(t('work.tasteZeroRatedHint'))}</p>` : ''}
+          ${
+            articles.length > 0
+              ? `<div data-articles-list class="tp-work-cards-grid${articles.length === 1 ? ' tp-reviews-single' : ''}">
+            ${articles
+              .map(art =>
+                renderArticleCard(art, worksMap, {
+                  viewerHandle,
+                  returnTo: postsTabHref,
+                  reviewerSocial: {
+                    context: reviewerContextByHandle[art.userHandle],
+                    returnTo: postsTabHref,
+                    showInlineSubscribe: true,
+                  },
+                }),
+              )
+              .join('')}
+          </div>`
+              : `<div data-articles-list>
+            <div class="study-card tp-work-tier-empty" data-work-posts-empty>
+              <p class="tp-work-tier-empty-text">${escapeHtml(t('work.noPostsYet'))}</p>
+              <a href="${escapeHtml(writePostHref)}" class="tp-btn-outline" data-work-write-first-post>${escapeHtml(t('work.writeFirstPostCta'))}</a>
+            </div>
+          </div>`
+          }
+        </div>
       </section>
-
-      ${
-        articles.length > 0
-          ? `<section class="section-panel" aria-label="${t('longArticles')}">
-              <div class="section-title-row">
-                <h2 class="serif-heading" style="font-size:1.2rem;">${t('longArticles')}</h2>
-              </div>
-              <div data-articles-list class="${articles.length === 1 ? 'tp-reviews-single' : 'grid-2'}">
-                ${articles
-                  .map(art =>
-                    renderArticleCard(art, worksMap, {
-                      viewerHandle,
-                      returnTo: currentWorkHref,
-                      reviewerSocial: {
-                        context: reviewerContextByHandle[art.userHandle],
-                        returnTo: currentWorkHref,
-                        showInlineSubscribe: true,
-                      },
-                    }),
-                  )
-                  .join('')}
-              </div>
-            </section>`
-          : ''
-      }
       ${alsoLikedStates.length > 0 ? `<section data-also-liked class="section-panel" style="margin-top:2rem;"><div class="section-title-row"><h2 class="serif-heading" style="font-size:1.2rem;">${t('alsoLiked')}</h2></div><div class="poster-grid">${alsoLikedStates.map((st, i) => renderPosterCard(st, worksMap, i)).join('')}</div></section>` : ''}
       </div>
     `;

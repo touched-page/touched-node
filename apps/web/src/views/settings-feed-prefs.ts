@@ -3,16 +3,20 @@ import type { UserMutesResult } from '../data.js';
 import { cleanPersonName, cleanWorkTitle, t } from '../i18n.js';
 import { formatEditorialDate } from '../utils/format-editorial.js';
 import { normalizeNsfwMode, VALID_NSFW_MODES, type NsfwDisplayMode } from '../utils/nsfw.js';
+import { normalizeDefaultWorkVisibility, VALID_DEFAULT_WORK_VISIBILITIES, type DefaultWorkVisibility } from '../utils/work-visibility.js';
 
 export function renderSettingsFeedPrefsSection(opts: {
   personalizationEnabled: boolean;
   nsfwMode?: NsfwDisplayMode;
+  defaultWorkVisibility?: DefaultWorkVisibility;
   mutes: UserMutesResult;
   nsfwOnly?: boolean;
 }): string {
   const { personalizationEnabled, mutes } = opts;
   const activeNsfwMode = normalizeNsfwMode(opts.nsfwMode);
+  const activeDefaultWorkVis = normalizeDefaultWorkVisibility(opts.defaultWorkVisibility);
   const nsfwLabels = { hide: t('nsfw.modeHide'), blur: t('nsfw.modeBlur'), show: t('nsfw.modeShow') };
+  const workVisLabels = { public: t('public'), private: t('private') };
   const mutedWorks = mutes.mutedWorks ?? [];
   const mutedUsers = mutes.mutedUsers ?? [];
 
@@ -75,13 +79,22 @@ export function renderSettingsFeedPrefsSection(opts: {
         <p class="tp-oauth-privacy-footnote">${escapeHtml(t('settings.personalizationDesc'))}</p>
       </div>
     </div>`}
-    <div class="tp-setting-row${opts.nsfwOnly ? ' tp-setting-row-last' : ''}">
+    <div class="tp-setting-row">
       <div class="tp-setting-label">${escapeHtml(t('nsfw.settingsLabel'))}</div>
       <div class="tp-setting-control">
         <div class="tp-nsfw-segmented" role="radiogroup" aria-label="${escapeHtml(t('nsfw.settingsLabel'))}" data-settings-nsfw-group data-current-mode="${escapeHtml(activeNsfwMode)}">
           ${VALID_NSFW_MODES.map(mode => `<button type="button" role="radio" class="tp-nsfw-seg-btn${mode === activeNsfwMode ? ' is-active' : ''}" data-settings-nsfw-mode="${mode}" aria-checked="${mode === activeNsfwMode}">${escapeHtml(nsfwLabels[mode])}</button>`).join('')}
         </div>
         <p class="tp-oauth-privacy-footnote">${escapeHtml(t('nsfw.settingsDesc'))}</p>
+      </div>
+    </div>
+    <div class="tp-setting-row${opts.nsfwOnly ? ' tp-setting-row-last' : ''}" data-settings-default-work-vis-row>
+      <div class="tp-setting-label">${escapeHtml(t('settings.defaultWorkVisibilityLabel'))}</div>
+      <div class="tp-setting-control">
+        <div class="tp-nsfw-segmented is-cols-2" role="radiogroup" aria-label="${escapeHtml(t('settings.defaultWorkVisibilityLabel'))}" data-settings-default-work-vis-group data-current-visibility="${escapeHtml(activeDefaultWorkVis)}" data-saved-public="${escapeHtml(t('settings.defaultWorkVisibilitySavedPublic'))}" data-saved-private="${escapeHtml(t('settings.defaultWorkVisibilitySavedPrivate'))}">
+          ${VALID_DEFAULT_WORK_VISIBILITIES.map(vis => `<button type="button" role="radio" class="tp-nsfw-seg-btn${vis === activeDefaultWorkVis ? ' is-active' : ''}" data-settings-default-work-vis="${vis}" aria-checked="${vis === activeDefaultWorkVis}">${escapeHtml(workVisLabels[vis])}</button>`).join('')}
+        </div>
+        <p class="tp-oauth-privacy-footnote">${escapeHtml(t('settings.defaultWorkVisibilityDesc'))}</p>
       </div>
     </div>
     ${opts.nsfwOnly ? '' : `<div class="tp-setting-row">

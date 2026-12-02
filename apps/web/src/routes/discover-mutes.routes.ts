@@ -7,6 +7,7 @@ import {
   parseExcludeIdsParam,
 } from '../utils/discover-feed-helpers.js';
 import { parseNsfwModeStrict } from '../utils/nsfw.js';
+import { parseDefaultWorkVisibilityStrict } from '../utils/work-visibility.js';
 import { renderDiscoverFeedItemsHtml } from '../views/discover-infinite-cards.js';
 
 export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
@@ -107,20 +108,31 @@ export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
       console.warn('[touched.page] Invalid preferences payload:', error);
       return {};
     })) as Record<string, unknown> | null;
-    const { personalizationEnabled, nsfwMode: rawMode } = body ?? {};
+    const { personalizationEnabled, nsfwMode: rawMode, defaultWorkVisibility: rawDefaultVis } = body ?? {};
     if (personalizationEnabled !== undefined && typeof personalizationEnabled !== 'boolean') {
       return c.json({ error: 'invalid_personalization_flag' }, 400);
     }
     const nsfwMode = parseNsfwModeStrict(rawMode);
     if (rawMode !== undefined && !nsfwMode) return c.json({ error: 'invalid_nsfw_mode' }, 400);
-    if (personalizationEnabled === undefined && !nsfwMode) return c.json({ error: 'invalid_preferences' }, 400);
-    const result = await repo.updateUserPreferences(viewer, { personalizationEnabled, nsfwMode: nsfwMode ?? undefined });
+    const defaultWorkVisibility = parseDefaultWorkVisibilityStrict(rawDefaultVis);
+    if (rawDefaultVis !== undefined && !defaultWorkVisibility) {
+      return c.json({ error: 'invalid_default_work_visibility' }, 400);
+    }
+    if (personalizationEnabled === undefined && !nsfwMode && !defaultWorkVisibility) {
+      return c.json({ error: 'invalid_preferences' }, 400);
+    }
+    const result = await repo.updateUserPreferences(viewer, {
+      personalizationEnabled,
+      nsfwMode: nsfwMode ?? undefined,
+      defaultWorkVisibility: defaultWorkVisibility ?? undefined,
+    });
     if (!result.ok) return c.json({ error: result.error }, result.status);
     return c.json(
       {
         ok: true,
         ...(personalizationEnabled !== undefined ? { personalizationEnabled: result.personalizationEnabled } : {}),
         ...(nsfwMode ? { nsfwMode: result.nsfwMode } : {}),
+        ...(defaultWorkVisibility ? { defaultWorkVisibility: result.defaultWorkVisibility } : {}),
       },
       200,
     );

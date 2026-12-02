@@ -102,7 +102,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
     statusText: '',
     summaryNote: '',
     tags: [],
-    visibility: 'public',
+    visibility: vm.display.viewer?.defaultWorkVisibility === 'private' ? 'private' : 'public',
     allowComments: true,
     workUrl: work.sourceRefs[0]?.canonicalUrl || `/works/${work.id}`,
     discussUrl: `/works/${work.id}`,

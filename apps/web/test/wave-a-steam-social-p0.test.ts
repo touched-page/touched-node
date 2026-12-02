@@ -303,6 +303,7 @@ describe('De-Roughness Wave A — Steam Feed, Full-Site AJAX Social/Toast & P0 R
     expect(GLOBAL_STUDY_CSS).toContain('.tp-tm-hover-card');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-global-toast');
     expect(GLOBAL_STUDY_CSS).toContain('body:not(:has(> .tp-site-footer)) .essay-reader-shell { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }');
-    expect(GLOBAL_STUDY_CSS).toContain('padding: 0.2rem 0.75rem calc(5.85rem + env(safe-area-inset-bottom, 0px));');
+    expect(GLOBAL_STUDY_CSS).toContain('padding-bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-site-footer {\n      display: none !important;');
   });
 });

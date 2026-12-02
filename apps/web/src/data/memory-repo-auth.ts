@@ -1,5 +1,5 @@
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
-import { getMemoryNsfwMode, getMemoryPersonalizationEnabled } from './memory-repo-mutes-feed.js';
+import { getMemoryDefaultWorkVisibility, getMemoryNsfwMode, getMemoryPersonalizationEnabled } from './memory-repo-mutes-feed.js';
 import type {
   RegisterStudyInput,
   SetOAuthVisibilityInput,
@@ -74,6 +74,7 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
         checkinDaysCount: store.profileFor(study.handle)?.checkinDays.length ?? 0,
         tierLabels: study.tierLabels,
         nsfwMode: getMemoryNsfwMode(store, study.handle),
+        defaultWorkVisibility: getMemoryDefaultWorkVisibility(store, study.handle),
       };
     },
     async getDemoSwitchHandles() {
@@ -91,6 +92,7 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
         canPublishPublicly: store.canPublish(handle),
         personalizationEnabled: getMemoryPersonalizationEnabled(store, handle),
         nsfwMode: getMemoryNsfwMode(store, handle),
+        defaultWorkVisibility: getMemoryDefaultWorkVisibility(store, handle),
         mutes: {
           mutedWorks: rawMutes.filter(m => m.targetType === 'work'),
           mutedUsers: rawMutes.filter(m => m.targetType === 'user'),

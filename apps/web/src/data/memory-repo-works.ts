@@ -9,7 +9,7 @@ import { extractTouchedWorkKeyFromUrl, workMatchesSourceUrl } from '../utils/pwa
 import { getAllWorkTitleAliases, matchesWorkSearchQuery, mergeTitlesI18n } from '../utils/work-titles.js';
 import { getSystemList, type DemoFootprint, type DemoUserState, type DemoWork } from './types.js';
 import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stateToReview } from './review-mapper.js';
-import { computeTasteAffinityScore, pairRatingAffinity, resolveWorkSortParam, sortWorkReviews } from '../utils/taste-affinity.js';
+import { computeTasteAffinityScore, pairRatingAffinity, resolveWorkSortParam, sortWorkArticles, sortWorkReviews } from '../utils/taste-affinity.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { createMemoryMarkMethods } from './memory-repo-marks.js';
 import type {
@@ -137,7 +137,7 @@ export function createMemoryWorksMethods(
         rating: input.rating,
         note: (input.note || '').trim(),
         tags: [], topicTitle: '', topicScore: undefined, topicNote: '',
-        visibility: input.visibility === 'private' ? 'private' : 'public',
+        visibility: input.visibility,
         allowComments: true, justNowLabel: input.justNowLabel,
       });
       if (markRes.kind === 'error') return markRes;
@@ -279,11 +279,9 @@ export function createMemoryWorksMethods(
       for (const [h, ctx] of Object.entries(reviewerContextByHandle)) {
         if (ctx.affinityScore !== undefined) affinityByHandle[h] = ctx.affinityScore;
       }
-      const sortedImpressions = sortWorkReviews(
-        impressions,
-        resolveWorkSortParam(opts.sort, Boolean(viewerHandle)),
-        affinityByHandle,
-      );
+      const resolvedSort = resolveWorkSortParam(opts.sort, Boolean(viewerHandle));
+      const sortedImpressions = sortWorkReviews(impressions, resolvedSort, affinityByHandle);
+      const sortedArticles = sortWorkArticles(articles, resolvedSort, affinityByHandle);
       const relatedWorks = (work.relatedWorks ?? [])
         .map(rel => {
           const rw = works[rel.workId];
@@ -330,7 +328,7 @@ export function createMemoryWorksMethods(
         work,
         relatedWorks,
         impressions: sortedImpressions,
-        articles,
+        articles: sortedArticles,
         alsoLikedStates,
         worksMap: { ...works },
         viewerWorkState,

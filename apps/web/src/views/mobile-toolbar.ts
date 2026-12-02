@@ -44,7 +44,7 @@ export function renderMobileToolbar(options: MobileToolbarOptions): string {
   const clearHidden = val ? '' : ' hidden';
   const activeCount = Math.max(0, Number(filter.initialCount) || 0);
   const filterActiveClass = activeCount > 0 ? ' is-active' : '';
-  return `<div class="tp-mobile-toolbar" data-mobile-toolbar="${escapeHtml(kind)}">
+  return `<div class="tp-mobile-toolbar tp-mobile-smart-sticky" data-mobile-toolbar="${escapeHtml(kind)}" data-mobile-smart-sticky>
     <div class="${rowClasses}">
       <div class="${searchClasses}">
         ${MOBILE_TOOLBAR_SEARCH_SVG}

@@ -66,6 +66,7 @@ export interface SettingsViewModel {
   canPublishPublicly: boolean;
   personalizationEnabled?: boolean;
   nsfwMode?: NsfwDisplayMode;
+  defaultWorkVisibility?: 'public' | 'private';
   mutes?: UserMutesResult;
   providers?: OAuthProviderAvailability;
   message?: string;
@@ -295,7 +296,7 @@ export function renderSettings(vm: SettingsViewModel): string {
       ${renderSettingsProtocolSection(study.handle)}${vm.extraProtocolHtml ?? ''}
           </div>
           <div id="settings-account" class="tp-settings-anchor" data-settings-section="settings-account">
-      ${renderSettingsFeedPrefsSection({ nsfwOnly: isPersonalNode, personalizationEnabled: vm.personalizationEnabled !== false, nsfwMode: vm.nsfwMode ?? vm.display.viewer?.nsfwMode ?? 'blur', mutes: vm.mutes ?? { mutedWorks: [], mutedUsers: [] } })}
+      ${renderSettingsFeedPrefsSection({ nsfwOnly: isPersonalNode, personalizationEnabled: vm.personalizationEnabled !== false, nsfwMode: vm.nsfwMode ?? vm.display.viewer?.nsfwMode ?? 'blur', defaultWorkVisibility: vm.defaultWorkVisibility ?? vm.display.viewer?.defaultWorkVisibility ?? 'public', mutes: vm.mutes ?? { mutedWorks: [], mutedUsers: [] } })}
       <section class="tp-settings-group" id="pwa-install" data-pwa-install-section>
         <div class="tp-sec-bar">
           <h2 class="tp-sec-title">${escapeHtml(t('pwa.installSectionTitle'))}</h2>

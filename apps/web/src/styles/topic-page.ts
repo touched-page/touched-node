@@ -48,6 +48,13 @@ html[data-theme="light"] .tp-topic-mosaic-empty {
   border-radius: 999px; border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
   color: var(--tp-ink-secondary); font-size: 0.72rem; font-weight: 600; line-height: 1; white-space: nowrap;
 }
+.tp-topic-vis-badge.tp-note-private-badge {
+  width: 22px; height: 22px; padding: 0; justify-content: center; gap: 0;
+  color: var(--tp-ink-muted);
+}
+html[data-theme="light"] .tp-topic-vis-badge.tp-note-private-badge {
+  color: var(--tp-ink-secondary);
+}
 .tp-topic-desc { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--tp-ink-secondary); overflow-wrap: anywhere; }
 
 .tp-topic-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; min-width: 0; }

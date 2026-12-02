@@ -4,6 +4,7 @@ import { renderClientScript } from './client/index.js';
 import { cleanPersonName, currentThemeMode, getAuthorMonogram, getRatingSemanticLabel, proxyImageUrl, resolveUserAvatarUrl, t, withDisplayContext, type CustomTierLabels, type ThemePreference } from './i18n.js';
 import { renderOpenGraphHeadTags, type PageOpenGraphMeta } from './utils/opengraph.js';
 import { normalizeNsfwMode, type NsfwDisplayMode } from './utils/nsfw.js';
+import type { DefaultWorkVisibility } from './utils/work-visibility.js';
 import {
   currentPersonalNodeState,
   personalNodeContext,
@@ -21,6 +22,7 @@ export interface LayoutUser {
   avatarUrl?: string;
   canPublishPublicly?: boolean;
   nsfwMode?: NsfwDisplayMode;
+  defaultWorkVisibility?: DefaultWorkVisibility;
 }
 
 export interface RenderDisplayContext {

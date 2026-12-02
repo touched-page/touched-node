@@ -23,6 +23,7 @@ import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { splitReviewQuoteAndBody, truncateToVisualWeight } from '../utils/limits.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
 import { buildTopicOpenGraph } from '../utils/opengraph.js';
+import { renderPrivateLockBadgeHtml } from './private-badge.js';
 
 export interface TopicPageViewModel {
   display: RenderDisplayContext;
@@ -122,7 +123,12 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
 
     const visBadgeHtml =
       isOwner && vis !== 'public'
-        ? `<span class="tp-topic-vis-badge" data-topic-visibility="${vis}">${vis === 'private' ? LOCK_ICON_SVG : UNLISTED_ICON_SVG}<span>${escapeHtml(vis === 'private' ? t('topicPage.visPrivate') : t('topicPage.visUnlisted'))}</span></span>`
+        ? vis === 'private'
+          ? renderPrivateLockBadgeHtml(t('topicPage.visPrivate'), {
+              className: 'tp-topic-vis-badge tp-note-private-badge',
+              attrs: 'data-topic-visibility="private"',
+            })
+          : `<span class="tp-topic-vis-badge" data-topic-visibility="${vis}">${UNLISTED_ICON_SVG}<span>${escapeHtml(t('topicPage.visUnlisted'))}</span></span>`
         : '';
 
     const followFormHtml =
@@ -174,7 +180,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                   <div class="tp-track-head">
                     <div class="tp-track-title-wrap">
                       <a href="${escapeHtml(workHref)}" class="tp-track-title">${escapeHtml(cleanTitle)}${cleanTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : ''}</a>
-                      ${isPrivateItem ? `<span class="tp-note-private-badge" data-work-visibility="private">${LOCK_ICON_SVG}<span>${escapeHtml(t('private'))}</span></span>` : ''}
+                      ${isPrivateItem ? renderPrivateLockBadgeHtml(t('private'), { attrs: 'data-work-visibility="private"' }) : ''}
                       ${renderNsfwBadgeHtml(wNsfw)}
                     </div>
                     ${collectHtml ? `<div class="tp-track-action">${collectHtml}</div>` : ''}

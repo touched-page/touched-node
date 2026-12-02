@@ -8,6 +8,7 @@ export type { ChangeHandleResult, UnbindOAuthInput, UnbindOAuthResult };
 import type { TouchedProtocolData } from '../utils/touched-protocol.js';
 import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
+import type { DefaultWorkVisibility } from '../utils/work-visibility.js';
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
 export type { TopicPageData, TopicPageItemData };
 import type {
@@ -66,6 +67,7 @@ export interface SettingsPageData {
   canPublishPublicly: boolean;
   personalizationEnabled?: boolean;
   nsfwMode?: NsfwDisplayMode;
+  defaultWorkVisibility?: DefaultWorkVisibility;
   mutes?: UserMutesResult;
   avatars: Record<string, string>;
   extraProtocolHtml?: string;
@@ -264,7 +266,7 @@ export interface WebMarkWorkInput {
   topicTitle: string;
   topicScore: unknown;
   topicNote: string;
-  visibility: 'public' | 'private';
+  visibility?: 'public' | 'private';
   allowComments: boolean;
   justNowLabel: string;
 }
@@ -424,8 +426,11 @@ export interface WebRepository {
   ): Promise<{ ok: true; personalizationEnabled: boolean } | { ok: false; status: 404; error: string }>;
   updateUserPreferences(
     handle: string,
-    input: { personalizationEnabled?: boolean; nsfwMode?: NsfwDisplayMode },
-  ): Promise<{ ok: true; personalizationEnabled: boolean; nsfwMode: NsfwDisplayMode } | { ok: false; status: 400 | 404; error: string }>;
+    input: { personalizationEnabled?: boolean; nsfwMode?: NsfwDisplayMode; defaultWorkVisibility?: DefaultWorkVisibility },
+  ): Promise<
+    | { ok: true; personalizationEnabled: boolean; nsfwMode: NsfwDisplayMode; defaultWorkVisibility: DefaultWorkVisibility }
+    | { ok: false; status: 400 | 404; error: string }
+  >;
   getRssFeedData(handle: string): Promise<RssFeedData | null>;
   getTouchedProtocolData(handle: string): Promise<TouchedProtocolData | null>;
   getCheckinCount(handle: string): Promise<number>;

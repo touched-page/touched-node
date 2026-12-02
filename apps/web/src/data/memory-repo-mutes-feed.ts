@@ -73,49 +73,40 @@ export function getMemoryViewerMuteSummary(
 export function getMemoryPersonalizationEnabled(store: WebStoreInstance, viewerHandle: string | null): boolean {
   if (!viewerHandle) return false;
   const map = store.state.personalizationByHandle;
-  if (!map || !Object.hasOwn(map, viewerHandle)) return true;
-  return map[viewerHandle] !== false;
+  return !map || !Object.hasOwn(map, viewerHandle) ? true : map[viewerHandle] !== false;
 }
-
 export function getMemoryNsfwMode(store: WebStoreInstance, handle: string): NsfwDisplayMode {
   const modes = store.state.nsfwModeByHandle;
   return modes && Object.hasOwn(modes, handle) ? modes[handle] ?? 'blur' : 'blur';
+}
+export function getMemoryDefaultWorkVisibility(store: WebStoreInstance, handle: string): 'public' | 'private' {
+  const map = store.state.defaultWorkVisibilityByHandle;
+  return map && Object.hasOwn(map, handle) && map[handle] === 'private' ? 'private' : 'public';
 }
 
 export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeedMethods {
   const studies = store.state.studiesByHandle;
   const works = store.state.works;
-
-  const ensureMuteList = (handle: string): UserMuteItem[] => {
-    store.state.mutesByHandle ??= {};
-    store.state.mutesByHandle[handle] ??= [];
-    return store.state.mutesByHandle[handle];
-  };
-
+  const ensureMuteList = (handle: string): UserMuteItem[] => ((store.state.mutesByHandle ??= {})[handle] ??= []);
   const attachReviewLikes = (fp: DemoFootprint, viewerHandle: string | null): DemoFootprint => {
     const likers = store.state.reviewLikes?.[fp.id] ?? [];
     fp.likeCount = likers.length;
     fp.viewerLiked = Boolean(viewerHandle && likers.includes(viewerHandle));
     return fp;
   };
-
   const attachArticleLikes = (art: DemoArticle, viewerHandle: string | null): DemoArticle => {
     const likers = store.state.articleLikes?.[art.id] ?? [];
-    return {
-      ...art,
-      likeCount: likers.length,
-      likedByViewer: Boolean(viewerHandle && likers.includes(viewerHandle)),
-    };
+    return { ...art, likeCount: likers.length, likedByViewer: Boolean(viewerHandle && likers.includes(viewerHandle)) };
   };
-
   const updateUserPreferences: MutesFeedMethods['updateUserPreferences'] = async (handle, input) => {
     if (!Object.hasOwn(studies, handle)) return { ok: false, status: 404, error: 'user_not_found' };
-    const { personalizationEnabled, nsfwMode: rawMode } = input;
+    const { personalizationEnabled, nsfwMode: rawMode, defaultWorkVisibility: rawVis } = input;
     const nsfwMode = parseNsfwModeStrict(rawMode);
     if (typeof personalizationEnabled === 'boolean') (store.state.personalizationByHandle ??= {})[handle] = personalizationEnabled;
     if (nsfwMode) (store.state.nsfwModeByHandle ??= {})[handle] = nsfwMode;
+    if (rawVis === 'public' || rawVis === 'private') (store.state.defaultWorkVisibilityByHandle ??= {})[handle] = rawVis;
     store.save();
-    return { ok: true, personalizationEnabled: getMemoryPersonalizationEnabled(store, handle), nsfwMode: getMemoryNsfwMode(store, handle) };
+    return { ok: true, personalizationEnabled: getMemoryPersonalizationEnabled(store, handle), nsfwMode: getMemoryNsfwMode(store, handle), defaultWorkVisibility: getMemoryDefaultWorkVisibility(store, handle) };
   };
   return {
     updateUserPreferences,

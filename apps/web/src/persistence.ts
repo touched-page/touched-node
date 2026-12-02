@@ -72,6 +72,7 @@ export interface WebPersistentState {
   articleLikes?: Record<string, string[]>;
   personalizationByHandle?: Record<string, boolean>;
   nsfwModeByHandle?: Record<string, 'hide' | 'blur' | 'show'>;
+  defaultWorkVisibilityByHandle?: Record<string, 'public' | 'private'>;
   mutesByHandle?: Record<string, Array<{
     id: string;
     targetType: 'work' | 'user';
@@ -174,11 +175,19 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
     work.coverUrl ||= fallbackMeta?.coverUrl;
     return { work, sourceRef: work.sourceRefs.find(s => s.namespace === extracted.namespace && s.externalId === extracted.externalId)!, created };
   }
+  function defaultWorkVisibilityFor(handle: string): 'public' | 'private' {
+    const map = state.defaultWorkVisibilityByHandle;
+    return map && Object.hasOwn(map, handle) && map[handle] === 'private' ? 'private' : 'public';
+  }
   function addOrUpdateWorkFromExtraction(handle: string, extracted: ExtractedWorkCandidate, form: { status: DemoUserState['status']; rating?: number; note: string; partContext: string }) {
     const study = studyFor(handle), { work } = resolveOrCreateWork(extracted);
     let st = study.states.find(s => s.workId === work!.id);
+    const existed = Boolean(st);
+    const nextVis = existed
+      ? (st!.visibility === 'private' || !canPublish(handle) ? 'private' : 'public')
+      : (defaultWorkVisibilityFor(handle) === 'private' || !canPublish(handle) ? 'private' : 'public');
     if (!st) { st = { id: randomUUID(), workId: work.id, workTitle: work.primaryTitle, category: work.category, status: form.status, summaryNote: '', workUrl: extracted.canonicalUrl, discussUrl: `/works/${work.id}`, reconsumeCount: 0, updatedAt: todayIso() }; study.states.push(st); }
-    Object.assign(st, { systemList: form.rating ? String(form.rating) as DemoUserState['systemList'] : 'ready', status: form.status, rating: form.rating, summaryNote: form.note, statusText: form.partContext, partContext: form.partContext, updatedAt: todayIso(), visibility: canPublish(handle) ? 'public' : 'private' });
+    Object.assign(st, { systemList: form.rating ? String(form.rating) as DemoUserState['systemList'] : 'ready', status: form.status, rating: form.rating, summaryNote: form.note, statusText: form.partContext, partContext: form.partContext, updatedAt: todayIso(), visibility: nextVis });
     const log = footprint(handle, work.id, st, form.note);
     save();
     return { work, state: st, footprint: log };
@@ -187,9 +196,13 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
     const study = studyFor(handle), work = state.works[workId];
     if (!work) throw new Error('作品不存在');
     let st = study.states.find(s => s.workId === workId);
+    const existed = Boolean(st);
+    const nextVis = existed
+      ? (st!.visibility === 'private' || !canPublish(handle) ? 'private' : 'public')
+      : (defaultWorkVisibilityFor(handle) === 'private' || !canPublish(handle) ? 'private' : 'public');
     if (!st) { st = { id: randomUUID(), workId, workTitle: work.primaryTitle, category: work.category, status: '', summaryNote: '', workUrl: work.sourceRefs[0]?.canonicalUrl || `https://touched.page/works/${workId}`, discussUrl: `/works/${workId}`, reconsumeCount: 0, updatedAt: todayIso() }; study.states.push(st); }
     st.updatedAt = todayIso();
-    st.visibility = canPublish(handle) ? 'public' : 'private';
+    st.visibility = nextVis;
     if (action === 'favorite') { st.rating = 5; st.systemList = '5'; }
     if (action === 'reconsume') {
       st.reconsumeCount = (st.reconsumeCount || 0) + 1;

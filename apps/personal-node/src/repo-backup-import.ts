@@ -146,6 +146,7 @@ export const backupPayloadSchema = z.object({
       customTierLabels: z.record(z.unknown()).optional().nullable(),
       personalizationEnabled: z.boolean().optional(),
       nsfwMode: z.enum(['hide', 'blur', 'show']).optional(),
+      defaultWorkVisibility: z.enum(['public', 'private']).optional(),
       updatedAt: z.string().optional().nullable(),
     })
     .optional(),
@@ -400,7 +401,9 @@ export async function importBackupV1(
              node_url_public = COALESCE($9, node_url_public),
              tier_labels_json = CASE WHEN $10::boolean THEN $11 ELSE tier_labels_json END,
              personalization_enabled = COALESCE($12, personalization_enabled),
-             nsfw_mode = COALESCE($13, nsfw_mode), updated_at = $14
+             nsfw_mode = COALESCE($13, nsfw_mode),
+             default_work_visibility = COALESCE($14, default_work_visibility),
+             updated_at = $15
            WHERE id = 'owner'`,
           [
             typeof payload.profile.displayName === 'string' && payload.profile.displayName.trim() ? truncateCodePoints(payload.profile.displayName.trim(), DISPLAY_NAME_MAX) : null,
@@ -416,6 +419,9 @@ export async function importBackupV1(
             checkedTiers?.ok && checkedTiers.value ? JSON.stringify(checkedTiers.value) : null,
             typeof payload.profile.personalizationEnabled === 'boolean' ? payload.profile.personalizationEnabled : null,
             payload.profile.nsfwMode ? normalizeNsfwMode(payload.profile.nsfwMode) : null,
+            payload.profile.defaultWorkVisibility === 'public' || payload.profile.defaultWorkVisibility === 'private'
+              ? payload.profile.defaultWorkVisibility
+              : null,
             profAt ?? now,
           ],
         );

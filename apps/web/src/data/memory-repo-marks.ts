@@ -9,6 +9,7 @@ import {
   weightedTextLength,
 } from '../utils/limits.js';
 import { isQualifyingReviewState, stateToReview } from './review-mapper.js';
+import { getMemoryDefaultWorkVisibility } from './memory-repo-mutes-feed.js';
 import type { WebStoreInstance } from './memory-repository.js';
 import type { WebMarkWorkInput, WebMarkWorkResult, WebRepository } from './repository.js';
 
@@ -49,8 +50,10 @@ export function createMemoryMarkMethods(store: WebStoreInstance): MarkMethods {
       }
 
       store.performDailyCheckin(handle, todayIso());
+      const requestedVisibility =
+        input.visibility ?? (userState ? userState.visibility : getMemoryDefaultWorkVisibility(store, handle));
       const effectiveVisibility =
-        input.visibility === 'private' || !store.canPublish(handle) ? 'private' : 'public';
+        requestedVisibility === 'private' || !store.canPublish(handle) ? 'private' : 'public';
       const primarySourceRef = work.sourceRefs[0] ?? {
         id: 'sr-web',
         workId: work.id,

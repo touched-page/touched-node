@@ -94,9 +94,16 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         e.preventDefault();
         const form = previewBtn.closest('[data-inline-reply-form]'), input = form?.querySelector('textarea[name="reply"]'), stage = form?.querySelector('[data-comment-preview-stage]');
         if (input && stage) {
-          stage.hidden = !stage.hidden; input.hidden = !stage.hidden; form.classList.toggle('is-previewing', !stage.hidden);
-          stage.innerHTML = renderClientCommentMd(input.value || '');
-          previewBtn.textContent = previewBtn.getAttribute(stage.hidden ? 'data-show-label' : 'data-hide-label') || previewBtn.textContent;
+          const isPreviewing = stage.hidden;
+          stage.hidden = !isPreviewing;
+          input.hidden = isPreviewing;
+          form.classList.toggle('is-previewing', isPreviewing);
+          previewBtn.classList.toggle('is-active', isPreviewing);
+          previewBtn.setAttribute('aria-pressed', String(isPreviewing));
+          const renderedPreview = renderClientCommentMd(input.value || '');
+          const emptyPreviewText = stage.getAttribute('data-empty-preview') || '';
+          stage.innerHTML = renderedPreview || (emptyPreviewText ? '<p class="tp-comment-preview-empty">' + escapeCommentHtml(emptyPreviewText) + '</p>' : '');
+          previewBtn.textContent = previewBtn.getAttribute(isPreviewing ? 'data-hide-label' : 'data-show-label') || previewBtn.textContent;
         }
         return;
       }

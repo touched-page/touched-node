@@ -117,7 +117,7 @@ export const WORKBENCH_TIMELINE_INBOX_CSS = `  /* Timeline & Media Panels */
 
   /* Bottom Action Bar (.pn-edit-footer) */
   .pn-edit-footer {
-    position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.65rem;
+    position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.65rem;
     padding: 0.85rem 1.5rem 1.15rem; border-top: 1px solid var(--tp-border);
     background: transparent; border-radius: 0;
   }
@@ -125,6 +125,10 @@ export const WORKBENCH_TIMELINE_INBOX_CSS = `  /* Timeline & Media Panels */
   .tp-btn-outline.pn-btn-danger {
     margin-right: auto; color: var(--tp-rose-ink) !important;
     border-color: rgba(244, 63, 94, 0.36) !important; background: rgba(244, 63, 94, 0.06) !important;
+  }
+  .pn-edit-footer .pn-delete-work-btn,
+  .pn-edit-footer .tp-btn-outline.pn-btn-danger.pn-delete-work-btn {
+    margin-left: auto; margin-right: 0;
   }
   .pn-btn-danger:hover,
   .tp-btn-outline.pn-btn-danger:hover {

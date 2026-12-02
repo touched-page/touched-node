@@ -25,6 +25,7 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
     tier_labels_json TEXT,
     personalization_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     nsfw_mode TEXT NOT NULL DEFAULT 'blur',
+    default_work_visibility TEXT NOT NULL DEFAULT 'public',
     cloud_api_url TEXT,
     cloud_api_key TEXT,
     cloud_handle TEXT,
@@ -133,6 +134,7 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS node_url_public BOOLEAN NOT NULL DEFAULT FALSE`,
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS followed_nodes_json TEXT NOT NULL DEFAULT '[]'`,
   `ALTER TABLE topics ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'`,
+  `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS default_work_visibility TEXT NOT NULL DEFAULT 'public'`,
 ];
 
 export const PERSONAL_NODE_SCHEMA_SQL = `${PERSONAL_NODE_DDL_STATEMENTS.join(';\n')};`;

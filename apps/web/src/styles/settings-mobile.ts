@@ -429,7 +429,8 @@ export const SETTINGS_MOBILE_CSS = `
     }
     .tp-settings-shell .tp-nsfw-segmented {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       width: 100%;
       box-sizing: border-box;
       flex-wrap: nowrap;

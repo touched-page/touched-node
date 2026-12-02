@@ -115,6 +115,61 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
           });
         return;
       }
+      const defaultVisBtn = e.target.closest('[data-settings-default-work-vis]');
+      if (defaultVisBtn) {
+        e.preventDefault();
+        if (defaultVisBtn.disabled) return;
+        const nextVis = defaultVisBtn.getAttribute('data-settings-default-work-vis');
+        if (nextVis !== 'public' && nextVis !== 'private') return;
+        const group = defaultVisBtn.closest('[data-settings-default-work-vis-group]');
+        const prevVis = (group && group.getAttribute('data-current-visibility')) || 'public';
+        if (prevVis === nextVis) return;
+        const applyDefaultVisUi = (vis) => {
+          if (group) group.setAttribute('data-current-visibility', vis);
+          document.querySelectorAll('[data-settings-default-work-vis]').forEach((btn) => {
+            const active = btn.getAttribute('data-settings-default-work-vis') === vis;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-checked', String(active));
+          });
+        };
+        const allBtns = Array.from(document.querySelectorAll('[data-settings-default-work-vis]'));
+        allBtns.forEach((b) => { b.disabled = true; });
+        applyDefaultVisUi(nextVis);
+        fetch('/api/me/preferences', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
+          body: JSON.stringify({ defaultWorkVisibility: nextVis }),
+        })
+          .then(async (res) => {
+            if (res.status === 401) {
+              applyDefaultVisUi(prevVis);
+              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              return;
+            }
+            const data = await res.json().catch((error) => {
+              console.warn('[touched.page] Default work visibility JSON parse fallback:', error);
+              return null;
+            });
+            if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
+            const persisted = data.defaultWorkVisibility === 'private' ? 'private' : 'public';
+            applyDefaultVisUi(persisted);
+            const savedMsg = (group && group.getAttribute(persisted === 'private' ? 'data-saved-private' : 'data-saved-public')) || ${JSON.stringify(nsfwStrings.prefSavedToast)};
+            if (typeof showToast === 'function') {
+              showToast({ message: savedMsg });
+            }
+          })
+          .catch((error) => {
+            applyDefaultVisUi(prevVis);
+            console.warn('[touched.page] Default work visibility save failed:', error);
+            if (typeof showToast === 'function') {
+              showToast({ message: ${JSON.stringify(prefSaveFailed)}, tone: 'error' });
+            }
+          })
+          .finally(() => {
+            allBtns.forEach((b) => { b.disabled = false; });
+          });
+        return;
+      }
 `,
     },
     after: `    document.addEventListener('keydown', (e) => {

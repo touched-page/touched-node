@@ -33,12 +33,18 @@ export const CONTENT_NOTES_CSS = `
   .tp-note-permalink:hover { color: var(--tp-accent) !important; }
   .tp-note-private-badge {
     box-sizing: border-box;
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.22rem;
-    height: var(--tp-badge-h, 22px); padding: 0 0.48rem; border-radius: 999px;
-    font-size: 0.68rem; font-weight: 600; line-height: 1; white-space: nowrap;
-    background: var(--tp-amber-soft); color: var(--tp-amber); border: 1px solid rgba(245, 158, 11, 0.28);
+    display: inline-flex; align-items: center; justify-content: center;
+    width: var(--tp-badge-h, 22px); height: var(--tp-badge-h, 22px);
+    padding: 0; border-radius: 999px; flex-shrink: 0;
+    line-height: 1; vertical-align: middle;
+    background: var(--tp-bg-inset); color: var(--tp-ink-muted);
+    border: 1px solid var(--tp-border-strong);
   }
-  html[data-theme="light"] .tp-note-private-badge { color: #B45309; border-color: rgba(217, 119, 6, 0.3); }
+  .tp-note-private-badge svg { display: block; width: 11px; height: 11px; flex-shrink: 0; }
+  html[data-theme="light"] .tp-note-private-badge {
+    background: var(--tp-bg-inset); color: var(--tp-ink-secondary);
+    border-color: var(--tp-border-strong);
+  }
   .tp-note-works-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.45rem; }
   .tp-note-work-pill { height: 26px; padding: 0 0.6rem; font-size: 0.74rem; border-radius: 8px; }
   .tp-note-card-footer,

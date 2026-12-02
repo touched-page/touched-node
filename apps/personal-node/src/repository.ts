@@ -110,6 +110,7 @@ export class PersonalNodeRepository implements WebRepository {
       avatarUrl: snap.owner.avatarUrl || undefined,
       canPublishPublicly: true,
       nsfwMode: snap.owner.nsfwMode,
+      defaultWorkVisibility: snap.owner.defaultWorkVisibility,
       checkinDaysCount: computeActiveDays(snap.study.states, snap.articles).length,
       tierLabels: snap.owner.tierLabels,
     };
@@ -156,6 +157,7 @@ export class PersonalNodeRepository implements WebRepository {
       canPublishPublicly: true,
       personalizationEnabled: snap.owner.personalizationEnabled,
       nsfwMode: snap.owner.nsfwMode,
+      defaultWorkVisibility: snap.owner.defaultWorkVisibility,
       mutes: { mutedWorks: [], mutedUsers: [] },
       avatars,
       extraProtocolHtml,
@@ -264,13 +266,25 @@ export class PersonalNodeRepository implements WebRepository {
     return { ok: true as const, personalizationEnabled: Boolean(enabled) };
   }
 
-  async updateUserPreferences(handle: string, input: { personalizationEnabled?: boolean; nsfwMode?: NsfwDisplayMode }) {
+  async updateUserPreferences(
+    handle: string,
+    input: { personalizationEnabled?: boolean; nsfwMode?: NsfwDisplayMode; defaultWorkVisibility?: 'public' | 'private' },
+  ) {
     const owner = await loadOwnerConfig(this.db);
     if (handle !== owner.handle) return { ok: false as const, status: 404 as const, error: 'Not found' };
     const nextPers = input.personalizationEnabled !== undefined ? Boolean(input.personalizationEnabled) : owner.personalizationEnabled;
     const nextNsfw = input.nsfwMode ? normalizeNsfwMode(input.nsfwMode) : owner.nsfwMode;
-    await this.db.query(`UPDATE node_config SET personalization_enabled = $1, nsfw_mode = $2, updated_at = $3 WHERE id = 'owner'`, [nextPers, nextNsfw, new Date().toISOString()]);
-    return { ok: true as const, personalizationEnabled: nextPers, nsfwMode: nextNsfw };
+    const nextDefaultVis: 'public' | 'private' =
+      input.defaultWorkVisibility === 'private'
+        ? 'private'
+        : input.defaultWorkVisibility === 'public'
+          ? 'public'
+          : owner.defaultWorkVisibility;
+    await this.db.query(
+      `UPDATE node_config SET personalization_enabled = $1, nsfw_mode = $2, default_work_visibility = $3, updated_at = $4 WHERE id = 'owner'`,
+      [nextPers, nextNsfw, nextDefaultVis, new Date().toISOString()],
+    );
+    return { ok: true as const, personalizationEnabled: nextPers, nsfwMode: nextNsfw, defaultWorkVisibility: nextDefaultVis };
   }
 
   async getRssFeedData(handle: string): Promise<RssFeedData | null> {

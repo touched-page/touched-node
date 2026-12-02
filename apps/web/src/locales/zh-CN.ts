@@ -230,7 +230,7 @@ export const zhCN = {
   "writeYourThoughts": "写下你对这部作品的评价…",
   "save": "保存",
   "public": "公开",
-  "private": "仅自己",
+  "private": "私密",
   "ratingCount": "{count} 人评价",
   "recordThoughts": "写下评价",
   "languageFilter": "多语言可读筛选器",

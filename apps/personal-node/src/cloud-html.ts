@@ -201,7 +201,7 @@ const COPY_ZH_CN: CloudCopy = {
   directNodeSavingBtn: '正在保存…',
   directNodeSavedToast: '已保存独立节点设置',
   directNodePublishedToast: '已保存并同步独立节点地址到云端',
-  visPublic: '已公开', visPrivate: '私密',
+  visPublic: '公开', visPrivate: '私密',
 };
 
 const COPY_ZH_TW: CloudCopy = {

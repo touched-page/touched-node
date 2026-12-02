@@ -232,7 +232,7 @@ export const ja: LocaleMessages = {
   "writeYourThoughts": "この作品のレビューを書く…",
   "save": "保存",
   "public": "公開",
-  "private": "自分のみ",
+  "private": "非公開",
   "ratingCount": "{count} 人の評価",
   "recordThoughts": "レビューを書く",
   "languageFilter": "読める言語で絞り込む",

@@ -232,7 +232,7 @@ export const ko: LocaleMessages = {
   "writeYourThoughts": "이 작품에 대한 평가를 남겨보세요…",
   "save": "저장",
   "public": "공개",
-  "private": "나만 보기",
+  "private": "비공개",
   "ratingCount": "{count}명 평가",
   "recordThoughts": "평가 남기기",
   "languageFilter": "읽을 언어 필터",

@@ -21,6 +21,7 @@ import { buildArticleOpenGraph } from '../utils/opengraph.js';
 import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 import { renderArticleBodyWithToc, renderArticleTocMobile, renderArticleTocSidebar } from './blog-index.view.js';
 import { estimateReadingMinutes, formatArticleDate, renderInlineComments } from './cards.view.js';
+import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { renderArticleLikeControl } from './review-display.js';
 
 export interface ArticleReaderViewModel {
@@ -109,7 +110,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
 
     const privateBadgeHtml =
       art.visibility === 'private'
-        ? `<span class="tp-note-private-badge" data-note-visibility="private"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>${escapeHtml(t('notes.privateBadge'))}</span></span>`
+        ? renderPrivateLockBadgeHtml(t('notes.privateBadge'), { attrs: 'data-note-visibility="private"' })
         : '';
 
     const authorDisplay = cleanPersonName((author?.displayName || art.userName).replace(/\s*（[^）]*）\s*$/, '').trim());

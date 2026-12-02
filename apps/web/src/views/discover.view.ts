@@ -291,15 +291,22 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
     <div class="tp-discover-layout" data-discover-lang="${escapeHtml(vm.activeLang || 'all')}">
       <h1 class="sr-only">${escapeHtml(t('discover'))}</h1>
       <div class="tp-discover-main">
-        <div class="tp-discover-filter-bar">
-          <div class="np-feed-filter-group pill-bar" role="group" aria-label="${t('filter')}">
-            <button type="button" class="pill is-active" data-feed-filter="all" aria-pressed="true">${t('all')}</button>
-            <button type="button" class="pill" data-feed-filter="review" aria-pressed="false">${t('logs')}</button>
-            <button type="button" class="pill" data-feed-filter="article" aria-pressed="false">${t('article')}</button>
-          </div>
-          <div class="tp-discover-filter-right">
-            ${personalizationToggleHtml}
-            <span class="badge-mono tp-discover-live-count" data-discover-live-count aria-live="polite">${activeItemsCount}</span>
+        <div class="tp-discover-sticky-head tp-mobile-smart-sticky" data-mobile-smart-sticky>
+          <label class="np-search-input-wrap tp-discover-search-wrap tp-discover-mob-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" class="np-search-input" data-discover-search-mob placeholder="${t('searchWorksThoughtsOrBlogs')}" aria-label="${t('searchWorksThoughtsOrBlogs2')}" />
+            <button type="button" class="pn-search-clear tp-discover-search-clear" data-discover-search-clear hidden aria-label="${escapeHtml(t('wave2.clearSearch'))}">✕</button>
+          </label>
+          <div class="tp-discover-filter-bar">
+            <div class="np-feed-filter-group pill-bar" role="group" aria-label="${t('filter')}">
+              <button type="button" class="pill is-active" data-feed-filter="all" aria-pressed="true">${t('all')}</button>
+              <button type="button" class="pill" data-feed-filter="review" aria-pressed="false">${t('logs')}</button>
+              <button type="button" class="pill" data-feed-filter="article" aria-pressed="false">${t('article')}</button>
+            </div>
+            <div class="tp-discover-filter-right">
+              ${personalizationToggleHtml}
+              <span class="badge-mono tp-discover-live-count" data-discover-live-count aria-live="polite">${activeItemsCount}</span>
+            </div>
           </div>
         </div>
 

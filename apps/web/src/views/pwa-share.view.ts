@@ -77,7 +77,13 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
       ? sanitizeEditorialStatus(existingState.statusText) || sanitizeEditorialStatus(existingState.partContext)
       : '';
     const noteVal = existingState?.summaryNote || '';
-    const visibilityVal = existingState?.visibility === 'private' ? 'private' : 'public';
+    const visibilityVal = existingState
+      ? existingState.visibility === 'private'
+        ? 'private'
+        : 'public'
+      : display.viewer?.defaultWorkVisibility === 'private'
+        ? 'private'
+        : 'public';
     const noteCounter = formatReviewCounter(noteVal, locale);
     const backHref = `/@${encodeURIComponent(handle)}?tab=library`;
 

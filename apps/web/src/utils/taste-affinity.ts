@@ -1,4 +1,4 @@
-import type { DemoFootprint } from '../data/types.js';
+import type { DemoArticle, DemoFootprint } from '../data/types.js';
 
 export type WorkSortMode = 'taste' | 'latest' | 'top';
 
@@ -58,5 +58,31 @@ export function sortWorkReviews<T extends DemoFootprint>(
     const scoreDiff = (affinityByHandle[b.userHandle] ?? 0) - (affinityByHandle[a.userHandle] ?? 0);
     if (Math.abs(scoreDiff) > 1e-9) return scoreDiff;
     return hasReviewBody(b) - hasReviewBody(a) || (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+}
+
+export function sortWorkArticles<T extends DemoArticle>(
+  articles: readonly T[],
+  sort: WorkSortMode,
+  affinityByHandle: Record<string, number> = {},
+): T[] {
+  const list = [...articles];
+  if (sort === 'latest') {
+    return list.sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+  }
+  if (sort === 'top') {
+    return list.sort(
+      (a, b) =>
+        (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
+        (b.publishedAt || '').localeCompare(a.publishedAt || ''),
+    );
+  }
+  return list.sort((a, b) => {
+    const scoreDiff = (affinityByHandle[b.userHandle] ?? 0) - (affinityByHandle[a.userHandle] ?? 0);
+    if (Math.abs(scoreDiff) > 1e-9) return scoreDiff;
+    return (
+      (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
+      (b.publishedAt || '').localeCompare(a.publishedAt || '')
+    );
   });
 }

@@ -146,6 +146,7 @@ export async function upsertWorkState(
     customBackdropUrl?: string | null;
     language?: string;
     visibility?: 'public' | 'private';
+    defaultVisibility?: 'public' | 'private';
     allowComments?: boolean;
     reconsumeCount?: number;
     updatedAt?: string;
@@ -176,7 +177,9 @@ export async function upsertWorkState(
   const customCoverUrl = patch.customCoverUrl !== undefined ? patch.customCoverUrl : (prev?.custom_cover_url ?? null);
   const customBackdropUrl = patch.customBackdropUrl !== undefined ? patch.customBackdropUrl : (prev?.custom_backdrop_url ?? null);
   const language = normalizeLanguage(patch.language ?? prev?.language);
-  const visibility = patch.visibility ?? (prev?.visibility === 'private' ? 'private' : 'public');
+  const visibility =
+    patch.visibility ??
+    (prev ? (prev.visibility === 'private' ? 'private' : 'public') : (patch.defaultVisibility === 'private' ? 'private' : 'public'));
   const allowComments = patch.allowComments ?? (prev ? Boolean(prev.allow_comments) : true);
   const reconsumeCount = patch.reconsumeCount ?? prev?.reconsume_count ?? 0;
 

@@ -51,7 +51,7 @@ describe('Step 8B Bundle A — Pixel-Alignment & Optical Fixes (A01–A17)', () 
     // A05: unified --tp-badge-h (22px) across badge-mono, private lock badge, mobile tier badge
     expect(GLOBAL_STUDY_CSS).toContain('--tp-badge-h: 22px;');
     expect(GLOBAL_STUDY_CSS).toContain('height: var(--tp-badge-h, 22px); padding: 0 0.52rem; line-height: 1;');
-    expect(GLOBAL_STUDY_CSS).toContain('height: var(--tp-badge-h, 22px); padding: 0 0.48rem; border-radius: 999px;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: var(--tp-badge-h, 22px); height: var(--tp-badge-h, 22px);');
 
     // A06 & A09: first-line optical center alignment on mobile library cards & /t/:id tracklist
     expect(GLOBAL_STUDY_CSS).toContain('margin-left: auto; margin-top: -2px; flex-shrink: 0; width: 26px; height: 26px;');

@@ -33,6 +33,7 @@ export interface NodeConfigRow extends Record<string, unknown> {
   tier_labels_json: string | null;
   personalization_enabled: boolean;
   nsfw_mode: string;
+  default_work_visibility?: string | null;
   cloud_api_url: string | null;
   cloud_api_key: string | null;
   cloud_handle: string | null;
@@ -149,6 +150,7 @@ export interface OwnerConfig {
   tierLabels?: CustomTierLabels;
   personalizationEnabled: boolean;
   nsfwMode: NsfwDisplayMode;
+  defaultWorkVisibility: 'public' | 'private';
   cloudApiUrl: string | null;
   cloudApiKey: string | null;
   cloudHandle: string | null;
@@ -209,6 +211,7 @@ export function mapOwnerConfig(row: NodeConfigRow): OwnerConfig {
     tierLabels: rawTiers && Object.keys(rawTiers).length > 0 ? rawTiers : undefined,
     personalizationEnabled: row.personalization_enabled !== false,
     nsfwMode: normalizeNsfwMode(row.nsfw_mode),
+    defaultWorkVisibility: row.default_work_visibility === 'private' ? 'private' : 'public',
     cloudApiUrl: row.cloud_api_url || null,
     cloudApiKey: row.cloud_api_key || null,
     cloudHandle: row.cloud_handle || null,

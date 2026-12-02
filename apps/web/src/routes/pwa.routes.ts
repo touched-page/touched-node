@@ -168,7 +168,8 @@ export function registerPwaRoutes(ctx: WebAppContext) {
     const rating = rawTier === 'ready' || rawTier === 'archive' ? undefined : (normalizeRating(rawTier) ?? undefined);
     const statusText = String(body.statusText ?? '').trim();
     const note = String(body.note ?? '').trim();
-    const visibility: 'public' | 'private' = body.visibility === 'private' ? 'private' : 'public';
+    const visibility: 'public' | 'private' | undefined =
+      body.visibility === 'private' ? 'private' : body.visibility === 'public' ? 'public' : undefined;
     const sourceUrl = rawSourceUrl ? httpUrl(rawSourceUrl) : undefined;
     if (rawSourceUrl && !sourceUrl) return c.json({ error: t('sources.invalidInput') }, 400);
 

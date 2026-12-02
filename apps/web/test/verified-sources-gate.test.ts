@@ -97,12 +97,29 @@ describe('Single-Source-of-Truth Verified Public Domains Registry & Declarative 
     expect(lb.badge).toEqual({ label: 'LB', bg: '#14181C', fg: '#00E054', icon: 'film' });
     const lbSvg = renderSourceBadgeSvg(lb.badge);
     expect(lbSvg).toContain('fill="#14181C"');
-    expect(lbSvg).toContain('fill="#00E054"');
-    expect(lbSvg).toContain('>LB</text>');
+    expect(lbSvg).toContain('stroke="#00E054"');
+    expect(lbSvg).toContain('data-badge-monogram="LB"');
+    expect(lbSvg).toContain('stroke-linecap="round"');
+    expect(lbSvg).not.toContain('<text');
 
     const steam = resolveSourceBadge({ namespace: 'steam', canonicalUrl: 'https://store.steampowered.com/app/632470/' });
     expect(steam.verified).toBe(true);
-    expect(renderSourceBadgeSvg(steam.badge)).toContain('fill="#132E53"');
+    const steamSvg = renderSourceBadgeSvg(steam.badge);
+    expect(steamSvg).toContain('fill="#132E53"');
+    expect(steamSvg).toContain('fill-rule="evenodd"');
+    expect(steamSvg).toContain('M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24Z');
+
+    const spotify = resolveSourceBadge({ namespace: 'spotify', canonicalUrl: 'https://open.spotify.com/album/6dVIqQ8qmQ5GBnJ9shOYGE' });
+    expect(spotify.verified).toBe(true);
+    const spotifySvg = renderSourceBadgeSvg(spotify.badge);
+    expect(spotifySvg).toContain('fill-rule="evenodd"');
+    expect(spotifySvg).toContain('M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24Z');
+
+    const bilibili = resolveSourceBadge({ namespace: 'bilibili', canonicalUrl: 'https://www.bilibili.com/bangumi/media/md28229899' });
+    expect(renderSourceBadgeSvg(bilibili.badge)).toContain('translate(6.4,6.4) scale(0.8)');
+
+    const douban = resolveSourceBadge({ namespace: 'douban', canonicalUrl: 'https://movie.douban.com/subject/1292052/' });
+    expect(renderSourceBadgeSvg(douban.badge)).toContain('translate(6.6,6.6) scale(0.78)');
 
     const unverified = resolveSourceBadge({ namespace: 'notes.example', canonicalUrl: 'https://notes.example/a' });
     expect(unverified.verified).toBe(false);

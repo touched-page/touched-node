@@ -14,6 +14,7 @@ import {
 import { mergeTitlesI18n, removeWorkTitleAlias } from '../utils/work-titles.js';
 import type { DemoUserState } from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
+import { getMemoryDefaultWorkVisibility } from './memory-repo-mutes-feed.js';
 import type {
   DeleteWorkAliasResult,
   WebRepository,
@@ -70,6 +71,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
 
       let userState = study.states.find(st => st.workId === workId);
       if (!userState) {
+        const defaultVis = getMemoryDefaultWorkVisibility(store, handle);
         userState = {
           id: `st-${Date.now()}`,
           workId,
@@ -78,7 +80,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           subtype: work.subtype,
           status: '',
           summaryNote: '',
-          visibility: store.canPublish(handle) ? 'public' : 'private',
+          visibility: defaultVis === 'private' || !store.canPublish(handle) ? 'private' : 'public',
           workUrl: work.sourceRefs[0]?.canonicalUrl || `https://touched.page/works/${workId}`,
           discussUrl: `/works/${workId}`,
           reconsumeCount: 0,
@@ -99,7 +101,9 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
             : 'ready';
         const statusText = String(body.statusText ?? body.partContext ?? '').trim();
         const summaryNote = String(body.note ?? body.summaryNote ?? '').trim();
-        const visibility = body.visibility === 'private' || !store.canPublish(handle) ? 'private' : 'public';
+        const requestedVis =
+          body.visibility === 'private' || body.visibility === 'public' ? body.visibility : userState.visibility;
+        const visibility = requestedVis === 'private' || !store.canPublish(handle) ? 'private' : 'public';
         if (codePointLength(statusText) > STATUS_TEXT_MAX) {
           return { kind: 'error', status: 400, error: t('limits.statusTooLong') };
         }

@@ -16,6 +16,7 @@ import { resolveStageHeroBackdrop, type SpaceViewModel } from './space-panels.vi
 import { renderLibrarySidebar } from './library-sidebar.view.js';
 import { renderMobileLibraryFilterPopover } from './library-mobile-filter.js';
 import { MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.js';
+import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import {
   filterPublicSourceRefs,
   getVerifiedSourceDisplayName,
@@ -291,7 +292,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                       </div>
                       <div class="pn-mob-submeta">
                         <span class="pn-mob-tier-badge${isTopicUnrated ? ' is-topic-unrated' : ''}" data-tier="${escapeHtml(dispTier)}" data-mob-card-tier-label>${escapeHtml(dispTierLabel)}</span>
-                        ${isOwner && st.visibility === 'private' ? `<span class="tp-note-private-badge" data-work-visibility="private"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>${escapeHtml(t('private'))}</span></span>` : ''}
+                        ${isOwner && st.visibility === 'private' ? renderPrivateLockBadgeHtml(t('private'), { attrs: 'data-work-visibility="private"' }) : ''}
                         <span class="pn-mob-meta-text" data-mob-card-meta data-updated-at="${escapeHtml(stDate)}">${escapeHtml(stLabel ? stLabel + ' · ' + stDate : stDate)}</span>
                       </div>
                       <p class="pn-mob-note" data-mob-card-note>${escapeHtml(dispNote)}</p>
@@ -474,7 +475,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                       </div>
                       <div class="pn-history-head">
                         <span class="np-ruby-badge" data-tier="${escapeHtml(ratingTier)}">${escapeHtml(ratingLabel)}</span>
-                        ${st.visibility === 'private' ? `<span class="pn-meta-pill">${t('private')}</span>` : ''}
+                        ${st.visibility === 'private' ? renderPrivateLockBadgeHtml(t('private'), { attrs: 'data-work-visibility="private"' }) : ''}
                         ${(sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext)) ? `<span class="pn-history-status">${escapeHtml(sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext))}</span>` : ''}
                         <span class="pn-history-date">${escapeHtml(formatEditorialDate(st.updatedAt))}</span>
                       </div>

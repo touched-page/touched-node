@@ -117,6 +117,12 @@ export {
   type NsfwCoverPresentation,
 } from './utils/nsfw.js';
 export {
+  VALID_DEFAULT_WORK_VISIBILITIES,
+  normalizeDefaultWorkVisibility,
+  parseDefaultWorkVisibilityStrict,
+  type DefaultWorkVisibility,
+} from './utils/work-visibility.js';
+export {
   DISCOVER_FEED_DEFAULT_LIMIT,
   DISCOVER_FEED_MAX_LIMIT,
   clampDiscoverFeedLimit,
@@ -230,6 +236,7 @@ export {
   pairRatingAffinity,
   computeTasteAffinityScore,
   sortWorkReviews,
+  sortWorkArticles,
   type WorkSortMode,
 } from './utils/taste-affinity.js';
 export {

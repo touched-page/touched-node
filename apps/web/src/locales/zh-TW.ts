@@ -232,7 +232,7 @@ export const zhTW: LocaleMessages = {
   "writeYourThoughts": "寫下你對這部作品的評價…",
   "save": "儲存",
   "public": "公開",
-  "private": "僅自己",
+  "private": "私密",
   "ratingCount": "{count} 人評價",
   "recordThoughts": "寫下評價",
   "languageFilter": "多語言閱讀篩選器",

@@ -192,6 +192,10 @@ export function changeMemoryHandle(
     state.nsfwModeByHandle[newHandle] = state.nsfwModeByHandle[currentHandle];
     delete state.nsfwModeByHandle[currentHandle];
   }
+  if (state.defaultWorkVisibilityByHandle && Object.hasOwn(state.defaultWorkVisibilityByHandle, currentHandle)) {
+    state.defaultWorkVisibilityByHandle[newHandle] = state.defaultWorkVisibilityByHandle[currentHandle];
+    delete state.defaultWorkVisibilityByHandle[currentHandle];
+  }
   if (state.mutesByHandle && Object.hasOwn(state.mutesByHandle, currentHandle)) {
     state.mutesByHandle[newHandle] = state.mutesByHandle[currentHandle];
     delete state.mutesByHandle[currentHandle];

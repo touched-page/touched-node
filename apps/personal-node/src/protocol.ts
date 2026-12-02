@@ -210,7 +210,7 @@ export function mountDataRoutes(
       rating,
       statusText: typeof b.statusText === 'string' ? b.statusText : undefined,
       note: typeof b.note === 'string' ? b.note : undefined,
-      visibility: b.visibility === 'private' ? 'private' : 'public',
+      visibility: b.visibility === 'private' ? 'private' : b.visibility === 'public' ? 'public' : undefined,
       coverUrl: typeof b.coverUrl === 'string' ? httpUrl(b.coverUrl) : undefined,
       originalTitle: typeof b.originalTitle === 'string' ? b.originalTitle : undefined,
       releaseYear: typeof b.releaseYear === 'number' ? b.releaseYear : undefined,

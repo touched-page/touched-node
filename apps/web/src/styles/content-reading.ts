@@ -422,7 +422,7 @@ export const CONTENT_READING_CSS = `
   }
   #blog-markdown-editor { tab-size: 2; }
   @media (max-width: 768px) {
-    html, body { overflow-x: hidden; }
+    html, body { overflow-x: clip; }
     .tp-live-writer-surface { padding: 0; }
     .tp-live-title-input { font-size: 1.5rem !important; }
     .tp-work-picker-search-wrap { flex: 1 1 100%; width: 100%; min-width: 0; }

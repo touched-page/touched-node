@@ -296,7 +296,13 @@ describe('Pre-Launch Upgrade #2 — Unified Notes & Essays (Web)', () => {
 
       const privCard = doc.querySelector(`[data-article-id="${privId}"]`);
       expect(privCard).not.toBeNull();
-      expect(privCard?.querySelector('[data-note-visibility="private"]')?.textContent).toContain('仅自己');
+      const privBadge = privCard?.querySelector('[data-note-visibility="private"]');
+      expect(privBadge?.getAttribute('aria-label')).toBe('私密');
+      expect(privBadge?.querySelector('.sr-only')?.textContent).toBe('私密');
+      expect(privBadge?.querySelector('svg')).not.toBeNull();
+      // Pure lock icon pill: no visible non-sr-only text inside badge
+      const visibleSpans = Array.from(privBadge?.querySelectorAll('span:not(.sr-only)') ?? []);
+      expect(visibleSpans).toHaveLength(0);
     });
 
     for (const headers of [{} as Record<string, string>, { cookie: harukaCookie }]) {

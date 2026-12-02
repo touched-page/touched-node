@@ -4,9 +4,98 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
   return {
     setup: `    let tpWorkReviewsAbort = null;
     let tpWorkReviewsReqSeq = 0;
+    const TP_WORK_LAYOUT_KEY = 'tp-work-layout-v1';
+    const readWorkLayoutPref = () => {
+      try {
+        return localStorage.getItem(TP_WORK_LAYOUT_KEY) === 'list' ? 'list' : 'grid';
+      } catch (error) {
+        console.warn('[touched.page] Read work layout preference fallback:', error);
+        return 'grid';
+      }
+    };
+    const saveWorkLayoutPref = (layout) => {
+      try {
+        localStorage.setItem(TP_WORK_LAYOUT_KEY, layout);
+      } catch (error) {
+        console.warn('[touched.page] Save work layout preference skipped:', error);
+      }
+    };
+    const applyWorkLayout = (region, layout) => {
+      if (!region) return;
+      const mode = layout === 'list' ? 'list' : 'grid';
+      region.setAttribute('data-work-layout', mode);
+      region.querySelectorAll('[data-work-layout-btn]').forEach((btn) => {
+        const active = btn.getAttribute('data-work-layout-btn') === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    };
+    const syncWorkSortHrefs = (region, tab) => {
+      if (!region) return;
+      const workId = region.getAttribute('data-work-id') || '';
+      if (!workId) return;
+      const tier = region.getAttribute('data-work-tier-active') || 'all';
+      const hasViewer = region.getAttribute('data-work-has-viewer') === '1';
+      const loginPath = region.getAttribute('data-work-login-path') || '/login';
+      const buildHref = (sortMode) => {
+        const params = new URLSearchParams();
+        if (tab === 'posts') params.set('tab', 'posts');
+        params.set('sort', sortMode);
+        if (tab !== 'posts' && tier && tier !== 'all') params.set('tier', tier);
+        return '/works/' + encodeURIComponent(workId) + '?' + params.toString();
+      };
+      region.querySelectorAll('a[data-work-sort]').forEach((a) => {
+        const sortMode = a.getAttribute('data-work-sort') || 'latest';
+        const rawHref = buildHref(sortMode);
+        a.setAttribute('href', !hasViewer && sortMode === 'taste' ? loginPath + '?returnTo=' + encodeURIComponent(rawHref) : rawHref);
+      });
+    };
 `,
     clicks: {
-      workReviews: `      const workReviewFilterLink = e.target.closest(
+      workReviews: `      const workLayoutBtn = e.target.closest('[data-work-reviews-region] [data-work-layout-btn]');
+      if (workLayoutBtn) {
+        e.preventDefault();
+        const region = workLayoutBtn.closest('[data-work-reviews-region]');
+        const mode = workLayoutBtn.getAttribute('data-work-layout-btn') === 'list' ? 'list' : 'grid';
+        saveWorkLayoutPref(mode);
+        applyWorkLayout(region, mode);
+        if (typeof syncWebScrollbar === 'function') requestAnimationFrame(syncWebScrollbar);
+        return;
+      }
+      const workTabLink = e.target.closest('[data-work-reviews-region] [data-work-tab]');
+      if (workTabLink) {
+        const isPlainLeftClick =
+          !e.defaultPrevented &&
+          (typeof e.button !== 'number' || e.button === 0) &&
+          !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+        const region = workTabLink.closest('[data-work-reviews-region]');
+        if (isPlainLeftClick && region) {
+          e.preventDefault();
+          const nextTab = workTabLink.getAttribute('data-work-tab') === 'posts' ? 'posts' : 'reviews';
+          region.setAttribute('data-work-active-tab', nextTab);
+          region.querySelectorAll('[data-work-tab]').forEach((tabEl) => {
+            const active = tabEl.getAttribute('data-work-tab') === nextTab;
+            tabEl.classList.toggle('is-active', active);
+            tabEl.setAttribute('aria-selected', String(active));
+          });
+          region.querySelectorAll('[data-work-tab-panel]').forEach((panel) => {
+            panel.hidden = panel.getAttribute('data-work-tab-panel') !== nextTab;
+          });
+          syncWorkSortHrefs(region, nextTab);
+          const nextHref = workTabLink.getAttribute('href');
+          if (nextHref) {
+            try {
+              const u = new URL(nextHref, location.href);
+              history.replaceState(null, '', u.pathname + u.search);
+            } catch (error) {
+              console.warn('[touched.page] Work tab replaceState skipped:', error);
+            }
+          }
+          if (typeof syncWebScrollbar === 'function') requestAnimationFrame(syncWebScrollbar);
+          return;
+        }
+      }
+      const workReviewFilterLink = e.target.closest(
         '[data-work-reviews-region] a[data-work-sort], [data-work-reviews-region] a[data-work-tier-pill], [data-work-reviews-region] a[data-work-tier-reset]',
       );
       if (workReviewFilterLink) {
@@ -71,9 +160,14 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
                   const nextRegion = parsed.querySelector('[data-work-reviews-region]');
                   if (!nextRegion) throw new Error('Missing [data-work-reviews-region]');
                   region.className = nextRegion.className;
+                  for (const attr of ['data-work-active-tab', 'data-work-sort-active', 'data-work-tier-active']) {
+                    const val = nextRegion.getAttribute(attr);
+                    if (val !== null) region.setAttribute(attr, val);
+                  }
                   region.classList.remove('is-loading');
                   region.removeAttribute('aria-busy');
                   region.innerHTML = nextRegion.innerHTML;
+                  applyWorkLayout(region, readWorkLayoutPref());
                   history.replaceState(null, '', targetRel);
                   if (
                     typeof window.scrollTo === 'function' &&
@@ -106,6 +200,10 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
       }
 `,
     },
-    after: '',
+    after: `    (() => {
+      const workRegion = document.querySelector('[data-work-reviews-region]');
+      if (workRegion) applyWorkLayout(workRegion, readWorkLayoutPref());
+    })();
+`,
   };
 }

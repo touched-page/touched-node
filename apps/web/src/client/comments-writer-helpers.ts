@@ -1,5 +1,6 @@
 import type { ClientScriptConfig } from './index.js';
 import { localeContext, t } from '../i18n.js';
+import { renderClientCommentMarkdownHelper } from '../utils/comment-markdown.js';
 
 export function renderCommentHelpersScript(config: ClientScriptConfig): string {
   const expandTpl = JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.expandAllReplies')));
@@ -41,12 +42,7 @@ export function renderCommentHelpersScript(config: ClientScriptConfig): string {
         tocLink.textContent = count > 0 ? (base + ' (' + count + ')') : base;
       }
     };
-    const renderClientCommentMd = (raw) => String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-      .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>')
-      .replace(/~~([^~]+)~~/g, '<del>$1</del>').replace(/\|\|([^|]+)\|\|/g, '<span class="comment-spoiler">$1</span>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-      .replace(/^### (.*)$/gm, '<strong>$1</strong>').replace(/^&gt; (.*)$/gm, '<blockquote>$1</blockquote>')
-      .replace(/(^|\s)@([^\s<]+)/g, '$1<span class="comment-mention">@$2</span>');
+${renderClientCommentMarkdownHelper()}
     const syncChildRepliesDrawer = (drawer, removeIfEmpty) => {
       if (!drawer || !drawer.isConnected) return;
       const summary = drawer.querySelector('summary'), count = drawer.querySelectorAll('.is-child-comment').length;
@@ -70,7 +66,11 @@ export function renderCommentHelpersScript(config: ClientScriptConfig): string {
       const input = form.querySelector('[name="reply"]'), preview = form.querySelector('[data-comment-preview-stage]'), toggle = form.querySelector('[data-comment-preview-toggle]');
       if (input) { input.placeholder = input.getAttribute('data-default-placeholder') ?? input.placeholder; input.hidden = false; }
       if (preview) preview.hidden = true; form.classList.remove('is-previewing');
-      if (toggle) toggle.textContent = toggle.getAttribute('data-show-label') || toggle.textContent;
+      if (toggle) {
+        toggle.textContent = toggle.getAttribute('data-show-label') || toggle.textContent;
+        toggle.classList.remove('is-active');
+        toggle.setAttribute('aria-pressed', 'false');
+      }
       const home = form.closest('.tp-article-comments-section')?.querySelector('[data-reply-form-home]');
       if (home && form.classList.contains('is-inline-mounted')) {
         home.insertAdjacentElement('afterend', form);
@@ -132,7 +132,11 @@ export function renderCommentHelpersScript(config: ClientScriptConfig): string {
         const box = form?.querySelector('.tp-comment-composer-box');
         if (box) { box.classList.toggle('has-content', len > 0); box.classList.toggle('is-near-limit', len >= 1800); }
         autoGrowReplyTextarea(e.target);
-        if (preview && !preview.hidden) preview.innerHTML = renderClientCommentMd(e.target.value || '');
+        if (preview && !preview.hidden) {
+          const rendered = renderClientCommentMd(e.target.value || '');
+          const emptyLbl = preview.getAttribute('data-empty-preview') || '';
+          preview.innerHTML = rendered || (emptyLbl ? '<p class="tp-comment-preview-empty">' + escapeCommentHtml(emptyLbl) + '</p>' : '');
+        }
       }
     });
 `;

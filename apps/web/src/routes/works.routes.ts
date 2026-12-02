@@ -7,7 +7,7 @@ import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-li
 import { URL_MAX } from '../utils/limits.js';
 import { isWorkNsfw, shouldHideNsfwOnDiscover } from '../utils/nsfw.js';
 import { resolveWorkSortParam } from '../utils/taste-affinity.js';
-import { parseWorkTierParam, type WorkTierFilter } from '../utils/work-discovery.js';
+import { parseWorkTabParam, parseWorkTierParam, type WorkDetailTab, type WorkTierFilter } from '../utils/work-discovery.js';
 
 export function registerWorksRoutes(ctx: WebAppContext) {
   const { app, repo, currentHandle, buildDisplayContext, rejectUnauthenticated, readMutationBody } = ctx;
@@ -24,6 +24,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
     langParam: string,
     sort?: string,
     tierParam: WorkTierFilter = 'all',
+    tabParam: WorkDetailTab = 'reviews',
   ) => {
     const viewer = currentHandle();
     const resolvedSort = resolveWorkSortParam(sort, Boolean(viewer));
@@ -47,6 +48,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
         langParam,
         sort: resolvedSort,
         tierParam,
+        tabParam,
       }),
     );
   };
@@ -125,6 +127,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
       rating,
       note: String(body.note ?? '').trim(),
       isNsfw: body.isNsfw === true || body.isNsfw === 'true' || body.isNsfw === 'on' || body.isNsfw === '1',
+      ...(body.visibility === 'private' || body.visibility === 'public' ? { visibility: body.visibility } : {}),
       justNowLabel: t('justNow'),
       allowLiveFetch: ctx.options.allowLiveFetch !== false,
     });
@@ -157,8 +160,9 @@ export function registerWorksRoutes(ctx: WebAppContext) {
     }
     const langParam = c.req.query('lang') || 'all';
     const tierParam = parseWorkTierParam(c.req.query('tier'));
+    const tabParam = parseWorkTabParam(c.req.query('tab'));
     const sort = resolveWorkSortParam(c.req.query('sort'), Boolean(currentHandle()));
-    return renderWorkResponse(c, id, langParam, sort, tierParam);
+    return renderWorkResponse(c, id, langParam, sort, tierParam, tabParam);
   });
 
   if (!ctx.options.apiFetch) {
@@ -215,7 +219,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
       topicTitle: String(body.topicTitle ?? '').trim(),
       topicScore: body.topicScore,
       topicNote: String(body.topicNote ?? ''),
-      visibility: body.visibility === 'private' ? 'private' : 'public',
+      visibility: body.visibility === 'private' ? 'private' : body.visibility === 'public' ? 'public' : undefined,
       allowComments: contentType.includes('application/json') ? body.allowComments !== false : body.allowComments === 'on',
       justNowLabel: t('justNow'),
     });

@@ -51,6 +51,19 @@ export const GUARDRAILS_CSS = `
     color: #0F172A;
   }
   @media (min-width: 769px) {
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    body > main.page-container {
+      flex: 1 0 auto;
+      width: 100%;
+    }
+    .tp-site-footer {
+      width: 100%;
+      flex-shrink: 0;
+    }
     body:has([data-tab-panel="library"]:not([style*="display: none"]):not([style*="display:none"])) > .tp-site-footer {
       display: none;
     }
@@ -58,16 +71,13 @@ export const GUARDRAILS_CSS = `
   @media (max-width: 768px) {
     body:has(> .tp-site-footer) .page-container,
     body:has(> .tp-site-footer) .page-container:has(.np-profile-layout) {
-      padding-bottom: 1.35rem;
+      padding-bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));
     }
     body:has(> .tp-site-footer) .tp-settings-shell {
-      padding-bottom: 1rem;
+      padding-bottom: 1.5rem;
     }
     .tp-site-footer {
-      padding: 0.2rem 0.75rem calc(5.85rem + env(safe-area-inset-bottom, 0px));
-    }
-    .tp-site-footer-inner {
-      padding-top: 0.85rem;
+      display: none !important;
     }
   }
 

@@ -8,12 +8,18 @@ import { buildLoginHref, sanitizeSafeRelativePath } from './auth-path.js';
 export { sanitizeSafeRelativePath };
 
 export type WorkTierFilter = 'all' | '5' | '4' | '3' | '2' | '1';
+export type WorkDetailTab = 'reviews' | 'posts';
 export const WORK_TIER_LEVELS = [5, 4, 3, 2, 1] as const;
 
 export function parseWorkTierParam(raw?: string | null): WorkTierFilter {
   const val = (raw ?? '').trim();
   if (val === '5' || val === '4' || val === '3' || val === '2' || val === '1') return val;
   return 'all';
+}
+
+export function parseWorkTabParam(raw?: string | null): WorkDetailTab {
+  const val = (raw ?? '').trim().toLowerCase();
+  return val === 'posts' || val === 'articles' ? 'posts' : 'reviews';
 }
 
 export function effectiveReviewTier(item: DemoFootprint | FoldedFootprintGroup): 1 | 2 | 3 | 4 | 5 | undefined {
@@ -47,7 +53,7 @@ export function computeWorkTierBreakdown(items: Array<DemoFootprint | FoldedFoot
 
 export function buildWorkFilterHref(
   workId: string,
-  opts: { sort: string; lang?: string; tier: WorkTierFilter },
+  opts: { sort: string; lang?: string; tier: WorkTierFilter; tab?: WorkDetailTab },
 ): string {
   const params = new URLSearchParams();
   const normalizedSort =
@@ -56,9 +62,10 @@ export function buildWorkFilterHref(
       : opts.sort === 'top' || opts.sort === 'popular'
         ? 'top'
         : 'latest';
+  if (opts.tab === 'posts') params.set('tab', 'posts');
   params.set('sort', normalizedSort);
   if (opts.lang && opts.lang !== 'all') params.set('lang', opts.lang);
-  if (opts.tier !== 'all') params.set('tier', opts.tier);
+  if (opts.tab !== 'posts' && opts.tier !== 'all') params.set('tier', opts.tier);
   return `/works/${encodeURIComponent(workId)}?${params.toString()}`;
 }
 

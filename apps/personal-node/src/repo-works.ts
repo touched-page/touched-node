@@ -217,7 +217,8 @@ export function createWorksOperations(db: PersonalNodeDb) {
         rating: input.rating ?? null,
         statusText: (input.statusText || '').trim(),
         summaryNote: (input.note || '').trim(),
-        visibility: input.visibility === 'private' ? 'private' : 'public',
+        visibility: input.visibility,
+        defaultVisibility: owner.defaultWorkVisibility,
         language: owner.preferredLanguage,
       });
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [resolved.workRow.id]);
@@ -279,6 +280,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
         customCoverUrl: input.customCoverUrl !== undefined ? (httpUrl(input.customCoverUrl ?? undefined) ?? null) : undefined,
         customBackdropUrl: input.customBackdropUrl !== undefined ? (httpUrl(input.customBackdropUrl ?? undefined) ?? null) : undefined,
         visibility: input.visibility,
+        defaultVisibility: owner.defaultWorkVisibility,
         allowComments: input.allowComments,
         language: input.language ?? owner.preferredLanguage,
       });
@@ -341,7 +343,8 @@ export function createWorksOperations(db: PersonalNodeDb) {
         statusText: input.status.trim(),
         summaryNote: input.note.trim(),
         tags: input.preserveTags ? undefined : input.tags,
-        visibility: input.visibility === 'private' ? 'private' : 'public',
+        visibility: input.visibility,
+        defaultVisibility: owner.defaultWorkVisibility,
         allowComments: input.allowComments,
       });
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [found.row.id]);
@@ -361,6 +364,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
         systemList: action === 'favorite' ? '5' : prev?.system_list || 'ready',
         rating: action === 'favorite' ? 5 : prev?.rating,
         reconsumeCount: action === 'reconsume' ? (prev?.reconsume_count ?? 0) + 1 : prev?.reconsume_count,
+        defaultVisibility: owner.defaultWorkVisibility,
       });
       return { ok: true as const, canPublishPublicly: true };
     },

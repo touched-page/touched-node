@@ -132,7 +132,7 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   }
   .pn-delete-work-btn,
   .tp-btn-outline.pn-delete-work-btn {
-    margin-right: auto; font-size: 0.8rem; padding: 0 0.85rem; height: var(--tp-ctrl-sm); white-space: nowrap;
+    margin-left: auto; margin-right: 0; font-size: 0.8rem; padding: 0 0.85rem; height: var(--tp-ctrl-sm); white-space: nowrap;
   }
   .pn-edit-save-btn,
   .tp-btn-solid.tp-btn-sm.pn-edit-save-btn {
