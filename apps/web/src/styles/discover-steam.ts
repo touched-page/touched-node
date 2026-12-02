@@ -140,20 +140,32 @@ export const DISCOVER_STEAM_CSS = `
   /* Compact Horizontal Steam Rating-Only Micro-Card */
   .tp-feed-micro-card {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 0.78rem;
-    align-items: center;
-    padding: 0.78rem 1.4rem !important;
+    grid-template-columns: 56px minmax(0, 1fr);
+    column-gap: 0.92rem;
+    row-gap: 0.62rem;
+    align-items: stretch;
+    padding: 0.88rem 1.4rem !important;
+  }
+  .tp-feed-micro-card > .tp-feed-reason-line {
+    grid-column: 1 / -1;
+    margin: -0.15rem 0 0;
   }
   .tp-micro-poster {
+    position: relative;
     display: block;
-    width: 36px;
-    height: 54px;
-    border-radius: 6px;
+    width: 56px;
+    height: 84px;
+    aspect-ratio: 2 / 3;
+    align-self: start;
+    border-radius: 8px;
     overflow: hidden;
     border: 1px solid var(--tp-poster-hairline);
     background: var(--tp-bg-inset);
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.42);
     flex-shrink: 0;
+  }
+  html[data-theme="light"] .tp-micro-poster {
+    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
   }
   .tp-micro-poster img {
     width: 100%;
@@ -164,8 +176,10 @@ export const DISCOVER_STEAM_CSS = `
   .tp-micro-main {
     display: flex;
     flex-direction: column;
-    gap: 0.36rem;
+    justify-content: space-between;
+    gap: 0.45rem;
     min-width: 0;
+    min-height: 100%;
   }
   .tp-micro-headline {
     display: flex;
@@ -175,6 +189,9 @@ export const DISCOVER_STEAM_CSS = `
     gap: 0.42rem;
     min-width: 0;
     line-height: 1.48;
+  }
+  .tp-micro-headline > .tp-card-more-wrap {
+    margin-top: -3px;
   }
   .tp-micro-headline-main {
     display: flex;
@@ -358,8 +375,15 @@ export const DISCOVER_STEAM_CSS = `
   }
   @media (max-width: 768px) {
     .tp-feed-micro-card {
-      padding: 0.72rem 1.05rem !important;
-      gap: 0.65rem;
+      grid-template-columns: 60px minmax(0, 1fr);
+      column-gap: 0.78rem;
+      row-gap: 0.55rem;
+      padding: 0.82rem 1.05rem !important;
+    }
+    .tp-micro-poster {
+      width: 60px;
+      height: 90px;
+      border-radius: 7px;
     }
   }
   @media (max-width: 640px) {

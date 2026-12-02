@@ -172,7 +172,7 @@ describe('De-Roughness Wave A — Steam Feed, Full-Site AJAX Social/Toast & P0 R
       const seps = Array.from(doc.querySelectorAll('[data-tab-panel="following"] .tp-feed-day-sep'));
       expect(seps.length).toBeGreaterThan(0);
 
-      // 2. Rating-only review renders compact micro-card with 36x54 poster & + 收藏 button
+      // 2. Rating-only review renders compact micro-card with full-height 2:3 poster & + 收藏 button
       const microCard = doc.querySelector(`[data-tab-panel="following"] article[data-review-id="${ratingOnlyState.id}"]`);
       expect(microCard?.classList.contains('tp-feed-micro-card')).toBe(true);
       expect(microCard?.querySelector('.tp-micro-poster')).not.toBeNull();

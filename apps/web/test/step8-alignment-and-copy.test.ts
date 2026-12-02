@@ -7,6 +7,8 @@ import { NAV_CSS } from '../src/styles/nav.js';
 import { SETTINGS_NAV_CSS } from '../src/styles/settings-nav.js';
 import { TOPIC_PAGE_CSS } from '../src/styles/topic-page.js';
 import { createWebApp } from '../src/index.js';
+import { renderSteamReviewCard } from '../src/views/discover-feed.js';
+import { renderFeedReasonLineHtml } from '../src/views/discover-infinite-cards.js';
 
 function createIsolatedApp(viewerHandle: string | null = null) {
   const dir = mkdtempSync('/tmp/opencode/step8-align-test-');
@@ -34,8 +36,16 @@ describe('Step 8B Bundle A — Pixel-Alignment & Optical Fixes (A01–A17)', () 
     expect(GLOBAL_STUDY_CSS).toContain('.tp-discover-live-count {\n    box-sizing: border-box;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    height: var(--tp-ctrl-sm, 32px);');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-pref-toggle-pill {\n    box-sizing: border-box;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 0.38rem;\n    height: var(--tp-ctrl-sm, 32px);');
 
-    // A04: rating-only micro-card 2-col avatar-left + flowing inline copy
+    // A04: rating-only micro-card 2-col avatar-left + flowing inline copy + flush full-height 2:3 poster
     expect(GLOBAL_STUDY_CSS).toContain('.tp-micro-headline-main {\n    display: flex;\n    align-items: flex-start;\n    flex-wrap: nowrap;');
+    expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: 56px minmax(0, 1fr);');
+    expect(GLOBAL_STUDY_CSS).toContain('align-items: stretch;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 56px;\n    height: 84px;\n    aspect-ratio: 2 / 3;\n    align-self: start;');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-micro-main {\n    display: flex;\n    flex-direction: column;\n    justify-content: space-between;\n    gap: 0.45rem;\n    min-width: 0;\n    min-height: 100%;');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-feed-micro-card > .tp-feed-reason-line {\n    grid-column: 1 / -1;');
+    expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .tp-micro-poster {');
+    expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: 60px minmax(0, 1fr);');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 60px;\n      height: 90px;\n      border-radius: 7px;');
 
     // A05: unified --tp-badge-h (22px) across badge-mono, private lock badge, mobile tier badge
     expect(GLOBAL_STUDY_CSS).toContain('--tp-badge-h: 22px;');
@@ -179,6 +189,51 @@ describe('Step 8B Bundle A — Pixel-Alignment & Optical Fixes (A01–A17)', () 
         expect(wp.document.querySelector('[data-poster-nsfw-mode="exclude"]')?.textContent?.trim()).toBe('排除');
       } finally {
         await wp.happyDOM.close();
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('places micro-card recommendation reason as full-width grid child above .tp-micro-poster and .tp-micro-main while keeping NSFW veil intact', async () => {
+    const { app, cleanup } = createIsolatedApp('haruka');
+    try {
+      const work = { ...app.store.state.works['disco-elysium'], isNsfw: true };
+      const reasonHtml = renderFeedReasonLineHtml({ code: 'because_liked_work', workTitle: work.primaryTitle });
+      const html = renderSteamReviewCard(
+        {
+          id: 'fp-micro-nsfw',
+          userHandle: 'lin',
+          userName: '林深',
+          workId: work.id,
+          workTitle: work.primaryTitle,
+          category: work.category,
+          ratingAtLog: 5,
+          content: '',
+          createdAt: '2026-12-01T10:00:00.000Z',
+          language: 'zh-CN',
+        },
+        { [work.id]: work },
+        {
+          viewerHandle: 'haruka',
+          returnTo: '/',
+          reasonHtml,
+        },
+      );
+      const win = new Window({ url: 'http://localhost/' });
+      try {
+        win.document.write(html);
+        const card = win.document.querySelector('article.tp-feed-micro-card');
+        expect(card).not.toBeNull();
+        const children = Array.from(card?.children ?? []);
+        expect(children.map(el => el.classList[0])).toEqual(['tp-feed-reason-line', 'tp-micro-poster', 'tp-micro-main']);
+        expect(card?.querySelector('.tp-micro-main .tp-feed-reason-line')).toBeNull();
+        const poster = card?.querySelector('.tp-micro-poster');
+        expect(poster?.classList.contains('tp-nsfw-cover')).toBe(true);
+        expect(poster?.querySelector('img')?.getAttribute('data-no-proxy')).toBe('1');
+        expect(poster?.querySelector('.tp-nsfw-veil')).not.toBeNull();
+      } finally {
+        await win.happyDOM.close();
       }
     } finally {
       cleanup();
