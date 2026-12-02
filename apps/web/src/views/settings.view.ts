@@ -303,7 +303,7 @@ export function renderSettings(vm: SettingsViewModel): string {
             </div>` : `<div class="tp-key-empty-hint" data-api-keys-empty>
               <strong class="tp-key-empty-title">${escapeHtml(t('wave2.apiKeysEmptyTitle'))}</strong>
               <p class="tp-key-empty-desc">${escapeHtml(t('wave2.apiKeysEmptyDesc'))}</p>
-              <a href="https://github.com/touched-page/blog-template" target="_blank" rel="noopener noreferrer" class="tp-inline-link">${escapeHtml(t('wave2.blogTemplateLink'))}</a>
+              <a href="https://github.com/touched-page/touched-frontend" target="_blank" rel="noopener noreferrer" class="tp-inline-link">${escapeHtml(t('wave2.blogTemplateLink'))}</a>
             </div>`}
           </div>
         </div>`}
@@ -321,7 +321,7 @@ export function renderSettings(vm: SettingsViewModel): string {
             <div class="tp-settings-outbound-links">
               <a href="/@${escapeHtml(study.handle)}/rss.xml" class="pill tp-outbound-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg><code>/@${escapeHtml(study.handle)}/rss.xml</code></a>
               <a href="/studio" class="pill tp-outbound-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>${t('embedCardMaker')}</span></a>
-              <a href="https://github.com/touched-page/blog-template" target="_blank" rel="noopener noreferrer" class="pill tp-outbound-pill"><span>${escapeHtml(t('vercelTemplate'))}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></a>
+              <a href="https://github.com/touched-page/touched-frontend" target="_blank" rel="noopener noreferrer" class="pill tp-outbound-pill"><span>${escapeHtml(t('vercelTemplate'))}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></a>
             </div>
           </div>
         </div>

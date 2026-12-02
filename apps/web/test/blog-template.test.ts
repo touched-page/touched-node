@@ -27,7 +27,7 @@ const space: SpacePayload = {
   ],
 };
 
-describe('@touched/blog-template', () => {
+describe('@touched/touched-frontend', () => {
   it('fetches /api/me/space with a scoped bearer key', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify(space)));
     expect(await fetchPersonalSpace({ apiUrl: 'https://touched.page/', apiKey: 'tp_live_test', fetchImpl })).toEqual(space);

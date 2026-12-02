@@ -355,7 +355,9 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
         const emptyHint = doc.querySelector('[data-api-keys-empty]');
         expect(emptyHint).not.toBeNull();
         expect(emptyHint?.textContent).toContain('tp_live_');
-        expect(emptyHint?.querySelector('a[href="https://github.com/touched-page/blog-template"]')).not.toBeNull();
+        expect(emptyHint?.querySelector('a[href="https://github.com/touched-page/touched-frontend"]')).not.toBeNull();
+        expect(doc.querySelector('[data-settings-outbound-section] a[href="https://github.com/touched-page/touched-frontend"]')).not.toBeNull();
+        expect(doc.querySelector('a[href*="blog-template"]')).toBeNull();
       } finally {
         close();
       }
