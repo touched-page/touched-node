@@ -125,4 +125,56 @@ export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
       200,
     );
   });
+
+  const handleUnbindOAuth = async (c: any) => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const provider = (c.req.param('provider') ?? '').trim().toLowerCase();
+    const rawBody =
+      c.req.method === 'DELETE'
+        ? null
+        : ((await c.req.json().catch((error: unknown) => {
+            console.warn('[touched.page] Invalid unbind OAuth payload:', error);
+            return null;
+          })) as Record<string, unknown> | null);
+    const providerAccountId =
+      (typeof rawBody?.providerAccountId === 'string' && rawBody.providerAccountId.trim()) ||
+      (c.req.query('providerAccountId') || '').trim() ||
+      undefined;
+    const result = await repo.unbindOAuthAccount(viewer, { provider, providerAccountId });
+    c.header('Cache-Control', 'no-store');
+    if (!result.ok) {
+      return c.json({ ok: false, code: result.code, error: result.error }, result.status);
+    }
+    return c.json(result, 200);
+  };
+  app.delete('/api/me/oauth/:provider', handleUnbindOAuth);
+  app.post('/api/me/oauth/:provider/unbind', handleUnbindOAuth);
+
+  const handleChangeHandle = async (c: any) => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const rawBody = (await c.req.json().catch((error: unknown) => {
+      console.warn('[touched.page] Invalid handle change payload:', error);
+      return {};
+    })) as Record<string, unknown> | null;
+    const result = await repo.changeHandle(viewer, rawBody?.handle);
+    c.header('Cache-Control', 'no-store');
+    if (!result.ok) {
+      return c.json(
+        {
+          ok: false,
+          code: result.code,
+          error: result.error,
+          ...(result.nextChangeAt ? { nextChangeAt: result.nextChangeAt } : {}),
+          ...(result.remainingMs !== undefined ? { remainingMs: result.remainingMs } : {}),
+          ...(result.remainingDays !== undefined ? { remainingDays: result.remainingDays } : {}),
+        },
+        result.status,
+      );
+    }
+    return c.json(result, 200);
+  };
+  app.post('/api/me/handle', handleChangeHandle);
+  app.patch('/api/me/handle', handleChangeHandle);
 }

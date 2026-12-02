@@ -1,4 +1,5 @@
 import { registerWebStudy, type Registration } from './persistence-identity.js';
+import { changeMemoryHandle, unbindMemoryOAuthAccount, type UnbindOAuthInput } from './persistence-account.js';
 import { rssActions, normalizeDateIso, calcReadingMinutes, networkErrorText } from './persistence-rss.js';
 import { initialWebState } from './persistence-defaults.js';
 import { mkdirSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -50,6 +51,8 @@ export interface WebUserProfile {
   userId?: string; checkinDaysCount?: number; canPublishPublicly?: boolean;
   rssSyncMode?: 'all' | 'cards_only';
   email: string; rssUrl: string; checkinDays: string[]; hasHighWeightOAuth: boolean; authUserId?: string;
+  hasPasswordCredential?: boolean;
+  handleChangedAt?: string | null;
   oauthAccounts?: LinkedOAuthAccount[];
   apiKeys: WebPersistentState['apiKeys']; rssSyncLogs: WebPersistentState['rssSyncLogs'];
 }
@@ -372,8 +375,10 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
     return session.handle;
   }
   function revokeSession(token: string) { delete state.sessionsByToken[tokenHash(token)]; save(); }
+  const unbindOAuthAccount = (handle: string, input: UnbindOAuthInput) => unbindMemoryOAuthAccount(state, handle, input, save);
+  const changeHandle = (handle: string, newHandle: unknown) => changeMemoryHandle(state, handle, newHandle, save);
   const { syncRssFeed, syncAllRssFeeds } = rssActions({ studyFor, profileFor, save, canPublish, resolveOrCreateWork, fetchPublic: (url: string): Promise<Response> => api.fetchPublic(url) }, () => state.profilesByHandle);
-  const api = { state, save, fetchPublic, resolveOrCreateWork, studyFor, profileFor, canPublish, registerStudy, createSession, resolveSession, revokeSession, addOrUpdateWorkFromExtraction, performQuickWorkAction, performDailyCheckin, updateProfileSettings, setOAuthAccountVisibility, verifyBlogDomain, generateApiKey, resolveApiKey, revokeApiKey, publishArticle, syncRssFeed, syncAllRssFeeds };
+  const api = { state, save, fetchPublic, resolveOrCreateWork, studyFor, profileFor, canPublish, registerStudy, createSession, resolveSession, revokeSession, addOrUpdateWorkFromExtraction, performQuickWorkAction, performDailyCheckin, updateProfileSettings, setOAuthAccountVisibility, unbindOAuthAccount, changeHandle, verifyBlogDomain, generateApiKey, resolveApiKey, revokeApiKey, publishArticle, syncRssFeed, syncAllRssFeeds };
   if (cleanRssLogs()) save();
   return api;
 }

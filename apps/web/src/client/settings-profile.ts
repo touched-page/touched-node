@@ -1,9 +1,10 @@
 import { renderSettingsProtocolEvents } from './settings-protocol.js';
+import { renderSettingsAccountModalsScript } from './settings-account-modals.js';
 
 export function renderSettingsProfileEvents(): string {
-  return `${renderSettingsProtocolEvents()}
+  return `${renderSettingsProtocolEvents()}${renderSettingsAccountModalsScript()}
     const markSettingsDirty = (e) => {
-      if (e.target.closest?.('[data-oauth-visibility-toggle]')) return;
+      if (e.target.closest?.('[data-oauth-visibility-toggle], [data-oauth-unbind-trigger], [data-handle-change-trigger], .tp-account-modal')) return;
       const form = e.target.closest?.('[data-settings-profile-form]');
       if (form) {
         form.setAttribute('data-form-dirty', 'true');
@@ -110,6 +111,7 @@ export function renderSettingsProfileEvents(): string {
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (e.target?.closest?.('.tp-account-modal')) return;
       const form = document.querySelector('[data-settings-profile-form]');
       if (form && (e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 's') {
         e.preventDefault();

@@ -4,6 +4,7 @@ import type {
   RegisterStudyInput,
   SetOAuthVisibilityInput,
   SettingsPageData,
+  UnbindOAuthInput,
   UpdateProfileInput,
   ViewerSummary,
   WebRepository,
@@ -23,6 +24,8 @@ type AuthMethods = Pick<
   | 'getSettingsPageData'
   | 'updateProfileSettings'
   | 'setOAuthAccountVisibility'
+  | 'unbindOAuthAccount'
+  | 'changeHandle'
   | 'verifyBlogDomain'
   | 'syncRssFeed'
   | 'syncAllRssFeeds'
@@ -100,6 +103,12 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
     },
     async setOAuthAccountVisibility(handle: string, input: SetOAuthVisibilityInput) {
       return store.setOAuthAccountVisibility(handle, input);
+    },
+    async unbindOAuthAccount(handle: string, input: UnbindOAuthInput) {
+      return store.unbindOAuthAccount(handle, input);
+    },
+    async changeHandle(handle: string, newHandle: unknown) {
+      return store.changeHandle(handle, newHandle);
     },
     async verifyBlogDomain(handle: string, trustedOrigin?: string) {
       return store.verifyBlogDomain(handle, trustedOrigin);

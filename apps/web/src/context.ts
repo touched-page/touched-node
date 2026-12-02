@@ -194,7 +194,9 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
           !c.req.path.startsWith('/api/articles/') &&
           !c.req.path.startsWith('/api/discover/') &&
           !c.req.path.startsWith('/api/me/mutes') &&
-          !c.req.path.startsWith('/api/me/preferences')))
+          !c.req.path.startsWith('/api/me/preferences') &&
+          !c.req.path.startsWith('/api/me/oauth/') &&
+          c.req.path !== '/api/me/handle'))
     ) {
       return next();
     }

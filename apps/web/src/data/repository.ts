@@ -3,6 +3,8 @@ import type { ExtractedWorkCandidate } from '../site-rules/index.js';
 import type { CustomTierLabels } from '../i18n.js';
 import type { LayoutUser } from '../layout.js';
 import type { WebUserProfile } from '../persistence.js';
+import type { ChangeHandleResult, UnbindOAuthInput, UnbindOAuthResult } from '../persistence-account.js';
+export type { ChangeHandleResult, UnbindOAuthInput, UnbindOAuthResult };
 import type { TouchedProtocolData } from '../utils/touched-protocol.js';
 import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
@@ -398,6 +400,8 @@ export interface WebRepository {
     handle: string,
     input: SetOAuthVisibilityInput,
   ): Promise<{ ok: true; isPublic: boolean } | { ok: false; status: 400 | 404; error: string }>;
+  unbindOAuthAccount(handle: string, input: UnbindOAuthInput): Promise<UnbindOAuthResult>;
+  changeHandle(handle: string, newHandle: unknown): Promise<ChangeHandleResult>;
   verifyBlogDomain(handle: string, trustedOrigin?: string): Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   syncRssFeed(handle: string, rssUrl?: string, rssSyncMode?: 'all' | 'cards_only'): Promise<{ message: string; status: 'ok' | 'error' }>;
   syncAllRssFeeds(): Promise<Array<{ handle: string; status: 'ok' | 'error'; message: string }>>;

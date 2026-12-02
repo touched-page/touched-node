@@ -182,6 +182,8 @@ export class PersonalNodeRepository implements WebRepository {
   }
 
   async setOAuthAccountVisibility(_h: string, _i: SetOAuthVisibilityInput) { return { ok: false as const, status: 400 as const, error: 'OAuth disabled' }; }
+  async unbindOAuthAccount() { return { ok: false as const, status: 400 as const, code: 'invalid_provider' as const, error: 'OAuth disabled' }; }
+  async changeHandle() { return { ok: false as const, status: 400 as const, code: 'invalid_handle' as const, error: 'Handle change disabled on Personal Node' }; }
   async verifyBlogDomain() { return { ok: false as const, error: 'Disabled' }; }
   async syncRssFeed() { return { message: 'Disabled', status: 'error' as const }; }
   async syncAllRssFeeds() { return []; }

@@ -6,15 +6,21 @@ import { cleanPersonName, getRatingSemanticLabel, renderUserAvatarHtml, resolveU
 import { renderPageLayout, resolveLoginPath, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { renderSettingsSessionSection } from './settings-session.js';
-import type { LinkedOAuthAccount, OAuthProviderAvailability, WebUserProfile } from '../persistence.js';
+import type { OAuthProviderAvailability, WebUserProfile } from '../persistence.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { formatEditorialDate } from '../utils/format-editorial.js';
 import { isSyntheticOAuthEmail } from '../auth-utils.js';
 import { API_KEY_NAME_MAX, BIO_MAX, DISPLAY_NAME_MAX, URL_MAX } from '../utils/limits.js';
-import { isPubliclyDisplayableProvider } from '../utils/public-bindings.js';
 import { renderSettingsProtocolSection } from './settings-protocol.js';
 import { renderSettingsMcpSection } from './settings-mcp.js';
 import { renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
+import {
+  providerLabel,
+  renderProviderIcon,
+  renderSettingsAccountModals,
+  renderSettingsConnectedAccounts,
+  renderSettingsHandleRow,
+} from './settings-account-modals.js';
 import {
   renderSettingsMobileOverview,
   renderSettingsMobileSubbar,
@@ -52,40 +58,6 @@ export const demoEnabled = (override?: boolean): boolean =>
   override !== undefined ? override === true : process.env.ENABLE_DEMO_AUTH === 'true';
 
 const DEFAULT_PROVIDERS: OAuthProviderAvailability = { linuxdo: false, github: false, google: false };
-
-function providerLabel(provider: string): string {
-  if (provider === 'linuxdo') return 'Linux.DO';
-  if (provider === 'github') return 'GitHub';
-  if (provider === 'google') return 'Google';
-  return provider;
-}
-
-function renderProviderIcon(provider: string): string {
-  const base = 'width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-  if (provider === 'linuxdo') {
-    return `<svg ${base}><circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9h5.5"/><circle cx="15.5" cy="8.5" r="1.2"/></svg>`;
-  }
-  if (provider === 'github') {
-    return `<svg ${base}><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>`;
-  }
-  if (provider === 'google') {
-    return `<svg ${base}><path d="M20.4 12.2H12"/><path d="M20.3 12.2A8.5 8.5 0 1 1 18 6"/></svg>`;
-  }
-  return `<svg ${base}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
-}
-
-function renderAccountBadges(acc: LinkedOAuthAccount): string {
-  if (acc.provider === 'linuxdo') {
-    const tl = acc.trustLevel ?? 0;
-    const tlBadge = `<span class="tp-meta-status${acc.highWeight ? ' is-ok' : ''}">TL${escapeHtml(String(tl))}</span>`;
-    const silencedBadge = acc.silenced ? `<span class="tp-meta-status is-err">${t('settings.linuxdoSilenced')}</span>` : '';
-    return tlBadge + silencedBadge;
-  }
-  if (acc.provider === 'github') {
-    return `<span class="tp-meta-status${acc.highWeight ? ' is-ok' : ''}">${acc.highWeight ? t('settings.githubAgeVerified') : t('settings.connected')}</span>`;
-  }
-  return `<span class="tp-meta-status">${t('settings.connected')}</span>`;
-}
 
 export interface SettingsViewModel {
   display: RenderDisplayContext;
@@ -150,40 +122,13 @@ export function renderSettings(vm: SettingsViewModel): string {
         ? t('publishingUnlocked')
         : t('settings.eligibilityHint');
 
-    const oauthVisibilityForms: string[] = [];
-    const accountsHtml = accounts.length
-      ? `<div class="tp-oauth-account-list">${accounts.map((acc, idx) => {
-          const handleText = acc.username ? `@${acc.username.replace(/^@/, '')}` : acc.displayName || '';
-          const canPubliclyDisplay = isPubliclyDisplayableProvider(acc.provider);
-          const isPublic = Boolean(acc.isPublic);
-          const formId = `tp-oauth-vis-${acc.provider}-${idx}`;
-          if (canPubliclyDisplay) {
-            oauthVisibilityForms.push(
-              `<form id="${escapeHtml(formId)}" method="POST" action="/settings/oauth-visibility" hidden><input type="hidden" name="provider" value="${escapeHtml(acc.provider)}" /><input type="hidden" name="providerAccountId" value="${escapeHtml(acc.providerAccountId)}" /><input type="hidden" name="isPublic" value="${isPublic ? 'false' : 'true'}" data-oauth-vis-next="${escapeHtml(acc.provider)}" /></form>`,
-            );
-          }
-          const consentHtml = canPubliclyDisplay
-            ? `<div class="tp-oauth-consent-bar">
-                <button type="submit" form="${escapeHtml(formId)}" class="tp-consent-toggle-btn" role="switch" aria-checked="${isPublic ? 'true' : 'false'}" data-oauth-visibility-toggle data-provider="${escapeHtml(acc.provider)}" data-provider-account-id="${escapeHtml(acc.providerAccountId)}" data-label-public="${escapeHtml(t('settings.visibilityPublic'))}" data-label-private="${escapeHtml(t('settings.visibilityPrivate'))}">
-                  <span class="tp-consent-switch" aria-hidden="true"></span>
-                  <span>${escapeHtml(t('settings.oauthPublicToggle'))}</span>
-                </button>
-                <span class="tp-meta-status${isPublic ? ' is-ok' : ''}" data-oauth-visibility-status="${escapeHtml(acc.provider)}">${escapeHtml(isPublic ? t('settings.visibilityPublic') : t('settings.visibilityPrivate'))}</span>
-              </div>`
-            : '';
-          return `<div class="tp-oauth-account-row" data-oauth-provider="${escapeHtml(acc.provider)}">
-            <div class="tp-oauth-account-top">
-              <div class="tp-oauth-account-meta">
-                <span class="tp-oauth-provider-icon">${renderProviderIcon(acc.provider)}</span>
-                <strong>${escapeHtml(providerLabel(acc.provider))}</strong>
-                ${handleText ? `<span class="np-profile-handle">${escapeHtml(handleText)}</span>` : ''}
-              </div>
-              <div class="tp-oauth-account-badges">${renderAccountBadges(acc)}</div>
-            </div>
-            ${consentHtml}
-          </div>`;
-        }).join('')}</div><p class="tp-oauth-privacy-footnote">${escapeHtml(t('settings.oauthPrivacyFootnote'))}</p>`
-      : `<span class="tp-meta-text">${t('settings.noConnectedAccounts')}</span>`;
+    const { accountsHtml, oauthVisibilityForms } = renderSettingsConnectedAccounts({
+      accounts,
+      hasPasswordCredential: Boolean(profile.hasPasswordCredential),
+      eligible,
+      checkinCount,
+      domainVerified: Boolean(study.domainVerified),
+    });
 
     const connectRowHtml = unlinkedProviders.length
       ? `<div class="tp-oauth-connect-row">${unlinkedProviders.map(p =>
@@ -252,6 +197,7 @@ export function renderSettings(vm: SettingsViewModel): string {
         <div class="tp-setting-row">
           <div class="tp-setting-label">${t('settings.basicInfo')}</div>
           <div class="tp-setting-control">
+            ${isPersonalNode ? '' : renderSettingsHandleRow({ handle: study.handle, handleChangedAt: profile.handleChangedAt })}
             <div class="tp-control-grid-2">
               <label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" type="text" maxlength="${DISPLAY_NAME_MAX}" value="${escapeHtml(cleanPersonName(study.displayName))}" class="tp-input" /></label>
               ${isPersonalNode ? '' : `<label class="tp-field-compact"><span>${t('email')}</span><input name="email" type="email" value="${escapeHtml(isSyntheticOAuthEmail(profile.email) ? '' : profile.email)}" placeholder="${escapeHtml(t('settings.emailPlaceholder'))}" class="tp-input" /></label>`}
@@ -374,6 +320,7 @@ export function renderSettings(vm: SettingsViewModel): string {
         </div>
       </div>
       ${renderEditConfirmDialog()}
+      ${isPersonalNode ? '' : renderSettingsAccountModals({ handle: study.handle })}
     </div>`;
     return renderPageLayout({
       title: t('settingsTitle'),

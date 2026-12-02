@@ -18,6 +18,7 @@ import { NSFW_CSS } from './nsfw.js';
 import { GUARDRAILS_CSS } from './guardrails.js';
 import { TOPIC_PAGE_CSS } from './topic-page.js';
 import { SETTINGS_MOBILE_CSS } from './settings-mobile.js';
+import { SETTINGS_ACCOUNT_CONTROLS_CSS } from './settings-account-controls.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -46,5 +47,6 @@ export const GLOBAL_STUDY_CSS = [
   GUARDRAILS_CSS,
   TOPIC_PAGE_CSS,
   SETTINGS_MOBILE_CSS,
+  SETTINGS_ACCOUNT_CONTROLS_CSS,
   RATING_OVERRIDES_CSS
 ].join('');

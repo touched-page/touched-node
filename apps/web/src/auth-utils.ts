@@ -37,3 +37,110 @@ export interface PublicPublishEligibilityInput {
 export function evaluatePublicPublishEligibility(input: PublicPublishEligibilityInput): boolean {
   return input.hasHighWeightOAuth === true || input.verifiedBlogDomain === true || input.checkinDaysCount >= 30;
 }
+
+export const RESERVED_HANDLES = new Set([
+  'guest', 'admin', 'root', 'login', 'logout', 'signin', 'signup', 'onboarding',
+  'settings', 'discover', 'api', 'studio', 'write', 'works', 'articles',
+  'pov', 'themes', 'new', 'poster', 'auth', 'oauth', 'me', 'library', 'blog',
+]);
+
+export type HandleValidationResult =
+  | { ok: true; handle: string }
+  | { ok: false; code: 'invalid_handle' | 'reserved_handle' };
+
+export function validateHandle(raw: unknown): HandleValidationResult {
+  if (typeof raw !== 'string') return { ok: false, code: 'invalid_handle' };
+  const normalized = raw.trim().replace(/^@+/, '').toLowerCase();
+  if (!/^[a-z0-9_][a-z0-9_-]{1,29}$/.test(normalized)) {
+    return { ok: false, code: 'invalid_handle' };
+  }
+  if (RESERVED_HANDLES.has(normalized)) {
+    return { ok: false, code: 'reserved_handle' };
+  }
+  return { ok: true, handle: normalized };
+}
+
+export const HANDLE_CHANGE_COOLDOWN_DAYS = 7;
+export const HANDLE_CHANGE_COOLDOWN_MS = HANDLE_CHANGE_COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+
+export interface HandleChangeCooldownInfo {
+  inCooldown: boolean;
+  nextChangeAt: string | null;
+  remainingMs: number;
+  remainingDays: number;
+}
+
+export function getHandleChangeCooldown(
+  handleChangedAt?: Date | string | null,
+  nowMs = Date.now(),
+): HandleChangeCooldownInfo {
+  if (!handleChangedAt) {
+    return { inCooldown: false, nextChangeAt: null, remainingMs: 0, remainingDays: 0 };
+  }
+  const changedMs =
+    handleChangedAt instanceof Date ? handleChangedAt.getTime() : Date.parse(String(handleChangedAt));
+  if (!Number.isFinite(changedMs)) {
+    return { inCooldown: false, nextChangeAt: null, remainingMs: 0, remainingDays: 0 };
+  }
+  const nextMs = changedMs + HANDLE_CHANGE_COOLDOWN_MS;
+  const remainingMs = nextMs - nowMs;
+  if (remainingMs <= 0) {
+    return { inCooldown: false, nextChangeAt: null, remainingMs: 0, remainingDays: 0 };
+  }
+  return {
+    inCooldown: true,
+    nextChangeAt: new Date(nextMs).toISOString(),
+    remainingMs,
+    remainingDays: Math.max(1, Math.ceil(remainingMs / 86400000)),
+  };
+}
+
+export interface OAuthAccountWeightInput {
+  provider: string;
+  providerCreatedAt?: Date | string | null;
+  rawProfileSnapshot?: unknown;
+  trustLevel?: number;
+  active?: boolean;
+  silenced?: boolean;
+  highWeight?: boolean;
+}
+
+export function evaluateOAuthAccountHighWeight(
+  row: OAuthAccountWeightInput,
+  nowMs = Date.now(),
+): { highWeight: boolean; linuxdoTrustLevel: number | null } {
+  const snap =
+    row.rawProfileSnapshot && typeof row.rawProfileSnapshot === 'object'
+      ? (row.rawProfileSnapshot as Record<string, unknown>)
+      : null;
+  const provider = (row.provider || '').trim().toLowerCase();
+  if (provider === 'linuxdo') {
+    const rawActive = snap?.active !== undefined ? snap.active : row.active;
+    const rawSilenced = snap?.silenced !== undefined ? snap.silenced : row.silenced;
+    const active = rawActive !== false;
+    const silenced = rawSilenced === true;
+    const rawTl = snap?.trustLevel ?? snap?.trust_level ?? row.trustLevel;
+    const hasNumericTl =
+      rawTl !== null && rawTl !== undefined && rawTl !== '' && typeof rawTl !== 'boolean' && Number.isFinite(Number(rawTl));
+    const trustLevel = hasNumericTl ? Math.max(0, Math.floor(Number(rawTl))) : 0;
+    const snapHighWeight = snap?.highWeight !== undefined ? snap.highWeight : row.highWeight;
+    const highWeight =
+      (active && !silenced && trustLevel >= 2) ||
+      (!hasNumericTl && snapHighWeight === true && active && !silenced);
+    return { highWeight, linuxdoTrustLevel: trustLevel };
+  }
+  if (provider === 'github' || provider === 'steam' || provider === 'bangumi') {
+    const rawCreated = row.providerCreatedAt ?? (typeof snap?.createdAt === 'string' ? snap.createdAt : null);
+    const createdMs =
+      rawCreated instanceof Date
+        ? rawCreated.getTime()
+        : typeof rawCreated === 'string'
+          ? Date.parse(rawCreated)
+          : NaN;
+    const ageVerified = Number.isFinite(createdMs) && createdMs <= nowMs - 365 * 86400000;
+    const snapHighWeight = snap?.highWeight !== undefined ? snap.highWeight : row.highWeight;
+    const highWeight = ageVerified || (Number.isNaN(createdMs) && snapHighWeight === true);
+    return { highWeight, linuxdoTrustLevel: null };
+  }
+  return { highWeight: false, linuxdoTrustLevel: null };
+}
