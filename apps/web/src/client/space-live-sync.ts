@@ -43,7 +43,10 @@ export function renderSpaceLiveSyncScript(): string {
       if (typeof window !== 'undefined') window.__tpReinitSpace = reinitSpace;
 
       const hasOwnerSyncRoot = () => Boolean(document.querySelector('[data-space-live-sync="owner"]'));
-      if (!hasOwnerSyncRoot() || typeof WebSocket !== 'function') return;
+      if (typeof WebSocket !== 'function') {
+        if (typeof window !== 'undefined') window.__tpSyncSpaceWs = () => {};
+        return;
+      }
 
       const BACKOFF_MS = [1000, 2000, 5000, 15000, 30000];
       const DEBOUNCE_MS = 300;
@@ -279,6 +282,7 @@ export function renderSpaceLiveSyncScript(): string {
             try {
               const payload = JSON.parse(String(event.data || '{}'));
               if (payload && payload.type === 'space.updated') {
+                if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
                 if (document.hidden) pendingSync = true;
                 else scheduleSync();
               }
@@ -338,21 +342,36 @@ export function renderSpaceLiveSyncScript(): string {
         if (e.key === 'Escape') setTimeout(flushPendingIfIdle, 40);
       });
       window.addEventListener('tp:space-idle', () => setTimeout(flushPendingIfIdle, 20));
-      const teardownWs = () => {
-        unloading = true;
-        if (reconnectTimer) clearTimeout(reconnectTimer);
-        if (debounceTimer) clearTimeout(debounceTimer);
-        if (syncAbort) syncAbort.abort();
+      const closeActiveWs = (reason) => {
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+        if (syncAbort) { syncAbort.abort(); syncAbort = null; }
+        pendingSync = false;
         if (ws) {
           const closing = ws;
           ws = null;
-          try { closing.close(1000, 'page unload'); } catch (error) { console.warn('[touched.page] WS unload close skipped:', error); }
+          try { closing.close(1000, reason || 'leave space'); } catch (error) { console.warn('[touched.page] WS close skipped:', error); }
         }
+      };
+      const teardownWs = () => {
+        unloading = true;
+        closeActiveWs('page unload');
+      };
+      const syncSpaceWsLifecycle = () => {
+        if (unloading) return;
+        if (!hasOwnerSyncRoot()) {
+          reconnectAttempt = 0;
+          closeActiveWs('soft nav leave');
+          return;
+        }
+        reconnectAttempt = 0;
+        if (!document.hidden) connectWs();
       };
       window.addEventListener('pagehide', teardownWs);
       window.addEventListener('beforeunload', teardownWs);
 
       if (typeof window !== 'undefined') {
+        window.__tpSyncSpaceWs = syncSpaceWsLifecycle;
         window.__tpSpaceLiveSync = {
           getState: () => ({
             connected: Boolean(ws && ws.readyState === 1),
@@ -365,7 +384,7 @@ export function renderSpaceLiveSyncScript(): string {
           triggerSync: () => performMainSync(),
         };
       }
-      if (!document.hidden) connectWs();
+      if (typeof tpDeferInitToMount === 'undefined') syncSpaceWsLifecycle();
     })();
 `;
 }

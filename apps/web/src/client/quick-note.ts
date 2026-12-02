@@ -11,7 +11,11 @@ export function renderQuickNoteScript(_config: ClientScriptConfig): ClientScript
         if (!selText) {
           const href = clickableNote.getAttribute('data-note-href');
           if (href) {
-            window.location.assign(href);
+            if (typeof window.__tpSoftNavigate === 'function' && window.__tpSoftNav && window.__tpSoftNav.classifyRoute(href)) {
+              void window.__tpSoftNavigate(href, { mode: 'push' });
+            } else {
+              window.location.assign(href);
+            }
             return;
           }
         }

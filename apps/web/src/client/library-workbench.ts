@@ -25,7 +25,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         if (firstVis) selectWorkOnStage(firstVis, true);
       }
     } catch (error) { console.warn('[touched.page] Fallback:', error); } };
-    initLibraryWorkbenchMount();
+    if (typeof tpDeferInitToMount === 'undefined') initLibraryWorkbenchMount();
     const syncTopicStudioState = () => {
       const form = document.querySelector('[data-topic-edit-form]');
       if (!form) return;
@@ -265,6 +265,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
               } catch (error) { console.warn('[touched.page] Fallback:', error); }
             });
             flashPnFeedback(${JSON.stringify(config.i18nStrings.saved)});
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
           }
         } catch (error) { console.warn('[touched.page] Fallback:', error); }
         return;
@@ -312,6 +313,6 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
       filters: renderLibraryWorkbenchFilters(config),
       ...renderLibraryWorkbenchClicks(),
     },
-    after: `    rebuildCustomSelectMenu(document.querySelector('[data-tm-scope-select]'));`,
+    after: '',
   };
 }

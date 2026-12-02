@@ -5,13 +5,18 @@ export function renderExternalNodesFeedScript(config: ClientScriptConfig): Clien
   return {
     setup: '',
     clicks: {},
-    after: `    syncExternalNodesPanelVisibility = (() => {
+    after: `    const initExternalNodesFeedMount = (signal) => {
       const panel = document.querySelector('[data-external-nodes-panel]');
-      const getFollowingPanel = () => {
-        const tabKey = 'following';
-        return document.querySelector('[data-tab-panel="' + tabKey + '"]');
-      };
-      if ((!panel && !getFollowingPanel()) || typeof tpExternalNodes === 'undefined') return () => {};
+      const getFollowingPanel = () => { const k = 'following'; return document.querySelector('[data-tab-panel="' + k + '"]'); };
+      if ((!panel && !getFollowingPanel()) || typeof tpExternalNodes === 'undefined') {
+        syncExternalNodesPanelVisibility = () => {};
+        if (typeof window !== 'undefined') {
+          window.__tpRefreshExternalNodesFeed = undefined;
+          window.__tpHydrateDirectNodes = undefined;
+        }
+        return;
+      }
+      const evOpt = signal ? { signal } : undefined;
       const listEl = panel ? panel.querySelector('[data-external-nodes-list]') : null;
       const formEl = panel ? panel.querySelector('[data-external-node-form]') : null;
       const inputEl = panel ? panel.querySelector('[data-external-node-input]') : null;
@@ -60,13 +65,8 @@ ${renderExternalNodesCardBuilders(config)}
         if (!listEl || !panel) return;
         const nodes = tpExternalNodes.loadNodes();
         if (countEl) {
-          if (nodes.length > 0) {
-            countEl.textContent = '(' + nodes.length + ')';
-            countEl.hidden = false;
-          } else {
-            countEl.textContent = '';
-            countEl.hidden = true;
-          }
+          countEl.textContent = nodes.length > 0 ? '(' + nodes.length + ')' : '';
+          countEl.hidden = nodes.length === 0;
         }
         if (!userToggledPanel) {
           const shouldCollapse = nodes.length === 0;
@@ -437,7 +437,7 @@ ${renderExternalNodesCardBuilders(config)}
           setStatus(EXT_TXT.subscribedOk.replace('{name}', res.payload.profile.displayName), 'ok');
           renderNodesList();
           renderMergedFeed();
-        });
+        }, evOpt);
       }
       if (panel) panel.addEventListener('click', async (ev) => {
         const refBtn = ev.target.closest?.('[data-ext-node-refresh]');
@@ -471,7 +471,7 @@ ${renderExternalNodesCardBuilders(config)}
           const collapsed = panel.classList.toggle('is-collapsed');
           togBtn.setAttribute('aria-expanded', String(!collapsed));
         }
-      });
+      }, evOpt);
       const syncVisibility = (explicitTab) => {
         const followingPanel = getFollowingPanel();
         const isFollowing = explicitTab
@@ -479,20 +479,17 @@ ${renderExternalNodesCardBuilders(config)}
           : Boolean(followingPanel && followingPanel.style.display !== 'none');
         if (panel) panel.hidden = !isFollowing;
         if (toggleBtn && panel) toggleBtn.setAttribute('aria-expanded', String(!panel.classList.contains('is-collapsed')));
-        if (isFollowing && !hasHydrated) {
-          hasHydrated = true;
-          void hydrateAll(false);
-        } else if (isFollowing) {
-          renderNodesList();
-        }
+        if (isFollowing && !hasHydrated) { hasHydrated = true; void hydrateAll(false); }
+        else if (isFollowing) renderNodesList();
       };
+      syncExternalNodesPanelVisibility = syncVisibility;
       if (typeof window !== 'undefined') {
         window.__tpRefreshExternalNodesFeed = renderMergedFeed;
         window.__tpHydrateDirectNodes = () => hydrateAll(true);
       }
       syncVisibility();
-      return syncVisibility;
-    })();
+    };
+    if (typeof tpDeferInitToMount === 'undefined') initExternalNodesFeedMount();
 `,
   };
 }

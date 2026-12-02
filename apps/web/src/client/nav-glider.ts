@@ -1,5 +1,6 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import { NAV_SWIPE_SCRIPT } from './nav-swipe.js';
+import { NAV_SCROLLBAR_SCRIPT } from './nav-scrollbar.js';
 
 export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
   return {
@@ -171,40 +172,26 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         syncLiquidGliderPassive();
       });
     };
-    const initLiquidGlider = () => {
-      syncLiquidGlider(null);
+    let gliderRo = null;
+    let gliderMo = null;
+    const teardownNavGliderObservers = () => {
+      if (gliderRo) {
+        try { gliderRo.disconnect(); } catch (error) { console.warn('[touched.page] Glider ResizeObserver disconnect fallback:', error); }
+        gliderRo = null;
+      }
+      if (gliderMo) {
+        try { gliderMo.disconnect(); } catch (error) { console.warn('[touched.page] Glider MutationObserver disconnect fallback:', error); }
+        gliderMo = null;
+      }
+      if (gliderSyncRaf) { cancelAnimationFrame(gliderSyncRaf); gliderSyncRaf = 0; }
+      if (gliderAnimTimer) { clearTimeout(gliderAnimTimer); gliderAnimTimer = 0; }
+      if (gliderDeferredTimer) { clearTimeout(gliderDeferredTimer); gliderDeferredTimer = 0; }
+      gliderAnimatingUntil = 0;
     };
-    initLiquidGlider();
-    requestAnimationFrame(syncLiquidGliderPassive);
     window.addEventListener('load', () => syncLiquidGliderPassive());
     window.addEventListener('resize', scheduleLiquidGliderSync);
     if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
       document.fonts.ready.then(scheduleLiquidGliderSync);
-    }
-    const observedGliderNav = document.querySelector('.header-space-tabs');
-    if (observedGliderNav) {
-      if (typeof ResizeObserver !== 'undefined') {
-        const gliderRo = new ResizeObserver(scheduleLiquidGliderSync);
-        gliderRo.observe(observedGliderNav);
-        observedGliderNav.querySelectorAll('.np-tab-trigger').forEach((btn) => gliderRo.observe(btn));
-      }
-      if (typeof MutationObserver !== 'undefined') {
-        const gliderMo = new MutationObserver((records) => {
-          const needsResync = records.some((rec) => {
-            if (rec.target === observedGliderNav || (rec.target && rec.target.hasAttribute && rec.target.hasAttribute('data-liquid-glider'))) return false;
-            if (rec.type === 'attributes' && rec.attributeName === 'class') {
-              const prevCls = String(rec.oldValue || '').split(/\\s+/).filter(Boolean);
-              const nextCls = Array.from(rec.target.classList || []);
-              const prevDirty = prevCls.includes('is-dirty');
-              const nextDirty = nextCls.includes('is-dirty');
-              return prevDirty !== nextDirty;
-            }
-            return true;
-          });
-          if (needsResync) scheduleLiquidGliderSync();
-        });
-        gliderMo.observe(observedGliderNav, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
-      }
     }
 
     const switchSpaceTab = (target) => {
@@ -235,7 +222,8 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         const nextUrl = new URL(location.href);
         nextUrl.searchParams.set('tab', target);
         nextUrl.searchParams.delete('feed');
-        history.replaceState(null, '', nextUrl.href);
+        history.replaceState(history.state, '', nextUrl.href);
+        if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
       } catch (error) { console.warn('[touched.page] Fallback:', error); }
       if (typeof syncExternalNodesPanelVisibility === 'function') syncExternalNodesPanelVisibility(target);
       if (typeof applyDiscoverFilters === 'function') applyDiscoverFilters();
@@ -243,92 +231,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       if (typeof location !== 'undefined' && location.pathname.startsWith('/articles/')) window.scrollTo({ top: 0, behavior: 'instant' });
       return true;
     };
-    if (typeof location !== 'undefined' && location.hash === '#comments' && document.querySelector('.header-space-tabs [data-np-tab-btn="comments"]')) switchSpaceTab('comments');
-
-    const webScrollbar = document.querySelector('[data-web-scrollbar]');
-    const webScrollbarThumb = document.querySelector('[data-web-scrollbar-thumb]');
-    let scrollHideTimer = null;
-    function syncWebScrollbar() {
-      if (!webScrollbar || !webScrollbarThumb) return;
-      const doc = document.documentElement;
-      const scrollHeight = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
-      const clientHeight = window.innerHeight || doc.clientHeight || 1;
-      const maxScroll = Math.max(0, scrollHeight - clientHeight);
-      const isScrollable = maxScroll > 4;
-      webScrollbar.classList.toggle('is-scrollable', isScrollable);
-      if (!isScrollable) {
-        webScrollbarThumb.style.height = '0px';
-        webScrollbarThumb.style.transform = 'translate3d(0,0,0)';
-        return;
-      }
-      const trackHeight = webScrollbar.clientHeight || Math.max(1, clientHeight - 72);
-      const thumbHeight = Math.max(36, Math.round((clientHeight / scrollHeight) * trackHeight));
-      const maxThumbTop = Math.max(0, trackHeight - thumbHeight);
-      const thumbTop = maxScroll > 0 ? Math.min(maxThumbTop, Math.max(0, (window.scrollY / maxScroll) * maxThumbTop)) : 0;
-      webScrollbarThumb.style.height = thumbHeight + 'px';
-      webScrollbarThumb.style.transform = 'translate3d(0,' + thumbTop + 'px,0)';
-    };
-    if (webScrollbar && webScrollbarThumb) {
-      let dragStartY = 0;
-      let dragStartScrollY = 0;
-      webScrollbarThumb.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        dragStartY = ev.clientY;
-        dragStartScrollY = window.scrollY;
-        webScrollbar.classList.add('is-dragging');
-        if (webScrollbarThumb.setPointerCapture) {
-          try { webScrollbarThumb.setPointerCapture(ev.pointerId); } catch (error) { console.warn('[touched.page] Fallback:', error); }
-        }
-      });
-      webScrollbarThumb.addEventListener('pointermove', (ev) => {
-        if (!webScrollbar.classList.contains('is-dragging')) return;
-        const doc = document.documentElement;
-        const scrollHeight = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
-        const clientHeight = window.innerHeight || doc.clientHeight || 1;
-        const maxScroll = Math.max(0, scrollHeight - clientHeight);
-        const trackHeight = webScrollbar.clientHeight || Math.max(1, clientHeight - 72);
-        const thumbHeight = Math.max(36, Math.round((clientHeight / scrollHeight) * trackHeight));
-        const maxThumbTop = Math.max(1, trackHeight - thumbHeight);
-        const deltaY = ev.clientY - dragStartY;
-        const nextScroll = dragStartScrollY + (deltaY / maxThumbTop) * maxScroll;
-        window.scrollTo({ top: Math.max(0, Math.min(maxScroll, nextScroll)), behavior: 'instant' });
-      });
-      const endDrag = (ev) => {
-        if (!webScrollbar.classList.contains('is-dragging')) return;
-        webScrollbar.classList.remove('is-dragging');
-        if (ev && webScrollbarThumb.releasePointerCapture) {
-          try { webScrollbarThumb.releasePointerCapture(ev.pointerId); } catch (error) { console.warn('[touched.page] Fallback:', error); }
-        }
-      };
-      webScrollbarThumb.addEventListener('pointerup', endDrag);
-      webScrollbarThumb.addEventListener('pointercancel', endDrag);
-      webScrollbar.addEventListener('pointerdown', (ev) => {
-        if (ev.target === webScrollbarThumb || webScrollbarThumb.contains(ev.target)) return;
-        const rect = webScrollbar.getBoundingClientRect();
-        const doc = document.documentElement;
-        const scrollHeight = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
-        const clientHeight = window.innerHeight || doc.clientHeight || 1;
-        const maxScroll = Math.max(0, scrollHeight - clientHeight);
-        const thumbHeight = webScrollbarThumb.offsetHeight || 36;
-        const clickRatio = Math.max(0, Math.min(1, (ev.clientY - rect.top - thumbHeight / 2) / Math.max(1, rect.height - thumbHeight)));
-        window.scrollTo({ top: clickRatio * maxScroll, behavior: 'smooth' });
-      });
-      window.addEventListener('scroll', () => {
-        syncWebScrollbar();
-        webScrollbar.classList.add('is-scrolling');
-        if (scrollHideTimer) clearTimeout(scrollHideTimer);
-        scrollHideTimer = setTimeout(() => webScrollbar.classList.remove('is-scrolling'), 700);
-      }, { passive: true });
-      window.addEventListener('resize', syncWebScrollbar, { passive: true });
-      window.addEventListener('load', syncWebScrollbar);
-      if (typeof ResizeObserver !== 'undefined' && document.body) {
-        new ResizeObserver(syncWebScrollbar).observe(document.body);
-      }
-      syncWebScrollbar();
-      requestAnimationFrame(syncWebScrollbar);
-    }
-
+${NAV_SCROLLBAR_SCRIPT}
     const getVisiblePillTabs = () => {
       const nav = document.querySelector('.header-space-tabs');
       if (!nav || getComputedStyle(nav).display === 'none') return [];
@@ -347,105 +250,137 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       return false;
     };
 
-    if (observedGliderNav) {
-      let dragPointerId = null;
-      let dragStartX = 0;
-      let isPillDragging = false;
-      let hasPointerCapture = false;
-      let dragHoveredBtn = null;
-      let dragGliderX = 0;
-      let suppressNextPillClick = false;
-      const findTabAtClientX = (clientX, tabs) => {
-        if (!tabs.length) return null;
-        let closest = tabs[0];
-        let bestDist = Infinity;
-        for (let i = 0; i < tabs.length; i++) {
-          const r = tabs[i].getBoundingClientRect();
-          if (clientX >= r.left && clientX <= r.right) return tabs[i];
-          const center = (r.left + r.right) * 0.5;
-          const dist = Math.abs(clientX - center);
-          if (dist < bestDist) { bestDist = dist; closest = tabs[i]; }
+    const initNavGliderMount = (signal) => {
+      teardownNavGliderObservers();
+      syncLiquidGlider(null);
+      requestAnimationFrame(syncLiquidGliderPassive);
+      const observedGliderNav = document.querySelector('.header-space-tabs');
+      if (observedGliderNav) {
+        if (typeof ResizeObserver !== 'undefined') {
+          gliderRo = new ResizeObserver(scheduleLiquidGliderSync);
+          gliderRo.observe(observedGliderNav);
+          observedGliderNav.querySelectorAll('.np-tab-trigger').forEach((btn) => gliderRo.observe(btn));
         }
-        return closest;
-      };
-      const releasePillDrag = (ev, commit) => {
-        if (dragPointerId === null) return;
-        const pid = dragPointerId;
-        const wasDragging = isPillDragging;
-        const targetBtn = dragHoveredBtn;
-        const lastX = dragGliderX;
-        dragPointerId = null;
-        isPillDragging = false;
-        dragHoveredBtn = null;
-        if (hasPointerCapture && observedGliderNav.releasePointerCapture) {
-          try { observedGliderNav.releasePointerCapture(pid); } catch (error) { console.warn('[touched.page] Fallback:', error); }
+        if (typeof MutationObserver !== 'undefined') {
+          gliderMo = new MutationObserver((records) => {
+            const needsResync = records.some((rec) => {
+              if (rec.target === observedGliderNav || (rec.target && rec.target.hasAttribute && rec.target.hasAttribute('data-liquid-glider'))) return false;
+              if (rec.type === 'attributes' && rec.attributeName === 'class') {
+                const prevCls = String(rec.oldValue || '').split(/\\s+/).filter(Boolean);
+                const nextCls = Array.from(rec.target.classList || []);
+                return prevCls.includes('is-dirty') !== nextCls.includes('is-dirty');
+              }
+              return true;
+            });
+            if (needsResync) scheduleLiquidGliderSync();
+          });
+          gliderMo.observe(observedGliderNav, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
         }
-        hasPointerCapture = false;
-        if (!wasDragging) return;
-        if (commit && targetBtn) {
-          suppressNextPillClick = true;
-          setTimeout(() => { suppressNextPillClick = false; }, 120);
-          if (!targetBtn.classList.contains('is-active')) {
-            activatePillTabByElement(targetBtn);
-            if (!targetBtn.classList.contains('is-active')) syncLiquidGlider(lastX);
+        const evOpt = signal ? { signal } : undefined;
+        const capOpt = signal ? { capture: true, signal } : true;
+        let dragPointerId = null;
+        let dragStartX = 0;
+        let isPillDragging = false;
+        let hasPointerCapture = false;
+        let dragHoveredBtn = null;
+        let dragGliderX = 0;
+        let suppressNextPillClick = false;
+        const findTabAtClientX = (clientX, tabs) => {
+          if (!tabs.length) return null;
+          let closest = tabs[0];
+          let bestDist = Infinity;
+          for (let i = 0; i < tabs.length; i++) {
+            const r = tabs[i].getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) return tabs[i];
+            const center = (r.left + r.right) * 0.5;
+            const dist = Math.abs(clientX - center);
+            if (dist < bestDist) { bestDist = dist; closest = tabs[i]; }
+          }
+          return closest;
+        };
+        const releasePillDrag = (ev, commit) => {
+          if (dragPointerId === null) return;
+          const pid = dragPointerId;
+          const wasDragging = isPillDragging;
+          const targetBtn = dragHoveredBtn;
+          const lastX = dragGliderX;
+          dragPointerId = null;
+          isPillDragging = false;
+          dragHoveredBtn = null;
+          if (hasPointerCapture && observedGliderNav.releasePointerCapture) {
+            try { observedGliderNav.releasePointerCapture(pid); } catch (error) { console.warn('[touched.page] Fallback:', error); }
+          }
+          hasPointerCapture = false;
+          if (!wasDragging) return;
+          if (commit && targetBtn) {
+            suppressNextPillClick = true;
+            setTimeout(() => { suppressNextPillClick = false; }, 120);
+            if (!targetBtn.classList.contains('is-active')) {
+              activatePillTabByElement(targetBtn);
+              if (!targetBtn.classList.contains('is-active')) syncLiquidGlider(lastX);
+            } else {
+              syncLiquidGlider(lastX);
+            }
           } else {
-            syncLiquidGlider(lastX);
+            syncLiquidGlider(null);
           }
-        } else {
-          syncLiquidGlider(null);
-        }
-      };
-      observedGliderNav.addEventListener('click', (ev) => {
-        if (suppressNextPillClick && ev.isTrusted) {
-          suppressNextPillClick = false;
-          ev.preventDefault();
-          ev.stopPropagation();
-        }
-      }, true);
-      observedGliderNav.addEventListener('pointerdown', (ev) => {
-        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-        const tabs = getVisiblePillTabs();
-        if (tabs.length < 2) return;
-        dragPointerId = ev.pointerId;
-        dragStartX = ev.clientX;
-        isPillDragging = false;
-        hasPointerCapture = false;
-        dragHoveredBtn = findTabAtClientX(ev.clientX, tabs);
-      });
-      observedGliderNav.addEventListener('pointermove', (ev) => {
-        if (dragPointerId === null || ev.pointerId !== dragPointerId) return;
-        const tabs = getVisiblePillTabs();
-        const glider = observedGliderNav.querySelector('[data-liquid-glider]');
-        if (tabs.length < 2 || !glider) return;
-        if (!isPillDragging) {
-          if (Math.abs(ev.clientX - dragStartX) <= 6) return;
-          isPillDragging = true;
-          if (observedGliderNav.setPointerCapture) {
-            try { observedGliderNav.setPointerCapture(ev.pointerId); hasPointerCapture = true; } catch (error) { console.warn('[touched.page] Fallback:', error); }
+        };
+        observedGliderNav.addEventListener('click', (ev) => {
+          if (suppressNextPillClick && ev.isTrusted) {
+            suppressNextPillClick = false;
+            ev.preventDefault();
+            ev.stopPropagation();
           }
-        }
-        const navRect = observedGliderNav.getBoundingClientRect();
-        const hovered = findTabAtClientX(ev.clientX, tabs);
-        dragHoveredBtn = hovered;
-        const hoveredRect = hovered ? hovered.getBoundingClientRect() : tabs[0].getBoundingClientRect();
-        const firstRect = tabs[0].getBoundingClientRect();
-        const lastRect = tabs[tabs.length - 1].getBoundingClientRect();
-        const minX = firstRect.left - navRect.left - (observedGliderNav.clientLeft || 0);
-        const maxX = Math.max(minX, (lastRect.right - navRect.left - (observedGliderNav.clientLeft || 0)) - hoveredRect.width);
-        const rawX = (ev.clientX - navRect.left - (observedGliderNav.clientLeft || 0)) - hoveredRect.width * 0.5;
-        dragGliderX = Math.max(minX, Math.min(maxX, rawX));
-        glider.classList.remove('is-animating', 'is-stretching');
-        glider.style.opacity = '1';
-        glider.style.width = hoveredRect.width + 'px';
-        glider.style.transform = 'translate3d(' + dragGliderX + 'px, 0, 0)';
-      });
-      observedGliderNav.addEventListener('pointerup', (ev) => {
-        if (ev.pointerId === dragPointerId) releasePillDrag(ev, true);
-      });
-      observedGliderNav.addEventListener('pointercancel', (ev) => {
-        if (ev.pointerId === dragPointerId) releasePillDrag(ev, false);
-      });
-    }
+        }, capOpt);
+        observedGliderNav.addEventListener('pointerdown', (ev) => {
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          const tabs = getVisiblePillTabs();
+          if (tabs.length < 2) return;
+          dragPointerId = ev.pointerId;
+          dragStartX = ev.clientX;
+          isPillDragging = false;
+          hasPointerCapture = false;
+          dragHoveredBtn = findTabAtClientX(ev.clientX, tabs);
+        }, evOpt);
+        observedGliderNav.addEventListener('pointermove', (ev) => {
+          if (dragPointerId === null || ev.pointerId !== dragPointerId) return;
+          const tabs = getVisiblePillTabs();
+          const glider = observedGliderNav.querySelector('[data-liquid-glider]');
+          if (tabs.length < 2 || !glider) return;
+          if (!isPillDragging) {
+            if (Math.abs(ev.clientX - dragStartX) <= 6) return;
+            isPillDragging = true;
+            if (observedGliderNav.setPointerCapture) {
+              try { observedGliderNav.setPointerCapture(ev.pointerId); hasPointerCapture = true; } catch (error) { console.warn('[touched.page] Fallback:', error); }
+            }
+          }
+          const navRect = observedGliderNav.getBoundingClientRect();
+          const hovered = findTabAtClientX(ev.clientX, tabs);
+          dragHoveredBtn = hovered;
+          const hoveredRect = hovered ? hovered.getBoundingClientRect() : tabs[0].getBoundingClientRect();
+          const firstRect = tabs[0].getBoundingClientRect();
+          const lastRect = tabs[tabs.length - 1].getBoundingClientRect();
+          const minX = firstRect.left - navRect.left - (observedGliderNav.clientLeft || 0);
+          const maxX = Math.max(minX, (lastRect.right - navRect.left - (observedGliderNav.clientLeft || 0)) - hoveredRect.width);
+          const rawX = (ev.clientX - navRect.left - (observedGliderNav.clientLeft || 0)) - hoveredRect.width * 0.5;
+          dragGliderX = Math.max(minX, Math.min(maxX, rawX));
+          glider.classList.remove('is-animating', 'is-stretching');
+          glider.style.opacity = '1';
+          glider.style.width = hoveredRect.width + 'px';
+          glider.style.transform = 'translate3d(' + dragGliderX + 'px, 0, 0)';
+        }, evOpt);
+        observedGliderNav.addEventListener('pointerup', (ev) => {
+          if (ev.pointerId === dragPointerId) releasePillDrag(ev, true);
+        }, evOpt);
+        observedGliderNav.addEventListener('pointercancel', (ev) => {
+          if (ev.pointerId === dragPointerId) releasePillDrag(ev, false);
+        }, evOpt);
+      }
+      if (typeof location !== 'undefined' && location.hash === '#comments' && document.querySelector('.header-space-tabs [data-np-tab-btn="comments"]')) {
+        switchSpaceTab('comments');
+      }
+    };
+    if (typeof tpDeferInitToMount === 'undefined') initNavGliderMount();
 
 ${NAV_SWIPE_SCRIPT}
 `,
@@ -473,14 +408,19 @@ ${NAV_SWIPE_SCRIPT}
       }
 `,
     },
-    after: `    document.querySelectorAll('[data-theme-select]').forEach((el) => {
-      el.addEventListener('change', (event) => applyThemeMode(event.target.value));
-    });
-    document.querySelector('[data-hl-select]')?.addEventListener('change', (event) => {
-      const locale = event.target.value;
-      if (!['zh-CN', 'zh-TW', 'ja', 'ko', 'en'].includes(locale)) return;
-      try { localStorage.setItem('tp-hl', locale); } catch (error) { console.warn('[touched.page] Fallback:', error); }
-      const url = new URL(location.href); url.searchParams.set('hl', locale); location.assign(url.href);
+    after: `    document.addEventListener('change', (event) => {
+      const t = event.target;
+      if (!t || !t.matches) return;
+      if (t.matches('[data-theme-select]')) {
+        applyThemeMode(t.value);
+        return;
+      }
+      if (t.matches('[data-hl-select]')) {
+        const locale = t.value;
+        if (!['zh-CN', 'zh-TW', 'ja', 'ko', 'en'].includes(locale)) return;
+        try { localStorage.setItem('tp-hl', locale); } catch (error) { console.warn('[touched.page] Fallback:', error); }
+        const url = new URL(location.href); url.searchParams.set('hl', locale); location.assign(url.href);
+      }
     });
 `,
   };

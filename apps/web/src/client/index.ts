@@ -23,6 +23,7 @@ import { renderWorkReviewsSwitchScript } from './work-reviews-switch.js';
 import { renderTopicPageScript } from './topic-page.js';
 import { renderMobileSmartStickyScript } from './mobile-smart-sticky.js';
 import { renderSpaceLiveSyncScript } from './space-live-sync.js';
+import { renderSoftNavScript } from './soft-nav.js';
 import { renderClientSourceBadgeHelpers } from '../utils/verified-sources.js';
 
 /** Server-resolved labels and identity used by the inline browser script. */
@@ -218,12 +219,13 @@ export function renderClientScript(config: ClientScriptConfig): string {
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
-  return `${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+  return `    const tpDeferInitToMount = true;
+${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }

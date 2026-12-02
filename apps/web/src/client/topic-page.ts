@@ -77,7 +77,8 @@ export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptP
           try {
             const nextUrl = new URL(location.href);
             nextUrl.searchParams.set('view', nextView);
-            history.replaceState(null, '', nextUrl.href);
+            history.replaceState(history.state, '', nextUrl.href);
+            if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
           } catch (error) {
             console.warn('[touched.page] Topic view URL update failed:', error);
           }

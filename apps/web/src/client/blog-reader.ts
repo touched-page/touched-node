@@ -200,7 +200,8 @@ ${renderBlogFilterPopoverSetup()}    const syncBlogWorkbench = (wb, opts = {}) =
           if (sortOrder === 'asc') url.searchParams.set('sort', 'asc'); else url.searchParams.delete('sort');
           if (currentPage > 1) url.searchParams.set('page', String(currentPage)); else url.searchParams.delete('page');
           if (perPage !== 5) url.searchParams.set('perPage', String(perPage)); else url.searchParams.delete('perPage');
-          history.replaceState(null, '', url.pathname + url.search + url.hash);
+          history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+          if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
         } catch (error) { console.warn('[touched.page] Client fallback:', error); }
       }
     };
@@ -216,6 +217,7 @@ ${renderBlogFilterPopoverClicks()}      const blogDelBtn = e.target.closest('[da
         if (!artId) return;
         const wb = blogDelBtn.closest('[data-blog-workbench]');
         fetch('/articles/' + encodeURIComponent(artId) + '/delete', { method: 'POST' }).catch((error) => { console.warn('[touched.page] Request failed:', error); });
+        if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
         document.querySelectorAll('[data-blog-item][data-blog-id="' + artId + '"], [data-blog-tree-item="' + artId + '"], article[data-article-id="' + artId + '"]').forEach((el) => el.remove());
         if (wb) {
           const remaining = wb.querySelectorAll('[data-blog-item]').length;
@@ -316,7 +318,7 @@ ${renderBlogFilterPopoverClicks()}      const blogDelBtn = e.target.closest('[da
           const mobileDrawer = tocLink.closest('details[data-essay-toc-mobile]');
           if (mobileDrawer) mobileDrawer.removeAttribute('open');
           anchorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          try { history.replaceState(null, '', '#' + targetId); } catch (error) { console.warn('[touched.page] Client fallback:', error); }
+          try { history.replaceState(history.state, '', '#' + targetId); } catch (error) { console.warn('[touched.page] Client fallback:', error); }
           return;
         }
       }
@@ -403,7 +405,6 @@ ${renderBlogFilterPopoverAfter()}    document.addEventListener('keydown', (e) =>
       }
     };
     window.addEventListener('scroll', syncEssayTocScrollSpy, { passive: true });
-    syncEssayTocScrollSpy();
     const initBlogWorkbenchMount = () => {
       document.querySelectorAll('[data-blog-workbench]').forEach((wb) => {
         const inp = wb.querySelector('input[data-blog-search]');
@@ -414,7 +415,7 @@ ${renderBlogFilterPopoverAfter()}    document.addEventListener('keydown', (e) =>
         }
       });
     };
-    initBlogWorkbenchMount();
+    if (typeof tpDeferInitToMount === 'undefined') { syncEssayTocScrollSpy(); initBlogWorkbenchMount(); }
 `,
   };
 }

@@ -87,6 +87,7 @@ export function renderSettingsAccountModalsScript(): string {
 
       const getFetch = () => (typeof fetch === 'function' ? fetch : window.fetch.bind(window));
 
+      if (typeof window !== 'undefined') window.__tpReadSettingsFlashToast = readSessionFlashToast;
       readSessionFlashToast();
 
       document.addEventListener('input', (e) => {
@@ -204,6 +205,7 @@ export function renderSettingsAccountModalsScript(): string {
             }
             closeAccountModal(dialog);
             clearProfileDirtyState();
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             const tpl = dialog.getAttribute('data-msg-success') || '{provider}';
             const successMsg = tpl.replace('{provider}', providerLabel);
             storeSessionFlashToast(successMsg);

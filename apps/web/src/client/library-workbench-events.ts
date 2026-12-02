@@ -225,6 +225,7 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ workId, targetTier }),
           });
+          if (res.ok && typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
           flashPnFeedback(res.ok ? ${JSON.stringify(config.i18nStrings.saved)} : ${JSON.stringify(config.i18nStrings.saveFailed)});
         } catch (error) {
           console.warn('[touched.page] Tier move failed:', error);

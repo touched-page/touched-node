@@ -20,6 +20,7 @@ import { TOPIC_PAGE_CSS } from './topic-page.js';
 import { SETTINGS_MOBILE_CSS } from './settings-mobile.js';
 import { SETTINGS_ACCOUNT_CONTROLS_CSS } from './settings-account-controls.js';
 import { WAVE_A_CSS } from './wave-a.js';
+import { SOFT_NAV_CSS } from './soft-nav.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -50,5 +51,6 @@ export const GLOBAL_STUDY_CSS = [
   SETTINGS_MOBILE_CSS,
   SETTINGS_ACCOUNT_CONTROLS_CSS,
   WAVE_A_CSS,
+  SOFT_NAV_CSS,
   RATING_OVERRIDES_CSS
 ].join('');

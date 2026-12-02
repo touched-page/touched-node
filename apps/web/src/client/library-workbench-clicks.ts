@@ -372,6 +372,7 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
           body: JSON.stringify({ workId: targetWorkId, targetTier: 'restore' }),
         }).then((res) => {
           if (!res.ok) throw new Error('restore failed');
+          if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
           if (row) row.remove();
           if (inbox) {
             const remaining = inbox.querySelectorAll('[data-inbox-work]').length;
@@ -447,7 +448,8 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
               if (activeTopicId) nextUrl.searchParams.set('topic', activeTopicId);
               else nextUrl.searchParams.delete('topic');
             }
-            history.replaceState(null, '', nextUrl.href);
+            history.replaceState(history.state, '', nextUrl.href);
+            if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
           } catch (error) { console.warn('[touched.page] Client fallback:', error); }
           return;
         }

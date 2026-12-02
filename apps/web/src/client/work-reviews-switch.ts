@@ -192,6 +192,7 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
             try {
               const u = new URL(nextHref, location.href);
               history.replaceState(null, '', u.pathname + u.search);
+              if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
             } catch (error) {
               console.warn('[touched.page] Work tab replaceState skipped:', error);
             }
@@ -283,6 +284,7 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
                   if (activeTabNow === 'posts') finalSyncUrl.searchParams.set('tab', 'posts');
                   else finalSyncUrl.searchParams.delete('tab');
                   history.replaceState(null, '', finalSyncUrl.pathname + finalSyncUrl.search);
+                  if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
                   if (
                     typeof window.scrollTo === 'function' &&
                     ((window.scrollX || 0) !== savedScrollX || (window.scrollY || 0) !== savedScrollY)
@@ -315,10 +317,16 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
       }
 `,
     },
-    after: `    (() => {
+    after: `    const initWorkReviewsMount = () => {
+      if (tpWorkReviewsAbort) {
+        try { tpWorkReviewsAbort.abort(); } catch (error) { console.warn('[touched.page] Work reviews abort fallback:', error); }
+        tpWorkReviewsAbort = null;
+      }
+      tpWorkReviewsReqSeq += 1;
       const workRegion = document.querySelector('[data-work-reviews-region]');
       if (workRegion) applyWorkLayout(workRegion, readWorkLayoutPref());
-    })();
+    };
+    if (typeof tpDeferInitToMount === 'undefined') initWorkReviewsMount();
 `,
   };
 }

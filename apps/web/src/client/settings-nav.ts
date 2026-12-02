@@ -1,9 +1,11 @@
 export function renderSettingsNavScript(): string {
   return `
-    (function initSettingsSectionNav() {
+    const initSettingsSectionNavMount = (signal) => {
       const shell = document.querySelector('[data-settings-shell]');
       const nav = document.querySelector('[data-settings-nav]');
       if (!nav) return;
+      const evOpt = signal ? { signal } : undefined;
+      const passiveOpt = signal ? { passive: true, signal } : { passive: true };
       const links = Array.from(nav.querySelectorAll('[data-settings-nav-link]'));
       const sections = Array.from(document.querySelectorAll('[data-settings-section]'));
       if (!links.length || !sections.length) return;
@@ -144,7 +146,7 @@ export function renderSettingsNavScript(): string {
         } catch (error) {
           console.warn('[touched.page] Settings hash update failed:', error);
         }
-      });
+      }, evOpt);
 
       // Mobile Scheme A — iOS drill-in row tap
       mobRows.forEach((row) => {
@@ -163,7 +165,7 @@ export function renderSettingsNavScript(): string {
           } catch (error) {
             console.warn('[touched.page] Settings mobile pushState failed:', error);
           }
-        });
+        }, evOpt);
       });
 
       // Mobile Scheme A — Sticky subbar Back button
@@ -188,10 +190,11 @@ export function renderSettingsNavScript(): string {
           } catch (error) {
             console.warn('[touched.page] Settings mobile back replaceState failed:', error);
           }
-        });
+        }, evOpt);
       }
 
       const handleLocationSync = () => {
+        if (window.location.pathname !== '/settings') return;
         const oldSection = shell?.getAttribute('data-mobile-section');
         const mapped = resolveSectionIdForHash(window.location.hash);
         if (mapped) {
@@ -206,18 +209,18 @@ export function renderSettingsNavScript(): string {
       };
 
       const releaseClickLock = () => { clickLockId = ''; clickLockUntil = 0; };
-      window.addEventListener('wheel', releaseClickLock, { passive: true });
-      window.addEventListener('touchstart', releaseClickLock, { passive: true });
-      window.addEventListener('scroll', scheduleSync, { passive: true });
+      window.addEventListener('wheel', releaseClickLock, passiveOpt);
+      window.addEventListener('touchstart', releaseClickLock, passiveOpt);
+      window.addEventListener('scroll', scheduleSync, passiveOpt);
       let wasMobile = isMobileSettings();
       window.addEventListener('resize', () => {
         const mobile = isMobileSettings();
         if (mobile && !wasMobile) handleLocationSync();
         if (!mobile) scheduleSync();
         wasMobile = mobile;
-      }, { passive: true });
-      window.addEventListener('hashchange', handleLocationSync);
-      window.addEventListener('popstate', handleLocationSync);
+      }, passiveOpt);
+      window.addEventListener('hashchange', handleLocationSync, evOpt);
+      window.addEventListener('popstate', handleLocationSync, evOpt);
 
       const initialHash = typeof window !== 'undefined' && window.location ? window.location.hash : '';
       const hashSectionId = resolveSectionIdForHash(initialHash);
@@ -254,6 +257,8 @@ export function renderSettingsNavScript(): string {
         setActive(sections[0].id);
         scheduleSync();
       }
-    })();
+    };
+    if (typeof window !== 'undefined') window.__tpMountSettingsNav = initSettingsSectionNavMount;
+    if (typeof tpDeferInitToMount === 'undefined') initSettingsSectionNavMount();
 `;
 }

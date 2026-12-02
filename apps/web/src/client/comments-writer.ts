@@ -224,7 +224,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         fetch('/api/comment/' + encodeURIComponent(id), {
           method: 'PUT', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ like: isLiked }),
         })
-          .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); })
+          .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache(); })
           .catch((error) => {
             if (likeBtn._tpLikeSeq === seq) {
               likeBtn.classList.toggle('is-liked', prevLiked);
@@ -287,7 +287,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
           headers: { 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({ commentId, targetType, targetId }),
         })
-          .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); })
+          .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache(); })
           .catch((error) => {
             if (parentDrawer && !parentDrawer.isConnected && parentDrawerParent) {
               parentDrawerParent.insertBefore(parentDrawer, parentDrawerNext);
@@ -451,6 +451,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         })
         .then((data) => {
           if (data && data.comment && createdItem) {
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             const delBtn = createdItem.querySelector('[data-delete-comment]');
             if (delBtn) delBtn.setAttribute('data-delete-comment', data.comment.id);
             const likeBtn = createdItem.querySelector('[data-like-comment]');

@@ -4,22 +4,25 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
   const inf = config.i18nStrings.infiniteFeed;
   const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
   return {
-    setup: `    const tpViewerMutes = (() => {
-      const state = { workIds: new Set(), handles: new Set(), sourceKeys: new Set() };
+    setup: `    const tpViewerMutes = { workIds: new Set(), handles: new Set(), sourceKeys: new Set() };
+    const initViewerMutesMount = () => {
+      const el = document.getElementById('tp-viewer-mutes-data');
+      if (!el || !el.textContent) return;
       try {
-        const el = document.getElementById('tp-viewer-mutes-data');
-        if (el && el.textContent) {
-          const parsed = JSON.parse(el.textContent);
-          (parsed.workIds || []).forEach((v) => state.workIds.add(String(v)));
-          (parsed.handles || []).forEach((v) => state.handles.add(String(v).toLowerCase()));
-          (parsed.sourceKeys || []).forEach((v) => state.sourceKeys.add(String(v)));
-        }
+        const parsed = JSON.parse(el.textContent);
+        tpViewerMutes.workIds.clear();
+        tpViewerMutes.handles.clear();
+        tpViewerMutes.sourceKeys.clear();
+        (parsed.workIds || []).forEach((v) => tpViewerMutes.workIds.add(String(v)));
+        (parsed.handles || []).forEach((v) => tpViewerMutes.handles.add(String(v).toLowerCase()));
+        (parsed.sourceKeys || []).forEach((v) => tpViewerMutes.sourceKeys.add(String(v)));
       } catch (error) {
         console.warn('[touched.page] Viewer mutes bootstrap skipped:', error);
       }
-      if (typeof window !== 'undefined') window.__tpViewerMutes = state;
-      return state;
-    })();
+      if (typeof window !== 'undefined') window.__tpViewerMutes = tpViewerMutes;
+    };
+    if (typeof window !== 'undefined') window.__tpViewerMutes = tpViewerMutes;
+    if (typeof tpDeferInitToMount === 'undefined') initViewerMutesMount();
     const closeCardMuteMenus = () => {
       document.querySelectorAll('[data-card-mute-wrap].is-open').forEach((wrap) => {
         wrap.classList.remove('is-open');
@@ -111,6 +114,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
             if (actionType === 'work' && workId) tpViewerMutes.workIds.add(workId);
             if (actionType === 'user' && handle) tpViewerMutes.handles.add(handle.toLowerCase());
             addedSources.forEach((k) => tpViewerMutes.sourceKeys.add(k));
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (typeof window.__tpRefreshExternalNodesFeed === 'function') window.__tpRefreshExternalNodesFeed();
             const msgTpl = actionType === 'work' ? ${JSON.stringify(inf.hiddenWorkToast)} : ${JSON.stringify(inf.mutedUserToast)};
             const msg = msgTpl.replace('{title}', label).replace('{name}', label);
@@ -129,6 +133,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
                       if (actionType === 'work' && workId) tpViewerMutes.workIds.delete(workId);
                       if (actionType === 'user' && handle) tpViewerMutes.handles.delete(handle.toLowerCase());
                       addedSources.forEach((k) => tpViewerMutes.sourceKeys.delete(k));
+                      if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
                       if (typeof window.__tpRefreshExternalNodesFeed === 'function') window.__tpRefreshExternalNodesFeed();
                       if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(config.i18nStrings.wave2.undone)} });
                     })
@@ -181,6 +186,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
                 return null;
               });
               if (!res.ok || !data || !data.ok || !data.mute) throw new Error('HTTP ' + res.status);
+              if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
               setWorkMuteUi(data.mute.id);
               if (typeof showToast === 'function') {
                 showToast({
@@ -212,6 +218,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
           })
             .then((res) => {
               if (!res.ok) throw new Error('HTTP ' + res.status);
+              if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
               setWorkMuteUi('');
               if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.unmutedToast)} });
             })
@@ -237,6 +244,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
         })
           .then((res) => {
             if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             const row = document.querySelector('[data-muted-row="' + muteId + '"]');
             const list = row ? row.parentElement : null;
             if (row) row.remove();

@@ -125,6 +125,7 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
               return null;
             }
             if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             matchingBtns.forEach((el) => { delete el.dataset.busy; });
             if (typeof showToast === 'function') {
               const tpl = surface === 'library' ? ${JSON.stringify(collectedToLibToastTpl)} : ${JSON.stringify(collectedToastTpl)};

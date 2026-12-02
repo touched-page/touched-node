@@ -36,7 +36,8 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
             const url = new URL(location.href);
             url.searchParams.set('tab', nextTab === 'latest' ? 'recommended' : 'following');
             url.searchParams.delete('feed');
-            history.replaceState(null, '', url.href);
+            history.replaceState(history.state, '', url.href);
+            if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
           } catch (error) {
             console.warn('[touched.page] Tab URL update failed:', error);
           }
@@ -94,6 +95,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
               throw new Error('HTTP ' + res.status);
             }
             applyLikeState(Boolean(data.liked), data.likeCount);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             return data;
           })
           .catch((error) => {
@@ -154,6 +156,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
               throw new Error('HTTP ' + res.status);
             }
             applyArticleLikeState(Boolean(data.liked), data.likeCount);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             return data;
           })
           .catch((error) => {
@@ -257,6 +260,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
             if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
             const isFollowing = Boolean(data.following);
             applyFollowUi(isFollowing);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (isFollowing !== prevFollowing) {
               adjustProfileCounts(isFollowing ? 1 : -1);
             }
@@ -279,7 +283,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
         return;
       }
 `,
-    after: `    (() => {
+    after: `    const initFollowDialogDeepLinkMount = () => {
       try {
         const params = new URLSearchParams(location.search);
         const autoDlg = params.get('dialog');
@@ -289,13 +293,14 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
             trigger.click();
             params.delete('dialog');
             const nextQs = params.toString();
-            history.replaceState(null, '', location.pathname + (nextQs ? '?' + nextQs : '') + location.hash);
+            history.replaceState(history.state, '', location.pathname + (nextQs ? '?' + nextQs : '') + location.hash);
+            if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
           }
         }
       } catch (error) {
         console.warn('[touched.page] Follow dialog deep-link skipped:', error);
       }
-    })();
+    };
 `,
   };
 }

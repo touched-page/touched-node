@@ -59,6 +59,7 @@ export function renderSettingsProfileEvents(): string {
             }
             const hiddenNext = document.querySelector('[data-oauth-vis-next="' + provider + '"]');
             if (hiddenNext) hiddenNext.value = confirmed ? 'false' : 'true';
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
           }
         } catch (err) {
           console.warn('[touched.page] Failed to toggle OAuth visibility:', err);

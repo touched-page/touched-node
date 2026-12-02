@@ -162,6 +162,7 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
             if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
             const persisted = Boolean(data.personalizationEnabled);
             applyPrefUi(persisted);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (isDiscoverBtn) {
               await loadDiscoverFeedPage('latest', { replace: true, personalizedOverride: persisted });
             }
@@ -270,11 +271,21 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
       }
 `,
     },
-    after: `    (() => {
+    after: `    let tpDiscoverObserver = null;
+    const teardownDiscoverInfiniteObserver = () => {
+      if (tpDiscoverObserver) {
+        try { tpDiscoverObserver.disconnect(); } catch (error) { console.warn('[touched.page] Discover observer disconnect fallback:', error); }
+        tpDiscoverObserver = null;
+      }
+      tpFeedInFlight.latest = false;
+      tpFeedInFlight.following = false;
+    };
+    const initDiscoverInfiniteMount = () => {
+      teardownDiscoverInfiniteObserver();
       if (typeof IntersectionObserver !== 'function') return;
       const sentinels = Array.from(document.querySelectorAll('[data-feed-sentinel]'));
       if (!sentinels.length) return;
-      const observer = new IntersectionObserver(
+      tpDiscoverObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
@@ -291,8 +302,9 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
         },
         { rootMargin: '400px 0px' },
       );
-      sentinels.forEach((s) => observer.observe(s));
-    })();
+      sentinels.forEach((s) => tpDiscoverObserver.observe(s));
+    };
+    if (typeof tpDeferInitToMount === 'undefined') initDiscoverInfiniteMount();
 `,
   };
 }

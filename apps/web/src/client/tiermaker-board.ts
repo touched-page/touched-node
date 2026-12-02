@@ -95,7 +95,8 @@ ${quickPicker.panelClicks}      }
       const url = new URL(location.href);
       if (topicId) url.searchParams.set('topic', topicId);
       else url.searchParams.delete('topic');
-      history.replaceState(null, '', url.href);
+      history.replaceState(history.state, '', url.href);
+      if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
       const allCards = Array.from(tmPanel.querySelectorAll('.poster-card'));
       const poolBadge = tmPanel.querySelector('.tm-ready-pool .badge-accent');
       const manageLink = document.getElementById('tm-manage-topic-link');
@@ -222,7 +223,7 @@ ${quickPicker.panelClicks}      }
       }
       syncTierExpandButtons();
     }
-    initTiermakerDom();
+    if (typeof tpDeferInitToMount === 'undefined') initTiermakerDom();
     function getTmPosterHeight() {
       const isMobile = window.innerWidth <= 768;
       const key = isMobile ? 'tp-tm-h-mobile' : 'tp-tm-h-desktop';
@@ -385,6 +386,7 @@ ${quickPicker.panelClicks}      }
           const hasNewerInFlight = Array.from(st.inFlight).some((s) => s > mySeq);
           if (st.inFlight.size === 0 && typeof window !== 'undefined') window.dispatchEvent(new Event('tp:space-idle'));
           if (response.ok) {
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (mySeq > st.committedSeq) {
               st.committedSeq = mySeq;
               st.committedTier = targetTier;

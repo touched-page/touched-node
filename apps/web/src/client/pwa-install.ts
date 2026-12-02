@@ -120,6 +120,7 @@ export function renderPwaInstallScript(): string {
         }
       });
 
+      if (typeof window !== 'undefined') window.__tpSyncPwaInstallUi = syncPwaInstallUi;
       syncPwaInstallUi();
     })();
 `;

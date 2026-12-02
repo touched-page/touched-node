@@ -452,7 +452,8 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         items[items.length - 1]?.focus();
       }
     });
-    if (typeof window !== 'undefined') {
+    const initLibraryAddWorkMount = () => {
+      if (typeof window === 'undefined') return;
       try {
         const params = new URLSearchParams(location.search);
         if (params.get('add') === '1') {
@@ -463,10 +464,13 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
             loadAddWorkSearchResults(dlg, '');
             params.delete('add');
             const qs = params.toString();
-            history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+            history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+            if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
           }
         }
       } catch (error) { console.warn('[touched.page] Add-work query trigger skipped:', error); }
+    };
+    if (typeof window !== 'undefined') {
       window.addEventListener('resize', () => closeMobMoreMenus(), { passive: true });
       window.addEventListener('scroll', (ev) => {
         if (ev.target && ev.target.closest && ev.target.closest('[data-mob-more-menu]')) return;

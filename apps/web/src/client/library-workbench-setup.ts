@@ -116,7 +116,7 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
         rebuildCustomSelectMenu(select);
       });
     };
-    initCustomSelects();
+    if (typeof tpDeferInitToMount === 'undefined') initCustomSelects();
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', () => closeAllCustomSelects(), { passive: true });
       window.addEventListener('scroll', (ev) => {
@@ -240,6 +240,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
           headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
           body: JSON.stringify(payload),
         });
+        if (res.ok && typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
         flashPnFeedback(res.ok ? ${JSON.stringify(config.i18nStrings.saved)} : ${JSON.stringify(config.i18nStrings.saveFailed)});
       } catch (error) {
         console.warn('[touched.page] Inline mark save failed:', error);
@@ -431,7 +432,8 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
           const nextUrl = new URL(location.href);
           nextUrl.searchParams.set('tab', 'library');
           nextUrl.searchParams.set('work', workId);
-          history.replaceState(null, '', nextUrl.href);
+          history.replaceState(history.state, '', nextUrl.href);
+          if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
         } catch (error) { console.warn('[touched.page] Client fallback:', error); }
       }
     };

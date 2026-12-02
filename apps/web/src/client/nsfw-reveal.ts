@@ -99,6 +99,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
               ? data.nsfwMode
               : nextMode;
             applyNsfwModeUi(persisted);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (typeof showToast === 'function') {
               showToast({ message: ${JSON.stringify(nsfwStrings.prefSavedToast)} });
             }
@@ -153,6 +154,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
             if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
             const persisted = data.defaultWorkVisibility === 'private' ? 'private' : 'public';
             applyDefaultVisUi(persisted);
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             const savedMsg = (group && group.getAttribute(persisted === 'private' ? 'data-saved-private' : 'data-saved-public')) || ${JSON.stringify(nsfwStrings.prefSavedToast)};
             if (typeof showToast === 'function') {
               showToast({ message: savedMsg });

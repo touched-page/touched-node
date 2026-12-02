@@ -465,4 +465,16 @@ export const SETTINGS_MOBILE_CSS = `
       background: color-mix(in srgb, var(--tp-bg) 92%, transparent);
     }
   }
+  @media (max-width: 480px) {
+    .tp-settings-shell .tp-nsfw-segmented:not(.is-cols-2) {
+      display: flex;
+      width: 100%;
+    }
+    .tp-settings-shell .tp-nsfw-segmented:not(.is-cols-2) .tp-nsfw-seg-btn {
+      width: auto;
+      flex: 1 1 auto;
+      padding: 0 0.45rem;
+      font-size: 0.74rem;
+    }
+  }
 `;
