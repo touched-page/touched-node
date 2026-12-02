@@ -285,7 +285,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const ssrThemeMode: ThemePreference = rawThemeMode === 'light' || rawThemeMode === 'dark' || rawThemeMode === 'system' ? rawThemeMode : 'dark';
   const ssrResolvedTheme: 'light' | 'dark' = ssrThemeMode === 'light' ? 'light' : 'dark';
   const ssrColorScheme = ssrResolvedTheme === 'light' ? 'only light' : 'dark';
-  const ssrThemeColor = ssrResolvedTheme === 'light' ? '#F4F5F8' : '#0B0E14';
+  const ssrThemeColor = ssrResolvedTheme === 'light' ? '#F4F5F8' : '#09090B';
   const viewerNsfwMode = normalizeNsfwMode(options.currentUser?.nsfwMode);
   return `<!DOCTYPE html>
 <html lang="${locale}" data-theme="${ssrResolvedTheme}" data-theme-mode="${ssrThemeMode}" data-hl="${locale}" data-nsfw-mode="${escapeHtml(viewerNsfwMode)}" style="color-scheme:${ssrColorScheme};">
@@ -330,7 +330,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       var colorSchemeMeta = document.getElementById('tp-color-scheme-meta');
       if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', schemeVal);
       var themeColorMeta = document.getElementById('tp-theme-color-meta');
-      if (themeColorMeta) themeColorMeta.setAttribute('content', resolvedTheme === 'light' ? '#F4F5F8' : '#0B0E14');
+      if (themeColorMeta) themeColorMeta.setAttribute('content', resolvedTheme === 'light' ? '#F4F5F8' : '#09090B');
       if (window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') {
         window.TouchedNative.setStatusBarTheme(resolvedTheme);
       }

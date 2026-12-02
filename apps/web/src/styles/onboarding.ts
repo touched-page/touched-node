@@ -13,9 +13,9 @@ export const ONBOARDING_CSS = `
   .tp-onboarding-reassurance {
     display: flex; align-items: flex-start; gap: 0.72rem;
     padding: 0.9rem 1rem; border-radius: 14px;
-    background: linear-gradient(155deg, rgba(59, 130, 246, 0.12) 0%, rgba(19, 27, 46, 0.68) 100%);
-    border: 1px solid rgba(96, 165, 250, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: linear-gradient(155deg, rgba(96, 165, 250, 0.1) 0%, #131317 100%);
+    border: 1px solid rgba(96, 165, 250, 0.26);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075);
   }
   html[data-theme="light"] .tp-onboarding-reassurance {
     background: linear-gradient(155deg, rgba(59, 130, 246, 0.08) 0%, rgba(255, 255, 255, 0.92) 100%);
@@ -54,7 +54,7 @@ export const ONBOARDING_CSS = `
   }
   .tp-handle-input-wrap {
     display: flex; align-items: center; width: 100%; border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.48); background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
     transition: border-color 0.15s ease, box-shadow 0.15s ease; overflow: hidden;
   }
   .tp-handle-input-wrap:focus-within {

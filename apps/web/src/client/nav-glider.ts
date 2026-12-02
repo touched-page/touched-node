@@ -33,7 +33,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         el.setAttribute('theme', currentTheme);
       });
       const themeColorMeta = document.getElementById('tp-theme-color-meta');
-      if (themeColorMeta) themeColorMeta.setAttribute('content', currentTheme === 'light' ? '#F4F5F8' : '#0B0E14');
+      if (themeColorMeta) themeColorMeta.setAttribute('content', currentTheme === 'light' ? '#F4F5F8' : '#09090B');
       try {
         if (typeof window !== 'undefined' && window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') {
           window.TouchedNative.setStatusBarTheme(currentTheme === 'light' ? 'light' : 'dark');

@@ -14,7 +14,7 @@ export function renderOfflinePage(locale = 'zh-CN'): string {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark" id="tp-color-scheme-meta" />
-  <meta name="theme-color" content="#0B0E14" id="tp-theme-color-meta" />
+  <meta name="theme-color" content="#09090B" id="tp-theme-color-meta" />
   <title>${escapeHtml(title)} — touched.page</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <script>
@@ -30,18 +30,18 @@ export function renderOfflinePage(locale = 'zh-CN'): string {
       var schemeMeta = document.getElementById('tp-color-scheme-meta');
       if (schemeMeta) schemeMeta.setAttribute('content', scheme);
       var meta = document.getElementById('tp-theme-color-meta');
-      if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F5F8' : '#0B0E14');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F5F8' : '#09090B');
     } catch (error) { console.warn('[touched.page] Offline theme init fallback:', error); }
   </script>
   <style>
     :root {
       color-scheme: dark;
-      --tp-bg: #0B0E14;
-      --tp-surface: rgba(18, 24, 36, 0.84);
-      --tp-ink: #F1F5F9;
-      --tp-ink-secondary: #94A3B8;
-      --tp-border: rgba(255, 255, 255, 0.1);
-      --tp-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.56);
+      --tp-bg: #09090B;
+      --tp-surface: linear-gradient(180deg, #17171C 0%, #121216 100%);
+      --tp-ink: #F4F4F5;
+      --tp-ink-secondary: #A1A1AA;
+      --tp-border: rgba(255, 255, 255, 0.085);
+      --tp-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 14px 36px rgba(0, 0, 0, 0.48);
       --tp-font: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", "Pretendard", "Noto Sans SC", sans-serif;
     }
     html[data-theme="light"] {

@@ -237,7 +237,7 @@ describe('Deliverable 1: Discourse Markdown export & Poster PNG watermark', () =
         expect(bottomRightWatermark).toBeTruthy();
         expect(bottomRightWatermark!.x).toBe(1016);
         expect(bottomRightWatermark!.y).toBeGreaterThan(600);
-        expect(bottomRightWatermark!.fillStyle).toBe(theme === 'light' ? 'rgba(71, 85, 105, 0.78)' : 'rgba(148, 163, 184, 0.78)');
+        expect(bottomRightWatermark!.fillStyle).toBe(theme === 'light' ? 'rgba(71, 85, 105, 0.78)' : 'rgba(161, 161, 170, 0.78)');
       } finally {
         await win.happyDOM.close();
       }

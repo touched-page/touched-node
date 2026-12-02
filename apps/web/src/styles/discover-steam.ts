@@ -228,7 +228,7 @@ export const DISCOVER_STEAM_CSS = `
   .tp-discover-following-card {
     padding: 0.95rem 1.05rem;
     margin-bottom: 0;
-    background: var(--tp-bg-elevated);
+    background: var(--tp-bg-card);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }

@@ -31,12 +31,12 @@ export const WAVE2_CSS = `
     padding: 1.15rem 1.25rem; border-radius: 18px;
     border: 1px solid var(--tp-border-strong);
     background: var(--tp-surface-popover);
-    backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
-    color: var(--tp-ink); box-shadow: 0 24px 56px -12px rgba(2, 6, 23, 0.56);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    color: var(--tp-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 56px -12px rgba(0, 0, 0, 0.72);
     overflow-y: auto; box-sizing: border-box;
   }
   .tp-add-work-dialog::backdrop {
-    background: rgba(2, 6, 23, 0.54); backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.64); backdrop-filter: blur(6px);
   }
   html[data-theme="light"] .tp-add-work-dialog::backdrop {
     background: rgba(15, 23, 42, 0.28);
@@ -249,7 +249,7 @@ export const WAVE2_CSS = `
 
   /* Wave 2 — Comments Tab Context Card (P1 #4) */
   .tp-comments-context-card {
-    background: var(--tp-bg-elevated); border: 1px solid var(--tp-border);
+    background: var(--tp-bg-card); border: 1px solid var(--tp-border);
     border-radius: 16px; padding: 1rem 1.2rem; margin-bottom: 1.25rem;
     box-shadow: var(--tp-shadow); display: flex; flex-direction: column; gap: 0.65rem;
   }
@@ -329,8 +329,8 @@ export const WAVE2_CSS = `
     z-index: 430; display: inline-flex; align-items: center; gap: 0.65rem;
     padding: 0.5rem 0.9rem; border-radius: 999px;
     background: var(--tp-surface-popover); border: 1px solid var(--tp-border-strong);
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.44);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.62);
     color: var(--tp-ink); font-size: 0.82rem; font-weight: 600;
   }
   html[data-theme="light"] .tp-tm-toast {
@@ -352,8 +352,8 @@ export const WAVE2_CSS = `
   .tp-tm-quick-btn {
     position: absolute; top: 0.35rem; left: 0.35rem; z-index: 5;
     width: 24px; height: 24px; padding: 0; border-radius: 7px;
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    background: rgba(15, 23, 42, 0.78); color: #F8FAFC;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(9, 9, 11, 0.82); color: #F4F4F5;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; opacity: 0; transition: opacity 0.15s ease, background 0.15s ease;
     backdrop-filter: blur(6px);
@@ -367,8 +367,8 @@ export const WAVE2_CSS = `
   .tp-tm-quick-popover {
     position: fixed; z-index: 440; border-radius: 14px; padding: 0.45rem;
     background: var(--tp-surface-popover); border: 1px solid var(--tp-border-strong);
-    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-    box-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.5);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 44px -8px rgba(0, 0, 0, 0.68);
     display: flex; flex-direction: column; gap: 0.2rem; box-sizing: border-box;
   }
   html[data-theme="light"] .tp-tm-quick-popover {
@@ -390,7 +390,7 @@ export const WAVE2_CSS = `
   }
   .tp-tm-quick-opt:hover { background: var(--tp-accent-soft); color: var(--tp-accent); }
   .tp-tm-quick-opt.is-current { background: var(--tp-accent-soft); color: var(--tp-accent); }
-  .tp-tm-quick-swatch { width: 8px; height: 8px; margin: 0 2px; border-radius: 999px; flex-shrink: 0; background: #64748B; }
+  .tp-tm-quick-swatch { width: 8px; height: 8px; margin: 0 2px; border-radius: 999px; flex-shrink: 0; background: #787882; }
   .tp-tm-quick-swatch[data-tier="5"] { background: var(--tp-tier-5-solid); }
   .tp-tm-quick-swatch[data-tier="4"] { background: var(--tp-tier-4-solid); }
   .tp-tm-quick-swatch[data-tier="3"] { background: var(--tp-tier-3-solid); }

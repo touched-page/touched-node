@@ -57,12 +57,12 @@ html[data-theme="light"] .tp-nsfw-tag {
   align-items: center;
   justify-content: center;
   padding: 0.35rem;
-  background: rgba(11, 17, 32, 0.26);
+  background: rgba(9, 9, 11, 0.28);
   transition: opacity 0.2s ease, background 0.2s ease;
   pointer-events: none;
 }
 .tp-nsfw-cover.is-nsfw-blurred:hover .tp-nsfw-veil {
-  background: rgba(11, 17, 32, 0.18);
+  background: rgba(9, 9, 11, 0.18);
 }
 .tp-nsfw-cover.is-nsfw-revealed .tp-nsfw-veil {
   opacity: 0;
@@ -88,12 +88,12 @@ html[data-theme="light"] .tp-nsfw-cover.is-nsfw-blurred:hover .tp-nsfw-veil {
   letter-spacing: 0.06em;
   line-height: 1;
   white-space: nowrap;
-  color: #F8FAFC;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #F4F4F5;
+  background: rgba(9, 9, 11, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36);
 }
 html[data-theme="light"] .tp-nsfw-veil-pill {
   color: #0F172A;
@@ -117,9 +117,9 @@ html[data-theme="light"] .tp-nsfw-veil-pill {
   font-weight: 700;
   letter-spacing: 0.05em;
   line-height: 1;
-  color: #E2E8F0;
-  background: rgba(15, 23, 42, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #E4E4E7;
+  background: rgba(9, 9, 11, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease;
@@ -232,9 +232,9 @@ html[data-theme="light"] .tp-nsfw-reblur-chip {
   overflow: hidden;
   flex-shrink: 0;
   box-sizing: border-box;
-  background: linear-gradient(145deg, rgba(51, 65, 85, 0.72) 0%, rgba(15, 23, 42, 0.88) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  color: #94A3B8;
+  background: linear-gradient(145deg, #27272A 0%, #141418 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #A1A1AA;
 }
 html[data-theme="light"] .tp-nsfw-mini-thumb {
   background: linear-gradient(145deg, #E2E8F0 0%, #CBD5E1 100%);
@@ -242,8 +242,8 @@ html[data-theme="light"] .tp-nsfw-mini-thumb {
   color: #475569;
 }
 .pn-list-item.is-active .tp-nsfw-mini-thumb {
-  border-color: rgba(147, 197, 253, 0.45);
-  color: #E2E8F0;
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #F4F4F5;
 }
 html[data-theme="light"] .pn-list-item.is-active .tp-nsfw-mini-thumb {
   background: linear-gradient(145deg, #DBEAFE 0%, #E2E8F0 100%);
@@ -339,7 +339,7 @@ html[data-theme="light"] .pn-hero-banner .pn-hero-boxart-wrap {
   gap: 3px;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.52);
+  background: var(--tp-bg-inset);
   border: 1px solid var(--tp-border);
 }
 html[data-theme="light"] .tp-nsfw-segmented {
@@ -368,12 +368,12 @@ html[data-theme="light"] .tp-nsfw-segmented {
 }
 .tp-nsfw-seg-btn:hover {
   color: var(--tp-ink);
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--tp-bg-hover);
 }
 .tp-nsfw-seg-btn.is-active {
-  color: #F8FAFC;
-  background: rgba(59, 130, 246, 0.26);
-  border-color: rgba(96, 165, 250, 0.45);
+  color: var(--tp-accent);
+  background: var(--tp-accent-soft);
+  border-color: var(--tp-accent-border);
 }
 html[data-theme="light"] .tp-nsfw-seg-btn {
   color: #475569;

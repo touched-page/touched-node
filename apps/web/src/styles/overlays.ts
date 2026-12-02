@@ -14,9 +14,9 @@ export const OVERLAYS_CSS = `
     border-radius: 999px;
     border: 1px solid var(--tp-border-strong);
     background: var(--tp-surface-popover);
-    backdrop-filter: blur(22px) saturate(180%);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    box-shadow: 0 16px 38px -10px rgba(2, 6, 23, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 38px -10px rgba(0, 0, 0, 0.66);
     color: var(--tp-ink);
     font-family: var(--tp-font-sans);
     font-size: 0.82rem;
@@ -84,9 +84,9 @@ export const OVERLAYS_CSS = `
     border-radius: 12px;
     border: 1px solid var(--tp-border-strong);
     background: var(--tp-surface-popover);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
-    box-shadow: 0 18px 40px -10px rgba(2, 6, 23, 0.54);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -10px rgba(0, 0, 0, 0.68);
     color: var(--tp-ink);
     pointer-events: none;
     box-sizing: border-box;
@@ -133,18 +133,18 @@ export const OVERLAYS_CSS = `
     font-weight: 800;
     line-height: 1;
     white-space: nowrap;
-    color: #FFFFFF;
-    background: var(--tp-tier-5-bg);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: var(--tp-tier-5-badge-ink);
+    background: var(--tp-tier-5-badge-bg);
+    border: 1px solid var(--tp-tier-5-badge-border);
   }
-  .tp-tm-hover-tier[data-tier="4"] { background: var(--tp-tier-4-bg); }
-  .tp-tm-hover-tier[data-tier="3"] { background: var(--tp-tier-3-bg); }
-  .tp-tm-hover-tier[data-tier="2"] { background: var(--tp-tier-2-bg); }
-  .tp-tm-hover-tier[data-tier="1"] { background: var(--tp-tier-1-bg); }
+  .tp-tm-hover-tier[data-tier="4"] { background: var(--tp-tier-4-badge-bg); color: var(--tp-tier-4-badge-ink); border-color: var(--tp-tier-4-badge-border); }
+  .tp-tm-hover-tier[data-tier="3"] { background: var(--tp-tier-3-badge-bg); color: var(--tp-tier-3-badge-ink); border-color: var(--tp-tier-3-badge-border); }
+  .tp-tm-hover-tier[data-tier="2"] { background: var(--tp-tier-2-badge-bg); color: var(--tp-tier-2-badge-ink); border-color: var(--tp-tier-2-badge-border); }
+  .tp-tm-hover-tier[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
   .tp-tm-hover-tier[data-tier="ready"] {
     background: var(--tp-accent-soft);
     color: var(--tp-accent);
-    border-color: rgba(59, 130, 246, 0.32);
+    border-color: var(--tp-accent-border);
   }
   .tp-tm-hover-quote {
     margin: 0.44rem 0 0;

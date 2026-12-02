@@ -17,7 +17,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
   }
   .pn-sidebar {
     position: sticky; top: 74px; max-height: calc(100vh - 90px); display: flex;
-    flex-direction: column; background: var(--tp-bg-elevated); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    flex-direction: column; background: var(--tp-bg-card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--tp-border); border-radius: 14px; box-shadow: var(--tp-shadow); padding: 0.72rem 0.62rem 0.58rem;
     color: var(--tp-ink); z-index: 30;
   }
@@ -117,8 +117,8 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .tp-select-popover {
     position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 208px); max-width: 280px;
     max-height: 310px; overflow-y: auto; z-index: 160; padding: 0.35rem; border-radius: 12px;
-    background: rgba(15, 21, 32, 0.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    background: var(--tp-surface-popover); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--tp-border-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 18px 42px rgba(0, 0, 0, 0.72);
     transform-origin: top left; animation: tpPopoverIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
   html[data-theme="light"] .tp-select-popover {
@@ -171,7 +171,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
   }
   .pn-sidebar .pn-search-box {
-    background: rgba(11, 15, 24, 0.52);
+    background: var(--tp-bg-inset);
   }
   html[data-theme="light"] .pn-sidebar .pn-search-box {
     background: rgba(238, 241, 246, 0.78);
@@ -198,7 +198,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
   }
   .pn-filter-trigger {
     position: relative; width: 32px; height: 32px; flex-shrink: 0;
-    border-radius: 8px; border: 1px solid var(--tp-border); background: rgba(11, 15, 24, 0.52); color: var(--tp-ink-secondary);
+    border-radius: 8px; border: 1px solid var(--tp-border); background: var(--tp-bg-inset); color: var(--tp-ink-secondary);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
@@ -285,7 +285,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
     text-align: left; transition: background 0.12s ease, color 0.12s ease;
   }
   .pn-list-item:hover {
-    background: rgba(255, 255, 255, 0.06); color: var(--tp-ink);
+    background: var(--tp-bg-hover); color: var(--tp-ink);
   }
   html[data-theme="light"] .pn-list-item:hover {
     background: var(--tp-bg-inset);

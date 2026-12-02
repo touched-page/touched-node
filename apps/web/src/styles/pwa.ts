@@ -91,7 +91,7 @@ export const PWA_CSS = `
     gap: 1rem;
     padding: 1.15rem 1.2rem;
     border-radius: 16px;
-    background: var(--tp-bg-elevated);
+    background: var(--tp-bg-card);
     border: 1px solid var(--tp-border);
     box-shadow: var(--tp-shadow);
   }

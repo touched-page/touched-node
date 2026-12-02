@@ -131,18 +131,18 @@ describe('Cloud Bridge View — Contrast, Copy Simplification & URL Safety', () 
     expect(unsafeHtml).toContain('href="https://touched.page/settings#settings-keys"');
   });
 
-  it('guarantees >= 4.5:1 label & link contrast across dark blue-glass and light surfaces and preserves equal-height actions', () => {
-    expect(CLOUD_BRIDGE_CSS).toContain('--tp-cloud-glass-label: #B4C4DA;');
+  it('guarantees >= 4.5:1 label & link contrast across dark carbon-gallery and light surfaces and preserves equal-height actions', () => {
+    expect(CLOUD_BRIDGE_CSS).toContain('--tp-cloud-glass-label: #A1A1AA;');
     expect(CLOUD_BRIDGE_CSS).toContain('--tp-cloud-glass-label: #475569;');
     expect(CLOUD_BRIDGE_CSS).not.toMatch(/\.tp-cloud-meta-k\s*\{[^}]*var\(--tp-ink-muted\)/);
     expect(CLOUD_BRIDGE_CSS).toMatch(/\.tp-cloud-actions \.tp-btn-solid,[\s\S]*height:\s*var\(--tp-ctrl-md\)/);
 
-    // Brightest dark blue-glass gradient stop (#34373F) & mid-card (#1C2029)
-    expect(contrastRatio('#B4C4DA', '#34373F')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#B4C4DA', '#1C2029')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#93C5FD', '#34373F')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#6EE7B7', '#27484A')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#FDA4AF', '#472F41')).toBeGreaterThanOrEqual(4.5);
+    // Brightest dark carbon card gradient stop (#17171C) & base (#121216)
+    expect(contrastRatio('#A1A1AA', '#17171C')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#A1A1AA', '#121216')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#60A5FA', '#17171C')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#6EE7B7', '#132420')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FDA4AF', '#2A141C')).toBeGreaterThanOrEqual(4.5);
 
     // Light card (#FFFFFF) & light canvas (#F4F5F8)
     expect(contrastRatio('#475569', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);

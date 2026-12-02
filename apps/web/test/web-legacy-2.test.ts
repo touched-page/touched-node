@@ -22,7 +22,7 @@ it('GET /@lin renders personal study, 4+1 category tabs, timeline footprints, an
     expect(html).toContain('Snapshot Cache · 免查库静态直出');
     expect(html).not.toContain('bundle.json');
     // Media Library / Emby & TierMaker Golden 3-Tier Board
-    expect(html).toContain('#0B0E14');
+    expect(html).toContain('#09090B');
     expect(html).toContain('tm-board');
     expect(html).toContain('data-tier="5"');
     expect(html).toContain('data-tier="4"');

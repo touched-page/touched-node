@@ -1,9 +1,9 @@
 export const CLOUD_BRIDGE_CSS = `
   .tp-cloud-shell,
   .tp-pn-discover-guide {
-    --tp-cloud-glass-label: #B4C4DA;
-    --tp-cloud-link: #93C5FD;
-    --tp-cloud-link-hover: #BFDBFE;
+    --tp-cloud-glass-label: #A1A1AA;
+    --tp-cloud-link: #60A5FA;
+    --tp-cloud-link-hover: #93C5FD;
   }
   html[data-theme="light"] .tp-cloud-shell,
   html[data-theme="light"] .tp-pn-discover-guide {
@@ -45,9 +45,9 @@ export const CLOUD_BRIDGE_CSS = `
   .tp-cloud-status-card {
     margin-bottom: 0;
     padding: 1.25rem 1.4rem;
-    background: var(--tp-surface-glass);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
+    background: var(--tp-bg-card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -202,7 +202,7 @@ export const CLOUD_BRIDGE_CSS = `
     font-size: 0.85rem;
   }
   .tp-cloud-shell .tp-input::placeholder {
-    color: #94A3B8;
+    color: var(--tp-ink-muted);
     opacity: 1;
   }
   html[data-theme="light"] .tp-cloud-shell .tp-input {
@@ -231,9 +231,9 @@ export const CLOUD_BRIDGE_CSS = `
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    background: var(--tp-surface-glass);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: var(--tp-bg-card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
   }
   html[data-theme="light"] .tp-pn-discover-guide {
     background: #FFFFFF;

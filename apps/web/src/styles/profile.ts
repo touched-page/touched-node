@@ -3,20 +3,28 @@ export const PROFILE_CSS = `
   .header-space-tabs {
     position: relative; isolation: isolate; display: inline-flex; align-items: center;
     height: 38px; gap: 0.22rem; padding: 0 0.25rem; box-sizing: border-box; border-radius: 999px; background: var(--tp-surface-glass);
-    backdrop-filter: blur(28px) saturate(210%) brightness(1.06); -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: var(--tp-liquid-rim), var(--tp-liquid-shadow);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--tp-border-strong); box-shadow: var(--tp-liquid-rim), var(--tp-liquid-shadow);
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
-  html[data-theme="light"] .header-space-tabs { border-color: var(--tp-border-strong); }
+  html[data-theme="light"] .header-space-tabs { backdrop-filter: blur(28px) saturate(210%) brightness(1.06); -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06); border-color: var(--tp-border-strong); }
   .header-space-tabs.is-global-page { display: none !important; }
   .header-space-tabs::before {
     content: ""; position: absolute; inset: 1px; border-radius: inherit;
-    background: linear-gradient(165deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 40%, transparent 65%, rgba(96, 165, 250, 0.14) 100%); pointer-events: none; z-index: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 55%); pointer-events: none; z-index: 0;
+  }
+  html[data-theme="light"] .header-space-tabs::before {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 40%, transparent 65%, rgba(96, 165, 250, 0.14) 100%);
   }
   .liquid-nav-glider {
     position: absolute; top: 4px; bottom: 4px; left: 0;
-    width: 0; opacity: 0; border-radius: 999px; background: linear-gradient(135deg, rgba(96, 165, 250, 0.42) 0%, rgba(59, 130, 246, 0.24) 55%, rgba(147, 197, 253, 0.38) 100%); box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.65), inset 0 -1px 1.5px rgba(59, 130, 246, 0.32), 0 6px 18px rgba(59, 130, 246, 0.36);
-    border: 1px solid rgba(147, 197, 253, 0.52); backdrop-filter: blur(12px) brightness(1.15); -webkit-backdrop-filter: blur(12px) brightness(1.15); z-index: 0;
+    width: 0; opacity: 0; border-radius: 999px; background: rgba(96, 165, 250, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(96, 165, 250, 0.30); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 0;
     pointer-events: none; will-change: transform, width;
+  }
+  html[data-theme="light"] .liquid-nav-glider {
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.42) 0%, rgba(59, 130, 246, 0.24) 55%, rgba(147, 197, 253, 0.38) 100%);
+    box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.65), inset 0 -1px 1.5px rgba(59, 130, 246, 0.32), 0 6px 18px rgba(59, 130, 246, 0.36);
+    border-color: rgba(147, 197, 253, 0.52); backdrop-filter: blur(12px) brightness(1.15); -webkit-backdrop-filter: blur(12px) brightness(1.15);
   }
   .liquid-nav-glider.is-animating {
     transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
@@ -64,11 +72,11 @@ export const PROFILE_CSS = `
     transform: scale(0.94);
   }
   .header-space-tabs .np-tab-trigger.is-active {
-    background: rgba(96, 165, 250, 0.18); color: #FFFFFF; border-color: rgba(147, 197, 253, 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38);
+    background: var(--tp-accent-soft); color: #F4F4F5; border-color: var(--tp-accent-border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     font-weight: 700;
   }
   html[data-theme="light"] .header-space-tabs .np-tab-trigger.is-active {
-    color: var(--tp-accent);
+    background: rgba(96, 165, 250, 0.18); border-color: rgba(147, 197, 253, 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38); color: var(--tp-accent);
   }
   .header-space-tabs.has-glider-ready .np-tab-trigger.is-active {
     background: transparent !important; border-color: transparent !important; box-shadow: none !important;
@@ -94,7 +102,7 @@ export const PROFILE_CSS = `
   }
   .np-profile-card {
     position: relative; display: grid; grid-template-columns: 396px minmax(0, 1fr); gap: 1.75rem; align-items: stretch;
-    padding: 1.5rem 1.75rem; margin-bottom: 1.75rem; background: var(--tp-bg-elevated); border: 1px solid var(--tp-border);
+    padding: 1.5rem 1.75rem; margin-bottom: 1.75rem; background: var(--tp-bg-card); border: 1px solid var(--tp-border);
     border-radius: 22px; box-shadow: var(--tp-shadow); text-align: left;
   }
   .gh-identity-col {
@@ -126,11 +134,11 @@ export const PROFILE_CSS = `
     font-size: 0.8rem; font-weight: 650; line-height: 1; box-sizing: border-box;
   }
   .np-profile-primary-action .pill.np-profile-follow-btn.is-active {
-    background: #2563EB; border-color: #3B82F6; color: #FFFFFF;
-    box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
+    background: var(--tp-btn-solid-bg); border-color: rgba(255, 255, 255, 0.14); color: #FFFFFF;
+    box-shadow: var(--tp-btn-solid-shadow);
   }
   .np-profile-primary-action .pill.np-profile-follow-btn.is-active:hover {
-    background: #3B82F6; border-color: #60A5FA; color: #FFFFFF;
+    background: var(--tp-btn-solid-hover); border-color: rgba(96, 165, 250, 0.5); color: #FFFFFF;
   }
   html[data-theme="light"] .np-profile-primary-action .pill.np-profile-follow-btn.is-active {
     background: #2563EB; border-color: #2563EB; color: #FFFFFF;
@@ -208,7 +216,7 @@ export const PROFILE_CSS = `
   }
   .np-calendar-drawer > .np-calendar-card {
     position: static; margin: 0; padding: 1.25rem 1.5rem;
-    background: var(--tp-bg-elevated); border: 1px solid var(--tp-border); border-radius: 18px; box-shadow: var(--tp-shadow);
+    background: var(--tp-bg-card); border: 1px solid var(--tp-border); border-radius: 18px; box-shadow: var(--tp-shadow);
     min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box;
   }
   .gh-about-card {
@@ -270,25 +278,28 @@ export const PROFILE_CSS = `
   }
   .np-avatar-ring img {
     width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
-    border: none; background: #1E293B; display: block;
+    border: none; background: #1A1A20; display: block;
   }
   html[data-theme="light"] .np-avatar-ring img { background: var(--tp-bg-inset); }
   .np-avatar-ring .np-avatar-fallback {
     width: 100%; height: 100%; border-radius: 50%; border: none;
-    background: #1E293B; color: #F8FAFC; display: flex; align-items: center; justify-content: center;
+    background: #1A1A20; color: #F4F4F5; display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 1.2rem;
   }
   html[data-theme="light"] .np-avatar-ring .np-avatar-fallback { background: #E2E8F0; color: #1E293B; }
   .np-ruby-badge {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 2.2rem; padding: 0.16rem 0.62rem;
-    border-radius: 6px; font-size: 0.75rem; font-weight: 700; line-height: 1.35; white-space: nowrap; color: #FFFFFF;
-    background: var(--tp-tier-5-bg); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25);
+    border-radius: 6px; font-size: 0.75rem; font-weight: 700; line-height: 1.35; white-space: nowrap; color: var(--tp-tier-5-badge-ink);
+    background: var(--tp-tier-5-badge-bg); border: 1px solid var(--tp-tier-5-badge-border); box-shadow: none;
   }
-  .np-ruby-badge[data-tier="4"] { background: var(--tp-tier-4-bg); box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25); }
-  .np-ruby-badge[data-tier="3"] { background: var(--tp-tier-3-bg); box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25); }
-  .np-ruby-badge[data-tier="2"] { background: var(--tp-tier-2-bg); box-shadow: none; }
-  .np-ruby-badge[data-tier="1"] { background: var(--tp-tier-1-bg); box-shadow: none; }
-  .np-ruby-badge[data-tier="ready"] { background: rgba(30, 41, 59, 0.88); border-color: rgba(148, 163, 184, 0.35); color: #E2E8F0; box-shadow: none; }
+  .np-ruby-badge[data-tier="4"] { background: var(--tp-tier-4-badge-bg); border-color: var(--tp-tier-4-badge-border); color: var(--tp-tier-4-badge-ink); }
+  .np-ruby-badge[data-tier="3"] { background: var(--tp-tier-3-badge-bg); border-color: var(--tp-tier-3-badge-border); color: var(--tp-tier-3-badge-ink); }
+  .np-ruby-badge[data-tier="2"] { background: var(--tp-tier-2-badge-bg); border-color: var(--tp-tier-2-badge-border); color: var(--tp-tier-2-badge-ink); }
+  .np-ruby-badge[data-tier="1"] { background: var(--tp-tier-1-badge-bg); border-color: var(--tp-tier-1-badge-border); color: var(--tp-tier-1-badge-ink); }
+  html[data-theme="light"] .np-ruby-badge { box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25); }
+  html[data-theme="light"] .np-ruby-badge[data-tier="4"] { box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25); }
+  html[data-theme="light"] .np-ruby-badge[data-tier="3"] { box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25); }
+  .np-ruby-badge[data-tier="ready"] { background: #1A1A20; border-color: var(--tp-border-strong); color: #D4D4D8; box-shadow: none; }
   html[data-theme="light"] .np-ruby-badge[data-tier="ready"] { background: var(--tp-accent-soft); border-color: rgba(59, 130, 246, 0.3); color: #1D4ED8; }
   .np-ruby-badge[data-tier="archive"] { background: var(--tp-bg-inset); border-color: var(--tp-border-strong); color: var(--tp-ink-secondary); box-shadow: none; }
 
@@ -420,7 +431,7 @@ export const PROFILE_CSS = `
 
   /* Check-in & Footprint 12-Month Calendar Card */
   .np-calendar-card {
-    background: var(--tp-bg-elevated); border: 1px solid var(--tp-border); border-radius: 18px; padding: 1.5rem 1.75rem;
+    background: var(--tp-bg-card); border: 1px solid var(--tp-border); border-radius: 18px; padding: 1.5rem 1.75rem;
     box-shadow: var(--tp-shadow); margin-bottom: 1.25rem; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box;
   }
   .np-calendar-head {

@@ -22,10 +22,11 @@ export const NAV_CSS = `
   }
   .site-header::before {
     content: ""; position: absolute; inset: 0; background: var(--tp-surface-glass);
-    backdrop-filter: blur(26px) saturate(190%); -webkit-backdrop-filter: blur(26px) saturate(190%); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.1); z-index: -1;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06); z-index: -1;
     pointer-events: none;
   }
   html[data-theme="light"] .site-header::before {
+    backdrop-filter: blur(26px) saturate(190%); -webkit-backdrop-filter: blur(26px) saturate(190%);
     box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.06);
   }
   .site-header-inner {
@@ -44,8 +45,9 @@ export const NAV_CSS = `
   .brand-logo:hover { color: var(--tp-accent); }
   .brand-logo-icon {
     display: block; width: 24px; height: 24px; border-radius: 50%;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.34); flex-shrink: 0;
   }
+  html[data-theme="light"] .brand-logo-icon { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
   .brand-logo-text {
     display: inline-flex; align-items: baseline;
   }
@@ -157,11 +159,11 @@ export const NAV_CSS = `
   .header-dropdown-menu {
     position: absolute; right: 0; top: calc(100% + 10px); width: 244px;
     padding: 0.42rem; display: flex; flex-direction: column; gap: 2px;
-    background: rgba(15, 21, 32, 0.92); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%); border: 1px solid var(--tp-border-strong);
-    border-radius: 16px; box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.04); z-index: 260; animation: dropdownPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    background: var(--tp-surface-popover); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--tp-border-strong);
+    border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 20px 48px -12px rgba(0, 0, 0, 0.68); z-index: 260; animation: dropdownPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
   html[data-theme="light"] .header-dropdown-menu {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
     box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.08);
   }
   .dropdown-user-header {
@@ -277,13 +279,15 @@ export const NAV_CSS = `
     .brand-identity::before {
       content: ""; position: absolute; top: 0; left: 0; width: 86px; height: 44px;
       border-radius: 999px; background: var(--tp-surface-glass);
-      backdrop-filter: blur(30px) saturate(220%) brightness(1.08);
-      -webkit-backdrop-filter: blur(30px) saturate(220%) brightness(1.08);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: var(--tp-liquid-rim), 0 14px 34px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--tp-border-strong);
+      box-shadow: var(--tp-liquid-rim), 0 14px 34px rgba(0, 0, 0, 0.52);
       pointer-events: none; z-index: -1;
     }
     html[data-theme="light"] .brand-identity::before {
+      backdrop-filter: blur(30px) saturate(220%) brightness(1.08);
+      -webkit-backdrop-filter: blur(30px) saturate(220%) brightness(1.08);
       border-color: var(--tp-border-strong);
       box-shadow: var(--tp-liquid-rim), 0 10px 28px rgba(15, 23, 42, 0.14);
     }

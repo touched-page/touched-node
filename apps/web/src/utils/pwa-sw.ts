@@ -17,8 +17,8 @@ export function buildWebAppManifest() {
     scope: '/',
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
-    background_color: '#0B0E14',
-    theme_color: '#0B0E14',
+    background_color: '#09090B',
+    theme_color: '#09090B',
     icons: [
       { src: '/pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

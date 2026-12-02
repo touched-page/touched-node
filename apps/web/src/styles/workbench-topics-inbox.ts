@@ -6,7 +6,7 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   }
   .pn-topic-studio-sidebar {
     position: sticky; top: 82px; display: flex; flex-direction: column; gap: 1.05rem;
-    padding: 1.15rem; border-radius: 16px; background: var(--tp-bg-elevated);
+    padding: 1.15rem; border-radius: 16px; background: var(--tp-bg-card);
     border: 1px solid var(--tp-border); box-shadow: var(--tp-shadow);
   }
   .pn-topic-collage-wrap {
@@ -24,8 +24,8 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
     width: 100%; height: 100%; object-fit: cover; display: block;
   }
   .pn-topic-collage-slot.is-empty {
-    background: linear-gradient(145deg, var(--tp-bg-inset) 0%, rgba(15, 23, 42, 0.35) 100%);
-    border: 1px solid var(--tp-border); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22);
+    background: linear-gradient(145deg, #1A1A20 0%, #121216 100%);
+    border: 1px solid var(--tp-border); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
   }
   html[data-theme="light"] .pn-topic-collage-slot.is-empty {
     background: linear-gradient(145deg, var(--tp-bg-inset) 0%, rgba(226, 232, 240, 0.65) 100%);
@@ -34,8 +34,8 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   .pn-topic-count-pill {
     position: absolute; right: 0.55rem; bottom: 0.55rem; z-index: 3;
     padding: 0.22rem 0.65rem; border-radius: 999px;
-    background: rgba(15, 23, 42, 0.88); color: #F8FAFC;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(9, 9, 11, 0.86); color: #F4F4F5;
+    border: 1px solid rgba(255, 255, 255, 0.16);
     font-family: var(--tp-font-mono); font-size: 0.74rem; font-weight: 700;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   }
@@ -149,7 +149,7 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   .pn-topic-work-card {
     display: flex; flex-direction: column; gap: 0.65rem;
     padding: 0.75rem 0.85rem; border-radius: 12px;
-    border: 1px solid var(--tp-border); background: var(--tp-bg-elevated);
+    border: 1px solid var(--tp-border); background: var(--tp-bg-card);
     box-shadow: var(--tp-shadow); min-width: 0;
     transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   }
@@ -188,14 +188,14 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   }
   .pn-topic-work-meta .np-ruby-badge {
     padding: 0.1rem 0.46rem; border-radius: 5px; font-size: 0.68rem; font-weight: 700;
-    background: var(--tp-tier-5-bg); color: #FFFFFF;
+    background: var(--tp-tier-5-badge-bg); color: var(--tp-tier-5-badge-ink); border: 1px solid var(--tp-tier-5-badge-border);
   }
-  .pn-topic-work-meta .np-ruby-badge[data-tier="4"] { background: var(--tp-tier-4-bg); }
-  .pn-topic-work-meta .np-ruby-badge[data-tier="3"] { background: var(--tp-tier-3-bg); }
-  .pn-topic-work-meta .np-ruby-badge[data-tier="2"] { background: var(--tp-tier-2-bg); }
-  .pn-topic-work-meta .np-ruby-badge[data-tier="1"] { background: var(--tp-tier-1-bg); }
+  .pn-topic-work-meta .np-ruby-badge[data-tier="4"] { background: var(--tp-tier-4-badge-bg); color: var(--tp-tier-4-badge-ink); border-color: var(--tp-tier-4-badge-border); }
+  .pn-topic-work-meta .np-ruby-badge[data-tier="3"] { background: var(--tp-tier-3-badge-bg); color: var(--tp-tier-3-badge-ink); border-color: var(--tp-tier-3-badge-border); }
+  .pn-topic-work-meta .np-ruby-badge[data-tier="2"] { background: var(--tp-tier-2-badge-bg); color: var(--tp-tier-2-badge-ink); border-color: var(--tp-tier-2-badge-border); }
+  .pn-topic-work-meta .np-ruby-badge[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
   .pn-topic-work-meta .np-ruby-badge[data-tier="ready"] {
-    background: var(--tp-accent-soft); color: var(--tp-accent);
+    background: var(--tp-accent-soft); color: var(--tp-accent); border-color: var(--tp-accent-border);
   }
   .pn-topic-work-cat {
     font-size: 0.73rem; color: var(--tp-ink-secondary); white-space: nowrap;

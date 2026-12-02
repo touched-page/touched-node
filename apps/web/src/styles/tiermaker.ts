@@ -39,8 +39,9 @@ export const TIERMAKER_CSS = `
   }
   .tm-row {
     display: grid; grid-template-columns: 92px minmax(0, 1fr); border-radius: 10px; overflow: hidden;
-    border: 1px solid var(--tp-border); background: var(--tp-bg-inset); transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    border: 1px solid var(--tp-border); background: #131317; transition: border-color 0.16s ease, box-shadow 0.16s ease;
   }
+  html[data-theme="light"] .tm-row { background: var(--tp-bg-inset); }
   .tm-label {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 0.45rem 0.4rem; font-weight: 800; font-size: 0.9rem; color: #FFFFFF;
@@ -92,7 +93,7 @@ export const TIERMAKER_CSS = `
   .tm-row.is-drag-over, .tm-ready-pool.is-drag-over, details.tm-archive-drawer.is-drag-over {
     outline: none;
     box-shadow: inset 0 0 0 1.5px rgba(96, 165, 250, 0.55);
-    background: rgba(30, 41, 59, 0.55);
+    background: rgba(32, 32, 39, 0.78);
   }
   html[data-theme="light"] .tm-row.is-dragover, html[data-theme="light"] .tm-ready-pool.is-dragover,
   html[data-theme="light"] .tm-row.is-drag-over, html[data-theme="light"] .tm-ready-pool.is-drag-over {
@@ -107,9 +108,9 @@ export const TIERMAKER_CSS = `
   }
   .tm-ready-pool {
     position: sticky; top: 126px; z-index: 15;
-    background: rgba(9, 13, 22, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45);
+    background: #111115;
+    border: 1px solid var(--tp-border);
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5);
     border-radius: 14px;
     padding: 0.95rem 1rem 1.25rem; transition: all 0.16s ease;
   }
@@ -187,14 +188,14 @@ export const TIERMAKER_CSS = `
   .tm-ready-pool .poster-meta {
     display: block !important; position: absolute; inset: auto 0 0 0;
     padding: 0.75rem 0.25rem 0.2rem !important;
-    background: linear-gradient(to top, rgba(10, 15, 29, 0.92) 0%, rgba(10, 15, 29, 0.58) 65%, transparent 100%);
+    background: linear-gradient(to top, rgba(9, 9, 11, 0.92) 0%, rgba(9, 9, 11, 0.58) 65%, transparent 100%);
     pointer-events: none; z-index: 2; border-radius: 0 0 6px 6px;
   }
   .tm-board .poster-title,
   .tm-ready-pool .poster-title,
   .tm-board .poster-title a,
   .tm-ready-pool .poster-title a {
-    font-size: 0.6875rem !important; font-weight: 600 !important; color: #F8FAFC !important;
+    font-size: 0.6875rem !important; font-weight: 600 !important; color: #F4F4F5 !important;
     text-align: center; line-height: 1.2 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   }
   .tm-board .poster-sub,
@@ -296,7 +297,7 @@ export const TIERMAKER_CSS = `
 
 export const SHARE_CSS = `
   .np-share-modal {
-    position: fixed; inset: 0; z-index: 250; background: rgba(15, 23, 42, 0.72);
+    position: fixed; inset: 0; z-index: 250; background: rgba(0, 0, 0, 0.72);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: none;
     align-items: center; justify-content: center; padding: 1.25rem;
   }
@@ -306,11 +307,11 @@ export const SHARE_CSS = `
   }
   .np-share-card {
     width: 100%; max-width: 580px; max-height: min(86vh, 720px); display: flex; flex-direction: column;
-    background: var(--tp-bg-solid); color: var(--tp-ink); border-radius: 22px;
-    border: 1px solid var(--tp-border-strong); box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.55);
+    background: var(--tp-bg-card); color: var(--tp-ink); border-radius: 22px;
+    border: 1px solid var(--tp-border-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 60px -12px rgba(0, 0, 0, 0.68);
     padding: 1.35rem 1.5rem; overflow: hidden;
   }
-  html[data-theme="light"] .np-share-card { box-shadow: 0 24px 52px -12px rgba(15, 23, 42, 0.2); }
+  html[data-theme="light"] .np-share-card { background: var(--tp-bg-solid); box-shadow: 0 24px 52px -12px rgba(15, 23, 42, 0.2); }
   .np-share-head {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
     padding-bottom: 0.85rem; border-bottom: 1px solid var(--tp-border); flex-shrink: 0;
@@ -416,16 +417,16 @@ export const SHARE_CSS = `
     opacity: 0; width: 0; transition: all 0.15s ease;
   }
   .tp-poster-tier-btn.is-active {
-    opacity: 1; color: #FFFFFF; border-color: rgba(255, 255, 255, 0.22);
+    opacity: 1; color: var(--tp-tier-5-badge-ink); border-color: var(--tp-tier-5-badge-border);
   }
   .tp-poster-tier-btn.is-active .tp-poster-tier-check {
     opacity: 1; width: 12px;
   }
-  .tp-poster-tier-btn.is-active[data-tier="5"] { background: var(--tp-tier-5-bg); }
-  .tp-poster-tier-btn.is-active[data-tier="4"] { background: var(--tp-tier-4-bg); }
-  .tp-poster-tier-btn.is-active[data-tier="3"] { background: var(--tp-tier-3-bg); }
-  .tp-poster-tier-btn.is-active[data-tier="2"] { background: var(--tp-tier-2-bg); }
-  .tp-poster-tier-btn.is-active[data-tier="1"] { background: var(--tp-tier-1-bg); }
+  .tp-poster-tier-btn.is-active[data-tier="5"] { background: var(--tp-tier-5-badge-bg); color: var(--tp-tier-5-badge-ink); border-color: var(--tp-tier-5-badge-border); }
+  .tp-poster-tier-btn.is-active[data-tier="4"] { background: var(--tp-tier-4-badge-bg); color: var(--tp-tier-4-badge-ink); border-color: var(--tp-tier-4-badge-border); }
+  .tp-poster-tier-btn.is-active[data-tier="3"] { background: var(--tp-tier-3-badge-bg); color: var(--tp-tier-3-badge-ink); border-color: var(--tp-tier-3-badge-border); }
+  .tp-poster-tier-btn.is-active[data-tier="2"] { background: var(--tp-tier-2-badge-bg); color: var(--tp-tier-2-badge-ink); border-color: var(--tp-tier-2-badge-border); }
+  .tp-poster-tier-btn.is-active[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
   .tp-poster-tier-btn-count {
     font-family: var(--tp-font-mono); font-size: 0.72rem; opacity: 0.88;
   }

@@ -2,7 +2,7 @@ export const EXTERNAL_NODES_CSS = `
   /* Cross-Node Following — External Nodes Panel & Interleaved Card Badges */
   .tp-ext-nodes-card {
     padding: 0.85rem 1rem; margin-bottom: 0;
-    background: var(--tp-bg-elevated);
+    background: var(--tp-bg-card);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   }
   .tp-ext-nodes-card.is-collapsed {
@@ -167,13 +167,13 @@ export const EXTERNAL_NODES_CSS = `
   }
   .tp-external-node-badge svg { flex-shrink: 0; opacity: 0.78; }
   .tp-direct-node-badge {
-    color: #93C5FD;
-    background: rgba(59, 130, 246, 0.14);
-    border-color: rgba(59, 130, 246, 0.28);
+    color: var(--tp-accent);
+    background: var(--tp-accent-soft);
+    border-color: var(--tp-accent-border);
   }
   .tp-direct-node-badge:hover {
-    color: #BFDBFE;
-    border-color: rgba(59, 130, 246, 0.48);
+    color: var(--tp-accent-hover);
+    border-color: rgba(96, 165, 250, 0.44);
   }
   html[data-theme="light"] .tp-direct-node-badge {
     color: #1D4ED8;
@@ -187,8 +187,8 @@ export const EXTERNAL_NODES_CSS = `
   .tp-external-cover-fallback {
     display: flex; align-items: center; justify-content: center;
     padding: 0.35rem; text-align: center; text-decoration: none;
-    background: linear-gradient(155deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
-    color: #CBD5E1; font-size: 0.64rem; font-weight: 650; line-height: 1.28;
+    background: linear-gradient(155deg, #202027, #121216);
+    color: #A1A1AA; font-size: 0.64rem; font-weight: 650; line-height: 1.28;
     word-break: break-word; overflow: hidden;
   }
   html[data-theme="light"] .tp-external-cover-fallback {

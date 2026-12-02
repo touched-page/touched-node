@@ -3,12 +3,12 @@ import { WORKBENCH_FULL_PAGE_EDITOR_CSS } from './workbench-full-page-editor';
 export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-dialog & #pn-stage-log-dialog) */
   .pn-modal-dialog {
     width: min(92vw, 460px); border-radius: 18px; border: 1px solid var(--tp-border-strong);
-    background: var(--tp-bg-solid); color: var(--tp-ink); padding: 1.25rem 1.4rem;
-    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65); margin: auto;
+    background: var(--tp-bg-card); color: var(--tp-ink); padding: 1.25rem 1.4rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 64px rgba(0, 0, 0, 0.72); margin: auto;
   }
-  html[data-theme="light"] .pn-modal-dialog { box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.22); }
+  html[data-theme="light"] .pn-modal-dialog { background: var(--tp-bg-solid); box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.22); }
   .pn-modal-dialog::backdrop {
-    background: rgba(9, 13, 22, 0.68); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
   html[data-theme="light"] .pn-modal-dialog::backdrop { background: rgba(15, 23, 42, 0.28); }
   .pn-modal-head {
@@ -48,14 +48,14 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
 
   .pn-inline-tier-select {
     margin: 0; height: 32px; padding: 0 0.75rem; border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.18); background: var(--tp-tier-5-bg);
-    color: #FFFFFF; font-family: var(--tp-font-sans); font-size: 0.8rem; font-weight: 700;
+    border: 1px solid var(--tp-tier-5-badge-border); background: var(--tp-tier-5-badge-bg);
+    color: var(--tp-tier-5-badge-ink); font-family: var(--tp-font-sans); font-size: 0.8rem; font-weight: 700;
     cursor: pointer; outline: none; transition: filter 0.15s ease;
   }
-  .pn-inline-tier-select[data-tier="4"] { background: var(--tp-tier-4-bg); }
-  .pn-inline-tier-select[data-tier="3"] { background: var(--tp-tier-3-bg); }
-  .pn-inline-tier-select[data-tier="2"] { background: var(--tp-tier-2-bg); }
-  .pn-inline-tier-select[data-tier="1"] { background: var(--tp-tier-1-bg); }
+  .pn-inline-tier-select[data-tier="4"] { background: var(--tp-tier-4-badge-bg); color: var(--tp-tier-4-badge-ink); border-color: var(--tp-tier-4-badge-border); }
+  .pn-inline-tier-select[data-tier="3"] { background: var(--tp-tier-3-badge-bg); color: var(--tp-tier-3-badge-ink); border-color: var(--tp-tier-3-badge-border); }
+  .pn-inline-tier-select[data-tier="2"] { background: var(--tp-tier-2-badge-bg); color: var(--tp-tier-2-badge-ink); border-color: var(--tp-tier-2-badge-border); }
+  .pn-inline-tier-select[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
   .pn-inline-tier-select[data-tier="ready"] {
     background: var(--tp-accent-soft); color: var(--tp-accent); border-color: var(--tp-accent);
   }
@@ -168,12 +168,12 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   }
   .emby-ambient-bg::after {
     content: ""; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(11, 14, 20, 0.34) 0%, rgba(11, 14, 20, 0.72) 55%, rgba(11, 14, 20, 0.94) 100%);
+    background: linear-gradient(180deg, rgba(9, 9, 11, 0.36) 0%, rgba(9, 9, 11, 0.76) 55%, rgba(9, 9, 11, 0.96) 100%);
     pointer-events: none;
   }
   .emby-ambient-bg.is-nsfw-neutral {
     background-image: none !important;
-    background: radial-gradient(ellipse 72% 48% at 50% 8%, rgba(59, 130, 246, 0.14) 0%, rgba(30, 41, 59, 0.32) 48%, rgba(11, 14, 20, 0) 100%);
+    background: radial-gradient(ellipse 72% 48% at 50% 8%, rgba(255, 255, 255, 0.045) 0%, rgba(24, 24, 28, 0.36) 48%, rgba(9, 9, 11, 0) 100%);
     filter: none !important; transform: none;
   }
   .emby-ambient-bg.is-nsfw-neutral::after {
@@ -215,7 +215,7 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   .emby-pov-bar { margin-bottom: 0.9rem; }
   .emby-poster-frame {
     width: 240px; height: 360px; border-radius: 14px; overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--tp-poster-hairline); background: #141923;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--tp-poster-hairline); background: #131317;
   }
   html[data-theme="light"] .emby-poster-frame {
     background: var(--tp-bg-inset); box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--tp-poster-hairline);
@@ -234,8 +234,8 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     box-sizing: border-box;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.42rem;
     height: var(--tp-ctrl-md); padding: 0 0.98rem; line-height: 1; white-space: nowrap;
-    border-radius: 999px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.18); color: #FFFFFF; font-family: inherit; font-size: 0.82rem; font-weight: 600;
+    border-radius: 999px; background: rgba(20, 20, 25, 0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--tp-border-strong); color: #F4F4F5; font-family: inherit; font-size: 0.82rem; font-weight: 600;
     cursor: pointer; text-decoration: none; flex-shrink: 0; transition: all 0.16s ease;
   }
   .emby-action-bar .pn-btn-primary {

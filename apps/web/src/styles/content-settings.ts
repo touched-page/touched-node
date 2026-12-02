@@ -5,9 +5,10 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
     background: var(--tp-bg-inset); color: var(--tp-ink); cursor: pointer;
   }
   pre.code-snippet {
-    margin: 0.45rem 0 0; padding: 0.85rem 1rem; background: #0F172A; color: #E2E8F0;
+    margin: 0.45rem 0 0; padding: 0.85rem 1rem; background: #131317; color: #E4E4E7;
+    border: 1px solid var(--tp-border);
     border-radius: 10px; font-family: var(--tp-font-mono); font-size: 0.78rem; overflow-x: auto; max-width: 100%; box-sizing: border-box;
-    scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.35) transparent; line-height: 1.5;
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; line-height: 1.5;
   }
   html[data-theme="light"] pre.code-snippet {
     background: var(--tp-bg-inset); color: var(--tp-ink); border: 1px solid var(--tp-border-strong);
@@ -153,29 +154,29 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
   }
   .badge-tier {
     display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; height: 24px; padding: 0 0.62rem;
-    border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; color: #FFFFFF;
-    background: var(--tp-tier-5-bg); border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; color: var(--tp-tier-5-badge-ink);
+    background: var(--tp-tier-5-badge-bg); border: 1px solid var(--tp-tier-5-badge-border);
   }
-  .badge-tier[data-tier="4"] { background: var(--tp-tier-4-bg); }
-  .badge-tier[data-tier="3"] { background: var(--tp-tier-3-bg); }
-  .badge-tier[data-tier="2"] { background: var(--tp-tier-2-bg); }
-  .badge-tier[data-tier="1"] { background: var(--tp-tier-1-bg); }
+  .badge-tier[data-tier="4"] { background: var(--tp-tier-4-badge-bg); color: var(--tp-tier-4-badge-ink); border-color: var(--tp-tier-4-badge-border); }
+  .badge-tier[data-tier="3"] { background: var(--tp-tier-3-badge-bg); color: var(--tp-tier-3-badge-ink); border-color: var(--tp-tier-3-badge-border); }
+  .badge-tier[data-tier="2"] { background: var(--tp-tier-2-badge-bg); color: var(--tp-tier-2-badge-ink); border-color: var(--tp-tier-2-badge-border); }
+  .badge-tier[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
   .tp-settings-shell .tp-input:not(textarea),
   .tp-settings-shell .tp-custom-select-form .tp-select-trigger {
     height: var(--tp-ctrl-md); padding: 0 0.78rem; border-radius: 9px; font-size: 0.84rem;
   }
   .tp-auth-shell .tp-input:not(textarea) {
     height: 36px; padding: 0 0.75rem; border-radius: 8px; font-size: 0.84rem;
-    background: rgba(255, 255, 255, 0.045); border-color: rgba(148, 163, 184, 0.48);
+    background: var(--tp-bg-inset); border-color: var(--tp-border-strong);
   }
   .tp-auth-shell .tp-input:hover {
-    border-color: rgba(148, 163, 184, 0.68);
+    border-color: rgba(255, 255, 255, 0.24);
   }
   .tp-auth-shell .tp-input:focus {
     border-color: var(--tp-accent);
   }
   .tp-auth-shell .tp-input::placeholder {
-    color: #94A3B8; opacity: 1;
+    color: var(--tp-ink-muted); opacity: 1;
   }
   html[data-theme="light"] .tp-auth-shell .tp-input:not(textarea) {
     background: #FFFFFF; border-color: rgba(15, 23, 42, 0.34);
@@ -227,16 +228,16 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
     box-sizing: border-box;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.42rem;
     height: var(--tp-ctrl-md); padding: 0 0.95rem; border-radius: 9px;
-    background: #2563EB; border: 1px solid rgba(255, 255, 255, 0.12); color: #FFFFFF;
+    background: var(--tp-btn-solid-bg); border: 1px solid rgba(255, 255, 255, 0.14); color: #FFFFFF;
     font-family: inherit; font-size: 0.82rem; font-weight: 600; line-height: 1;
     text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.16);
+    box-shadow: var(--tp-btn-solid-shadow);
     transition: background 0.15s ease, transform 0.15s ease;
   }
   .tp-btn-solid:hover,
   .tp-btn-solid.pill:hover,
   .tp-btn-solid.pill.is-active:hover {
-    background: #1D4ED8; color: #FFFFFF;
+    background: var(--tp-btn-solid-hover); color: #FFFFFF;
   }
   .tp-btn-outline,
   .tp-btn-outline.pill {

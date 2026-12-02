@@ -293,10 +293,10 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
             tileStart: '#F1F5F9', tileEnd: '#E2E8F0', tileStroke: 'rgba(15, 23, 42, 0.16)', tileInk: '#0F172A',
           }
         : {
-            bgStart: '#0B0E14', bgEnd: '#131B2E', ink: '#F8FAFC', muted: '#94A3B8',
-            watermark: 'rgba(148, 163, 184, 0.78)', rule: 'rgba(255, 255, 255, 0.1)',
-            cardBg: '#1E293B', cardBorder: 'rgba(255, 255, 255, 0.14)',
-            tileStart: '#0f172a', tileEnd: '#1e293b', tileStroke: 'rgba(226, 232, 240, 0.22)', tileInk: '#F8FAFC',
+            bgStart: '#09090B', bgEnd: '#131317', ink: '#F4F4F5', muted: '#A1A1AA',
+            watermark: 'rgba(161, 161, 170, 0.78)', rule: 'rgba(255, 255, 255, 0.09)',
+            cardBg: '#1A1A20', cardBorder: 'rgba(255, 255, 255, 0.14)',
+            tileStart: '#17171C', tileEnd: '#121216', tileStroke: 'rgba(255, 255, 255, 0.14)', tileInk: '#F4F4F5',
           };
       const cjkFont = '"PingFang SC", "Hiragino Sans", "Pretendard", "Noto Sans CJK SC", "Inter", sans-serif';
       const gradient = ctx.createLinearGradient(0, 0, 1080, canvas.height);

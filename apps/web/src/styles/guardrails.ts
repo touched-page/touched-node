@@ -139,7 +139,7 @@ export const GUARDRAILS_CSS = `
     color: var(--tp-ink-secondary);
   }
   .tp-guidelines-card {
-    background: var(--tp-bg-elevated);
+    background: var(--tp-bg-card);
     border: 1px solid var(--tp-border);
     border-radius: 18px;
     padding: 1.35rem 1.55rem;
@@ -255,15 +255,15 @@ export const GUARDRAILS_CSS = `
     border-radius: 18px;
     border: 1px solid var(--tp-border-strong);
     background: var(--tp-surface-popover);
-    backdrop-filter: blur(26px) saturate(180%);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     color: var(--tp-ink);
-    box-shadow: 0 24px 56px -12px rgba(2, 6, 23, 0.56);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 56px -12px rgba(0, 0, 0, 0.72);
     overflow-y: auto;
     box-sizing: border-box;
   }
   .tp-report-dialog::backdrop {
-    background: rgba(2, 6, 23, 0.54);
+    background: rgba(0, 0, 0, 0.64);
     backdrop-filter: blur(6px);
   }
   html[data-theme="light"] .tp-report-dialog {

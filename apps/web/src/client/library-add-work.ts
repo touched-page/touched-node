@@ -319,7 +319,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         const blur = w.isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
         const cover = w.coverUrl
           ? (w.isNsfw ? w.coverUrl : '/api/proxy/image?url=' + encodeURIComponent(w.coverUrl))
-          : ('data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180"><rect width="120" height="180" fill="#131b2e"/><text x="60" y="96" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="14">' + escapeClientHtml(clean.slice(0, 6)) + '</text></svg>'));
+          : ('data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180"><rect width="120" height="180" fill="#17171C"/><text x="60" y="96" text-anchor="middle" fill="#A1A1AA" font-family="sans-serif" font-size="14">' + escapeClientHtml(clean.slice(0, 6)) + '</text></svg>'));
         const catText = catLabels[w.subtype] || catLabels[w.category] || w.category || '';
         const subParts = [catText, w.releaseYear > 0 ? String(w.releaseYear) : '', w.creatorText || ''].filter(Boolean);
         const btnHtml = w.inLibrary

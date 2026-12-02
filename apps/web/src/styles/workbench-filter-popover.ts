@@ -19,13 +19,13 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     display: inline-flex; align-items: center; justify-content: center; gap: 0.34rem;
     font-family: var(--tp-font-sans); font-size: 0.76rem; font-weight: 600; line-height: 1;
     white-space: nowrap; text-decoration: none; cursor: pointer;
-    background: rgba(59, 130, 246, 0.11); border: 1px solid rgba(96, 165, 250, 0.24); color: #BFDBFE;
+    background: var(--tp-accent-soft); border: 1px solid var(--tp-accent-border); color: var(--tp-accent);
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
   .pn-sidebar-rank-btn:hover,
   .pn-sidebar-rank-btn.is-active {
-    background: rgba(59, 130, 246, 0.22); border-color: rgba(96, 165, 250, 0.56); color: #FFFFFF;
-    box-shadow: 0 3px 10px -3px rgba(37, 99, 235, 0.38);
+    background: rgba(96, 165, 250, 0.2); border-color: rgba(96, 165, 250, 0.48); color: #F4F4F5;
+    box-shadow: 0 3px 10px -3px rgba(37, 99, 235, 0.34);
   }
   html[data-theme="light"] .pn-sidebar-rank-btn {
     background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.22); color: #2563EB;
@@ -37,20 +37,21 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   }
   .pn-sidebar-add-btn {
     width: 32px; height: 32px; padding: 0; border-radius: 8px; flex-shrink: 0;
-    border: 1px solid rgba(96, 165, 250, 0.45);
-    background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%); color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: var(--tp-btn-solid-bg); color: #FFFFFF;
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    box-shadow: var(--tp-btn-solid-shadow);
     transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
   }
   .pn-sidebar-add-btn:hover {
     filter: brightness(1.08);
-    box-shadow: 0 5px 14px -2px rgba(59, 130, 246, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 5px 14px -2px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.26);
   }
   .pn-sidebar-add-btn:active {
     transform: translateY(0.5px);
   }
   html[data-theme="light"] .pn-sidebar-add-btn {
+    background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
     border-color: rgba(37, 99, 235, 0.36);
     box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
@@ -165,9 +166,9 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     width: 100%; min-width: 248px; max-width: 288px; max-height: min(72vh, 520px);
     overflow-y: auto; z-index: 140; display: none;
     padding: 0.85rem 0.9rem 0.92rem; border-radius: 14px;
-    background: linear-gradient(165deg, #162036 0%, #0E1525 100%);
-    color: var(--tp-ink); border: 1px solid rgba(96, 165, 250, 0.24);
-    box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.84), 0 6px 22px -4px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    background: var(--tp-surface-popover); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    color: var(--tp-ink); border: 1px solid var(--tp-border-strong);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 56px -12px rgba(0, 0, 0, 0.82);
   }
   html[data-theme="light"] .pn-filter-popover {
     background: linear-gradient(165deg, #FFFFFF 0%, #F5F8FF 100%);
@@ -182,7 +183,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   }
   .tp-mob-filter-backdrop {
     position: fixed; inset: 0; z-index: 410;
-    background: rgba(2, 6, 23, 0.36);
+    background: rgba(0, 0, 0, 0.48);
   }
   html[data-theme="light"] .tp-mob-filter-backdrop {
     background: rgba(15, 23, 42, 0.14);
@@ -218,7 +219,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     padding: 0.78rem 0.95rem 0.95rem;
     gap: 0.82rem;
     scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
   }
   html[data-theme="light"] .tp-mob-filter-popover > .pn-filter-body {
     scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
@@ -340,7 +341,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   .pn-filter-pill {
     display: inline-flex; align-items: center; gap: 0.35rem;
     height: 28px; padding: 0 0.62rem; border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.11); background: rgba(255, 255, 255, 0.055);
+    border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
     color: var(--tp-ink); font-family: var(--tp-font-sans); font-size: 0.76rem; font-weight: 500;
     line-height: 1; cursor: pointer; user-select: none; max-width: 100%;
     transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
@@ -406,7 +407,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   }
   .pn-tag-search-input {
     box-sizing: border-box; width: 100%; height: 30px; padding: 0 0.68rem; border-radius: 8px;
-    border: 1px solid var(--tp-border); background: rgba(11, 15, 24, 0.56);
+    border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
     color: var(--tp-ink); font-family: var(--tp-font-sans); font-size: 0.78rem;
     outline: none; margin-top: 0.16rem;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;

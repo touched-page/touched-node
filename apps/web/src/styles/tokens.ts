@@ -1,59 +1,74 @@
 export const TOKENS_CSS = `
   :root {
     color-scheme: dark;
-    --tp-bg: #0B0E14; --tp-bg-elevated: rgba(18, 24, 36, 0.72); --tp-bg-solid: #121824; --tp-bg-inset: rgba(13, 17, 26, 0.68);
-    --tp-surface-popover: rgba(15, 21, 32, 0.94);
-    --tp-surface-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 46%, rgba(96, 165, 250, 0.1) 100%), rgba(15, 21, 34, 0.44); --tp-liquid-rim: inset 0 1.5px 1px rgba(255, 255, 255, 0.44), inset 0 -1px 1.5px rgba(148, 163, 184, 0.2), inset 1px 0 1px rgba(255, 255, 255, 0.18), inset -1px 0 1px rgba(255, 255, 255, 0.18); --tp-liquid-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.62), 0 4px 18px rgba(59, 130, 246, 0.16); --tp-ink: #F1F5F9;
-    --tp-ink-secondary: #94A3B8; --tp-ink-muted: #64748B; --tp-accent: #60A5FA; --tp-accent-hover: #93C5FD;
-    --tp-accent-soft: rgba(59, 130, 246, 0.16); --tp-rose-bg: rgba(225, 29, 72, 0.18); --tp-rose-ink: #FB7185; --tp-amber: #FBBF24;
-    --tp-amber-soft: rgba(245, 158, 11, 0.16); --tp-emerald: #34D399; --tp-emerald-soft: rgba(16, 185, 129, 0.16); --tp-border: rgba(255, 255, 255, 0.09);
-    --tp-border-strong: rgba(255, 255, 255, 0.18); --tp-poster-hairline: rgba(255, 255, 255, 0.08); --tp-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55); --tp-font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Pretendard", "Apple SD Gothic Neo", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", "Yu Gothic", "Microsoft YaHei", sans-serif; --tp-font-serif: var(--tp-font-sans);
-    --tp-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; --np-cell-empty: #1E293B; --np-cell-l1: #86EFAC; --np-cell-l2: #4ADE80;
+    --tp-bg: #09090B; --tp-bg-elevated: #131317; --tp-bg-card: linear-gradient(180deg, #17171C 0%, #121216 100%); --tp-bg-solid: #131317; --tp-bg-inset: #1A1A20; --tp-bg-hover: #202027;
+    --tp-surface-popover: rgba(20, 20, 25, 0.92);
+    --tp-surface-glass: rgba(20, 20, 25, 0.88); --tp-liquid-rim: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.04); --tp-liquid-shadow: 0 14px 36px rgba(0, 0, 0, 0.56); --tp-ink: #F4F4F5;
+    --tp-ink-secondary: #A1A1AA; --tp-ink-muted: #787882; --tp-accent: #60A5FA; --tp-accent-hover: #93C5FD;
+    --tp-accent-soft: rgba(96, 165, 250, 0.12); --tp-accent-border: rgba(96, 165, 250, 0.26); --tp-btn-solid-bg: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%); --tp-btn-solid-hover: linear-gradient(180deg, #4F8FF7 0%, #2563EB 100%); --tp-btn-solid-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(37, 99, 235, 0.32); --tp-rose-bg: rgba(225, 29, 72, 0.18); --tp-rose-ink: #FB7185; --tp-amber: #FBBF24;
+    --tp-amber-soft: rgba(245, 158, 11, 0.16); --tp-emerald: #34D399; --tp-emerald-soft: rgba(16, 185, 129, 0.16); --tp-border: rgba(255, 255, 255, 0.085);
+    --tp-border-strong: rgba(255, 255, 255, 0.14); --tp-poster-hairline: rgba(255, 255, 255, 0.09); --tp-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 14px 36px rgba(0, 0, 0, 0.48); --tp-font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Pretendard", "Apple SD Gothic Neo", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", "Yu Gothic", "Microsoft YaHei", sans-serif; --tp-font-serif: var(--tp-font-sans);
+    --tp-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; --np-cell-empty: #1A1A20; --np-cell-l1: #86EFAC; --np-cell-l2: #4ADE80;
     --np-cell-l3: #22C55E;
     --tp-ctrl-xs: 28px;
     --tp-ctrl-sm: 32px;
     --tp-ctrl-md: 36px;
     --tp-tier-5-bg: linear-gradient(135deg, #E11D48, #BE123C);
-    --tp-tier-5-solid: #E11D48;
-    --tp-tier-5-soft: rgba(225, 29, 72, 0.16);
-    --tp-tier-5-border: rgba(244, 63, 94, 0.42);
-    --tp-tier-5-ink: #FDA4AF;
+    --tp-tier-5-solid: #EF4444;
+    --tp-tier-5-soft: rgba(239, 68, 68, 0.18);
+    --tp-tier-5-border: rgba(248, 113, 113, 0.34);
+    --tp-tier-5-ink: #FCA5A5;
+    --tp-tier-5-badge-bg: rgba(239, 68, 68, 0.18);
+    --tp-tier-5-badge-ink: #FCA5A5;
+    --tp-tier-5-badge-border: rgba(248, 113, 113, 0.34);
     --tp-tier-4-bg: linear-gradient(135deg, #D97706, #B45309);
-    --tp-tier-4-solid: #D97706;
-    --tp-tier-4-soft: rgba(217, 119, 6, 0.16);
-    --tp-tier-4-border: rgba(245, 158, 11, 0.42);
+    --tp-tier-4-solid: #F59E0B;
+    --tp-tier-4-soft: rgba(245, 158, 11, 0.18);
+    --tp-tier-4-border: rgba(251, 191, 36, 0.32);
     --tp-tier-4-ink: #FCD34D;
+    --tp-tier-4-badge-bg: rgba(245, 158, 11, 0.18);
+    --tp-tier-4-badge-ink: #FCD34D;
+    --tp-tier-4-badge-border: rgba(251, 191, 36, 0.32);
     --tp-tier-3-bg: linear-gradient(135deg, #059669, #047857);
-    --tp-tier-3-solid: #059669;
-    --tp-tier-3-soft: rgba(5, 150, 105, 0.16);
-    --tp-tier-3-border: rgba(16, 185, 129, 0.42);
+    --tp-tier-3-solid: #10B981;
+    --tp-tier-3-soft: rgba(16, 185, 129, 0.16);
+    --tp-tier-3-border: rgba(52, 211, 153, 0.30);
     --tp-tier-3-ink: #6EE7B7;
-    --tp-tier-2-bg: linear-gradient(135deg, #475569, #334155);
-    --tp-tier-2-solid: #475569;
-    --tp-tier-2-soft: rgba(100, 116, 139, 0.18);
-    --tp-tier-2-border: rgba(148, 163, 184, 0.36);
+    --tp-tier-3-badge-bg: rgba(16, 185, 129, 0.16);
+    --tp-tier-3-badge-ink: #6EE7B7;
+    --tp-tier-3-badge-border: rgba(52, 211, 153, 0.30);
+    --tp-tier-2-bg: linear-gradient(135deg, #52525B, #3F3F46);
+    --tp-tier-2-solid: #94A3B8;
+    --tp-tier-2-soft: rgba(148, 163, 184, 0.16);
+    --tp-tier-2-border: rgba(148, 163, 184, 0.30);
     --tp-tier-2-ink: #CBD5E1;
+    --tp-tier-2-badge-bg: rgba(148, 163, 184, 0.16);
+    --tp-tier-2-badge-ink: #CBD5E1;
+    --tp-tier-2-badge-border: rgba(148, 163, 184, 0.30);
     --tp-tier-1-bg: linear-gradient(135deg, #9F1239, #881337);
-    --tp-tier-1-solid: #9F1239;
-    --tp-tier-1-soft: rgba(159, 18, 57, 0.18);
-    --tp-tier-1-border: rgba(190, 18, 60, 0.42);
+    --tp-tier-1-solid: #F43F5E;
+    --tp-tier-1-soft: rgba(244, 63, 94, 0.16);
+    --tp-tier-1-border: rgba(251, 113, 133, 0.30);
     --tp-tier-1-ink: #FDA4AF;
+    --tp-tier-1-badge-bg: rgba(244, 63, 94, 0.16);
+    --tp-tier-1-badge-ink: #FDA4AF;
+    --tp-tier-1-badge-border: rgba(251, 113, 133, 0.30);
   }
 
   html[data-theme="light"] {
     color-scheme: only light;
-    --tp-bg: #F4F5F8; --tp-bg-elevated: rgba(255, 255, 255, 0.84); --tp-bg-solid: #FFFFFF; --tp-bg-inset: rgba(238, 241, 246, 0.82);
+    --tp-bg: #F4F5F8; --tp-bg-elevated: rgba(255, 255, 255, 0.84); --tp-bg-card: rgba(255, 255, 255, 0.84); --tp-bg-solid: #FFFFFF; --tp-bg-inset: rgba(238, 241, 246, 0.82); --tp-bg-hover: rgba(238, 241, 246, 0.82);
     --tp-surface-popover: rgba(255, 255, 255, 0.96);
     --tp-surface-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.46) 50%, rgba(219, 234, 254, 0.54) 100%), rgba(255, 255, 255, 0.44); --tp-liquid-rim: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96), inset 0 -1px 1.5px rgba(59, 130, 246, 0.15), inset 1px 0 1px rgba(255, 255, 255, 0.78); --tp-liquid-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.16), 0 4px 14px rgba(59, 130, 246, 0.08); --tp-ink: #0F172A;
     --tp-ink-secondary: #475569; --tp-ink-muted: #64748B; --tp-accent: #3B82F6; --tp-accent-hover: #2563EB;
-    --tp-accent-soft: rgba(59, 130, 246, 0.12); --tp-rose-bg: rgba(225, 29, 72, 0.1); --tp-rose-ink: #E11D48; --tp-amber: #D97706;
+    --tp-accent-soft: rgba(59, 130, 246, 0.12); --tp-accent-border: rgba(59, 130, 246, 0.32); --tp-btn-solid-bg: #2563EB; --tp-btn-solid-hover: #1D4ED8; --tp-btn-solid-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.16); --tp-rose-bg: rgba(225, 29, 72, 0.1); --tp-rose-ink: #E11D48; --tp-amber: #D97706;
     --tp-amber-soft: #FEF3C7; --tp-emerald: #059669; --tp-emerald-soft: #ECFDF5; --tp-border: rgba(15, 23, 42, 0.08);
     --tp-border-strong: rgba(15, 23, 42, 0.16); --tp-poster-hairline: rgba(15, 23, 42, 0.09); --tp-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.06); --np-cell-empty: #E2E8F0;
-    --tp-tier-5-soft: rgba(225, 29, 72, 0.09); --tp-tier-5-border: rgba(225, 29, 72, 0.32); --tp-tier-5-ink: #BE123C;
-    --tp-tier-4-soft: rgba(217, 119, 6, 0.10); --tp-tier-4-border: rgba(217, 119, 6, 0.34); --tp-tier-4-ink: #B45309;
-    --tp-tier-3-soft: rgba(5, 150, 105, 0.09); --tp-tier-3-border: rgba(5, 150, 105, 0.32); --tp-tier-3-ink: #047857;
-    --tp-tier-2-soft: rgba(71, 85, 105, 0.09); --tp-tier-2-border: rgba(71, 85, 105, 0.30); --tp-tier-2-ink: #334155;
-    --tp-tier-1-soft: rgba(159, 18, 57, 0.09); --tp-tier-1-border: rgba(159, 18, 57, 0.32); --tp-tier-1-ink: #881337;
+    --tp-tier-5-solid: #E11D48; --tp-tier-5-soft: rgba(225, 29, 72, 0.09); --tp-tier-5-border: rgba(225, 29, 72, 0.32); --tp-tier-5-ink: #BE123C; --tp-tier-5-badge-bg: var(--tp-tier-5-bg); --tp-tier-5-badge-ink: #FFFFFF; --tp-tier-5-badge-border: rgba(255, 255, 255, 0.2);
+    --tp-tier-4-solid: #D97706; --tp-tier-4-soft: rgba(217, 119, 6, 0.10); --tp-tier-4-border: rgba(217, 119, 6, 0.34); --tp-tier-4-ink: #B45309; --tp-tier-4-badge-bg: var(--tp-tier-4-bg); --tp-tier-4-badge-ink: #FFFFFF; --tp-tier-4-badge-border: rgba(255, 255, 255, 0.2);
+    --tp-tier-3-solid: #059669; --tp-tier-3-soft: rgba(5, 150, 105, 0.09); --tp-tier-3-border: rgba(5, 150, 105, 0.32); --tp-tier-3-ink: #047857; --tp-tier-3-badge-bg: var(--tp-tier-3-bg); --tp-tier-3-badge-ink: #FFFFFF; --tp-tier-3-badge-border: rgba(255, 255, 255, 0.2);
+    --tp-tier-2-bg: linear-gradient(135deg, #475569, #334155); --tp-tier-2-solid: #475569; --tp-tier-2-soft: rgba(71, 85, 105, 0.09); --tp-tier-2-border: rgba(71, 85, 105, 0.30); --tp-tier-2-ink: #334155; --tp-tier-2-badge-bg: var(--tp-tier-2-bg); --tp-tier-2-badge-ink: #FFFFFF; --tp-tier-2-badge-border: rgba(255, 255, 255, 0.2);
+    --tp-tier-1-solid: #9F1239; --tp-tier-1-soft: rgba(159, 18, 57, 0.09); --tp-tier-1-border: rgba(159, 18, 57, 0.32); --tp-tier-1-ink: #881337; --tp-tier-1-badge-bg: var(--tp-tier-1-bg); --tp-tier-1-badge-ink: #FFFFFF; --tp-tier-1-badge-border: rgba(255, 255, 255, 0.2);
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -181,8 +196,13 @@ export const TOKENS_CSS = `
   }
 
   body {
-    margin: 0; background-color: var(--tp-bg); color: var(--tp-ink); font-family: var(--tp-font-sans);
+    margin: 0; background-color: var(--tp-bg);
+    background-image: radial-gradient(560px 200px at 50% -60px, rgba(255, 255, 255, 0.035), transparent 70%);
+    background-repeat: no-repeat; color: var(--tp-ink); font-family: var(--tp-font-sans);
     font-variant-numeric: tabular-nums; line-height: 1.6; -webkit-font-smoothing: antialiased; transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  html[data-theme="light"] body {
+    background-image: none;
   }
 
   button, input, select, textarea { font: inherit; }
@@ -247,18 +267,18 @@ export const RATING_OVERRIDES_CSS = `
   }
 
   .rating-score[data-tier="5"] {
-    background: var(--tp-tier-5-bg) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    background: var(--tp-tier-5-badge-bg) !important; color: var(--tp-tier-5-badge-ink) !important; border: 1px solid var(--tp-tier-5-badge-border) !important;
   }
   .rating-score[data-tier="4"] {
-    background: var(--tp-tier-4-bg) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    background: var(--tp-tier-4-badge-bg) !important; color: var(--tp-tier-4-badge-ink) !important; border: 1px solid var(--tp-tier-4-badge-border) !important;
   }
   .rating-score[data-tier="3"] {
-    background: var(--tp-tier-3-bg) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    background: var(--tp-tier-3-badge-bg) !important; color: var(--tp-tier-3-badge-ink) !important; border: 1px solid var(--tp-tier-3-badge-border) !important;
   }
   .rating-score[data-tier="2"] {
-    background: var(--tp-tier-2-bg) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    background: var(--tp-tier-2-badge-bg) !important; color: var(--tp-tier-2-badge-ink) !important; border: 1px solid var(--tp-tier-2-badge-border) !important;
   }
   .rating-score[data-tier="1"] {
-    background: var(--tp-tier-1-bg) !important; color: #FFFFFF !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    background: var(--tp-tier-1-badge-bg) !important; color: var(--tp-tier-1-badge-ink) !important; border: 1px solid var(--tp-tier-1-badge-border) !important;
   }
 `;

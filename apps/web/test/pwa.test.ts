@@ -66,8 +66,8 @@ describe('touched.page PWA App v1', () => {
       expect(manifest.scope).toBe('/');
       expect(manifest.display).toBe('standalone');
       expect(manifest.display_override).toEqual(['standalone', 'minimal-ui']);
-      expect(manifest.background_color).toBe('#0B0E14');
-      expect(manifest.theme_color).toBe('#0B0E14');
+      expect(manifest.background_color).toBe('#09090B');
+      expect(manifest.theme_color).toBe('#09090B');
 
       expect(manifest.icons).toEqual(
         expect.arrayContaining([
@@ -165,7 +165,7 @@ describe('touched.page PWA App v1', () => {
         const themeMeta = doc.querySelector('#tp-theme-color-meta')!;
         expect(themeMeta).not.toBeNull();
         expect(themeMeta.getAttribute('name')).toBe('theme-color');
-        expect(themeMeta.getAttribute('content')).toBe('#0B0E14');
+        expect(themeMeta.getAttribute('content')).toBe('#09090B');
         expect(doc.querySelector('meta[name="mobile-web-app-capable"]')?.getAttribute('content')).toBe('yes');
         expect(doc.querySelector('meta[name="apple-mobile-web-app-capable"]')?.getAttribute('content')).toBe('yes');
         expect(doc.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute('content')).toBe('black-translucent');
@@ -184,7 +184,7 @@ describe('touched.page PWA App v1', () => {
         themeSelect.value = 'dark';
         themeSelect.dispatchEvent(new doc.defaultView!.Event('change', { bubbles: true }));
         expect(doc.documentElement.getAttribute('data-theme')).toBe('dark');
-        expect(themeMeta.getAttribute('content')).toBe('#0B0E14');
+        expect(themeMeta.getAttribute('content')).toBe('#09090B');
       } finally {
         close();
       }

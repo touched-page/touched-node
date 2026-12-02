@@ -7,7 +7,7 @@ export const TIERMAKER_TOOLBAR_CSS = `
     margin: -0.55rem -12px 0.9rem;
     padding: 0.55rem 12px 0.65rem;
     border-bottom: 1px solid var(--tp-border);
-    background: rgba(11, 14, 20, 0.86);
+    background: rgba(9, 9, 11, 0.88);
     background: color-mix(in srgb, var(--tp-bg) 88%, transparent);
     backdrop-filter: blur(18px) saturate(170%);
     -webkit-backdrop-filter: blur(18px) saturate(170%);
