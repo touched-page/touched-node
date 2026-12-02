@@ -209,7 +209,50 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         }
       };
 
+      const submitDeleteAlias = async (btn) => {
+        const list = btn.closest('[data-work-existing-aliases]');
+        if (!list || btn.disabled) return;
+        const actionUrl = list.getAttribute('data-alias-delete-action') || '';
+        const locale = btn.getAttribute('data-alias-locale') || '';
+        const title = btn.getAttribute('data-alias-title') || '';
+        if (!actionUrl || !locale || !title) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch(actionUrl, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
+            body: JSON.stringify({ locale, title }),
+          });
+          const data = await res.json().catch((err) => {
+            console.warn('[touched.page] Invalid alias delete JSON response:', err);
+            return null;
+          });
+          if (!res.ok || !data || !data.ok) {
+            btn.disabled = false;
+            const errMsg = (data && (data.error || data.message)) || list.getAttribute('data-alias-failed-msg') || '';
+            if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
+            return;
+          }
+          const chip = btn.closest('[data-alias-chip]');
+          if (chip) chip.remove();
+          if (!list.querySelector('[data-alias-chip]')) list.remove();
+          const okMsg = data.message || list.getAttribute('data-alias-removed-msg') || '';
+          if (typeof showToast === 'function' && okMsg) showToast({ message: okMsg, tone: 'success' });
+        } catch (error) {
+          console.warn('[touched.page] Alias delete request failed:', error);
+          btn.disabled = false;
+          const errMsg = list.getAttribute('data-alias-failed-msg') || '';
+          if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
+        }
+      };
+
       document.addEventListener('click', (e) => {
+        const aliasDelBtn = e.target.closest('[data-work-alias-delete]');
+        if (aliasDelBtn) {
+          e.preventDefault();
+          submitDeleteAlias(aliasDelBtn);
+          return;
+        }
         const linkBtn = e.target.closest('[data-source-link-submit]');
         if (linkBtn) {
           e.preventDefault();

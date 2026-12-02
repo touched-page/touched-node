@@ -153,11 +153,12 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
         }</div>
       </div>`;
 
+    const viewerCanPublish = vm.display.viewer ? vm.display.viewer.canPublishPublicly !== false : undefined;
     const inlineNoteCommentsHtml = renderInlineComments(
       art.allowComments,
       art.comments,
       { type: 'article', id: art.id },
-      { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true },
+      { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish },
     ).replace('id="comments"', 'id="note-comments"');
 
     const readerLikeControlHtml = renderArticleLikeControl({
@@ -217,7 +218,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
               </div>
             </div>`
       : `
-            <div class="essay-reader-grid">
+            <div class="essay-reader-grid${tocItems.length === 0 ? ' is-no-toc' : ''}">
               <div class="essay-reader-main">
                 <header id="essay-top" class="essay-life-header">
                   <div class="essay-header-copy"><h1 class="serif-heading essay-title">${escapeHtml(art.title)}</h1>
@@ -283,7 +284,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
           </div>
           ${art.allowComments ? `<div data-np-tab-panel="comments" style="${effectiveTab === 'comments' ? '' : 'display:none;'}">
             ${commentsContextCardHtml}
-            ${renderInlineComments(art.allowComments, art.comments, { type: 'article', id: art.id }, { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true })}
+            ${renderInlineComments(art.allowComments, art.comments, { type: 'article', id: art.id }, { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish })}
           </div>` : ''}
         </div>
       </article>

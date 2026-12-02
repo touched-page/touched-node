@@ -216,7 +216,7 @@ export const POSTER_CSS = `
     border: none; animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--stagger-index, 0) * 40ms); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .poster-card:hover { transform: translateY(-6px) scale(1.02); }
-  .poster-art-wrap { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: var(--tp-bg-inset); border: 1px solid var(--tp-border); box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.18); }
+  .poster-art-wrap { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: var(--tp-bg-inset); border: 1px solid var(--tp-poster-hairline); box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.18); }
   .poster-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.32s ease; }
   .poster-card:hover .poster-art-wrap img { transform: scale(1.04); }
   .poster-badge-tr, .poster-tier-corner {

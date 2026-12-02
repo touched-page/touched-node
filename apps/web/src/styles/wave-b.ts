@@ -64,9 +64,6 @@ export const WAVE_B_CSS = `
   }
 
   /* Wave B — Work Detail Sparse Review Balance & 0-Rating Taste Hint */
-  .tp-work-reviews-sec.is-single-review {
-    max-width: 760px;
-  }
   .tp-reviews-single {
     display: flex; flex-direction: column; gap: 1rem;
   }

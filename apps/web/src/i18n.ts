@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { translate, type MessageKey } from './locales/index.js';
 import { type DemoWork } from './data.js';
-import { detectTitleLocale, type WorkTitleLike } from './utils/work-titles.js';
+import { detectTitleLocale, isRawSourceKeyLike, type WorkTitleLike } from './utils/work-titles.js';
 import {
   buildNsfwCoverPresentation,
   currentNsfwMode,
@@ -110,10 +110,30 @@ export const cleanWorkTitle = (raw: string) => {
   if (currentLocale() === 'zh-CN' && raw.startsWith('Disco Elysium Original Soundtrack')) return '极乐迪斯科原声集';
   return raw.replace(/\s*\([^)]*\)\s*$/, '').trim() || raw;
 };
+export function formatWorkTitleRef(cleanTitle: string, localeOverride?: string): string {
+  const loc = (localeOverride || currentLocale()).toLowerCase();
+  if (loc.startsWith('zh')) return `《${cleanTitle}》`;
+  if (loc.startsWith('ja')) return `『${cleanTitle}』`;
+  if (loc.startsWith('ko')) return `〈${cleanTitle}〉`;
+  return cleanTitle;
+}
+export function wrapWorkTitleHtml(escapedCleanTitle: string, srHtml = '', localeOverride?: string): string {
+  const loc = (localeOverride || currentLocale()).toLowerCase();
+  if (loc.startsWith('zh')) return `《${escapedCleanTitle}${srHtml}》`;
+  if (loc.startsWith('ja')) return `『${escapedCleanTitle}${srHtml}』`;
+  if (loc.startsWith('ko')) return `〈${escapedCleanTitle}${srHtml}〉`;
+  return `${escapedCleanTitle}${srHtml}`;
+}
+export function formatRatingCount(count: number): string {
+  return count === 1 ? t('ratingCountOne', { count }) : t('ratingCount', { count });
+}
 function firstNonEmptyTitle(values?: string[] | null): string | undefined {
   if (!Array.isArray(values)) return undefined;
   for (const val of values) {
-    if (typeof val === 'string' && val.trim()) return val.trim();
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (trimmed && !isRawSourceKeyLike(trimmed)) return trimmed;
+    }
   }
   return undefined;
 }
@@ -122,7 +142,15 @@ export function localizedWorkTitle(work?: WorkTitleLike | null, localeOverride?:
   if (!work) return '';
   const locale = localeOverride || currentLocale();
   const map = work.titlesI18n ?? {};
-  const fallback = (work.primaryTitle || '').trim();
+  const rawPrimary = (work.primaryTitle || '').trim();
+  const anyCleanAlias = () => {
+    for (const values of Object.values(map)) {
+      const found = firstNonEmptyTitle(values);
+      if (found) return found;
+    }
+    return '';
+  };
+  const fallback = rawPrimary && !isRawSourceKeyLike(rawPrimary) ? rawPrimary : anyCleanAlias() || rawPrimary;
   if (locale === 'zh-CN') {
     return firstNonEmptyTitle(map['zh-CN']) || firstNonEmptyTitle(map.zh) || fallback;
   }

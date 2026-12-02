@@ -11,7 +11,7 @@ import {
   type DiscoverViewerWorkState,
   type ViewerMuteClientSummary,
 } from '../data.js';
-import { cleanWorkTitle, getCategoryBadgeLabel, getRatingSemanticLabel, localizedWorkTitle, workImageUrl, t, withDisplayContext } from '../i18n.js';
+import { cleanWorkTitle, formatRatingCount, getCategoryBadgeLabel, getRatingSemanticLabel, localizedWorkTitle, workImageUrl, t, withDisplayContext } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { resolveLoginPath } from '../utils/auth-path.js';
@@ -199,7 +199,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
         const tierLabel = getRatingSemanticLabel(effectiveTier) ?? t('saved3');
         const tierKey = st.rating || work?.ratingAverage ? String(effectiveTier) : 'ready';
         const count = Math.max(1, work?.ratingCount || reviewCountByWork.get(st.workId) || 1);
-        const ratingCountText = t('ratingCount', { count });
+        const ratingCountText = formatRatingCount(count);
         return `<section class="study-card tp-discover-works-card" data-discover-trending-section aria-label="${escapeHtml(t('discover.findByWorkTitle'))}">
           <h2 class="serif-heading tp-discover-rail-title">${escapeHtml(t('discover.findByWorkTitle'))}</h2>
           <div class="tp-discover-work-sparse" data-discover-works-mode="sparse" data-work-id="${escapeHtml(st.workId)}">
@@ -230,7 +230,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
               const work = works[st.workId];
               const mediaLabel = getCategoryBadgeLabel(work?.category || st.category, work?.subtype || st.subtype);
               const count = Math.max(1, work?.ratingCount || reviewCountByWork.get(st.workId) || 1);
-              const metaSub = [t('ratingCount', { count }), mediaLabel].filter(Boolean).join(' · ');
+              const metaSub = [formatRatingCount(count), mediaLabel].filter(Boolean).join(' · ');
               return renderPosterCard(st, works, idx, { subtitleOverride: metaSub, workHref: workHref(st.workId) });
             })
             .join('')}

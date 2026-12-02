@@ -4,7 +4,19 @@ import { localeContext, t } from '../i18n.js';
 export function renderCommentHelpersScript(config: ClientScriptConfig): string {
   const expandTpl = JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.expandAllReplies')));
   const collapseTpl = JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.collapseAllReplies')));
-  return String.raw`    const syncArticleCommentPillCount = (nextCount) => {
+  const errFallback = JSON.stringify(config.i18nStrings?.social?.commentSubmitFailed || config.i18nStrings?.saveFailed || 'Failed to post comment');
+  const errElig = JSON.stringify(config.i18nStrings?.social?.commentEligibilityRequired || localeContext.run(config.locale || 'zh-CN', () => t('social.commentEligibilityRequired')));
+  const errReviewOff = JSON.stringify(config.i18nStrings?.social?.commentReviewDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentReviewDisabled')));
+  const errAuthorOff = JSON.stringify(config.i18nStrings?.social?.commentAuthorDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentAuthorDisabled')));
+  return String.raw`    const mapCommentSubmitError = (data) => {
+      const code = String(data?.code || '').trim();
+      const raw = String(data?.errmsg || data?.error || '').trim();
+      if (code === 'public_publish_required' || raw === 'public_publish_required' || /public publishing eligibility/i.test(raw)) return ${errElig};
+      if (code === 'review_comments_disabled' || raw === 'review_comments_disabled') return ${errReviewOff};
+      if (code === 'comments_disabled' || raw === 'comments_disabled' || /comments are disabled by the author/i.test(raw)) return ${errAuthorOff};
+      return raw || ${errFallback};
+    };
+    const syncArticleCommentPillCount = (nextCount) => {
       const count = Math.max(0, Number(nextCount) || 0);
       const pillBtn = document.querySelector('.header-space-tabs [data-np-tab-btn="comments"]');
       if (pillBtn) {

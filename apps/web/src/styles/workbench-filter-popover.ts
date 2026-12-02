@@ -155,10 +155,10 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
 
   /* Compact Single-Column Horizontal Pill-Chip Filter Popover */
   .pn-filter-popover {
-    position: absolute; left: calc(100% + 12px); top: 48px;
-    width: 396px; max-width: calc(100vw - 32px); max-height: min(76vh, 560px);
+    position: absolute; left: 0; top: calc(100% + 8px);
+    width: 100%; min-width: 248px; max-width: 288px; max-height: min(72vh, 520px);
     overflow-y: auto; z-index: 140; display: none;
-    padding: 0.95rem 1.05rem 1rem; border-radius: 14px;
+    padding: 0.85rem 0.9rem 0.92rem; border-radius: 14px;
     background: linear-gradient(165deg, #162036 0%, #0E1525 100%);
     color: var(--tp-ink); border: 1px solid rgba(96, 165, 250, 0.24);
     box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.84), 0 6px 22px -4px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -238,7 +238,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   }
   @media (max-width: 900px) {
     .pn-filter-popover:not(.tp-mob-filter-popover) {
-      left: 0; top: 88px; width: 100%;
+      left: 0; top: calc(100% + 8px); width: 100%;
     }
   }
   @media (max-width: 768px) {

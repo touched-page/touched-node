@@ -10,6 +10,7 @@ import {
   mergeTitlesI18n,
   normalizeRating,
   parseSourceShorthand,
+  removeWorkTitleAlias,
   REVIEW_NOTE_MAX_WEIGHT,
   SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
@@ -21,6 +22,7 @@ import {
   URL_MAX,
   weightedTextLength,
   WORK_TITLE_MAX,
+  type DeleteWorkAliasResult,
   type LinkWorkSourceInput,
   type LinkWorkSourceResult,
   type UnlinkWorkSourceResult,
@@ -59,7 +61,14 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       const avatars: Record<string, string> = snap.owner.avatarUrl
         ? { [snap.owner.handle.toLowerCase()]: snap.owner.avatarUrl }
         : {};
-      return { handle: snap.owner.handle, study: snap.study, work, tierLabels: snap.owner.tierLabels, avatars };
+      return {
+        handle: snap.owner.handle,
+        study: snap.study,
+        work,
+        tierLabels: snap.owner.tierLabels,
+        avatars,
+        workEditGuard: { isSharedWork: false, canManageGlobalMeta: true },
+      };
     },
 
     async saveWorkEdit(handle: string, workId: string, input: WorkEditMutationInput): Promise<WorkEditMutationResult> {
@@ -182,6 +191,26 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [workRow.id]);
       const updatedWork = (await db.queryOne<WorkRow>(`SELECT * FROM works WHERE id = $1`, [workRow.id])) ?? workRow;
       return { kind: 'saved_state', state: mapUserState(savedRow, mapWork(updatedWork, refs, savedRow)) };
+    },
+
+    async deleteWorkAlias(
+      handle: string,
+      workId: string,
+      input: { locale: string; title: string },
+    ): Promise<DeleteWorkAliasResult> {
+      const owner = await loadOwnerConfig(db);
+      if (handle !== owner.handle) return { ok: false, status: 404, error: t('sources.workNotFound') };
+      const found = await findWorkRowByAnyKey(db, workId);
+      if (!found) return { ok: false, status: 404, error: t('sources.workNotFound') };
+      const cur = safeJsonParse<Record<string, string[]>>(found.row.titles_i18n_json, {});
+      const { next, removed } = removeWorkTitleAlias(cur, input.locale, input.title);
+      if (!removed) return { ok: false, status: 404, error: t('workEdit.aliasRemoveFailed') };
+      await db.query(`UPDATE works SET titles_i18n_json = $1, updated_at = $2 WHERE id = $3`, [
+        JSON.stringify(next),
+        new Date().toISOString(),
+        found.row.id,
+      ]);
+      return { ok: true, titlesI18n: next, message: t('workEdit.aliasRemoved') };
     },
 
     async deleteWorkFromLibrary(handle: string, workId: string): Promise<void> {

@@ -111,6 +111,10 @@ export interface WorkEditPageData {
   work: DemoWork;
   tierLabels?: CustomTierLabels;
   avatars: Record<string, string>;
+  workEditGuard?: {
+    isSharedWork: boolean;
+    canManageGlobalMeta: boolean;
+  };
 }
 
 export interface WorkEditMutationInput {
@@ -120,10 +124,14 @@ export interface WorkEditMutationInput {
 
 export type WorkEditMutationResult =
   | { kind: 'not_found' }
-  | { kind: 'error'; status: 400; error: string }
+  | { kind: 'error'; status: 400 | 403; error: string }
   | { kind: 'deleted_footprint'; footprintId: string }
   | { kind: 'saved_footprint'; footprintId: string }
   | { kind: 'saved_state'; state: DemoUserState };
+
+export type DeleteWorkAliasResult =
+  | { ok: true; titlesI18n: Record<string, string[]>; message: string }
+  | { ok: false; status: 400 | 403 | 404; error: string };
 
 export interface PosterStudioData {
   study: DemoUserStudy;
@@ -424,6 +432,7 @@ export interface WebRepository {
   // Work Edit, Poster, Topics & TierMaker
   getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null>;
   saveWorkEdit(handle: string, workId: string, input: WorkEditMutationInput): Promise<WorkEditMutationResult>;
+  deleteWorkAlias?(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult>;
   deleteWorkFromLibrary(handle: string, workId: string): Promise<void>;
   getPosterStudioData(handle: string, viewerHandle: string | null): Promise<PosterStudioData | null>;
   getTopicEditPageData(handle: string, topicId: string | undefined, globalTitle: string): Promise<TopicEditPageData | null>;

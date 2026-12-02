@@ -197,10 +197,17 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           btn.classList.toggle('is-selected', sel);
           btn.setAttribute('aria-pressed', String(sel));
         });
+        const fmtTitleRef = (title) => {
+          const hl = (document.documentElement.lang || '').toLowerCase();
+          if (hl.startsWith('zh')) return '《' + title + '》';
+          if (hl.startsWith('ja')) return '『' + title + '』';
+          if (hl.startsWith('ko')) return '〈' + title + '〉';
+          return title;
+        };
         const link = card.querySelector('[data-batch-drawer-link]');
         if (link) {
           link.setAttribute('href', item.workHref ?? '/works/' + encodeURIComponent(item.workId));
-          link.textContent = '《' + item.title + '》';
+          link.textContent = fmtTitleRef(item.title);
         }
         const tierEl = card.querySelector('[data-batch-drawer-tier]');
         if (tierEl) {
@@ -250,7 +257,7 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
         if (reportItem) {
           reportItem.setAttribute('data-report-target-id', item.workId);
           reportItem.setAttribute('data-report-work-id', item.workId);
-          reportItem.setAttribute('data-report-label', '《' + item.title + '》');
+          reportItem.setAttribute('data-report-label', fmtTitleRef(item.title));
         }
         return;
       }

@@ -62,17 +62,17 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
 
         const longCard = disc.doc.querySelector(`article[data-review-id="${longState.id}"]`) as unknown as HappyElement;
         expect(longCard).not.toBeNull();
-        const longMediaMain = longCard.querySelector('.feed-media-layout > .feed-media-main[data-review-expand-root]') as unknown as HappyElement;
-        expect(longMediaMain).not.toBeNull();
-        const longFooter = longMediaMain.querySelector('.tp-review-card-footer.has-expand');
+        const longExpandWrap = longCard.querySelector('.tp-card-expand-wrap[data-review-expand-root]') as unknown as HappyElement;
+        expect(longExpandWrap).not.toBeNull();
+        const longFooter = longExpandWrap.querySelector('.tp-review-card-footer.has-expand');
         expect(longFooter).not.toBeNull();
-        expect(longFooter?.parentElement).toBe(longMediaMain);
+        expect(longFooter?.parentElement).toBe(longExpandWrap);
         const expandBtn = longFooter?.querySelector('[data-review-expand]') as unknown as HappyElement;
         const likeBtn = longFooter?.querySelector('[data-review-like-btn]') as unknown as HappyElement;
         expect(expandBtn).not.toBeNull();
         expect(likeBtn).not.toBeNull();
-        // Expand & collapse toggle works when button lives inside .tp-review-card-footer
-        const bodyEl = longMediaMain.querySelector('[data-review-body]') as unknown as HappyElement;
+        // Expand & collapse toggle works when button lives inside full-width .tp-review-card-footer
+        const bodyEl = longExpandWrap.querySelector('[data-review-body]') as unknown as HappyElement;
         expect(bodyEl.classList.contains('is-clamped')).toBe(true);
         expandBtn.click();
         expect(expandBtn.getAttribute('aria-expanded')).toBe('true');

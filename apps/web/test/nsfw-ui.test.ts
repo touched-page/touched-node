@@ -142,17 +142,19 @@ describe('NSFW UI, Text/Media Separation, Click-to-Reveal, Settings & Cross-Node
         const ambientBg = doc.querySelector('.emby-ambient-bg') as HappyElement;
         expect(frame).not.toBeNull();
         expect(frame.classList.contains('is-nsfw-blurred')).toBe(true);
-        expect(ambientBg.classList.contains('is-nsfw-backdrop-blurred')).toBe(true);
+        // Hard NSFW invariant: ambient backdrop uses neutral gradient and NEVER emits background-image:url(...)
+        expect(ambientBg.classList.contains('is-nsfw-neutral')).toBe(true);
+        expect(ambientBg.getAttribute('style')).toBeNull();
 
         frame.click();
         expect(frame.classList.contains('is-nsfw-blurred')).toBe(false);
         expect(frame.classList.contains('is-nsfw-revealed')).toBe(true);
-        expect(ambientBg.classList.contains('is-nsfw-backdrop-blurred')).toBe(false);
+        expect(ambientBg.classList.contains('is-nsfw-neutral')).toBe(true);
 
         frame.click();
         expect(frame.classList.contains('is-nsfw-blurred')).toBe(true);
         expect(frame.classList.contains('is-nsfw-revealed')).toBe(false);
-        expect(ambientBg.classList.contains('is-nsfw-backdrop-blurred')).toBe(true);
+        expect(ambientBg.classList.contains('is-nsfw-neutral')).toBe(true);
       } finally {
         close();
       }

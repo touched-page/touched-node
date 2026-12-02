@@ -98,8 +98,12 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const lockNodeLabel = locale === 'en' ? 'Lock Node' : locale === 'ja' ? 'ロック' : locale === 'ko' ? '잠그기' : locale === 'zh-TW' ? '鎖定節點' : '锁定节点';
   const studyUrl = pnState ? (currentUser ? '/' : loginPath) : (currentUser ? `/@${escapeHtml(currentUser.handle)}` : loginPath);
   const userAvatarSrc = currentUser ? proxyImageUrl(resolveUserAvatarUrl(currentUser.handle, currentUser.avatarUrl)) : '';
-  const userMonogram = escapeHtml(getAuthorMonogram(currentUser?.displayName || 'G'));
-  const userAvatarMarkup = userAvatarSrc ? `<img class="tp-avatar-img" referrerpolicy="no-referrer" src="${escapeHtml(userAvatarSrc)}" alt="" /><span class="sr-only">${userMonogram}</span>` : userMonogram;
+  const guestSilhouetteSvg = '<svg class="tp-guest-avatar-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+  const userMonogram = currentUser ? escapeHtml(getAuthorMonogram(currentUser.displayName)) : '';
+  const userAvatarMarkup = userAvatarSrc
+    ? `<img class="tp-avatar-img" referrerpolicy="no-referrer" src="${escapeHtml(userAvatarSrc)}" alt="" /><span class="sr-only">${userMonogram}</span>`
+    : currentUser ? userMonogram : guestSilhouetteSvg;
+  const guestDotCls = currentUser ? '' : ' is-guest';
   const navHandle = options.studyHandle || currentUser?.handle || pnState?.ownerHandle || null;
   const activeProfileTab = options.activeProfileTab || 'me';
   const isVisitingOther = Boolean(!pnState && options.studyHandle && options.studyHandle !== currentUser?.handle);
@@ -200,6 +204,9 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         collectFailed: t('social.collectFailed'),
         likeFailed: t('social.likeFailed'),
         commentSubmitFailed: t('social.commentSubmitFailed'),
+        commentEligibilityRequired: t('social.commentEligibilityRequired'),
+        commentReviewDisabled: t('social.commentReviewDisabled'),
+        commentAuthorDisabled: t('social.commentAuthorDisabled'),
         commentDeleteFailed: t('social.commentDeleteFailed'),
         commentLikeFailed: t('social.commentLikeFailed'),
         feedInLibrary: t('feed.inLibrary'),
@@ -361,15 +368,15 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       </nav>` : ''}
       <div class="header-actions">
         <div class="header-user-capsule">
-          <a href="${studyUrl}" class="header-user-chip" data-header-avatar><span class="header-user-dot">${userAvatarMarkup}</span><span>${escapeHtml(currentUser?.displayName.replace(/\s*\(.*?\)\s*/g, '') || (pnState ? unlockLabel : signIn))}</span></a>
+          <a href="${studyUrl}" class="header-user-chip" data-header-avatar><span class="header-user-dot${guestDotCls}">${userAvatarMarkup}</span><span>${escapeHtml(currentUser?.displayName.replace(/\s*\(.*?\)\s*/g, '') || (pnState ? unlockLabel : signIn))}</span></a>
           <details class="header-dropdown" data-header-dropdown>
             <summary class="header-dropdown-trigger" aria-label="${t('userMenu')}">
-              <span class="header-mob-avatar-dot" aria-hidden="true">${userAvatarMarkup}</span>
+              <span class="header-mob-avatar-dot${guestDotCls}" aria-hidden="true">${userAvatarMarkup}</span>
               <svg class="header-dropdown-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="header-dropdown-menu">
               <a href="${studyUrl}" class="dropdown-user-header">
-                <span class="header-user-dot">${userAvatarMarkup}</span>
+                <span class="header-user-dot${guestDotCls}">${userAvatarMarkup}</span>
                 <div class="dropdown-user-meta">
                   <span class="dropdown-user-name">${escapeHtml(currentUser?.displayName.replace(/\s*\(.*?\)\s*/g, '') || t('guest'))}</span>
                   <span class="dropdown-user-handle">${currentUser ? `@${escapeHtml(currentUser.handle)}` : (pnState ? unlockLabel : signIn)}</span>

@@ -11,6 +11,7 @@ import {
 import {
   cleanPersonName,
   cleanWorkTitle,
+  formatWorkTitleRef,
   getRatingSemanticLabel,
   localeContext,
   localizedPersonName,
@@ -19,6 +20,7 @@ import {
   renderRatingStars,
   renderUserAvatarHtml,
   t,
+  wrapWorkTitleHtml,
 } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
 import { formatEditorialDate, resolveFootprintBadges } from '../utils/format-editorial.js';
@@ -140,7 +142,8 @@ export function renderSteamReviewCard(
   });
   const workHref = escapeHtml(discoverWorkHref(fp.workId, opts.cloudContentBase, opts.localCollect?.workId));
   const authorHref = escapeHtml(discoverContentHref('/@', fp.userHandle, opts.cloudContentBase));
-  const workLinkHtml = `<a href="${workHref}" class="tp-feed-work-link">《${escapeHtml(cleanTitle)}<span class="sr-only"> ${escapeHtml(fullTitle)}</span>》</a>`;
+  const workSr = cleanTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
+  const workLinkHtml = `<a href="${workHref}" class="tp-feed-work-link">${wrapWorkTitleHtml(escapeHtml(cleanTitle), workSr)}</a>`;
   const reasonHtml = opts.reasonHtml || '';
   const muteMenuHtml = opts.muteMenuHtml || '';
 
@@ -162,13 +165,15 @@ export function renderSteamReviewCard(
         <div class="tp-micro-main">
           ${reasonHtml}
           <div class="tp-micro-headline">
-            ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar' })}
-            <span class="tp-micro-copy">
-              <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
-              <span class="tp-feed-action-verb">${ratedSentence}</span>
-            </span>
-            ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
-            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+            <div class="tp-micro-headline-main">
+              ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar' })}
+              <span class="tp-micro-copy">
+                <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
+                <span class="tp-feed-action-verb">${ratedSentence}</span>
+              </span>
+              ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
+              ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+            </div>
             ${muteMenuHtml}
           </div>
           <div class="tp-micro-footer">
@@ -184,11 +189,11 @@ export function renderSteamReviewCard(
   }
 
   const reviewParts = renderCardReviewParts(bodyContent);
-  const expandRootCls = reviewParts.hasExpandableBody
+  const expandWrapCls = reviewParts.hasExpandableBody
     ? reviewParts.isTruncatedLead
-      ? ' tp-review-card-content is-truncated-lead'
-      : ' tp-review-card-content'
-    : '';
+      ? 'tp-card-expand-wrap is-truncated-lead'
+      : 'tp-card-expand-wrap'
+    : 'tp-card-expand-wrap';
   const expandRootAttr = reviewParts.hasExpandableBody ? ' data-review-expand-root' : '';
   const likeFooterHtml = renderReviewLikeFooter({
     stateId: fp.id,
@@ -219,16 +224,18 @@ export function renderSteamReviewCard(
         </div>
         ${muteMenuHtml}
       </div>
-      <div class="feed-media-layout">
-        <div class="feed-media-main${expandRootCls}"${expandRootAttr}>
-          <div class="feed-media-copy">
-            ${reviewParts.bodyHtml}
+      <div class="${expandWrapCls}"${expandRootAttr}>
+        <div class="feed-media-layout">
+          <div class="feed-media-main">
+            <div class="feed-media-copy">
+              ${reviewParts.bodyHtml}
+            </div>
           </div>
-          ${likeFooterHtml}
+          <a href="${workHref}" class="feed-mini-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
+            <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
+          </a>
         </div>
-        <a href="${workHref}" class="feed-mini-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
-          <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
-        </a>
+        ${likeFooterHtml}
       </div>
     </article>`;
 }
@@ -296,7 +303,7 @@ export function renderFollowingPeopleRailCard(opts: {
         const base = t('feed.ratedSnippet', { title: wTitle });
         snippet = tierLbl ? `${base} · ${tierLbl}` : base;
       } else if (person.latestKind === 'article' && person.latestArticleTitle) {
-        snippet = `《${person.latestArticleTitle}》`;
+        snippet = formatWorkTitleRef(person.latestArticleTitle);
       } else if (person.bio?.trim()) {
         snippet = person.bio.trim();
       } else {

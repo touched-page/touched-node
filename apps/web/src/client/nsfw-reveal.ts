@@ -34,7 +34,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
       if (nsfwCover.hasAttribute('data-work-cover')) {
         const ambientShell = nsfwCover.closest('.emby-ambient-shell');
         if (ambientShell) {
-          const ambientBg = ambientShell.querySelector('.emby-ambient-bg');
+          const ambientBg = ambientShell.querySelector('.emby-ambient-bg:not(.is-nsfw-neutral)');
           if (ambientBg) ambientBg.classList.toggle('is-nsfw-backdrop-blurred', !nextRevealed);
         }
       }

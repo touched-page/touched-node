@@ -183,7 +183,7 @@ export function buildNsfwCoverPresentation(
   const interactive = opts.interactive !== false;
   const revealLbl = opts.revealLabel || 'Reveal NSFW cover';
   const hideLbl = opts.hideLabel || 'Blur NSFW cover';
-  const veilHtml = `<span class="tp-nsfw-veil" data-nsfw-veil aria-hidden="true"><span class="tp-nsfw-veil-pill">${NSFW_EYE_OPEN_SVG}<span>NSFW</span></span></span><span class="tp-nsfw-reblur-chip" data-nsfw-reblur-chip aria-hidden="true">${NSFW_EYE_OFF_SVG}<span>NSFW</span></span>`;
+  const veilHtml = `<span class="tp-nsfw-veil" data-nsfw-veil aria-hidden="true"><span class="tp-nsfw-veil-pill">${NSFW_EYE_OFF_SVG}<span>NSFW</span></span></span><span class="tp-nsfw-reblur-chip" data-nsfw-reblur-chip aria-hidden="true">${NSFW_EYE_OFF_SVG}<span>NSFW</span></span>`;
   const a11yAttrs = interactive
     ? ` role="button" tabindex="0" aria-pressed="false" aria-label="${escapeHtml(revealLbl)}"`
     : '';

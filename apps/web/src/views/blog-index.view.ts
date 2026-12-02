@@ -1,6 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import { type DemoArticle, type DemoUserStudy, type DemoWork } from '../data.js';
-import { cleanPersonName, cleanWorkTitle, localizedWorkTitle, workImageUrl, t } from '../i18n.js';
+import { cleanPersonName, cleanWorkTitle, formatWorkTitleRef, localizedWorkTitle, workImageUrl, t } from '../i18n.js';
 import { isArticleNsfw, isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
@@ -225,7 +225,7 @@ export function renderBlogWorkbench(input: BlogWorkbenchInput): string {
       for (const workId of linked) {
         const w = works[workId];
         if (!w) continue;
-        const label = `《${cleanWorkTitle(localizedWorkTitle(w))}》`;
+        const label = formatWorkTitleRef(cleanWorkTitle(localizedWorkTitle(w)));
         if (!workBuckets.has(workId)) workBuckets.set(workId, { label, list: [] });
         workBuckets.get(workId)!.list.push(art);
       }
@@ -413,12 +413,12 @@ export function renderBlogWorkbench(input: BlogWorkbenchInput): string {
 export function renderArticleBodyWithToc(
   markdown: string,
   worksMap: Record<string, DemoWork>,
-  articleTitle: string,
+  _articleTitle: string,
   displayMode: DemoArticle['displayMode'] = 'full_text',
   summary = '',
   opts?: { hideNsfwCovers?: boolean },
 ): { html: string; tocItems: ArticleTocItem[] } {
-  if (displayMode === 'title_only') return { html: '', tocItems: [{ id: 'essay-top', text: articleTitle, level: 2 }] };
+  if (displayMode === 'title_only') return { html: '', tocItems: [] };
   const rawHtml = displayMode === 'summary' ? `<p class="essay-p">${escapeHtml(summary)}</p>` : renderArticleMarkdownHtml(markdown || summary, worksMap, opts);
   const tocItems: ArticleTocItem[] = [];
   let sectionIndex = 0;
@@ -431,11 +431,11 @@ export function renderArticleBodyWithToc(
     tocItems.push({ id: anchorId, text, level });
     return `<span id="${anchorId}" class="essay-toc-anchor" data-toc-anchor="${anchorId}" data-toc-level="${level}" aria-hidden="true"></span>${fullMatch}`;
   });
-  if (tocItems.length === 0) tocItems.push({ id: 'essay-top', text: articleTitle, level: 2 });
   return { html: annotatedHtml, tocItems };
 }
 
 export function renderArticleTocSidebar(tocItems: ArticleTocItem[], articleId: string, commentCount: number, allowComments = true): string {
+  if (tocItems.length === 0) return '';
   const listHtml = tocItems.map((item, idx) => `<li class="essay-toc-item is-level-${item.level}"><a href="#${escapeHtml(item.id)}" class="essay-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-link="${escapeHtml(item.id)}">${escapeHtml(item.text)}</a></li>`).join('');
   return `
     <aside class="essay-toc-sidebar" data-essay-toc aria-label="${escapeHtml(t('blog.tocTitle'))}">
@@ -452,6 +452,7 @@ export function renderArticleTocSidebar(tocItems: ArticleTocItem[], articleId: s
 }
 
 export function renderArticleTocMobile(tocItems: ArticleTocItem[]): string {
+  if (tocItems.length === 0) return '';
   const listHtml = tocItems.map((item, idx) => `<li class="essay-toc-item is-level-${item.level}"><a href="#${escapeHtml(item.id)}" class="essay-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-link="${escapeHtml(item.id)}">${escapeHtml(item.text)}</a></li>`).join('');
   return `
     <details class="essay-toc-mobile" data-essay-toc-mobile>

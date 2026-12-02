@@ -22,8 +22,8 @@ export const DISCOVER_STEAM_CSS = `
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.35rem;
-    line-height: 1.4;
+    gap: 0.3rem 0.36rem;
+    line-height: 1.48;
   }
   .tp-feed-action-headline .rating,
   .tp-micro-headline .rating {
@@ -51,7 +51,11 @@ export const DISCOVER_STEAM_CSS = `
     font-size: 0.73rem;
     color: var(--tp-ink-muted);
     font-variant-numeric: tabular-nums;
-    margin-top: 0.14rem;
+    margin-top: 0.22rem;
+  }
+  .tp-card-expand-wrap > .tp-review-card-footer {
+    margin-top: 0.55rem;
+    width: 100%;
   }
   .tp-review-card-footer.has-right-action {
     justify-content: space-between;
@@ -147,7 +151,7 @@ export const DISCOVER_STEAM_CSS = `
     height: 54px;
     border-radius: 6px;
     overflow: hidden;
-    border: 1px solid var(--tp-border);
+    border: 1px solid var(--tp-poster-hairline);
     background: var(--tp-bg-inset);
     flex-shrink: 0;
   }
@@ -160,16 +164,25 @@ export const DISCOVER_STEAM_CSS = `
   .tp-micro-main {
     display: flex;
     flex-direction: column;
-    gap: 0.32rem;
+    gap: 0.36rem;
     min-width: 0;
   }
   .tp-micro-headline {
     display: flex;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.42rem;
+    min-width: 0;
+    line-height: 1.48;
+  }
+  .tp-micro-headline-main {
+    display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.36rem;
+    gap: 0.3rem 0.36rem;
+    flex: 1 1 0;
     min-width: 0;
-    line-height: 1.4;
   }
   .tp-micro-avatar {
     width: 22px !important;

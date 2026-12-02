@@ -44,7 +44,7 @@ export const DISCOVERY_CSS = `
   }
   .tp-discover-sparse-cover {
     width: 62px; height: 93px; border-radius: 9px; overflow: hidden;
-    border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
+    border: 1px solid var(--tp-poster-hairline); background: var(--tp-bg-inset);
     box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.34);
     display: block; flex-shrink: 0;
   }

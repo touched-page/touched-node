@@ -196,6 +196,7 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
         fromPage: c.req.query('from') || 'library',
         saved: c.req.query('saved') === '1',
         sourceFeedback,
+        workEditGuard: data.workEditGuard,
       }),
     );
   };
@@ -364,6 +365,43 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
   };
   app.post('/@:handle/works/:workId/sources/:sourceRefId/delete', handlePostWorkSourceUnlink);
   app.post('/:handle{@[^/]+}/works/:workId/sources/:sourceRefId/delete', handlePostWorkSourceUnlink);
+
+  const handlePostWorkAliasDelete = async (c: any) => {
+    const rawHandle = (c.req.param('handle') ?? '').replace(/^@/, '');
+    const workId = c.req.param('workId') ?? '';
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    if (rawHandle !== viewer) return c.json({ error: t('ownStudyOnly') }, 403);
+    const contentType = c.req.header('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    const body: Record<string, any> = isJson
+      ? await c.req.json().catch((error: unknown) => {
+          console.warn('[touched.page] Invalid JSON alias delete payload:', error);
+          return {};
+        })
+      : await c.req.parseBody().catch((error: unknown) => {
+          console.warn('[touched.page] Invalid form alias delete payload:', error);
+          return {};
+        });
+    const locale = String(body.locale ?? '').trim();
+    const title = String(body.title ?? '').trim();
+    const wantsJson = Boolean(c.req.header('accept')?.includes('application/json')) || isJson || c.req.header('x-requested-with') === 'fetch';
+    if (!locale || !title) {
+      return wantsJson ? c.json({ ok: false, error: t('workEdit.aliasRemoveFailed') }, 400) : c.redirect(`/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media`, 303);
+    }
+    if (!repo.deleteWorkAlias) {
+      return wantsJson ? c.json({ ok: false, error: t('workEdit.aliasRemoveFailed') }, 404) : c.redirect(`/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media`, 303);
+    }
+    const result = await repo.deleteWorkAlias(rawHandle, workId, { locale, title });
+    if (wantsJson) return c.json(result, result.ok ? 200 : result.status);
+    const fromPage = String(body.from ?? c.req.query('from') ?? 'library').trim() || 'library';
+    return c.redirect(
+      `/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media&from=${encodeURIComponent(fromPage)}${result.ok ? '&saved=1' : ''}`,
+      303,
+    );
+  };
+  app.post('/@:handle/works/:workId/aliases/delete', handlePostWorkAliasDelete);
+  app.post('/:handle{@[^/]+}/works/:workId/aliases/delete', handlePostWorkAliasDelete);
 
   app.get('/@:handle', c => renderSpaceResponse(c, c.req.param('handle') ?? ''));
   app.get('/:handle{@.+}', c => renderSpaceResponse(c, c.req.param('handle') ?? ''));

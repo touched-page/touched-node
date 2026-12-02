@@ -62,7 +62,7 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
     }
   });
 
-  it('Part B.1: unifies Post and Review Discover card header/body/poster geometry (56x84 desktop, 48x72 mobile)', async () => {
+  it('Part B.1: unifies Post and Review Discover card header/body/poster geometry (80x120 desktop, 60x90 mobile) & full-width footer', async () => {
     const { app, cleanup } = createIsolatedApp('haruka');
     try {
       await app.repo.setPersonalizationEnabled('haruka', false);
@@ -86,7 +86,7 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
         expect(reviewHeader?.querySelector('[data-card-mute-trigger]')).not.toBeNull();
         expect(postHeader?.querySelector('[data-card-mute-trigger]')).not.toBeNull();
 
-        // Neither card nests .card-meta-row inside .feed-media-layout
+        // Neither card nests .card-meta-row inside .feed-media-layout, and footer spans full card width beneath body+poster row
         const postBody = postChildren.find(
           el => el.classList.contains('feed-media-layout') && el.classList.contains('essay-feed-layout'),
         );
@@ -97,16 +97,17 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
         const postPoster = postBodyChildren.find(
           el => el.classList.contains('feed-mini-poster') && el.classList.contains('essay-feed-cover'),
         );
-        expect(postMain?.querySelector('[data-post-card-footer]')).not.toBeNull();
+        expect(postMain).not.toBeNull();
+        expect(postChildren.find(el => el.hasAttribute('data-post-card-footer'))).not.toBeNull();
         expect(postPoster).not.toBeNull();
       } finally {
         await close();
       }
 
-      expect(GLOBAL_STUDY_CSS).toContain('.feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 56px;');
-      expect(GLOBAL_STUDY_CSS).toContain('.essay-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 56px;');
-      expect(GLOBAL_STUDY_CSS).toContain('width: 56px; height: 84px; border-radius: 8px;');
-      expect(GLOBAL_STUDY_CSS).toContain('width: 48px; height: 72px; border-radius: 8px;');
+      expect(GLOBAL_STUDY_CSS).toContain('.feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px;');
+      expect(GLOBAL_STUDY_CSS).toContain('.essay-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px;');
+      expect(GLOBAL_STUDY_CSS).toContain('width: 80px; height: 120px; border-radius: 8px;');
+      expect(GLOBAL_STUDY_CSS).toContain('width: 60px; height: 90px; border-radius: 8px;');
     } finally {
       cleanup();
     }
@@ -116,8 +117,8 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const cases = [
-        ['zh-CN', '他', '我'],
-        ['zh-TW', '他', '我'],
+        ['zh-CN', 'TA', '我'],
+        ['zh-TW', 'TA', '我'],
         ['en', 'Them', 'Me'],
         ['ja', '相手', '私'],
         ['ko', '상대', '나'],

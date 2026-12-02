@@ -59,7 +59,7 @@ export function renderSourcePillHtml(sr: { namespace: string; externalId: string
 }
 
 export function renderSpaceLibrary(model: SpaceViewModel): string {
-  const { study, works, viewerHandle, viewerStudy, categoryFilter, activeProfileTab, libraryView, scopeFilters, stageState, stageWork, renderSidebarGroup: rawRenderSidebarGroup, timeBuckets, allStudyTags, tier5States: rawTier5States, tier4States: rawTier4States, tier3States: rawTier3States, archivedStates: rawArchivedStates, archiveStates: rawArchiveStates, readyPoolStates: rawReadyPoolStates, filteredStates: rawFilteredStates, stageArticles } = model;
+  const { study, works, viewerHandle, viewerStudy, categoryFilter, activeProfileTab, libraryView, stageState, stageWork, renderSidebarGroup: rawRenderSidebarGroup, timeBuckets, allStudyTags, tier5States: rawTier5States, tier4States: rawTier4States, tier3States: rawTier3States, archivedStates: rawArchivedStates, archiveStates: rawArchiveStates, readyPoolStates: rawReadyPoolStates, filteredStates: rawFilteredStates, stageArticles } = model;
   const isOwner = viewerHandle === study.handle;
   const visibleStudyStates = isOwner ? study.states : study.states.filter(st => st.visibility !== 'private');
   const filteredStates = isOwner ? rawFilteredStates : rawFilteredStates.filter(st => st.visibility !== 'private');
@@ -225,7 +225,6 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
   });
   return `
           <div data-np-tab-panel="library" data-discourse-export="${escapeHtml(JSON.stringify(discoursePayload))}" style="${activeProfileTab === 'library' ? '' : 'display:none;'}">
-          <div class="sr-only">${scopeFilters}<a href="/@${escapeHtml(study.handle)}?tab=library&view=tiermaker" class="pill ${libraryView === 'tiermaker' ? 'is-active' : ''}" data-library-view-btn="tiermaker">${t('library.tiermakerRankings')}</a></div>
 
           <!-- Steam × Media Library Master-Detail Stage -->
           <section class="pn-workbench${visibleStudyStates.length === 0 ? ' is-empty-library' : ''}" data-library-view-panel="workbench" data-study-handle="${escapeHtml(study.handle)}" data-is-owner="${isOwner ? 'true' : 'false'}" data-study-topics="${escapeHtml(studyTopicsJson)}" style="${libraryView !== 'workbench' ? 'display:none;' : ''}" aria-label="${t('library.workbenchAria')}">
@@ -294,6 +293,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                       </div>
                       <div class="pn-mob-submeta">
                         <span class="pn-mob-tier-badge${isTopicUnrated ? ' is-topic-unrated' : ''}" data-tier="${escapeHtml(dispTier)}" data-mob-card-tier-label>${escapeHtml(dispTierLabel)}</span>
+                        ${isOwner && st.visibility === 'private' ? `<span class="tp-note-private-badge" data-work-visibility="private"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>${escapeHtml(t('private'))}</span></span>` : ''}
                         <span class="pn-mob-meta-text" data-mob-card-meta data-updated-at="${escapeHtml(stDate)}">${escapeHtml(stLabel ? stLabel + ' · ' + stDate : stDate)}</span>
                       </div>
                       <p class="pn-mob-note" data-mob-card-note>${escapeHtml(dispNote)}</p>
@@ -438,9 +438,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                     <span class="badge-mono" data-tier-count>${tmCandidatePoolStates.length} ${t('items')}</span>
                   </div>
                 </div>
-                <div class="tm-track poster-grid">
-                  ${tmCandidatePoolStates.map((st, idx) => renderTmPosterCard(st, idx)).join('')}
-                </div>
+                <div class="tm-track poster-grid" data-empty-hint="${escapeHtml(t('library.allWorksRankedHint'))}">${tmCandidatePoolStates.map((st, idx) => renderTmPosterCard(st, idx)).join('')}</div>
               </aside>` : ''}
               <div data-tm-hidden-pool hidden style="display:none;">${tmHiddenPoolStates.map((st, idx) => renderTmPosterCard(st, idx)).join('')}</div>
             </div>

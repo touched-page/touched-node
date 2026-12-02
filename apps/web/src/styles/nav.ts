@@ -113,6 +113,15 @@ export const NAV_CSS = `
   .header-user-dot:has(img), .header-mob-avatar-dot:has(img) {
     background: transparent;
   }
+  .header-user-dot.is-guest,
+  .header-mob-avatar-dot.is-guest {
+    background: var(--tp-bg-inset);
+    color: var(--tp-ink-secondary);
+    border: 1px solid var(--tp-border-strong);
+  }
+  .tp-guest-avatar-icon {
+    display: block; flex-shrink: 0;
+  }
   .header-dropdown {
     position: relative; display: inline-flex; align-items: center;
   }

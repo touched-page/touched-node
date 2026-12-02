@@ -11,10 +11,11 @@ import {
   weightedTextLength,
   WORK_TITLE_MAX,
 } from '../utils/limits.js';
-import { mergeTitlesI18n } from '../utils/work-titles.js';
+import { mergeTitlesI18n, removeWorkTitleAlias } from '../utils/work-titles.js';
 import type { DemoUserState } from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import type {
+  DeleteWorkAliasResult,
   WebRepository,
   WorkEditMutationInput,
   WorkEditMutationResult,
@@ -23,24 +24,39 @@ import type {
 
 type WorkEditMethods = Pick<
   WebRepository,
-  'getWorkEditPageData' | 'saveWorkEdit' | 'deleteWorkFromLibrary'
+  'getWorkEditPageData' | 'saveWorkEdit' | 'deleteWorkAlias' | 'deleteWorkFromLibrary'
 >;
 
 export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMethods {
   const studies = store.state.studiesByHandle;
   const works = store.state.works;
   const todayIso = () => new Date().toISOString().slice(0, 10);
+  const countWorkUsers = (workId: string): number => {
+    const handles = new Set<string>();
+    for (const [h, st] of Object.entries(studies)) {
+      if (
+        st.states.some(s => s.workId === workId) ||
+        st.topics.some(tp => tp.items.some(i => i.workId === workId)) ||
+        st.articles.some(a => a.workId === workId || (a.workIds ?? []).includes(workId))
+      ) {
+        handles.add(h);
+      }
+    }
+    return handles.size;
+  };
 
   return {
     async getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null> {
       if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) return null;
       const study = studies[handle];
+      const isSharedWork = countWorkUsers(workId) >= 2;
       return {
         handle,
         study,
         work: works[workId],
         tierLabels: study.tierLabels,
         avatars: collectAvatars(studies),
+        workEditGuard: { isSharedWork, canManageGlobalMeta: !isSharedWork },
       };
     },
 
@@ -246,10 +262,15 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           return { kind: 'error', status: 400, error: t('limits.urlTooLong') };
         }
         const rawNsfw = body.isNsfw;
-        if (input.isJson && rawNsfw !== undefined) {
-          work.isNsfw = Boolean(rawNsfw);
-        } else if (!input.isJson && (body.isNsfwPresent === '1' || rawNsfw !== undefined)) {
-          work.isNsfw = rawNsfw === true || rawNsfw === 'true' || rawNsfw === 'on' || rawNsfw === '1';
+        const nsfwProvided = input.isJson ? rawNsfw !== undefined : (body.isNsfwPresent === '1' || rawNsfw !== undefined);
+        if (nsfwProvided) {
+          const nextNsfw = input.isJson
+            ? Boolean(rawNsfw)
+            : rawNsfw === true || rawNsfw === 'true' || rawNsfw === 'on' || rawNsfw === '1';
+          if (work.isNsfw && !nextNsfw && countWorkUsers(workId) >= 2) {
+            return { kind: 'error', status: 403, error: t('workEdit.sharedNsfwUnflagBlocked') };
+          }
+          work.isNsfw = nextNsfw;
         }
         if (rawAlias) {
           const seed = Object.keys(work.titlesI18n ?? {}).length === 0 && work.primaryTitle
@@ -286,6 +307,25 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
       store.performDailyCheckin(handle, todayIso());
       store.save();
       return { kind: 'saved_state', state: userState };
+    },
+
+    async deleteWorkAlias(
+      handle: string,
+      workId: string,
+      input: { locale: string; title: string },
+    ): Promise<DeleteWorkAliasResult> {
+      if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) {
+        return { ok: false, status: 404, error: t('sources.workNotFound') };
+      }
+      if (countWorkUsers(workId) >= 2) {
+        return { ok: false, status: 403, error: t('workEdit.sharedAliasDeleteBlocked') };
+      }
+      const work = works[workId];
+      const { next, removed } = removeWorkTitleAlias(work.titlesI18n, input.locale, input.title);
+      if (!removed) return { ok: false, status: 404, error: t('workEdit.aliasRemoveFailed') };
+      work.titlesI18n = next;
+      store.save();
+      return { ok: true, titlesI18n: next, message: t('workEdit.aliasRemoved') };
     },
 
     async deleteWorkFromLibrary(handle: string, workId: string): Promise<void> {

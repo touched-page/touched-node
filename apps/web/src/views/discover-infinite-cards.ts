@@ -11,6 +11,7 @@ import {
 import {
   cleanPersonName,
   cleanWorkTitle,
+  formatWorkTitleRef,
   getRatingSemanticLabel,
   localizedPersonName,
   localizedWorkTitle,
@@ -83,7 +84,7 @@ export function renderCardMuteMenuHtml(opts: {
     if (items.length > 0) {
       items.push('<div class="tp-mute-menu-sep" role="separator"></div>');
     }
-    const targetLabel = (reportLabel || (cleanTitle ? `《${cleanTitle}》` : cleanAuthor)).trim();
+    const targetLabel = (reportLabel || (cleanTitle ? formatWorkTitleRef(cleanTitle) : cleanAuthor)).trim();
     const workIdAttr = workId ? ` data-report-work-id="${escapeHtml(workId)}"` : '';
     items.push(
       `<button type="button" class="tp-mute-menu-item tp-report-menu-item" role="menuitem" data-report-trigger data-report-target-type="${escapeHtml(reportTargetType!)}" data-report-target-id="${escapeHtml(reportTargetId!)}"${workIdAttr} data-report-label="${escapeHtml(targetLabel)}">${REPORT_FLAG_SVG}<span>${escapeHtml(t('guardrails.reportAction'))}</span></button>`,
@@ -187,7 +188,7 @@ export function renderBatchRatingsCard(
     authorName: authorFullName,
     reportTargetType: 'work',
     reportTargetId: first.workId,
-    reportLabel: `《${first.title}》`,
+    reportLabel: formatWorkTitleRef(first.title),
   });
 
   const postersHtml = serializedItems
@@ -216,7 +217,7 @@ export function renderBatchRatingsCard(
     </div>
     <div class="tp-batch-drawer" data-batch-drawer>
       <div class="tp-batch-drawer-main">
-        <a href="${escapeHtml(first.workHref ?? `/works/${first.workId}`)}" class="tp-batch-drawer-title" data-batch-drawer-link>《${escapeHtml(first.title)}》</a>
+        <a href="${escapeHtml(first.workHref ?? `/works/${first.workId}`)}" class="tp-batch-drawer-title" data-batch-drawer-link>${escapeHtml(formatWorkTitleRef(first.title))}</a>
         <span class="badge-tier tp-batch-drawer-tier" data-batch-drawer-tier data-tier="${first.rating}">${escapeHtml(first.tierLabel)}</span>
         <span class="tp-batch-drawer-status" data-batch-drawer-status${first.statusText ? '' : ' hidden'}>${escapeHtml(first.statusText)}</span>
       </div>
@@ -267,7 +268,7 @@ export function renderDiscoverFeedItemsHtml(opts: {
             authorName: localizedPersonName(item.review.userName, item.review.userHandle),
             reportTargetType: 'review',
             reportTargetId: item.review.id,
-            reportLabel: `《${cleanWorkTitle(localizedWorkTitle(works[item.review.workId]) || item.review.workTitle)}》`,
+            reportLabel: formatWorkTitleRef(cleanWorkTitle(localizedWorkTitle(works[item.review.workId]) || item.review.workTitle)),
           }),
         }),
       );

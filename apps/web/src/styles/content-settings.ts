@@ -121,8 +121,12 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
     min-width: 0; display: flex; flex-direction: column; gap: 0.45rem;
   }
   .tp-identity-inline {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.48rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.48rem 0.72rem;
     font-size: 0.84rem; color: var(--tp-ink); min-height: 34px;
+  }
+  .tp-identity-person,
+  .tp-identity-meta-group {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.42rem 0.6rem;
   }
   .tp-meta-dot {
     color: var(--tp-ink-muted); user-select: none;

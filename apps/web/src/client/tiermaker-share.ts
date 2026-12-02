@@ -83,6 +83,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       try { globalLabels = JSON.parse(studio.getAttribute('data-poster-global-labels') || '{}'); } catch (error) { console.warn('[touched.page] Poster labels parse failed:', error); }
       const scopeVal = studio.querySelector('[data-poster-scope]')?.value || '';
       const catVal = studio.querySelector('[data-poster-cat]')?.value || 'all';
+      const includePrivate = Boolean(studio.querySelector('[data-poster-include-private]')?.checked);
       const titleInput = studio.querySelector('[data-poster-title-input]');
       const activeTopic = scopeVal ? topics.find((t) => t.id === scopeVal) : null;
       if (titleInput && titleInput.getAttribute('data-title-dirty') !== 'true') {
@@ -101,6 +102,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         const btnLabel = studio.querySelector('[data-poster-tier-btn-label="' + tier + '"]');
         if (btnLabel) btnLabel.textContent = label;
         const matched = works.filter((w) => {
+          if (!includePrivate && w.isPrivate) return false;
           if (nsfwMode === 'exclude' && w.isNsfw) return false;
           if (catVal !== 'all' && w.category !== catVal) return false;
           const wTier = activeTopic ? ((w.topics && w.topics[activeTopic.id]) || 0) : w.globalTier;
@@ -145,7 +147,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       }
     };
     document.addEventListener('change', (e) => {
-      if (e.target.matches('[data-poster-scope], [data-poster-cat]')) syncPosterStudio();
+      if (e.target.matches('[data-poster-scope], [data-poster-cat], [data-poster-include-private]')) syncPosterStudio();
     });
     document.addEventListener('input', (e) => {
       if (e.target.matches('[data-poster-title-input]')) {

@@ -105,6 +105,9 @@ export interface ClientScriptConfig {
       collectFailed: string;
       likeFailed: string;
       commentSubmitFailed: string;
+      commentEligibilityRequired?: string;
+      commentReviewDisabled?: string;
+      commentAuthorDisabled?: string;
       commentDeleteFailed: string;
       commentLikeFailed: string;
       feedInLibrary: string;

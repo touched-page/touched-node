@@ -314,7 +314,7 @@ it('supports finalized personal space, life posts, source linking and ordered li
       expect(html).toContain('class="header-user-capsule"');
       expect(html).toContain('data-header-dropdown'); expect(html).toContain('href="/settings"');
       for (const tab of ['me','blog','library']) expect(html).toContain(`data-np-tab-btn="${tab}"`);
-      expect(html).toContain('data-np-tab-btn="me" aria-label="@haruka" title="@haruka">他</a>');
+      expect(html).toContain('data-np-tab-btn="me" aria-label="@haruka" title="@haruka">TA</a>');
       expect(html).toContain('data-taste-overlap'); expect(html).toContain('data-me-unforgettable');
       const visitorHeader = html.match(/<header class="np-profile-card">([\s\S]*?)<\/header>/)?.[1] || '';
       expect(visitorHeader).toContain('action="/@haruka/follow"');
@@ -378,7 +378,7 @@ it('supports finalized personal space, life posts, source linking and ordered li
       const library = await (await mvp.request('/@lin?tab=library&view=tiermaker')).text();
       for (const tier of ['5','4','3','2','1']) expect(library).toContain(`data-tier="${tier}"`);
       expect(library).toContain('data-library-view-btn="workbench"');
-      expect(library).toContain('class="pill is-active" data-library-view-btn="tiermaker"');
+      expect(library).toContain('class="pn-sidebar-rank-btn is-active" data-library-view-btn="tiermaker"');
       expect(library).toContain('class="tm-label tm-label-2"');
       expect(library).toContain('class="tm-label tm-label-1"');
       expect(library).toContain('href="/@lin/works/');

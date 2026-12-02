@@ -30,7 +30,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
     min-height: 28px;
   }
   .pn-sidebar-searchrow {
-    display: flex; align-items: center; gap: 0.38rem;
+    position: relative; display: flex; align-items: center; gap: 0.38rem;
   }
   .pn-new-topic-bar {
     display: flex; align-items: center; gap: 0.35rem; margin: 0 0.15rem 0.45rem;

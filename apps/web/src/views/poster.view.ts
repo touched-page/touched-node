@@ -53,6 +53,7 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
   const defaultSuffix = t('tasteBoard2');
   const defaultTitle = `${ownerName} · ${activeTopic ? activeTopic.title : defaultSuffix}`;
 
+  const isOwner = Boolean(vm.display.viewer?.handle && vm.display.viewer.handle === study.handle);
   const visibleStates = [...study.states]
     .filter((st) => getSystemList(st) !== 'archive')
     .sort((a, b) => (a.tierOrder ?? 0) - (b.tierOrder ?? 0));
@@ -84,10 +85,12 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
       category: st.category,
       coverUrl: workImageUrl(cov, itemNsfw),
       isNsfw: itemNsfw,
+      isPrivate: st.visibility === 'private',
       globalTier: st.rating && [5, 4, 3, 2, 1].includes(st.rating) ? st.rating : 0,
       topics: topicsMap,
     };
   });
+  const hasPrivateWorks = isOwner && posterWorks.some((w) => w.isPrivate);
 
   const globalLabels: Record<string, string> = {
     '5': study.tierLabels?.['5'] || getRatingSemanticLabel(5)!,
@@ -102,6 +105,7 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
     const label = activeTopic?.tierLabels?.[key] || globalLabels[key];
     const bg = `var(--tp-tier-${tier}-bg)`;
     const items = posterWorks.filter((w) => {
+      if (w.isPrivate) return false;
       if (activeCategory !== 'all' && w.category !== activeCategory) return false;
       const wTier = activeTopic ? (w.topics[activeTopic.id] ?? 0) : w.globalTier;
       return wTier === tier;
@@ -120,7 +124,7 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
     return `${escapeHtml(parts[0] ?? '')}<span data-share-total-count>${count}</span>${escapeHtml(parts.slice(1).join('{count}'))}`;
   };
   const topicEligibleCount = (topicId: string) =>
-    posterWorks.filter((w) => (w.topics[topicId] ?? 0) >= 1).length;
+    posterWorks.filter((w) => !w.isPrivate && (w.topics[topicId] ?? 0) >= 1).length;
 
   const topicsPayload = study.topics.map((tp) => ({
     id: tp.id,
@@ -220,6 +224,7 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
           <div class="tp-nsfw-segmented" role="group" aria-label="${escapeHtml(t('nsfw.posterModeLabel'))}" data-poster-nsfw-group>
             ${posterNsfwOptions.map(([mode, label]) => `<button type="button" class="tp-nsfw-seg-btn${mode === 'blur' ? ' is-active' : ''}" data-poster-nsfw-mode="${mode}" aria-pressed="${mode === 'blur'}">${escapeHtml(label)}</button>`).join('')}
           </div>
+          ${hasPrivateWorks ? `<label class="tp-nsfw-check-label tp-poster-private-toggle"><input type="checkbox" data-poster-include-private /><span>${escapeHtml(t('poster.includePrivate'))}</span></label>` : ''}
         </div>
       </section>
 

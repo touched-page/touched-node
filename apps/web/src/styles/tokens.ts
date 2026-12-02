@@ -7,7 +7,7 @@ export const TOKENS_CSS = `
     --tp-ink-secondary: #94A3B8; --tp-ink-muted: #64748B; --tp-accent: #60A5FA; --tp-accent-hover: #93C5FD;
     --tp-accent-soft: rgba(59, 130, 246, 0.16); --tp-rose-bg: rgba(225, 29, 72, 0.18); --tp-rose-ink: #FB7185; --tp-amber: #FBBF24;
     --tp-amber-soft: rgba(245, 158, 11, 0.16); --tp-emerald: #34D399; --tp-emerald-soft: rgba(16, 185, 129, 0.16); --tp-border: rgba(255, 255, 255, 0.09);
-    --tp-border-strong: rgba(255, 255, 255, 0.18); --tp-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55); --tp-font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Pretendard", "Apple SD Gothic Neo", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", "Yu Gothic", "Microsoft YaHei", sans-serif; --tp-font-serif: var(--tp-font-sans);
+    --tp-border-strong: rgba(255, 255, 255, 0.18); --tp-poster-hairline: rgba(255, 255, 255, 0.08); --tp-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55); --tp-font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Pretendard", "Apple SD Gothic Neo", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", "Yu Gothic", "Microsoft YaHei", sans-serif; --tp-font-serif: var(--tp-font-sans);
     --tp-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; --np-cell-empty: #1E293B; --np-cell-l1: #86EFAC; --np-cell-l2: #4ADE80;
     --np-cell-l3: #22C55E;
     --tp-ctrl-xs: 28px;
@@ -48,7 +48,7 @@ export const TOKENS_CSS = `
     --tp-ink-secondary: #475569; --tp-ink-muted: #64748B; --tp-accent: #3B82F6; --tp-accent-hover: #2563EB;
     --tp-accent-soft: rgba(59, 130, 246, 0.12); --tp-rose-bg: rgba(225, 29, 72, 0.1); --tp-rose-ink: #E11D48; --tp-amber: #D97706;
     --tp-amber-soft: #FEF3C7; --tp-emerald: #059669; --tp-emerald-soft: #ECFDF5; --tp-border: rgba(15, 23, 42, 0.08);
-    --tp-border-strong: rgba(15, 23, 42, 0.16); --tp-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.06); --np-cell-empty: #E2E8F0;
+    --tp-border-strong: rgba(15, 23, 42, 0.16); --tp-poster-hairline: rgba(15, 23, 42, 0.09); --tp-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.06); --np-cell-empty: #E2E8F0;
     --tp-tier-5-soft: rgba(225, 29, 72, 0.09); --tp-tier-5-border: rgba(225, 29, 72, 0.32); --tp-tier-5-ink: #BE123C;
     --tp-tier-4-soft: rgba(217, 119, 6, 0.10); --tp-tier-4-border: rgba(217, 119, 6, 0.34); --tp-tier-4-ink: #B45309;
     --tp-tier-3-soft: rgba(5, 150, 105, 0.09); --tp-tier-3-border: rgba(5, 150, 105, 0.32); --tp-tier-3-ink: #047857;

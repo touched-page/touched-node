@@ -99,6 +99,24 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   .pn-tag-remove-btn:hover {
     color: #F43F5E; background: rgba(244, 63, 94, 0.14);
   }
+  .pn-edit-alias-del {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; padding: 0; margin-left: 0.1rem;
+    border: none; border-radius: 4px; background: transparent; color: var(--tp-ink-muted);
+    cursor: pointer; flex-shrink: 0; transition: color 0.12s ease, background 0.12s ease;
+  }
+  .pn-edit-alias-del:hover,
+  .pn-edit-alias-del:focus-visible {
+    color: #F43F5E; background: rgba(244, 63, 94, 0.14); outline: none;
+  }
+  .pn-edit-alias-del:disabled {
+    opacity: 0.45; cursor: progress;
+  }
+  .pn-edit-shared-notice {
+    margin: 0.25rem 0 0; font-size: 0.76rem; line-height: 1.5; color: var(--tp-ink-secondary);
+    padding: 0.55rem 0.72rem; border-radius: 8px;
+    background: var(--tp-bg-inset); border: 1px solid var(--tp-border);
+  }
   .pn-tag-composer-row {
     display: flex; align-items: center; gap: 0.45rem; max-width: 390px;
   }
@@ -135,6 +153,9 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   /* Emby Full-Viewport Ambient Detail View on /works/:id */
   body:has(.emby-ambient-shell) { isolation: isolate; overflow-x: clip; }
   html[data-theme="light"] body:has(.emby-ambient-shell) { background-color: #F4F6FA; }
+  .tp-work-page-shell {
+    max-width: 960px; margin: 0 auto; width: 100%;
+  }
   .emby-ambient-shell {
     position: relative; border-radius: 0; overflow: visible; padding: 0.5rem 0 0.75rem;
     margin-bottom: 1.75rem; background: transparent; color: var(--tp-ink); border: none;
@@ -142,17 +163,38 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   }
   .emby-ambient-bg {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
-    background-size: cover; background-position: center; filter: blur(48px) brightness(0.32) saturate(140%); transform: scale(1.15);
+    background-size: cover; background-position: center; filter: blur(48px) brightness(0.24) saturate(125%); transform: scale(1.15);
     z-index: -1; pointer-events: none;
+  }
+  .emby-ambient-bg::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(11, 14, 20, 0.34) 0%, rgba(11, 14, 20, 0.72) 55%, rgba(11, 14, 20, 0.94) 100%);
+    pointer-events: none;
+  }
+  .emby-ambient-bg.is-nsfw-neutral {
+    background-image: none !important;
+    background: radial-gradient(ellipse 72% 48% at 50% 8%, rgba(59, 130, 246, 0.14) 0%, rgba(30, 41, 59, 0.32) 48%, rgba(11, 14, 20, 0) 100%);
+    filter: none !important; transform: none;
+  }
+  .emby-ambient-bg.is-nsfw-neutral::after {
+    display: none;
   }
   html[data-theme="light"] .emby-ambient-bg {
     position: absolute; inset: auto; top: -2.25rem; left: 50%; transform: translateX(-50%);
     width: 100vw; height: calc(100% + 3rem);
     background-position: center 22%;
-    filter: blur(42px) brightness(1.1) saturate(130%); opacity: 0.24;
-    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.62) 56%, rgba(0, 0, 0, 0.12) 84%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.62) 56%, rgba(0, 0, 0, 0.12) 84%, rgba(0, 0, 0, 0) 100%);
+    filter: blur(42px) brightness(1.06) saturate(120%); opacity: 0.18;
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 54%, rgba(0, 0, 0, 0.08) 82%, rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 54%, rgba(0, 0, 0, 0.08) 82%, rgba(0, 0, 0, 0) 100%);
     z-index: 0;
+  }
+  html[data-theme="light"] .emby-ambient-bg::after {
+    background: linear-gradient(180deg, rgba(244, 246, 250, 0.12) 0%, rgba(244, 246, 250, 0.65) 65%, rgba(244, 246, 250, 0.96) 100%);
+  }
+  html[data-theme="light"] .emby-ambient-bg.is-nsfw-neutral {
+    background-image: none !important;
+    background: radial-gradient(ellipse 72% 52% at 50% 8%, rgba(59, 130, 246, 0.09) 0%, rgba(148, 163, 184, 0.11) 52%, rgba(244, 246, 250, 0) 100%);
+    opacity: 1; -webkit-mask-image: none; mask-image: none;
   }
   .emby-hero-stage {
     position: relative; z-index: 2; display: grid; grid-template-columns: 240px minmax(0, 1fr);
@@ -164,8 +206,8 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .emby-meta-ribbon {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
-    margin-bottom: 0.85rem; font-size: 0.86rem; line-height: 1.4; color: var(--tp-ink-secondary);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem 0.68rem;
+    margin-bottom: 0.85rem; font-size: 0.86rem; line-height: 1.45; color: var(--tp-ink-secondary);
   }
   .emby-meta-ribbon .np-ruby-badge { margin: 0; font-size: 0.78rem; }
   .emby-meta-dot { color: var(--tp-ink-muted); user-select: none; }
@@ -173,10 +215,10 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   .emby-pov-bar { margin-bottom: 0.9rem; }
   .emby-poster-frame {
     width: 240px; height: 360px; border-radius: 14px; overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--tp-border-strong); background: #141923;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--tp-poster-hairline); background: #141923;
   }
   html[data-theme="light"] .emby-poster-frame {
-    background: var(--tp-bg-inset); box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18), 0 0 0 1px var(--tp-border-strong);
+    background: var(--tp-bg-inset); box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--tp-poster-hairline);
   }
   .emby-poster-frame img {
     width: 100%; height: 100%; object-fit: cover; display: block;
@@ -184,6 +226,9 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   .emby-action-bar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem;
     margin: 1rem 0 1.1rem;
+  }
+  .emby-action-icons {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.55rem;
   }
   .emby-pill-btn {
     box-sizing: border-box;
@@ -227,7 +272,10 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
       font-size: 0.82rem; margin-bottom: 0.52rem;
     }
     .emby-action-bar {
-      width: 100%; gap: 0.45rem; margin: 0.65rem 0;
+      width: 100%; gap: 0.5rem 0.45rem; margin: 0.65rem 0;
+    }
+    .emby-action-icons {
+      gap: 0.45rem; flex-basis: 100%;
     }
     .emby-action-bar .pn-btn-primary,
     .emby-action-bar .emby-pill-btn {

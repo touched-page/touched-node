@@ -19,10 +19,10 @@ export function renderBlogFilterPopoverSetup(): string {
       const trigRect = trigger.getBoundingClientRect();
       const vw = window.innerWidth || document.documentElement.clientWidth || 1440;
       const vh = window.innerHeight || document.documentElement.clientHeight || 900;
-      const popW = Math.min(396, vw - 32);
-      const left = Math.max(12, Math.min(Math.round(railRect.right + 12), vw - popW - 12));
-      const top = Math.max(68, Math.min(Math.round(trigRect.top + 8), vh - 260));
-      const maxH = Math.max(220, Math.min(560, vh - top - 20));
+      const popW = Math.min(288, Math.max(248, Math.round(railRect.width - 20)));
+      const left = Math.max(12, Math.min(Math.round(railRect.left + 12), vw - popW - 12));
+      const top = Math.max(68, Math.min(Math.round(trigRect.bottom + 8), vh - 260));
+      const maxH = Math.max(220, Math.min(520, vh - top - 20));
       pop.style.position = 'fixed';
       pop.style.left = left + 'px';
       pop.style.right = 'auto';

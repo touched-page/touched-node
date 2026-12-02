@@ -1,7 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import { makeEditorialCoverDataUri, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
 import type { ReviewerSocialContext } from '../data/repository.js';
-import { workImageUrl, cleanWorkTitle as cleanTitle, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
+import { workImageUrl, cleanWorkTitle as cleanTitle, formatRatingCount, formatWorkTitleRef, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { buildLoginHref } from '../utils/auth-path.js';
@@ -115,7 +115,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
 
     const workCategoryLabel = getCategoryBadgeLabel(work.category, work.subtype).trim();
     const heroMetaParts = [
-      t('ratingCount', { count: effectiveRatingCount }),
+      formatRatingCount(effectiveRatingCount),
       workCategoryLabel,
       work.releaseYear && work.releaseYear > 0 ? String(work.releaseYear) : '',
       workCreator,
@@ -126,15 +126,22 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       ? `/@${encodeURIComponent(viewerHandle)}/works/${encodeURIComponent(work.id)}/edit?from=work`
       : buildLoginHref(currentWorkHref);
     const editPenSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
-    const heroPrimaryActionHtml = viewerHandle
+    const heroPrimaryBtnHtml = viewerHandle
       ? isCollectedByViewer
         ? `<a href="${escapeHtml(editWorkHref)}" class="pn-btn-primary emby-primary-cta" data-work-hero-primary="edit">${editPenSvg}<span>${escapeHtml(t('work.editMyReview'))}</span></a>`
-        : `<button type="button" id="pn-stage-collect-btn" class="pn-btn-primary emby-primary-cta" data-pn-collect-work="${escapeHtml(work.id)}" data-collect-title="${escapeHtml(workDisplayTitle)}" data-collect-surface="work" data-collected="false" data-work-hero-primary="collect">+ ${t('library.collectToMyLib')}</button><a href="${escapeHtml(editWorkHref)}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('recordThoughts'))}" aria-label="${escapeHtml(t('recordThoughts'))}">${editPenSvg}<span class="sr-only">${t('recordThoughts')}</span></a>`
+        : `<button type="button" id="pn-stage-collect-btn" class="pn-btn-primary emby-primary-cta" data-pn-collect-work="${escapeHtml(work.id)}" data-collect-title="${escapeHtml(workDisplayTitle)}" data-collect-surface="work" data-collected="false" data-work-hero-primary="collect">+ ${t('library.collectToMyLib')}</button>`
       : `<a href="${escapeHtml(buildLoginHref(currentWorkHref))}" class="pn-btn-primary emby-primary-cta" data-work-hero-primary="collect">+ ${t('library.collectToMyLib')}</a>`;
+    const heroQuickEditIconHtml = viewerHandle && !isCollectedByViewer
+      ? `<a href="${escapeHtml(editWorkHref)}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('recordThoughts'))}" aria-label="${escapeHtml(t('recordThoughts'))}">${editPenSvg}<span class="sr-only">${t('recordThoughts')}</span></a>`
+      : '';
+    const ambientBgHtml = workNsfw
+      ? `<div class="emby-ambient-bg is-nsfw-neutral" aria-hidden="true"></div>`
+      : `<div class="emby-ambient-bg" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(backdropSrc, false)))});" aria-hidden="true"></div>`;
 
     const bodyHtml = `
+      <div class="tp-work-page-shell">
       <section class="emby-ambient-shell" data-part-ref="Episode 11" data-discussion-policy="${t('discussionPolicy')}">
-        <div class="emby-ambient-bg${nc.blurred ? ' is-nsfw-backdrop-blurred' : ''}" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(backdropSrc, workNsfw)))});"></div>
+        ${ambientBgHtml}
         <div class="emby-hero-stage">
           <div class="emby-poster-frame${nc.wrapClass}"${nc.wrapAttrs} data-work-cover>
             <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverSrc, workNsfw))}" alt="${t('coverTitle', { title: escapeHtml(workFullTitle) })}"${nc.imgAttrs} />${nc.veilHtml}
@@ -148,20 +155,23 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
             <!-- Emby Unified 1-Line Unboxed Metadata Ribbon -->
             <div class="emby-meta-ribbon" data-rating-summary="${escapeHtml(effectiveRatingSummary)}">
               ${effectiveTierBadge > 0 ? `<span class="np-ruby-badge" data-tier="${effectiveTierBadge}">${escapeHtml(getRatingSemanticLabel(effectiveTierBadge) ?? t('unforgettable'))}</span>` : ''}
-              ${heroMetaParts.map((part, idx) => `${idx > 0 || effectiveTierBadge > 0 ? '<span class="emby-meta-dot" aria-hidden="true">·</span>' : ''}<span class="emby-meta-part">${escapeHtml(part)}</span>`).join('')}
+              ${heroMetaParts.map((part) => `<span class="emby-meta-part">${escapeHtml(part)}</span>`).join('')}
             </div>
 
             ${work.topicTags.length > 0 ? `<div class="pill-bar emby-pov-bar">${work.topicTags.map((tag) => `<a href="/pov/${encodeURIComponent(tag)}" class="badge-mono badge-topic">#${escapeHtml(tag)}</a>`).join('')}</div>` : ''}
 
             <!-- Emby Unified 36px Action Bar -->
             <div class="emby-action-bar">
-              ${heroPrimaryActionHtml}
+              ${heroPrimaryBtnHtml}
               <span class="sr-only">${t('revisit')}${viewerWorkState?.reconsumeCount ? ` (${t('revisitCount', { count: viewerWorkState.reconsumeCount })})` : ''}</span>
-              ${work.sourceRefs
-                .map((sr) => renderSourcePillHtml(sr, 'emby-pill-btn'))
-                .join('')}
-              <a href="/studio?workId=${encodeURIComponent(work.id)}${work.sourceRefs[0]?.canonicalUrl ? `&amp;url=${encodeURIComponent(work.sourceRefs[0].canonicalUrl)}` : ''}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('embed'))} · ${escapeHtml(t('embedHint'))}" aria-label="${escapeHtml(t('embed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="sr-only">${t('embed')}</span></a>
-              ${viewerHandle ? `<button type="button" class="emby-pill-btn tp-icon-btn tp-work-mute-btn${vm.viewerMutedWorkId ? ' is-muted' : ''}" data-work-page-mute-btn data-work-id="${escapeHtml(work.id)}" data-work-title="${escapeHtml(workDisplayTitle)}" data-mute-id="${escapeHtml(vm.viewerMutedWorkId || '')}" aria-pressed="${vm.viewerMutedWorkId ? 'true' : 'false'}" title="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}" aria-label="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="sr-only">${escapeHtml(t('mute.hideThisWork'))}</span></button><button type="button" class="emby-pill-btn tp-icon-btn tp-work-report-btn" data-report-trigger data-report-target-type="work" data-report-target-id="${escapeHtml(work.id)}" data-report-work-id="${escapeHtml(work.id)}" data-report-label="《${escapeHtml(workDisplayTitle)}》" title="${escapeHtml(t('guardrails.reportAction'))}" aria-label="${escapeHtml(t('guardrails.reportAction'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span class="sr-only">${escapeHtml(t('guardrails.reportAction'))}</span></button>` : ''}
+              <div class="emby-action-icons">
+                ${heroQuickEditIconHtml}
+                ${work.sourceRefs
+                  .map((sr) => renderSourcePillHtml(sr, 'emby-pill-btn'))
+                  .join('')}
+                <a href="/studio?workId=${encodeURIComponent(work.id)}${work.sourceRefs[0]?.canonicalUrl ? `&amp;url=${encodeURIComponent(work.sourceRefs[0].canonicalUrl)}` : ''}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('embed'))} · ${escapeHtml(t('embedHint'))}" aria-label="${escapeHtml(t('embed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="sr-only">${t('embed')}</span></a>
+                ${viewerHandle ? `<button type="button" class="emby-pill-btn tp-icon-btn tp-work-mute-btn${vm.viewerMutedWorkId ? ' is-muted' : ''}" data-work-page-mute-btn data-work-id="${escapeHtml(work.id)}" data-work-title="${escapeHtml(workDisplayTitle)}" data-mute-id="${escapeHtml(vm.viewerMutedWorkId || '')}" aria-pressed="${vm.viewerMutedWorkId ? 'true' : 'false'}" title="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}" aria-label="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="sr-only">${escapeHtml(t('mute.hideThisWork'))}</span></button><button type="button" class="emby-pill-btn tp-icon-btn tp-work-report-btn" data-report-trigger data-report-target-type="work" data-report-target-id="${escapeHtml(work.id)}" data-report-work-id="${escapeHtml(work.id)}" data-report-label="${escapeHtml(formatWorkTitleRef(workDisplayTitle))}" title="${escapeHtml(t('guardrails.reportAction'))}" aria-label="${escapeHtml(t('guardrails.reportAction'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span class="sr-only">${escapeHtml(t('guardrails.reportAction'))}</span></button>` : ''}
+              </div>
             </div>
 
             ${
@@ -262,7 +272,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
               <div class="section-title-row">
                 <h2 class="serif-heading" style="font-size:1.2rem;">${t('longArticles')}</h2>
               </div>
-              <div data-articles-list class="grid-2">
+              <div data-articles-list class="${articles.length === 1 ? 'tp-reviews-single' : 'grid-2'}">
                 ${articles
                   .map(art =>
                     renderArticleCard(art, worksMap, {
@@ -281,6 +291,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
           : ''
       }
       ${alsoLikedStates.length > 0 ? `<section data-also-liked class="section-panel" style="margin-top:2rem;"><div class="section-title-row"><h2 class="serif-heading" style="font-size:1.2rem;">${t('alsoLiked')}</h2></div><div class="poster-grid">${alsoLikedStates.map((st, i) => renderPosterCard(st, worksMap, i)).join('')}</div></section>` : ''}
+      </div>
     `;
 
     return renderPageLayout({

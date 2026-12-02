@@ -178,22 +178,27 @@ const WORKBENCH_RESPONSIVE_CSS = `
       white-space: normal; overflow: visible; text-overflow: clip;
     }
     .pn-topic-studio-actions {
-      order: 3; position: sticky; bottom: 0; z-index: 25;
-      display: flex; flex-wrap: wrap; gap: 0.5rem;
-      padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0px)); background: var(--tp-bg-solid);
+      order: 3; position: static; bottom: auto; z-index: auto;
+      display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0.55rem;
+      margin-top: 0.35rem;
+      padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom, 0px)); background: transparent;
       border-top: 1px solid var(--tp-border);
     }
+    .pn-topic-studio-actions .tp-btn-solid,
+    .pn-topic-studio-actions .tp-btn-outline {
+      flex: 0 0 auto; width: 100%; min-height: 40px; height: 40px;
+    }
     .pn-topic-studio-actions button.tp-btn-solid {
-      order: 1; flex: 1 1 100%;
+      order: 1;
     }
     .pn-topic-studio-actions button.tp-btn-outline:not([data-delete-topic-btn]) {
-      order: 2; flex: 1 1 45%;
+      order: 2;
     }
     .pn-topic-studio-actions a.tp-btn-outline {
-      order: 3; flex: 1 1 35%;
+      order: 3;
     }
     .pn-topic-studio-actions [data-delete-topic-btn] {
-      order: 4; flex: 1 1 100%;
+      order: 4; margin-top: 0.2rem;
     }
   }
 

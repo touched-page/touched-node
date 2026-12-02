@@ -73,11 +73,17 @@ export interface WorkEditViewModel {
   fromPage?: string;
   saved?: boolean;
   sourceFeedback?: WorkEditSourceFeedback;
+  workEditGuard?: {
+    isSharedWork: boolean;
+    canManageGlobalMeta: boolean;
+  };
 }
 
 export function renderWorkEditPage(vm: WorkEditViewModel): string {
   return withDisplayContext(vm.display, () => {
     const { handle, study, work, activeTab = 'general', fromPage = 'library', saved = false } = vm;
+    const canManageGlobalMeta = vm.workEditGuard?.canManageGlobalMeta ?? true;
+    const isSharedWork = Boolean(vm.workEditGuard?.isSharedWork);
     const workNsfw = isWorkNsfw(work);
     const nc = buildNsfwCoverPresentation(workNsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
     const normalizedTab: WorkEditTab = (VALID_EDIT_TABS as readonly string[]).includes(activeTab)
@@ -148,8 +154,19 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
       existingAliasEntries.push({ locale: loc, badge: formatAliasLocaleBadge(loc), title: cleaned });
     }
   }
+  const aliasDeleteAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/aliases/delete`;
+  const aliasDeleteIconSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   const existingAliasesHtml = existingAliasEntries.length > 0
-    ? `<div class="pn-edit-aliases-list" data-work-existing-aliases><span class="pn-edit-aliases-label">${escapeHtml(t('workEdit.existingAliasesLabel'))}</span>${existingAliasEntries.map(entry => `<span class="pn-edit-alias-chip" data-alias-locale="${escapeHtml(entry.locale)}"><span class="pn-edit-alias-loc">${escapeHtml(entry.badge)}</span><span>${escapeHtml(entry.title)}</span></span>`).join('')}</div>`
+    ? `<div class="pn-edit-aliases-list" data-work-existing-aliases data-alias-delete-action="${escapeHtml(aliasDeleteAction)}" data-alias-removed-msg="${escapeHtml(t('workEdit.aliasRemoved'))}" data-alias-failed-msg="${escapeHtml(t('workEdit.aliasRemoveFailed'))}"><span class="pn-edit-aliases-label">${escapeHtml(t('workEdit.existingAliasesLabel'))}</span>${existingAliasEntries.map(entry => {
+      const removeAria = t('workEdit.removeAliasAria', { title: entry.title });
+      const removeBtn = canManageGlobalMeta
+        ? `<button type="button" class="pn-edit-alias-del" data-work-alias-delete data-alias-locale="${escapeHtml(entry.locale)}" data-alias-title="${escapeHtml(entry.title)}" title="${escapeHtml(removeAria)}" aria-label="${escapeHtml(removeAria)}">${aliasDeleteIconSvg}</button>`
+        : '';
+      return `<span class="pn-edit-alias-chip" data-alias-chip data-alias-locale="${escapeHtml(entry.locale)}"><span class="pn-edit-alias-loc">${escapeHtml(entry.badge)}</span><span>${escapeHtml(entry.title)}</span>${removeBtn}</span>`;
+    }).join('')}</div>`
+    : '';
+  const sharedMetaNoticeHtml = isSharedWork && !canManageGlobalMeta
+    ? `<p class="pn-edit-shared-notice" data-work-shared-meta-notice role="note">${escapeHtml(t('workEdit.sharedMetaNotice'))} <a href="/guidelines" class="tp-link-muted" data-work-edit-leave-link>${escapeHtml(t('workEdit.guidelinesLink'))}</a></p>`
     : '';
   const resetIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
 
@@ -411,10 +428,12 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
               <div class="pn-edit-field tp-nsfw-editor-toggle" data-work-nsfw-field>
                 <input type="hidden" name="isNsfwPresent" value="1" />
                 <label class="tp-nsfw-check-label">
-                  <input type="checkbox" name="isNsfw" value="true"${workNsfw ? ' checked' : ''} data-edit-is-nsfw />
+                  <input type="checkbox" name="isNsfw" value="true"${workNsfw ? ' checked' : ''}${workNsfw && !canManageGlobalMeta ? ' disabled' : ''} data-edit-is-nsfw />
+                  ${workNsfw && !canManageGlobalMeta ? '<input type="hidden" name="isNsfw" value="true" />' : ''}
                   <span>${escapeHtml(t('nsfw.workToggleLabel'))}</span>
                 </label>
                 <p class="tp-nsfw-editor-hint">${escapeHtml(t('nsfw.workToggleHint'))}</p>
+                ${sharedMetaNoticeHtml}
               </div>
             </div>
 

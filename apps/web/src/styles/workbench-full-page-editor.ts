@@ -354,9 +354,13 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   .pn-topic-edit-row:last-child { border-bottom: none; padding-bottom: 0.1rem; }
   .pn-topic-row-badge { display: inline-flex; align-items: center; min-width: 0; }
   .pn-topic-row-badge .badge-topic {
-    border: none; background: transparent; padding: 0; border-radius: 0;
-    font-family: var(--tp-font-sans); font-size: 0.82rem; font-weight: 700; color: var(--tp-accent);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    display: inline-flex; align-items: center; height: 26px; padding: 0 0.65rem; border-radius: 999px;
+    border: 1px solid rgba(96, 165, 250, 0.28); background: var(--tp-accent-soft);
+    font-family: var(--tp-font-sans); font-size: 0.78rem; font-weight: 600; color: var(--tp-accent);
+    text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  html[data-theme="light"] .pn-topic-row-badge .badge-topic {
+    color: #1D4ED8; border-color: rgba(37, 99, 235, 0.28); background: rgba(59, 130, 246, 0.1);
   }
   .pn-topic-edit-row > .tp-custom-select .tp-select-trigger,
   .pn-topic-edit-row > select.pn-edit-select {

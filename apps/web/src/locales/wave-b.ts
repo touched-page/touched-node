@@ -1,5 +1,5 @@
 const waveBZhCN = {
-  'space.visitorTab': '他',
+  'space.visitorTab': 'TA',
   'profile.aboutHeading': '简介',
   'profile.completeProfileCta': '完善资料 →',
   'profile.emptyOwnerTitle': '开始整理你的个人库',
@@ -12,6 +12,9 @@ const waveBZhCN = {
   'library.switchToUnseenCta': '查看未看宝藏',
   'work.tasteZeroRatedHint': '评价几部作品后，这里会优先把与你口味最像的人排在前面。',
   'article.viewWorkAndReviews': '查看作品页与同好评价 →',
+  'ratingCountOne': '{count} 人评价',
+  'poster.includePrivate': '包含私密作品',
+  'library.allWorksRankedHint': '所有作品都已排榜',
 } as const;
 
 export type WaveBMessageKey = keyof typeof waveBZhCN;
@@ -20,7 +23,7 @@ type WaveBLocaleMap = Record<WaveBMessageKey, string>;
 export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', WaveBLocaleMap> = {
   'zh-CN': waveBZhCN,
   'zh-TW': {
-    'space.visitorTab': '他',
+    'space.visitorTab': 'TA',
     'profile.aboutHeading': '簡介',
     'profile.completeProfileCta': '完善資料 →',
     'profile.emptyOwnerTitle': '開始整理你的個人庫',
@@ -33,6 +36,9 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'library.switchToUnseenCta': '查看未看寶藏',
     'work.tasteZeroRatedHint': '評價幾部作品後，這裡會優先把與你口味最像的人排在前面。',
     'article.viewWorkAndReviews': '查看作品頁與同好評價 →',
+    'ratingCountOne': '{count} 人評價',
+    'poster.includePrivate': '包含私密作品',
+    'library.allWorksRankedHint': '所有作品都已排榜',
   },
   ja: {
     'space.visitorTab': '相手',
@@ -48,6 +54,9 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'library.switchToUnseenCta': '未視聴の掘り出し物を見る',
     'work.tasteZeroRatedHint': 'いくつか作品を評価すると、好みの近い人のレビューが優先表示されます。',
     'article.viewWorkAndReviews': '作品ページとレビューを見る →',
+    'ratingCountOne': '{count} 人の評価',
+    'poster.includePrivate': '非公開作品を含める',
+    'library.allWorksRankedHint': 'すべての作品がランク付け済みです',
   },
   ko: {
     'space.visitorTab': '상대',
@@ -63,6 +72,9 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'library.switchToUnseenCta': '안 본 보물 보기',
     'work.tasteZeroRatedHint': '작품을 몇 편 평가하면 취향이 비슷한 사람의 평가가 먼저 표시됩니다.',
     'article.viewWorkAndReviews': '작품 페이지와 평가 보기 →',
+    'ratingCountOne': '{count}명 평가',
+    'poster.includePrivate': '비공개 작품 포함',
+    'library.allWorksRankedHint': '모든 작품이 배치되었습니다',
   },
   en: {
     'space.visitorTab': 'Them',
@@ -78,5 +90,8 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'library.switchToUnseenCta': 'Browse Unseen Gems',
     'work.tasteZeroRatedHint': 'Rate a few works to prioritize reviews from people with similar taste.',
     'article.viewWorkAndReviews': 'View work & reviews →',
+    'ratingCountOne': '{count} rating',
+    'poster.includePrivate': 'Include private works',
+    'library.allWorksRankedHint': 'All works are ranked',
   },
 };

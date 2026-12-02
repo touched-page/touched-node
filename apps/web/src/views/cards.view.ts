@@ -2,7 +2,7 @@ import { escapeHtml } from '@touched/widgets';
 import { discoverContentHref, discoverWorkHref } from '../utils/discover-links.js';
 import MarkdownIt from 'markdown-it';
 import { makeEditorialCoverDataUri, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
-import { workImageUrl, cleanWorkTitle, cleanPersonName, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, renderRatingStars, localizedWorkTitle, localizedPersonName, renderUserAvatarHtml } from '../i18n.js';
+import { workImageUrl, cleanWorkTitle, cleanPersonName, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, renderRatingStars, localizedWorkTitle, localizedPersonName, renderUserAvatarHtml, wrapWorkTitleHtml } from '../i18n.js';
 import { buildNsfwCoverPresentation, currentNsfwMode, isArticleNsfw, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
 import { formatEditorialDate, formatEditorialDateTime, resolveFootprintBadges, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from '../utils/article-text.js';
@@ -41,7 +41,7 @@ export function renderInlineComments(
   allowComments: boolean,
   comments: DemoFootprint['comments'],
   target?: { type: 'work_state' | 'footprint' | 'article'; id: string },
-  options: { viewerHandle?: string | null; ownerHandle?: string; fullArticleThread?: boolean } = {},
+  options: { viewerHandle?: string | null; ownerHandle?: string; fullArticleThread?: boolean; viewerCanPublish?: boolean } = {},
 ): string {
   if (!allowComments) {
     return `<div class="comment-list" data-comment-policy="${t('commentsAreDisabled')}"><span class="comment-quiet-note" title="${t('commentsAreDisabled2')}">${t('commentsOff')}</span><span class="sr-only">${t('commentsAreDisabled2')}</span></div>`;
@@ -63,6 +63,10 @@ export function renderInlineComments(
     }
   }
   const effectiveViewer = options.viewerHandle ?? null;
+  const isViewerIneligible = Boolean(effectiveViewer && options.viewerCanPublish === false);
+  const eligibilityNoticeHtml = isViewerIneligible
+    ? `<div class="tp-comment-eligibility-notice" data-comment-eligibility-notice role="note"><p>${escapeHtml(t('comments.eligibilityNotice'))}</p><a href="/settings#sec-profile" class="tp-comment-eligibility-link">${escapeHtml(t('comments.eligibilitySettingsCta'))}</a></div>`
+    : '';
   const chronologicalAll = [...typedComments].map((c, idx) => ({ c, idx })).sort((a, b) => String(a.c.createdAt || '').localeCompare(String(b.c.createdAt || '')) || a.idx - b.idx);
   const floorMap = new Map(chronologicalAll.map((entry, i) => [entry.c.id, `#${i + 1}`]));
   const canDelete = (c: CommentItem) => {
@@ -122,7 +126,7 @@ export function renderInlineComments(
               <div class="comment-prose">${proseMarkup}</div>
               <div class="comment-meta tp-comment-actions-row">
                 <button type="button" class="comment-action-btn comment-like-btn" data-like-comment="${escapeHtml(c.id)}" aria-label="Like"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg><span data-like-count>${Number(c.like) > 0 ? Number(c.like) : ''}</span></button>
-                <button type="button" class="comment-action-btn comment-reply-trigger" data-reply-to="${escapeHtml(replyTarget)}" data-reply-handle="${escapeHtml(c.authorHandle || '')}" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId || c.id)}" title="${escapeHtml(replyActionLabel)}" aria-label="${escapeHtml(replyActionLabel)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span>${escapeHtml(replyActionLabel)}</span></button>
+                ${isViewerIneligible ? '' : `<button type="button" class="comment-action-btn comment-reply-trigger" data-reply-to="${escapeHtml(replyTarget)}" data-reply-handle="${escapeHtml(c.authorHandle || '')}" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId || c.id)}" title="${escapeHtml(replyActionLabel)}" aria-label="${escapeHtml(replyActionLabel)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span>${escapeHtml(replyActionLabel)}</span></button>`}
                 ${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
               </div>
             </div>
@@ -139,7 +143,7 @@ export function renderInlineComments(
           ${roots.length > 1 ? `<div class="tp-segmented-control tp-comment-sort-bar" role="group"><button type="button" class="tp-seg-btn is-active" data-comment-sort="insertedAt_desc">${t('comments.sortLatest')}</button><button type="button" class="tp-seg-btn" data-comment-sort="insertedAt_asc">${t('comments.sortOldest')}</button><button type="button" class="tp-seg-btn" data-comment-sort="like_desc">${t('comments.sortLikes')}</button></div>` : ''}
         </div>
         <div data-reply-form-home hidden></div>
-        <form class="comment-reply-form tp-article-reply-form" data-inline-reply-form data-target-type="${target?.type || 'article'}" data-target-id="${escapeHtml(target?.id || '')}" method="POST" action="#reply">
+        ${isViewerIneligible ? eligibilityNoticeHtml : `<form class="comment-reply-form tp-article-reply-form" data-inline-reply-form data-target-type="${target?.type || 'article'}" data-target-id="${escapeHtml(target?.id || '')}" method="POST" action="#reply">
           ${articleReplyingBarHtml}
           <div class="tp-comment-composer-box">
             <div class="tp-comment-composer-tools">
@@ -156,7 +160,7 @@ export function renderInlineComments(
               </div>
             </div>
           </div>
-        </form>
+        </form>`}
         <div class="tp-article-comments-items" data-article-comments-items>
           ${threadItems}
         </div>
@@ -259,12 +263,11 @@ export function renderFootprintCard(
   const effectiveTierAttr = fp.ratingAtLog ? ` data-tier="${fp.ratingAtLog}"` : '';
   const bodyContent = (fp.content || '').trim();
   const reviewParts = renderCardReviewParts(bodyContent);
-  const expandRootCls = reviewParts.hasExpandableBody
-    ? reviewParts.isTruncatedLead
-      ? ' tp-review-card-content is-truncated-lead'
-      : ' tp-review-card-content'
-    : '';
+  const expandWrapCls = reviewParts.hasExpandableBody && reviewParts.isTruncatedLead ? 'tp-card-expand-wrap is-truncated-lead' : 'tp-card-expand-wrap';
+  const expandRootCls = reviewParts.hasExpandableBody ? (reviewParts.isTruncatedLead ? ' tp-review-card-content is-truncated-lead' : ' tp-review-card-content') : '';
   const expandRootAttr = reviewParts.hasExpandableBody ? ' data-review-expand-root' : '';
+  const workClean = cleanWorkTitle(fullTitle);
+  const workSr = workClean !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
   const reviewFooterHtml = renderReviewLikeFooter({
     stateId: fp.id,
     likeCount: fp.likeCount,
@@ -291,18 +294,17 @@ export function renderFootprintCard(
       ${overlapHtml}
       ${
         showWorkTitle
-          ? `<div class="feed-media-layout">
-        <div class="feed-media-main${expandRootCls}"${expandRootAttr}>
+          ? `<div class="${expandWrapCls}"${expandRootAttr}><div class="feed-media-layout">
+        <div class="feed-media-main">
           <div class="feed-media-copy">
-             <div class="feed-media-work-title"><a href="/works/${escapeHtml(fp.workId)}" style="color:var(--tp-ink);">《${escapeHtml(cleanWorkTitle(fullTitle))}<span class="sr-only"> ${escapeHtml(fullTitle)}</span>》</a></div>
+             <div class="feed-media-work-title"><a href="/works/${escapeHtml(fp.workId)}" style="color:var(--tp-ink);">${wrapWorkTitleHtml(escapeHtml(workClean), workSr)}</a></div>
             ${reviewParts.bodyHtml}
           </div>
-          ${reviewFooterHtml}
         </div>
          <a href="/works/${escapeHtml(fp.workId)}" class="feed-mini-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
            <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
         </a>
-      </div>`
+      </div>${reviewFooterHtml}</div>`
           : `<div class="tp-review-card-stack${expandRootCls}"${expandRootAttr}>
         ${reviewParts.bodyHtml}
         ${reviewFooterHtml}
@@ -316,15 +318,21 @@ export function renderHomeTimelineItem(fp: DemoFootprint, worksMap: Record<strin
   const { statusText, showFallback } = resolveFootprintBadges(fp, tierLabel, t('saved4'));
   const work = worksMap[fp.workId];
   const fullTitle = localizedWorkTitle(work) || fp.workTitle;
+  const clean = cleanWorkTitle(fullTitle);
+  const sr = clean !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
   const bodyQuote = splitReviewQuoteAndBody(fp.content || '').quote;
+  const privHtml = fp.visibility === 'private'
+    ? `<span class="tp-note-private-badge" data-work-visibility="private"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>${escapeHtml(t('private'))}</span></span>`
+    : '';
   return `
     <article class="gh-timeline-item" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}">
       <div class="gh-timeline-meta">
         <span class="badge-mono">${escapeHtml(formatEditorialDate(fp.createdAt))}</span>
         ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
         ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+        ${privHtml}
       </div>
-       <div><a href="/works/${escapeHtml(fp.workId)}" class="gh-timeline-work">《${escapeHtml(cleanWorkTitle(fullTitle))}<span class="sr-only"> ${escapeHtml(fullTitle)}</span>》</a>${renderNsfwBadgeHtml(isWorkNsfw(work))}</div>
+       <div><a href="/works/${escapeHtml(fp.workId)}" class="gh-timeline-work">${wrapWorkTitleHtml(escapeHtml(clean), sr)}</a>${renderNsfwBadgeHtml(isWorkNsfw(work))}</div>
       ${bodyQuote ? `<p class="gh-timeline-note">${escapeHtml(bodyQuote)}</p>` : ''}
     </article>
   `;
@@ -374,7 +382,7 @@ export function renderArticleCard(
     const wFull = localizedWorkTitle(w);
     const wClean = cleanWorkTitle(wFull);
     const sr = wClean !== wFull ? `<span class="sr-only"> ${escapeHtml(wFull)}</span>` : '';
-    return `<a href="${escapeHtml(discoverWorkHref(w.id, options.cloudContentBase, options.localWorkByCloudId?.[w.id]?.workId))}" class="${cls}">${wrapQuotes ? `《${escapeHtml(wClean)}${sr}》` : `${escapeHtml(wClean)}${sr}`}</a>`;
+    return `<a href="${escapeHtml(discoverWorkHref(w.id, options.cloudContentBase, options.localWorkByCloudId?.[w.id]?.workId))}" class="${cls}">${wrapQuotes ? wrapWorkTitleHtml(escapeHtml(wClean), sr) : `${escapeHtml(wClean)}${sr}`}</a>`;
   }).join('');
   const footerHtml = renderArticleCardFooter({
     art, hasTitle, canEdit, isExternalSummaryOnly, viewerHandle: effectiveViewer, articleHref,
@@ -386,16 +394,18 @@ export function renderArticleCard(
       const miniCoverHtml = renderCover('pn-mob-cover essay-feed-cover tp-note-mini-cover', t('notes.viewDetail'));
       return `
       <article class="study-card tp-blog-compact-card is-quick-note ${coverWork ? 'has-work-cover' : ''}" data-feed-kind="article" data-note-kind="quick" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}">
-        ${miniCoverHtml}
-        <div class="pn-mob-body">
-          <div class="tp-note-body-row">
-            <div class="tp-note-body-text tp-note-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>
+        <div class="tp-post-card-body-row${coverWork ? ' has-work-cover' : ''}">
+          <div class="pn-mob-body">
+            <div class="tp-note-body-row">
+              <div class="tp-note-body-text tp-note-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>
+            </div>
+            <div class="pn-mob-submeta tp-note-submeta">
+              ${renderWorkChips('pn-mob-tier-badge tp-blog-work-badge')}
+              <a href="${escapeHtml(articleHref)}" class="pn-mob-meta-text tp-note-permalink">${escapeHtml(formatArticleDate(art.publishedAt))}</a>
+               ${privateBadgeHtml}${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
+            </div>
           </div>
-          <div class="pn-mob-submeta tp-note-submeta">
-            ${renderWorkChips('pn-mob-tier-badge tp-blog-work-badge')}
-            <a href="${escapeHtml(articleHref)}" class="pn-mob-meta-text tp-note-permalink">${escapeHtml(formatArticleDate(art.publishedAt))}</a>
-             ${privateBadgeHtml}${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
-          </div>
+          ${miniCoverHtml}
         </div>
         ${footerHtml}
       </article>`;
@@ -403,17 +413,19 @@ export function renderArticleCard(
     const coverHtml = renderCover('pn-mob-cover essay-feed-cover', cleanArtTitle);
     return `
       <article class="study-card tp-blog-compact-card ${coverWork ? 'has-work-cover' : ''}" data-feed-kind="article" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}">
-        ${coverHtml}
-        <div class="pn-mob-body">
-          <div class="pn-mob-head">
-             <h3 class="serif-heading pn-mob-title"><a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''} style="color:inherit;">${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}</h3>
+        <div class="tp-post-card-body-row${coverWork ? ' has-work-cover' : ''}">
+          <div class="pn-mob-body">
+            <div class="pn-mob-head">
+               <h3 class="serif-heading pn-mob-title"><a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''} style="color:inherit;">${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}</h3>
+            </div>
+            <div class="pn-mob-submeta">
+              ${renderWorkChips('pn-mob-tier-badge tp-blog-work-badge')}
+              <span class="pn-mob-meta-text">${escapeHtml(formatArticleDate(art.publishedAt))} · ${readMins} ${t('minRead')}</span>
+              ${privateBadgeHtml}
+            </div>
+            ${art.displayMode === 'title_only' ? '' : `<p class="impression-body essay-excerpt-clamp pn-mob-note">${escapeHtml(cappedSummary)}</p>`}
           </div>
-          <div class="pn-mob-submeta">
-            ${renderWorkChips('pn-mob-tier-badge tp-blog-work-badge')}
-            <span class="pn-mob-meta-text">${escapeHtml(formatArticleDate(art.publishedAt))} · ${readMins} ${t('minRead')}</span>
-            ${privateBadgeHtml}
-          </div>
-          ${art.displayMode === 'title_only' ? '' : `<p class="impression-body essay-excerpt-clamp pn-mob-note">${escapeHtml(cappedSummary)}</p>`}
+          ${coverHtml}
         </div>
         ${footerHtml}
       </article>`;
@@ -450,7 +462,7 @@ export function renderArticleCard(
         ${subBtnHtml}${extraMenuHtml}
       </div>
       ${overlapHtml}
-      ${coverWork ? `<div class="feed-media-layout essay-feed-layout is-quick-note-layout"><div class="feed-media-main">${noteBodyHtml}${footerHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', t('notes.viewDetail'))}</div>` : `${noteBodyHtml}${footerHtml}`}
+      ${coverWork ? `<div class="feed-media-layout essay-feed-layout is-quick-note-layout"><div class="feed-media-main">${noteBodyHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', t('notes.viewDetail'))}</div>${footerHtml}` : `${noteBodyHtml}${footerHtml}`}
     </article>`;
   }
 
@@ -478,7 +490,7 @@ export function renderArticleCard(
         ${subBtnHtml}${extraMenuHtml}
       </div>
       ${overlapHtml}
-      ${coverWork ? `<div class="feed-media-layout essay-feed-layout"><div class="feed-media-main">${postBodyHtml}${footerHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', cleanArtTitle)}</div>` : `${postBodyHtml}${footerHtml}`}
+      ${coverWork ? `<div class="feed-media-layout essay-feed-layout"><div class="feed-media-main">${postBodyHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', cleanArtTitle)}</div>${footerHtml}` : `${postBodyHtml}${footerHtml}`}
     </article>
   `;
 }

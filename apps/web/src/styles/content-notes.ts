@@ -9,15 +9,8 @@ export const CONTENT_NOTES_CSS = `
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Legacy Titleless Note Cards (Stream, Profile & Discover — preserved for readability) */
-  .tp-blog-compact-card.is-quick-note.has-work-cover { grid-template-columns: 54px minmax(0, 1fr); gap: 0.9rem; }
-  .tp-blog-compact-card.is-quick-note .pn-mob-cover,
-  .tp-blog-compact-card.is-quick-note .tp-note-mini-cover,
-  .tp-blog-compact-card.is-quick-note .tp-note-mini-cover img { width: 54px; height: 81px; border-radius: 7px; }
-  .essay-feed-layout.is-quick-note-layout { grid-template-columns: minmax(0, 1fr) 56px; gap: 0.85rem; }
-  @media (max-width: 640px) {
-    .essay-feed-layout.is-quick-note-layout { grid-template-columns: minmax(0, 1fr) 48px; gap: 0.75rem; }
-  }
+  /* Legacy Titleless Note Cards (Stream, Profile & Discover — unified 80x120 / 60x90 right-poster) */
+  .tp-blog-compact-card.is-quick-note .tp-note-mini-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .tp-note-body-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.65rem; min-width: 0; }
   .tp-note-prose {
     flex: 1; min-width: 0; color: var(--tp-ink); font-size: 0.94rem; line-height: 1.68; overflow-wrap: anywhere;
@@ -57,12 +50,8 @@ export const CONTENT_NOTES_CSS = `
   .feed-media-main > .tp-post-card-footer {
     margin-top: 0;
   }
-  .tp-blog-compact-card.has-work-cover > .tp-post-card-footer {
-    grid-column: 1 / -1;
+  .tp-blog-compact-card > .tp-post-card-footer {
     margin-top: 0;
-  }
-  .tp-blog-compact-card.has-work-cover {
-    row-gap: 0.45rem;
   }
   .tp-note-card-footer-left,
   .tp-post-card-footer-left,
@@ -175,6 +164,18 @@ export const CONTENT_NOTES_CSS = `
   .tp-note-reader-body > .essay-p:first-child { margin-top: 0; }
   .tp-note-reader-work-cards .essay-work-card { margin: 1.25rem 0 0; }
   .tp-note-reader-comments .tp-article-comments-section { margin-top: 1.65rem; padding-top: 1.35rem; }
+  .tp-comment-eligibility-notice {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem 1rem;
+    padding: 0.9rem 1.05rem; margin: 0.4rem 0 1rem; border-radius: 12px;
+    background: var(--tp-bg-inset); border: 1px solid var(--tp-border);
+    color: var(--tp-ink-secondary); font-size: 0.84rem; line-height: 1.55;
+  }
+  .tp-comment-eligibility-notice p { margin: 0; flex: 1 1 240px; }
+  .tp-comment-eligibility-link {
+    display: inline-flex; align-items: center; flex-shrink: 0; font-weight: 600;
+    color: var(--tp-accent); text-decoration: none; white-space: nowrap;
+  }
+  .tp-comment-eligibility-link:hover { color: var(--tp-accent-hover); text-decoration: underline; }
 
   /* Quiet Zero-Post Empty States (随笔 & 我) */
   .tp-blog-workbench.is-zero-notes { display: block !important; max-width: 820px; margin: 0 auto; }
@@ -207,8 +208,6 @@ export const CONTENT_NOTES_CSS = `
   }
 
   @media (max-width: 768px) {
-    .tp-blog-compact-card.is-quick-note.has-work-cover { grid-template-columns: 52px minmax(0, 1fr); gap: 0.75rem; }
-    .tp-blog-compact-card.is-quick-note .pn-mob-cover { width: 52px; height: 78px; }
     .tp-note-prose { font-size: 0.9rem; line-height: 1.62; }
     .tp-note-reader-card { padding: 0; border-radius: 0; }
     .tp-note-reader-body { font-size: 0.96rem; line-height: 1.75; }

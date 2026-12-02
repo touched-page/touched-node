@@ -46,6 +46,27 @@ export function normalizeWorkTitleText(raw?: string | null): string {
     : collapsed;
 }
 
+const KNOWN_SOURCE_KEY_NAMESPACES: ReadonlySet<string> = new Set([
+  'steam', 'douban', 'bangumi', 'bgm', 'vndb', 'erogamescape', 'egs',
+  'goodreads', 'imdb', 'letterboxd', 'mal', 'myanimelist', 'howlongtobeat', 'hltb',
+  'taptap', 'igdb', 'qidian', 'tmdb', 'bilibili', 'weread', 'rym', 'musicbrainz',
+  'dlsite', 'fanza', 'dmm', 'getchu', 'amazon', 'amazon_jp', 'anilist', 'bookmeter',
+  'filmarks', 'melonbooks', 'booth', 'itch', 'gog', 'epic', 'psn', 'xbox', 'nintendo',
+  'web', 'url', 'http', 'https', 'urn', 'isbn', 'issn', 'doi', 'asin', 'qid', 'wikidata',
+]);
+
+const KNOWN_SOURCE_KEY_RE = /^([a-z][a-z0-9_-]{1,23}):([a-z0-9._-]{1,120})$/i;
+const GENERIC_SOURCE_KEY_RE = /^[a-z][a-z0-9_-]{1,23}:[a-z0-9._-]*\d[a-z0-9._-]*$/;
+
+export function isRawSourceKeyLike(rawTitle?: string | null): boolean {
+  const title = (rawTitle || '').trim();
+  if (!title || /\s/.test(title)) return false;
+  const match = KNOWN_SOURCE_KEY_RE.exec(title);
+  if (!match) return false;
+  if (KNOWN_SOURCE_KEY_NAMESPACES.has(match[1].toLowerCase())) return true;
+  return GENERIC_SOURCE_KEY_RE.test(title);
+}
+
 export function isPlaceholderWorkTitle(
   rawTitle?: string | null,
   namespace?: string | null,
@@ -54,6 +75,7 @@ export function isPlaceholderWorkTitle(
   const title = (rawTitle || '').trim();
   if (!title) return true;
   if (/^https?:\/\//i.test(title)) return true;
+  if (isRawSourceKeyLike(title)) return true;
   const ns = (namespace || '').trim();
   const ext = (externalId || '').trim();
   if (ns && ext && title.toLowerCase() === `${ns}:${ext}`.toLowerCase()) return true;
@@ -86,7 +108,7 @@ export function mergeTitlesI18n(
   const result: Record<string, string[]> = {};
   const addValue = (localeKey: string, rawValue: string) => {
     const cleaned = normalizeWorkTitleText(rawValue);
-    if (!cleaned || /^https?:\/\//i.test(cleaned)) return;
+    if (!cleaned || /^https?:\/\//i.test(cleaned) || isRawSourceKeyLike(cleaned)) return;
     const list = result[localeKey] ?? (result[localeKey] = []);
     if (list.length >= WORK_TITLE_ALIASES_PER_LOCALE_CAP) return;
     const lower = cleaned.toLowerCase();
@@ -214,6 +236,36 @@ export function matchesWorkSearchQuery(
     if (text.toLowerCase().includes(q)) return true;
     return Boolean(qCompact && compactSearchKey(text).includes(qCompact));
   });
+}
+
+export function removeWorkTitleAlias(
+  existing: Record<string, string[]> | null | undefined,
+  locale: string,
+  title: string,
+): { next: Record<string, string[]>; removed: boolean } {
+  const targetLocale = (normalizeTitleLocaleKey(locale) ?? locale.trim()).toLowerCase();
+  const targetTitle = normalizeWorkTitleText(title).toLowerCase();
+  const next: Record<string, string[]> = {};
+  let removed = false;
+  if (existing && typeof existing === 'object') {
+    for (const [rawLocale, values] of Object.entries(existing)) {
+      if (!Array.isArray(values)) continue;
+      const keyNorm = (normalizeTitleLocaleKey(rawLocale) ?? rawLocale.trim()).toLowerCase();
+      const filtered: string[] = [];
+      for (const value of values) {
+        if (typeof value !== 'string') continue;
+        const cleaned = normalizeWorkTitleText(value);
+        if (!cleaned) continue;
+        if (!removed && targetTitle && keyNorm === targetLocale && cleaned.toLowerCase() === targetTitle) {
+          removed = true;
+          continue;
+        }
+        filtered.push(cleaned);
+      }
+      if (filtered.length > 0) next[rawLocale] = filtered;
+    }
+  }
+  return { next, removed };
 }
 
 export function formatAliasLocaleBadge(localeKey: string): string {

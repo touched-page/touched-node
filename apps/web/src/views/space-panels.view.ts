@@ -33,7 +33,6 @@ export type SpaceViewModel = {
   libraryView: string;
   resonanceFilter: string;
   requestedTopicParam: string;
-  scopeFilters: string;
   stageState: DemoUserState;
   stageWork: DemoWork;
   renderSidebarGroup: (title: string, list: DemoUserState[], open?: boolean, compact?: boolean) => string;

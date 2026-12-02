@@ -209,14 +209,16 @@ export function renderSettings(vm: SettingsViewModel): string {
           <div class="tp-setting-label">${t('settings.accountStatus')}</div>
           <div class="tp-setting-control">
             <div class="tp-identity-inline">
-              ${renderUserAvatarHtml({ handle: study.handle, name: study.displayName, avatarUrl: study.avatarUrl })}
-              <strong>${escapeHtml(study.displayName.replace(/\s*\([^)]*\)\s*$/, ''))}</strong>
-              <span class="np-profile-handle">@${escapeHtml(study.handle)}</span>
-              <span class="tp-meta-dot">·</span>
-              <span class="tp-meta-text">${t('checkinTotal', { count: checkinCount })}<span class="sr-only"> 累计签到 ${checkinCount} 天</span></span>
-              ${statusSourceLabel ? `<span class="tp-meta-dot">·</span><span class="tp-meta-text">${escapeHtml(statusSourceLabel)}</span>` : ''}
-              <span class="tp-meta-dot">·</span>
-              <span class="tp-meta-status ${eligible ? 'is-ok' : ''}">${eligible ? t('publishingUnlocked') : t('publishingLocked')}</span>
+              <span class="tp-identity-person">
+                ${renderUserAvatarHtml({ handle: study.handle, name: study.displayName, avatarUrl: study.avatarUrl })}
+                <strong>${escapeHtml(study.displayName.replace(/\s*\([^)]*\)\s*$/, ''))}</strong>
+                <span class="np-profile-handle">@${escapeHtml(study.handle)}</span>
+              </span>
+              <span class="tp-identity-meta-group">
+                <span class="tp-meta-text">${t('checkinTotal', { count: checkinCount })}<span class="sr-only"> 累计签到 ${checkinCount} 天</span></span>
+                ${statusSourceLabel ? `<span class="tp-meta-text">${escapeHtml(statusSourceLabel)}</span>` : ''}
+                <span class="tp-meta-status ${eligible ? 'is-ok' : ''}">${eligible ? t('publishingUnlocked') : t('publishingLocked')}</span>
+              </span>
             </div>
           </div>
         </div>

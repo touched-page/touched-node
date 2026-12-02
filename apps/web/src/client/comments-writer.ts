@@ -437,7 +437,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
             return null;
           });
           if (!r.ok) {
-            rollbackOptimistic((data && (data.errmsg || data.error)) || ${JSON.stringify(commentSubmitFailed)});
+            rollbackOptimistic(typeof mapCommentSubmitError === 'function' ? mapCommentSubmitError(data) : ((data && (data.errmsg || data.error)) || ${JSON.stringify(commentSubmitFailed)}));
             return null;
           }
           return data;

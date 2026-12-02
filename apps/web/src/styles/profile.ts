@@ -296,6 +296,18 @@ export const PROFILE_CSS = `
   [data-me-unforgettable] {
     margin: 0.25rem 0 2.35rem;
   }
+  [data-me-unforgettable].is-sparse-1,
+  [data-me-unforgettable].is-sparse-2 {
+    margin: 0.15rem 0 1.45rem;
+  }
+  [data-me-unforgettable].is-sparse-1 .gh-carousel-track > .poster-card,
+  [data-me-unforgettable].is-sparse-2 .gh-carousel-track > .poster-card {
+    flex: 0 0 156px; width: 156px; max-width: 156px;
+  }
+  .pn-list-private-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: var(--tp-ink-muted); opacity: 0.82; margin-left: 0.25rem;
+  }
   .gh-carousel-shell {
     position: relative; display: flex; flex-direction: column; align-items: center;
     padding: 0; width: 100%;

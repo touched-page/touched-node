@@ -176,7 +176,6 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
         ? t('wave2.exploreUnseenGems', { handle: study.handle, count: unseenCount })
         : t('worksRatedInCommonWithSharedUnforgettableWorks', { viewerhandle: viewer.handle, overlaplength: overlap.length, sharedFavoriteslength: sharedFavorites.length, tier5Label: getBaseRatingSemanticLabel(5) || 'S' });
     const recentReviews = [...study.footprints].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,4);
-    const scopeFilters = `<form method="GET" class="pn-filter-bar"><input type="hidden" name="tab" value="library"><input type="hidden" name="view" value="${libraryView}"><select name="category" class="pill">${[['all',t('all')],['game',t('games')],['screen',t('screen')],['book',t('books')],['audio',t('audio')]].map(([value,label]) => `<option value="${value}" ${value === categoryFilter ? 'selected' : ''}>${label}</option>`).join('')}</select><select name="topic" class="pill"><option value="">${t('themeLists')}</option>${study.topics.slice(0,50).map(tp => `<option value="${escapeHtml(tp.id)}" ${query.topic === tp.id ? 'selected' : ''}>${escapeHtml(tp.title)}</option>`).join('')}</select><select name="tag" class="pill"><option value="">${t('workTags')}</option>${[...new Set(study.states.flatMap(st => st.tags || []))].slice(0,50).map(tag => `<option ${query.tag === tag ? 'selected' : ''}>${escapeHtml(tag)}</option>`).join('')}</select><button class="pill is-active">${t('filter')}</button></form>`;
     const selectedWorkId = query.work || '';
     const defaultVisitorState =
       tier5States[0] ??
@@ -231,7 +230,10 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
               const thumbHtml = blurThumb
                 ? renderNsfwMiniThumbHtml('pn-list-thumb')
                 : `<img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, wNsfw))}" alt="" class="pn-list-thumb" loading="lazy"${wNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : ''} />`;
-              const titleHtml = `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(fullTitle)}</span></span>`;
+              const privLockHtml = isOwner && st.visibility === 'private'
+                ? `<span class="pn-list-private-icon" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>`
+                : '';
+              const titleHtml = `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(fullTitle)}</span></span>${privLockHtml}`;
               if (compact) {
                 return `
                 <button
@@ -315,7 +317,6 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
       libraryView,
       resonanceFilter,
       requestedTopicParam,
-      scopeFilters,
       stageState,
       stageWork,
       renderSidebarGroup,
@@ -407,7 +408,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
               </section>
             </dialog>
             <details class="quick-mark-drawer np-calendar-drawer"><summary class="sr-only">${t('checkInCalendar')}</summary>${renderCheckinCalendarHtml(vm.checkinDays, study.handle, heatmapRecords)}</details>
-            <section data-me-unforgettable>${
+            <section data-me-unforgettable${tier5List.length === 1 ? ' class="is-sparse-1"' : tier5List.length === 2 ? ' class="is-sparse-2"' : ''}>${
               tier5List.length > 0
                 ? `<div class="gh-carousel-shell ${tier5List.length > 2 ? 'has-carousel-nav' : 'is-centered-static'} ${tier5List.length <= 6 ? 'is-desktop-static' : ''}" data-carousel-root>
                 ${tier5List.length > 2 ? `<button type="button" class="gh-carousel-btn gh-carousel-prev" data-carousel-prev aria-label="${t('previous')}">‹</button>` : ''}
