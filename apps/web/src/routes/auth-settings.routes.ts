@@ -1,6 +1,7 @@
 import { WORK_CARD_STYLES } from '@touched/widgets';
 import { t } from '../i18n.js';
 import { renderLogin, renderSettings, demoEnabled } from '../views/settings.view.js';
+import type { SettingsSectionId } from '../views/settings-nav.js';
 import type { OAuthProviderAvailability } from '../persistence.js';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -104,12 +105,8 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
   };
 
   const renderSettingsResponse = async (
-    c: any,
-    handle: string,
-    message = '',
-    rawKey = '',
-    status: 200 | 400 = 200,
-    isError = status >= 400,
+    c: any, handle: string, message = '', rawKey = '', status: 200 | 400 = 200,
+    isError = status >= 400, initialSection: SettingsSectionId | '' = '', mobileSavedNotice = false,
   ) => {
     const data = await repo.getSettingsPageData(handle);
     if (!data) return c.redirect(ctx.loginPath, 302);
@@ -117,19 +114,11 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     c.header('Cache-Control', 'no-store');
     return c.html(
       renderSettings({
-        display,
-        study: data.study,
-        profile: data.profile,
-        canPublishPublicly: data.canPublishPublicly,
-        personalizationEnabled: data.personalizationEnabled,
-        nsfwMode: data.nsfwMode,
-        mutes: data.mutes,
-        providers: getConfiguredOAuthProviders(),
-        message,
-        isError,
-        rawKey,
-        publicOrigin: publicOrigin(c),
-        extraProtocolHtml: data.extraProtocolHtml,
+        display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
+        personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, mutes: data.mutes,
+        providers: getConfiguredOAuthProviders(), message, isError, rawKey,
+        publicOrigin: publicOrigin(c), extraProtocolHtml: data.extraProtocolHtml,
+        initialSection, mobileSavedNotice,
       }),
       status,
     );
@@ -367,12 +356,15 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const errCode = c.req.query('error');
     const linked = c.req.query('linked');
     if (errCode) {
-      return renderSettingsResponse(c, handle, mapOAuthErrorMessage(errCode), '', 200, true);
+      return renderSettingsResponse(c, handle, mapOAuthErrorMessage(errCode), '', 200, true, 'settings-profile');
     }
     if (linked) {
-      return renderSettingsResponse(c, handle, t('settings.accountLinked', { provider: oauthProviderName(linked) }), '', 200, false);
+      return renderSettingsResponse(c, handle, t('settings.accountLinked', { provider: oauthProviderName(linked) }), '', 200, false, 'settings-profile');
     }
-    return renderSettingsResponse(c, handle);
+    const saved = c.req.query('saved') === '1';
+    const keyCreated = c.req.query('keyCreated') === '1';
+    const initialSection: SettingsSectionId | '' = keyCreated ? 'settings-keys' : saved ? 'settings-profile' : '';
+    return renderSettingsResponse(c, handle, saved ? t('profileSaved') : '', '', 200, false, initialSection, saved);
   });
 
   app.get('/themes/:name', c => {
@@ -428,7 +420,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const nodePub = readBool('nodeUrlPublic', 'nodeUrlPublicPresent');
     if (nodePub !== undefined) input.nodeUrlPublic = nodePub;
     const result = await repo.updateProfileSettings(handle, input);
-    return renderSettingsResponse(c, handle, result.ok ? t('profileSaved') : result.error, '', result.ok ? 200 : 400);
+    return renderSettingsResponse(c, handle, result.ok ? t('profileSaved') : result.error, '', result.ok ? 200 : 400, !result.ok, 'settings-profile');
   });
 
   app.post('/settings/verify-domain', async c => {
@@ -456,13 +448,13 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         'topics:write',
         'articles:write',
       ]);
-      return renderSettingsResponse(c, handle, t('keyGenerated'), rawKey);
+      return renderSettingsResponse(c, handle, t('keyGenerated'), rawKey, 200, false, 'settings-keys');
     } catch (error) {
       const message = error instanceof Error ? error.message : t('limits.apiKeyLimitReached');
       if (c.req.header('accept')?.includes('application/json') || c.req.header('content-type')?.includes('application/json')) {
         return c.json({ error: message }, 400);
       }
-      return renderSettingsResponse(c, handle, message, '', 400, true);
+      return renderSettingsResponse(c, handle, message, '', 400, true, 'settings-keys');
     }
   });
 
@@ -471,7 +463,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     if (!handle) return rejectUnauthenticated(c);
     const body = await readMutationBody(c);
     await repo.revokeApiKey(handle, String(body.id ?? ''));
-    return renderSettingsResponse(c, handle, t('keyRevoked'));
+    return renderSettingsResponse(c, handle, t('keyRevoked'), '', 200, false, 'settings-keys');
   });
 
   app.get('/widgets.js', c => {

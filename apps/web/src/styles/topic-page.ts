@@ -326,5 +326,9 @@ html[data-theme="light"] .tp-manage-topic-btn.tp-icon-btn.is-copied { color: #04
   .tp-manage-topics-head { padding: 0.85rem 0.95rem 0.78rem; gap: 0.5rem; }
   .tp-manage-topics-body { padding: 0.1rem 0.95rem 0.75rem; }
   .tp-manage-topic-row { gap: 0.55rem; padding: 0.68rem 0; }
+  .pn-topic-edit-actions-bar { flex-wrap: nowrap; gap: 0.38rem; flex-shrink: 0; }
+  .pn-topic-edit-actions-bar > .pill { height: var(--tp-ctrl-sm, 32px); padding: 0 0.68rem; font-size: 0.78rem; }
+  .pn-topic-edit-actions-bar > .tp-icon-btn { width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px); min-width: var(--tp-ctrl-sm, 32px); padding: 0 !important; }
+  .pn-topic-tiermaker-link { display: none !important; }
 }
 `;

@@ -62,7 +62,7 @@ export function renderSettingsFeedPrefsSection(opts: {
     <div class="tp-sec-bar">
       <h2 class="tp-sec-title">${escapeHtml(t('settings.feedPrefsTitle'))}</h2>
     </div>
-    ${opts.nsfwOnly ? '' : `<div class="tp-setting-row">
+    ${opts.nsfwOnly ? '' : `<div class="tp-setting-row" data-settings-personalization-row>
       <div class="tp-setting-label">${escapeHtml(t('settings.personalizationLabel'))}</div>
       <div class="tp-setting-control">
         <div class="tp-oauth-consent-bar">

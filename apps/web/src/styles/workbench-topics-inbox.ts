@@ -97,8 +97,11 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   .pn-topic-studio-actions .tp-btn-outline {
     width: 100%; height: 38px; justify-content: center; text-align: center;
   }
+  .pn-topic-studio-actions .pn-topic-save-rank-btn { order: 1; }
+  .pn-topic-studio-actions .pn-topic-save-only-btn { order: 2; }
+  .pn-topic-studio-actions a.tp-btn-outline { order: 3; }
   .pn-topic-studio-actions .pn-btn-danger {
-    margin-right: 0;
+    order: 4; margin-right: 0;
   }
 
   .pn-topic-studio-main {

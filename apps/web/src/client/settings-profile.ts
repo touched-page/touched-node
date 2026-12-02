@@ -9,6 +9,8 @@ export function renderSettingsProfileEvents(): string {
         form.setAttribute('data-form-dirty', 'true');
         const hint = form.querySelector('[data-settings-dirty-hint]');
         if (hint) hint.hidden = false;
+        const mobDot = document.querySelector('[data-settings-mob-dirty-dot]');
+        if (mobDot) mobDot.hidden = false;
       }
       const toggleCheck = e.target.closest?.('[data-blog-public-toggle] input[type="checkbox"], [data-node-public-toggle] input[type="checkbox"]');
       if (toggleCheck) {
@@ -116,7 +118,11 @@ export function renderSettingsProfileEvents(): string {
       }
     });
     document.addEventListener('submit', (e) => {
-      if (e.target.matches?.('[data-settings-profile-form]')) e.target.removeAttribute('data-form-dirty');
+      if (e.target.matches?.('[data-settings-profile-form]')) {
+        e.target.removeAttribute('data-form-dirty');
+        const mobDot = document.querySelector('[data-settings-mob-dirty-dot]');
+        if (mobDot) mobDot.hidden = true;
+      }
     });
     if (typeof window !== 'undefined') window.addEventListener('beforeunload', (e) => {
       if (document.querySelector('[data-settings-profile-form][data-form-dirty="true"]')) {

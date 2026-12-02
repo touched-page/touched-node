@@ -3,6 +3,7 @@ import { deleteCookie, getCookie } from 'hono/cookie';
 import { t } from '../i18n.js';
 import type { WebAppContext } from '../context.js';
 import { renderOnboarding } from '../views/onboarding.view.js';
+import type { SettingsSectionId } from '../views/settings-nav.js';
 
 const PENDING_COOKIE_NAME = 'tp_oauth_pending';
 
@@ -41,6 +42,7 @@ export interface OnboardingConsentDeps {
     rawKey?: string,
     status?: 200 | 400,
     isError?: boolean,
+    initialSection?: SettingsSectionId | '',
   ) => Promise<Response>;
 }
 
@@ -219,7 +221,7 @@ export function registerOnboardingAndConsentRoutes(ctx: WebAppContext, deps: Onb
     if (!result.ok) {
       return wantsJson
         ? c.json({ ok: false, error: result.error }, result.status)
-        : renderSettingsResponse(c, handle, result.error, '', 400, true);
+        : renderSettingsResponse(c, handle, result.error, '', 400, true, 'settings-profile');
     }
 
     const providerLabel = oauthProviderName(provider);
@@ -235,6 +237,6 @@ export function registerOnboardingAndConsentRoutes(ctx: WebAppContext, deps: Onb
         message,
       });
     }
-    return renderSettingsResponse(c, handle, message, '', 200, false);
+    return renderSettingsResponse(c, handle, message, '', 200, false, 'settings-profile');
   });
 }

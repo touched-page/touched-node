@@ -425,6 +425,7 @@ export const CONTENT_READING_CSS = `
     html, body { overflow-x: hidden; }
     .tp-live-writer-surface { padding: 0; }
     .tp-live-title-input { font-size: 1.5rem !important; }
+    .tp-work-picker-search-wrap { flex: 1 1 100%; width: 100%; min-width: 0; }
     .tp-work-picker-cats { width: 100%; display: flex; }
     .tp-work-picker-cats .tp-seg-btn { flex: 1; justify-content: center; padding-left: 0.35rem; padding-right: 0.35rem; }
     .tp-work-picker-grid { grid-template-columns: 1fr; }

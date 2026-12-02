@@ -181,4 +181,33 @@ describe('Remote Streamable HTTP /mcp on @touched/personal-node', () => {
       await node.close();
     }
   });
+
+  it('keeps the mobile settings destinations and profile save wired on a real Personal Node', async () => {
+    const node = await createPersonalNode({ dataDir: ':memory:', ownerKey: OWNER_KEY, handle: 'alice', displayName: 'Alice Node' });
+    const origin = 'http://127.0.0.1:4411';
+    const headers = { Authorization: `Bearer ${OWNER_KEY}` };
+    try {
+      for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+        const response = await node.app.request(`${origin}/settings?hl=${locale}`, { headers });
+        expect(response.status).toBe(200);
+        const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        expect(html.match(/data-settings-mob-row="settings-[a-z]+"/g)).toHaveLength(4);
+        for (const hook of ['data-settings-mcp-section', 'data-settings-cloud-bridge', 'data-settings-nsfw-group', 'data-settings-logout-section', 'data-settings-mob-status']) {
+          expect(html).toContain(hook);
+        }
+        expect(html).not.toContain('action="/settings/api-keys"');
+        expect(html).not.toContain('data-settings-personalization-toggle');
+      }
+      const saved = await node.app.request(`${origin}/settings/profile?hl=en`, {
+        method: 'POST', headers: { ...headers, Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ displayName: 'Updated Node' }),
+      });
+      expect(saved.status).toBe(200);
+      expect(await saved.text()).toContain('data-mobile-section="settings-profile"');
+      const response = await node.app.request(`${origin}/settings`, { headers });
+      expect(await response.text()).toContain('Updated Node');
+    } finally {
+      await node.close();
+    }
+  });
 });

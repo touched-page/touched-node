@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { createWebApp, GLOBAL_STUDY_CSS } from '../src/index.js';
 import { NAV_CSS } from '../src/styles/nav.js';
 import { SETTINGS_NAV_CSS } from '../src/styles/settings-nav.js';
+import { SETTINGS_MOBILE_CSS } from '../src/styles/settings-mobile.js';
 import { SETTINGS_NAV_MESSAGES } from '../src/locales/settings-nav.js';
 
 function createIsolatedApp(defaultUserHandle: string | null = 'lin') {
@@ -226,19 +227,14 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
     }
   });
 
-  it('keeps mobile /settings nav as a single-row horizontal scroll strip with dynamic scroll-edge fades and matching single-row scroll-margin-top', async () => {
-    expect(SETTINGS_NAV_CSS).toContain('display: flex;');
-    expect(SETTINGS_NAV_CSS).toContain('flex-wrap: nowrap;');
-    expect(SETTINGS_NAV_CSS).toContain('overflow-x: auto;');
-    expect(SETTINGS_NAV_CSS).toContain('scrollbar-width: none;');
-    expect(SETTINGS_NAV_CSS).not.toContain('grid-template-columns: repeat(2');
-    expect(SETTINGS_NAV_CSS).toContain('padding: 0 0.5rem;');
-    expect(SETTINGS_NAV_CSS).toContain('gap: 0.28rem;');
-    expect(SETTINGS_NAV_CSS).toContain('font-size: 0.75rem;');
-    expect(SETTINGS_NAV_CSS).toContain('mask-image: linear-gradient(to right,');
-    expect(SETTINGS_NAV_CSS).toContain('scroll-margin-top: 124px;');
-    expect(SETTINGS_NAV_CSS).toContain('scroll-margin-top: 64px;');
-    expect(SETTINGS_NAV_CSS).toContain('.tp-settings-nav.has-scroll-right::after');
+  it('renders mobile /settings Scheme A (iOS Drill-Down Overview + Grouped Inset Cards) while preserving Desktop 2-col sticky nav', async () => {
+    expect(SETTINGS_NAV_CSS).toContain('grid-template-columns: 192px minmax(0, 1fr);');
+    expect(SETTINGS_MOBILE_CSS).toContain('.tp-settings-mob-home,');
+    expect(SETTINGS_MOBILE_CSS).toContain('.tp-settings-mob-subbar {');
+    expect(SETTINGS_MOBILE_CSS).toContain('display: none;');
+    expect(SETTINGS_MOBILE_CSS).toContain('@media (max-width: 860px)');
+    expect(SETTINGS_MOBILE_CSS).toContain('.tp-settings-shell[data-mobile-view="section"][data-mobile-section="settings-keys"] #settings-keys');
+    expect(SETTINGS_MOBILE_CSS).toContain('.tp-settings-shell .tp-settings-nav {\n      display: none !important;');
 
     const { app, cleanup } = createIsolatedApp('lin');
     try {
@@ -246,41 +242,50 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
       const win = new Window({ url: 'http://localhost/settings', width: 360, height: 700 });
       try {
         win.document.write(html);
-        const nav = win.document.querySelector('[data-settings-nav]') as unknown as HTMLElement;
-        expect(nav).not.toBeNull();
-        let mockScrollLeft = 0;
-        Object.defineProperty(nav, 'scrollWidth', { configurable: true, get: () => 436 });
-        Object.defineProperty(nav, 'clientWidth', { configurable: true, get: () => 360 });
-        Object.defineProperty(nav, 'scrollLeft', {
-          configurable: true,
-          get: () => mockScrollLeft,
-          set: (v: number) => {
-            mockScrollLeft = v;
-          },
-        });
+        const shell = win.document.querySelector('[data-settings-shell]') as unknown as HTMLElement;
+        expect(shell).not.toBeNull();
+        expect(shell.getAttribute('data-mobile-view')).toBe('home');
+        expect(win.document.querySelector('[data-settings-mob-account]')).not.toBeNull();
+        const mobRows = Array.from(win.document.querySelectorAll('[data-settings-mob-row]')) as unknown as HappyElement[];
+        expect(mobRows.map(r => r.getAttribute('data-settings-mob-row'))).toEqual([
+          'settings-profile',
+          'settings-keys',
+          'settings-protocol',
+          'settings-account',
+        ]);
 
-        // Trigger resize at mobile 360px: starts at left -> right fade active, left fade off
-        win.dispatchEvent(new win.Event('resize'));
-        await vi.waitFor(() => {
-          expect(nav.classList.contains('has-scroll-right')).toBe(true);
-          expect(nav.classList.contains('has-scroll-left')).toBe(false);
-        });
+        // Tap '扩展与密钥' -> pushes #settings-keys, enters section view, hides mobile Save button
+        const pushSpy = vi.spyOn(win.history, 'pushState');
+        mobRows[1].click();
+        expect(shell.getAttribute('data-mobile-view')).toBe('section');
+        expect(shell.getAttribute('data-mobile-section')).toBe('settings-keys');
+        expect(win.document.querySelector('[data-settings-mob-title]')?.textContent?.trim()).toBe('扩展与密钥');
+        expect((win.document.querySelector('[data-settings-mob-save]') as unknown as HTMLButtonElement).hidden).toBe(true);
+        expect(pushSpy).toHaveBeenCalledWith(
+          { settingsMobileSection: 'settings-keys', fromOverview: true },
+          '',
+          '/settings#settings-keys',
+        );
 
-        // Scroll to right end -> right fade clears, left fade active
-        mockScrollLeft = 76;
-        nav.dispatchEvent(new win.Event('scroll'));
-        await vi.waitFor(() => {
-          expect(nav.classList.contains('has-scroll-right')).toBe(false);
-          expect(nav.classList.contains('has-scroll-left')).toBe(true);
+        // Tap Back -> returns to Overview
+        const backBtn = win.document.querySelector('[data-settings-mob-back]') as unknown as HappyElement;
+        const backSpy = vi.spyOn(win.history, 'back').mockImplementation(() => {
+          win.history.replaceState(null, '', '/settings');
+          win.dispatchEvent(new win.Event('popstate'));
         });
+        backBtn.click();
+        expect(backSpy).toHaveBeenCalledOnce();
+        expect(shell.getAttribute('data-mobile-view')).toBe('home');
+        expect(shell.hasAttribute('data-mobile-section')).toBe(false);
 
-        // Widen to desktop -> both horizontal scroll edge classes clear
-        win.happyDOM.setInnerWidth(1440);
-        win.dispatchEvent(new win.Event('resize'));
-        await vi.waitFor(() => {
-          expect(nav.classList.contains('has-scroll-right')).toBe(false);
-          expect(nav.classList.contains('has-scroll-left')).toBe(false);
-        });
+        // Tap '资料与评价' -> enters profile sub-page and shows single top-right Save CTA bound to profile form
+        mobRows[0].click();
+        expect(shell.getAttribute('data-mobile-view')).toBe('section');
+        expect(shell.getAttribute('data-mobile-section')).toBe('settings-profile');
+        const mobSave = win.document.querySelector('[data-settings-mob-save]') as unknown as HTMLButtonElement;
+        expect(mobSave.hidden).toBe(false);
+        expect(mobSave.getAttribute('form')).toBe('tp-settings-profile-form');
+        expect(win.document.getElementById('tp-settings-profile-form')).not.toBeNull();
       } finally {
         await win.happyDOM.close();
       }

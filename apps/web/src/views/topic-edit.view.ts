@@ -126,7 +126,7 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
                        <a href="/t/${escapeHtml(topic.id)}" class="pill">${escapeHtml(t('topicPage.viewTopicPage'))}</a>`
                     : ''
                 }
-                <a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill">${t('library.tiermakerRankings')}</a>
+                <a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill pn-topic-tiermaker-link" data-topic-tiermaker-link>${t('library.tiermakerRankings')}</a>
               </div>`
             : ''
         }
@@ -203,8 +203,8 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
           </div>
 
           <div class="pn-topic-studio-actions">
-            <button type="submit" name="afterSave" value="tiermaker" class="tp-btn-solid">${t('topicEdit.createAndRank')}</button>
-            <button type="submit" name="afterSave" value="library" class="tp-btn-outline">${t('topicEdit.saveOnly')}</button>
+            <button type="submit" name="afterSave" value="library" class="tp-btn-outline pn-topic-save-only-btn" data-topic-save-only-btn>${t('topicEdit.saveOnly')}</button>
+            <button type="submit" name="afterSave" value="tiermaker" class="tp-btn-solid pn-topic-save-rank-btn" data-topic-save-rank-btn>${t('topicEdit.createAndRank')}</button>
             <a href="${escapeHtml(backHref)}" class="tp-btn-outline">${t('common.cancel')}</a>
             ${
               topic && !topic.isSystem

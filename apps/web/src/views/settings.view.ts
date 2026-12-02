@@ -15,7 +15,12 @@ import { isPubliclyDisplayableProvider } from '../utils/public-bindings.js';
 import { renderSettingsProtocolSection } from './settings-protocol.js';
 import { renderSettingsMcpSection } from './settings-mcp.js';
 import { renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
-import { renderSettingsNav } from './settings-nav.js';
+import {
+  renderSettingsMobileOverview,
+  renderSettingsMobileSubbar,
+  renderSettingsNav,
+  type SettingsSectionId,
+} from './settings-nav.js';
 
 function formatApiKeyScope(scope: string): string {
   switch (scope) {
@@ -96,6 +101,8 @@ export interface SettingsViewModel {
   rawKey?: string;
   publicOrigin?: string;
   extraProtocolHtml?: string;
+  initialSection?: SettingsSectionId | '';
+  mobileSavedNotice?: boolean;
 }
 export interface LoginViewModel {
   display: RenderDisplayContext;
@@ -186,28 +193,31 @@ export function renderSettings(vm: SettingsViewModel): string {
 
     const pnState = currentPersonalNodeState();
     const isPersonalNode = Boolean(pnState);
+    const resolvedInitialSection: SettingsSectionId | '' = vm.initialSection || (rawKey ? 'settings-keys' : '');
     const bodyHtml = `
-    <div class="tp-settings-shell">
+    <div class="tp-settings-shell" data-settings-shell data-mobile-view="${resolvedInitialSection ? 'section' : 'home'}"${resolvedInitialSection ? ` data-mobile-section="${resolvedInitialSection}"` : ''}>
       <div class="tp-settings-header">
         <h1 class="serif-heading" style="font-size:1.45rem;margin:0;">${t('settings')}</h1>
         <div class="tp-settings-header-links">
-          <a href="${isPersonalNode ? '/cloud' : resolveLoginPath()}" class="tp-link-muted">${isPersonalNode ? (display.locale === 'en' ? 'Cloud Sync' : '云端桥接') : t('accountManagement')}</a>
-          <span class="tp-sep">·</span>
-          <a href="${isPersonalNode ? '/' : `/@${escapeHtml(study.handle)}`}" class="tp-link-muted">${t('backToStudy')}</a>
+          <a href="${isPersonalNode ? '/cloud' : resolveLoginPath()}" class="tp-link-muted tp-settings-header-acct-link">${isPersonalNode ? (display.locale === 'en' ? 'Cloud Sync' : '云端桥接') : t('accountManagement')}</a>
+          <span class="tp-sep tp-settings-header-sep">·</span>
+          <a href="${isPersonalNode ? '/' : `/@${escapeHtml(study.handle)}`}" class="tp-link-muted tp-settings-header-space-link">${t('backToStudy')}</a>
         </div>
       </div>
-      ${message ? `<p role="${isError ? 'alert' : 'status'}" class="tp-settings-toast${isError ? ' is-error' : ''}">${escapeHtml(message)}</p>` : ''}
+      ${renderSettingsMobileSubbar(resolvedInitialSection)}
+      ${message ? `<p role="${isError ? 'alert' : 'status'}" class="tp-settings-toast${isError ? ' is-error' : ''}" data-settings-toast${vm.mobileSavedNotice ? ' data-settings-saved-query' : ''}>${escapeHtml(message)}</p>` : ''}
+      ${renderSettingsMobileOverview({ handle: study.handle, displayName: study.displayName, avatarUrl: study.avatarUrl, checkinCount, eligible, isPersonalNode, cloudLinked: pnState?.cloudLinked })}
       <div class="tp-settings-layout">
         ${renderSettingsNav()}
         <div class="tp-settings-content">
           <div id="settings-profile" class="tp-settings-anchor" data-settings-section="settings-profile">
-      <form method="POST" action="/settings/profile" class="tp-settings-group" data-settings-profile-form>
+      <form id="tp-settings-profile-form" method="POST" action="/settings/profile" class="tp-settings-group" data-settings-profile-form>
         <div class="tp-sec-bar">
           <div><h2 class="tp-sec-title">${t('profile')}</h2></div>
           <button type="submit" class="tp-btn-solid">${t('saveProfile')}</button>
         </div>
 
-        <div class="tp-setting-row">
+        <div class="tp-setting-row" data-settings-account-status-row>
           <div class="tp-setting-label">${t('settings.accountStatus')}</div>
           <div class="tp-setting-control">
             <div class="tp-identity-inline">

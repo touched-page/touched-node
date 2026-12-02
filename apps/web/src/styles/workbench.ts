@@ -34,8 +34,17 @@ const WORKBENCH_RESPONSIVE_CSS = `
       gap: 0.45rem; padding: 0 0 1.25rem;
     }
     .pn-edit-topbar {
-      align-items: center; justify-content: space-between;
-      padding-bottom: 0.15rem; gap: 0.5rem; border-bottom: none;
+      flex-wrap: nowrap; align-items: center; justify-content: space-between;
+      padding-bottom: 0.15rem; gap: 0.45rem; border-bottom: none;
+    }
+    .pn-edit-topbar-left {
+      flex-wrap: nowrap; align-items: center; gap: 0.45rem; min-width: 0; flex: 1 1 auto;
+    }
+    .pn-edit-topbar .pn-edit-back {
+      height: var(--tp-ctrl-sm, 32px); padding: 0 0.68rem; font-size: 0.78rem; flex-shrink: 0;
+    }
+    .pn-edit-topbar .pn-edit-heading {
+      font-size: 1.02rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .pn-edit-topbar .pn-edit-dirty-hint {
       display: none;
@@ -154,16 +163,17 @@ const WORKBENCH_RESPONSIVE_CSS = `
       order: 1; padding: 0 0 0.85rem; border-bottom: 1px solid var(--tp-border);
     }
     .pn-topic-studio-main {
-      order: 2; gap: 0.8rem;
+      order: 2; gap: 0.65rem;
     }
     .pn-topic-picker-head {
-      gap: 0.65rem; padding-bottom: 0.7rem;
+      gap: 0.6rem; padding-bottom: 0; border-bottom: none;
     }
     .pn-topic-picker-controls {
       flex-direction: column; align-items: stretch; gap: 0.55rem;
     }
+    .pn-edit-input.pn-topic-search-input,
     .pn-topic-search-input {
-      max-width: 100%; flex: 1 1 auto;
+      flex: none; width: 100%; max-width: 100%; height: var(--tp-ctrl-sm, 32px);
     }
     .pn-topic-work-grid {
       grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--tp-border);
@@ -188,17 +198,25 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-topic-studio-actions .tp-btn-outline {
       flex: 0 0 auto; width: 100%; min-height: 40px; height: 40px;
     }
-    .pn-topic-studio-actions button.tp-btn-solid {
-      order: 1;
+    .pn-topic-studio-actions .pn-topic-save-rank-btn {
+      display: none !important;
     }
-    .pn-topic-studio-actions button.tp-btn-outline:not([data-delete-topic-btn]) {
-      order: 2;
+    .pn-topic-studio-actions .pn-topic-save-only-btn {
+      order: 1;
+      background: var(--tp-btn-solid-bg);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      box-shadow: var(--tp-btn-solid-shadow);
+    }
+    .pn-topic-studio-actions .pn-topic-save-only-btn:hover {
+      background: var(--tp-btn-solid-hover);
+      color: #FFFFFF;
     }
     .pn-topic-studio-actions a.tp-btn-outline {
-      order: 3;
+      order: 2;
     }
     .pn-topic-studio-actions [data-delete-topic-btn] {
-      order: 4; margin-top: 0.2rem;
+      order: 3; margin-top: 0.2rem;
     }
   }
 

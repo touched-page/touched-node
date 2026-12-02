@@ -259,10 +259,17 @@ export const NAV_CSS = `
       left: 0; right: 0; height: auto; padding: 0 0.75rem;
       background: transparent; border: none; z-index: 250; pointer-events: none;
     }
-    .site-header::before {
+    .site-header::before,
+    html[data-theme="light"] .site-header::before {
       display: block; position: fixed; left: 0; right: 0; top: auto; bottom: 0;
       height: calc(4.8rem + env(safe-area-inset-bottom, 0px));
-      background: linear-gradient(to top, var(--tp-bg) 18%, color-mix(in srgb, var(--tp-bg) 72%, transparent) 62%, transparent 100%);
+      background: linear-gradient(
+        to top,
+        var(--tp-bg) 0%,
+        color-mix(in srgb, var(--tp-bg) 72%, transparent) 30%,
+        color-mix(in srgb, var(--tp-bg) 22%, transparent) 65%,
+        transparent 100%
+      );
       backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; pointer-events: none; z-index: -1;
     }
     .site-header-inner {

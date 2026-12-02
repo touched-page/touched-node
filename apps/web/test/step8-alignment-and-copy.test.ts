@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { GLOBAL_STUDY_CSS } from '../src/styles/index.js';
 import { NAV_CSS } from '../src/styles/nav.js';
 import { SETTINGS_NAV_CSS } from '../src/styles/settings-nav.js';
+import { SETTINGS_MOBILE_CSS } from '../src/styles/settings-mobile.js';
 import { TOPIC_PAGE_CSS } from '../src/styles/topic-page.js';
 import { createWebApp } from '../src/index.js';
 import { renderSteamReviewCard } from '../src/views/discover-feed.js';
@@ -74,10 +75,10 @@ describe('Step 8B Bundle A — Pixel-Alignment & Optical Fixes (A01–A17)', () 
     // A16: poster studio tier pills & preset pills unified 32px
     expect(GLOBAL_STUDY_CSS).toContain('.tp-poster-preset-btn {\n    box-sizing: border-box;\n    display: inline-flex; align-items: center; justify-content: center;\n    height: var(--tp-ctrl-sm, 32px);');
 
-    // A17: mobile /settings sticky 1-row nav tightened so pill #4 exposes icon + readable text at 360px
-    expect(SETTINGS_NAV_CSS).toContain('gap: 0.22rem;');
-    expect(SETTINGS_NAV_CSS).toContain('padding: 0 0.5rem;');
-    expect(SETTINGS_NAV_CSS).toContain('font-size: 0.75rem;');
+    // A17: /settings preserves Desktop 2-col sticky rail and uses Mobile Scheme A iOS drill-down + grouped inset cards
+    expect(SETTINGS_NAV_CSS).toContain('grid-template-columns: 192px minmax(0, 1fr);');
+    expect(SETTINGS_MOBILE_CSS).toContain('.tp-settings-mob-menu {');
+    expect(SETTINGS_MOBILE_CSS).toContain('.tp-settings-mob-subbar {');
   });
 
   it('A07 & A10: puts Taste Overlap at the top of Mobile Visitor Library Filter Popover and iconifies /t/:id copy button with full a11y', async () => {
