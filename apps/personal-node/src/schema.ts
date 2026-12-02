@@ -132,6 +132,7 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS node_url TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS node_url_public BOOLEAN NOT NULL DEFAULT FALSE`,
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS followed_nodes_json TEXT NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE topics ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'`,
 ];
 
 export const PERSONAL_NODE_SCHEMA_SQL = `${PERSONAL_NODE_DDL_STATEMENTS.join(';\n')};`;

@@ -383,7 +383,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                 <p class="gh-about-prose">${escapeHtml(aboutProse)}${isOwner && !trimmedBio ? ` <a href="/settings#settings-profile" class="tp-inline-link gh-about-edit-link" data-complete-profile-link>${escapeHtml(t('profile.completeProfileCta'))}</a>` : ''}</p>
                 <div class="gh-about-footer">
                   <div class="pill-bar">
-                    ${study.topics.slice(0, 3).map((tp) => `<span class="badge-mono badge-topic">${escapeHtml(tp.title)}</span>`).join('')}
+                    ${study.topics.filter((tp) => (tp.visibility ?? 'public') === 'public').slice(0, 3).map((tp) => `<a href="/t/${encodeURIComponent(tp.id)}" class="badge-mono badge-topic tp-bio-topic-link" data-bio-topic-link="${escapeHtml(tp.id)}">${escapeHtml(tp.title)}</a>`).join('')}
                   </div>
                   <a href="/@${escapeHtml(study.handle)}/rss.xml" class="badge-mono tp-icon-btn" title="RSS" aria-label="RSS" style="color:var(--tp-ink-secondary);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg><span class="sr-only">RSS ↗</span></a>
                 </div>

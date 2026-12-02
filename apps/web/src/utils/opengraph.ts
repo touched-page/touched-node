@@ -1,5 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
-import type { DemoArticle, DemoFootprint, DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import type { DemoArticle, DemoFootprint, DemoTopic, DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import type { TopicPageItemData } from '../data/topic-page-types.js';
 import {
   cleanPersonName,
   cleanWorkTitle,
@@ -192,6 +193,48 @@ export function buildProfileOpenGraph(input: {
     url: `${origin}/@${encodeURIComponent(study.handle)}`,
     image,
     twitterCard: firstTier5Cover ? 'summary_large_image' : 'summary',
+    siteName: 'touched.page',
+  };
+}
+
+export function buildTopicOpenGraph(input: {
+  origin: string;
+  topic: Pick<DemoTopic, 'id' | 'title' | 'description'>;
+  owner: { handle: string; displayName: string };
+  items: ReadonlyArray<TopicPageItemData>;
+}): PageOpenGraphMeta {
+  const origin = normalizeOrigin(input.origin);
+  const { topic, owner, items } = input;
+  const ownerName = cleanPersonName(localizedPersonName(owner.displayName, owner.handle));
+  const publicItems = items.filter(it => it.ownerState?.visibility !== 'private');
+  const safeCover = publicItems
+    .filter(it => !isWorkNsfw(it.work))
+    .map(it => it.ownerState?.customCoverUrl || it.work.coverUrl || '')
+    .find(url => Boolean(url && !/^data:/i.test(url)));
+  const titleTrimmed = topic.title.trim();
+  const descTrimmed = (topic.description || '').trim();
+  const sampleTitles = publicItems
+    .slice(0, 3)
+    .map(it => {
+      const clean = cleanWorkTitle(it.ownerState?.sortTitle || localizedWorkTitle(it.work) || it.work.primaryTitle);
+      return clean ? `《${clean}》` : '';
+    })
+    .filter(Boolean);
+  const countLabel = publicItems.length === 1
+    ? t('topicPage.worksCountOne')
+    : t('topicPage.worksCount', { count: publicItems.length });
+  const descParts: string[] = [];
+  if (descTrimmed && descTrimmed !== titleTrimmed) descParts.push(descTrimmed);
+  descParts.push(countLabel);
+  if (sampleTitles.length > 0) descParts.push(sampleTitles.join('、'));
+  const description = truncateText(descParts.join(' · ') || t('og.siteDescription'), 180);
+  return {
+    type: 'website',
+    title: `${titleTrimmed} · ${ownerName} · touched.page`,
+    description,
+    url: `${origin}/t/${encodeURIComponent(topic.id)}`,
+    image: resolveAbsoluteOgImageUrl(origin, safeCover || null),
+    twitterCard: 'summary_large_image',
     siteName: 'touched.page',
   };
 }

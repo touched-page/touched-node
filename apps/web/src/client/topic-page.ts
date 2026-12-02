@@ -1,0 +1,91 @@
+import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+
+export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptParts {
+  const linkCopied = config.i18nStrings.topicPage?.linkCopied || 'Topic link copied';
+  const copyFailed = config.i18nStrings.topicPage?.copyFailed || config.i18nStrings.copyFailed || 'Copy failed';
+  return {
+    setup: '',
+    clicks: {
+      topicPage: `      const copyTopicBtn = e.target.closest('[data-copy-topic-url]');
+      if (copyTopicBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const rawTarget = (copyTopicBtn.getAttribute('data-copy-topic-url') || '').trim();
+        if (!rawTarget) return;
+        let fullUrl = rawTarget;
+        try {
+          fullUrl = new URL(rawTarget, location.origin).href;
+        } catch (error) {
+          console.warn('[touched.page] Topic copy URL resolve failed:', error);
+        }
+        const finishCopy = (ok) => {
+          if (ok) {
+            copyTopicBtn.classList.add('is-copied');
+            copyTopicBtn.setAttribute('data-copied', 'true');
+            clearTimeout(copyTopicBtn._tpCopyTimer);
+            copyTopicBtn._tpCopyTimer = setTimeout(() => {
+              copyTopicBtn.classList.remove('is-copied');
+              copyTopicBtn.removeAttribute('data-copied');
+            }, 1800);
+            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(linkCopied)} });
+          } else if (typeof showToast === 'function') {
+            showToast({ message: ${JSON.stringify(copyFailed)}, tone: 'error' });
+          }
+        };
+        const fallbackCopyText = (val) => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return ok;
+          } catch (error) {
+            console.warn('[touched.page] Topic clipboard fallback failed:', error);
+            return false;
+          }
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(fullUrl).then(() => finishCopy(true)).catch((error) => {
+            console.warn('[touched.page] Topic clipboard API failed, falling back:', error);
+            finishCopy(fallbackCopyText(fullUrl));
+          });
+        } else {
+          finishCopy(fallbackCopyText(fullUrl));
+        }
+        return;
+      }
+      const topicViewBtn = e.target.closest('[data-topic-view-btn]');
+      if (topicViewBtn) {
+        const pageRoot = topicViewBtn.closest('[data-topic-page]');
+        const nextView = topicViewBtn.getAttribute('data-topic-view-btn');
+        if (pageRoot && (nextView === 'list' || nextView === 'tier')) {
+          e.preventDefault();
+          pageRoot.querySelectorAll('[data-topic-view-btn]').forEach((btn) => {
+            const active = btn.getAttribute('data-topic-view-btn') === nextView;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+          });
+          pageRoot.querySelectorAll('[data-topic-view-panel]').forEach((panel) => {
+            panel.hidden = panel.getAttribute('data-topic-view-panel') !== nextView;
+          });
+          try {
+            const nextUrl = new URL(location.href);
+            nextUrl.searchParams.set('view', nextView);
+            history.replaceState(null, '', nextUrl.href);
+          } catch (error) {
+            console.warn('[touched.page] Topic view URL update failed:', error);
+          }
+          if (typeof syncWebScrollbar === 'function') requestAnimationFrame(syncWebScrollbar);
+          return;
+        }
+      }
+`,
+    },
+    after: '',
+  };
+}

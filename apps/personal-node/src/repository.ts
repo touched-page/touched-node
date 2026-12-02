@@ -10,6 +10,7 @@ import {
   isQualifyingReviewState,
   isWorkNsfw,
   normalizeNsfwMode,
+  normalizeTopicVisibility,
   sanitizeEditorialStatus,
   shouldHideNsfwOnSpace,
   t,
@@ -210,7 +211,9 @@ export class PersonalNodeRepository implements WebRepository {
       states: activeStates,
       footprints: activeFootprints,
       articles: blogArticles.filter(a => !a.workId || !archiveIds.has(a.workId)),
-      topics: snap.topics.map(tp => ({ ...tp, items: tp.items.filter(i => !privateWorkIds.has(i.workId) && !archiveIds.has(i.workId) && showWork(i.workId)) })),
+      topics: snap.topics
+        .filter(tp => isOwner || normalizeTopicVisibility(tp.visibility) === 'public')
+        .map(tp => ({ ...tp, items: tp.items.filter(i => !privateWorkIds.has(i.workId) && !archiveIds.has(i.workId) && showWork(i.workId)) })),
     };
     const activeDays = computeActiveDays(snap.study.states, snap.articles);
     const avatars: Record<string, string> = snap.owner.avatarUrl ? { [snap.owner.handle.toLowerCase()]: snap.owner.avatarUrl } : {};
@@ -358,6 +361,7 @@ export class PersonalNodeRepository implements WebRepository {
   performQuickWorkAction(h: string, w: string, a: 'done' | 'reconsume' | 'favorite') { return this.worksOps.performQuickWorkAction(h, w, a); }
   getPovPageData(tag: string) { return this.worksOps.getPovPageData(tag); }
   getPosterStudioData(h: string, v: string | null) { return this.topicsOps.getPosterStudioData(h, v); }
+  getTopicPageData(tId: string, v: string | null, o?: { expectedHandle?: string }) { return this.topicsOps.getTopicPageData(tId, v, o); }
   getTopicEditPageData(h: string, tId: string | undefined, g: string) { return this.topicsOps.getTopicEditPageData(h, tId, g); }
   saveTopic(h: string, tId: string | undefined, i: SaveTopicInput) { return this.topicsOps.saveTopic(h, tId, i); }
   deleteTopic(h: string, tId: string) { return this.topicsOps.deleteTopic(h, tId); }

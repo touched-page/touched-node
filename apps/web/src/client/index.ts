@@ -20,6 +20,7 @@ import { renderToastScript } from './toast.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
 import { renderReportDialogScript } from './report-dialog.js';
 import { renderWorkReviewsSwitchScript } from './work-reviews-switch.js';
+import { renderTopicPageScript } from './topic-page.js';
 import { renderClientSourceBadgeHelpers } from '../utils/verified-sources.js';
 
 /** Server-resolved labels and identity used by the inline browser script. */
@@ -170,6 +171,10 @@ export interface ClientScriptConfig {
       rateLimited: string;
       failed: string;
     };
+    topicPage?: {
+      linkCopied: string;
+      copyFailed: string;
+    };
   };
 }
 
@@ -201,12 +206,13 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const nsfwClient = renderNsfwClientScript(config);
   const reportDialog = renderReportDialogScript(config);
   const workReviews = renderWorkReviewsSwitchScript();
+  const topicPage = renderTopicPageScript(config);
   // Preserve short-circuit ordering, including outside-click dismissal before actions.
   const clicks = [
     nsfwClient.clicks.nsfw,
     reportDialog.clicks.report || '',
     nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
-    discourseCopyClick, reviewDisplay.clicks.reviewExpand, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
+    topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');

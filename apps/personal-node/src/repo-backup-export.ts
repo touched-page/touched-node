@@ -2,6 +2,7 @@ import {
   getSystemList,
   isQualifyingReviewState,
   normalizeIsoTimestamp,
+  normalizeTopicVisibility,
   TOUCHED_BACKUP_V1,
 } from '@touched/web';
 import type { PersonalNodeDb } from './db.js';
@@ -81,7 +82,7 @@ export async function exportBackupV1(
     title: tp.title,
     description: tp.description || '',
     tierLabels: safeJsonParse<Record<string, string> | null>(tp.tier_labels_json, null),
-    visibility: (tp.visibility === 'private' ? 'private' : 'public') as 'public' | 'private',
+    visibility: normalizeTopicVisibility(tp.visibility),
     allowComments: Boolean(tp.allow_comments),
     sortOrder: tp.sort_order ?? 0,
     items: (itemsByTopic.get(tp.id) ?? []).flatMap((item, idx) => {

@@ -105,7 +105,7 @@ const backupTopicSchema = z.object({
   title: z.string().trim().min(1).max(TOPIC_TITLE_MAX * 2),
   description: z.string().max(TOPIC_DESC_MAX * 2).optional().default(''),
   tierLabels: z.record(z.unknown()).optional().nullable(),
-  visibility: z.enum(['public', 'private']).optional().default('public'),
+  visibility: z.enum(['public', 'unlisted', 'private']).optional().default('public'),
   allowComments: z.boolean().optional().default(true),
   sortOrder: z.number().int().min(0).max(100_000).optional().default(0),
   items: z.array(backupTopicItemSchema).max(500).optional().default([]),

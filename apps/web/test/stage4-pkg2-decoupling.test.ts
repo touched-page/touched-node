@@ -26,6 +26,7 @@ const EXPECTED_VIEWS = [
   'space-panels.view.ts',
   'space.view.ts',
   'topic-edit.view.ts',
+  'topic-page.view.ts',
   'work-edit.view.ts',
   'work.view.ts',
   'writer.view.ts',

@@ -10,20 +10,31 @@ import {
   TOPIC_TITLE_MAX,
   weightedTextLength,
 } from '../utils/limits.js';
-import { getSystemList, type DemoTopic, type DemoUserState } from './types.js';
+import { isWorkNsfw, shouldHideNsfwOnSpace } from '../utils/nsfw.js';
+import { filterPublicSourceRefs } from '../utils/verified-sources.js';
+import {
+  getSystemList,
+  normalizeTopicVisibility,
+  parseTopicVisibilityStrict,
+  type DemoTopic,
+  type DemoUserState,
+} from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
+import { getMemoryNsfwMode } from './memory-repo-mutes-feed.js';
 import type {
   SaveTopicInput,
   SaveTopicResult,
   TierBatchResult,
   TierMoveResult,
   TopicEditPageData,
+  TopicPageData,
+  TopicPageItemData,
   WebRepository,
 } from './repository.js';
 
 type TopicTierMethods = Pick<
   WebRepository,
-  'getTopicEditPageData' | 'saveTopic' | 'deleteTopic' | 'resetTiers' | 'saveTierBatch' | 'moveTierItem'
+  'getTopicPageData' | 'getTopicEditPageData' | 'saveTopic' | 'deleteTopic' | 'resetTiers' | 'saveTierBatch' | 'moveTierItem'
 >;
 
 export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTierMethods {
@@ -32,6 +43,118 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
   const todayIso = () => new Date().toISOString().slice(0, 10);
 
   return {
+    async getTopicPageData(
+      topicId: string,
+      viewerHandle: string | null,
+      opts?: { expectedHandle?: string },
+    ): Promise<TopicPageData | null> {
+      const cleanId = (topicId || '').trim();
+      if (!cleanId || cleanId === 'global' || cleanId === 'new') return null;
+
+      let ownerStudy: (typeof studies)[string] | undefined;
+      let foundTopic: DemoTopic | undefined;
+      const candidates = opts?.expectedHandle
+        ? (Object.hasOwn(studies, opts.expectedHandle) ? [studies[opts.expectedHandle]] : [])
+        : Object.values(studies);
+      for (const st of candidates) {
+        const tp = st.topics.find(item => item.id === cleanId);
+        if (tp) {
+          ownerStudy = st;
+          foundTopic = tp;
+          break;
+        }
+      }
+      if (!ownerStudy || !foundTopic) return null;
+
+      const isOwner = Boolean(viewerHandle && viewerHandle === ownerStudy.handle);
+      const vis = normalizeTopicVisibility(foundTopic.visibility);
+      if (vis === 'private' && !isOwner) return null;
+
+      const viewerStudy = viewerHandle && Object.hasOwn(studies, viewerHandle) ? studies[viewerHandle] : null;
+      const hideNsfw = shouldHideNsfwOnSpace(
+        viewerHandle ? { nsfwMode: getMemoryNsfwMode(store, viewerHandle) } : null,
+        isOwner,
+      );
+      const ownerStateByWork = new Map(ownerStudy.states.map(st => [st.workId, st]));
+      const viewerLibraryWorkIds = viewerStudy
+        ? viewerStudy.states.filter(st => getSystemList(st) !== 'archive').map(st => st.workId)
+        : [];
+
+      let hiddenPrivateCount = 0;
+      const items: TopicPageItemData[] = [];
+      const seenWorkIds = new Set<string>();
+      for (let idx = 0; idx < foundTopic.items.length; idx++) {
+        const rawItem = foundTopic.items[idx];
+        if (seenWorkIds.has(rawItem.workId)) continue;
+        seenWorkIds.add(rawItem.workId);
+        const rawWork = works[rawItem.workId];
+        if (!rawWork) continue;
+
+        const ownerSt = ownerStateByWork.get(rawItem.workId);
+        if (ownerSt && getSystemList(ownerSt) === 'archive') continue;
+        if (ownerSt?.visibility === 'private') {
+          if (!isOwner) continue;
+          hiddenPrivateCount += 1;
+        }
+        const scopedWork = isOwner ? rawWork : { ...rawWork, sourceRefs: filterPublicSourceRefs(rawWork.sourceRefs) };
+        if (hideNsfw && isWorkNsfw(scopedWork)) continue;
+
+        const score =
+          typeof rawItem.topicScore === 'number' && rawItem.topicScore >= 1 && rawItem.topicScore <= 5
+            ? rawItem.topicScore
+            : 0;
+        items.push({
+          workId: scopedWork.id,
+          work: scopedWork,
+          topicScore: score,
+          contextNote: rawItem.contextNote ?? '',
+          sortOrder: rawItem.sortOrder ?? idx,
+          ownerState: ownerSt
+            ? {
+                rating: ownerSt.rating,
+                systemList: getSystemList(ownerSt),
+                statusText: ownerSt.statusText || ownerSt.partContext || ownerSt.status || '',
+                summaryNote: ownerSt.summaryNote || '',
+                customCoverUrl: ownerSt.customCoverUrl,
+                sortTitle: ownerSt.sortTitle,
+                visibility: ownerSt.visibility === 'private' ? 'private' : 'public',
+                updatedAt: ownerSt.updatedAt,
+              }
+            : null,
+        });
+      }
+      items.sort((a, b) => (b.topicScore || 0) - (a.topicScore || 0) || a.sortOrder - b.sortOrder);
+
+      return {
+        topic: {
+          ...foundTopic,
+          visibility: vis,
+          items: items.map(it => ({
+            workId: it.workId,
+            workTitle: it.work.primaryTitle,
+            category: it.work.category,
+            globalRating: it.ownerState?.rating ?? 0,
+            topicScore: it.topicScore,
+            contextNote: it.contextNote,
+            sortOrder: it.sortOrder,
+          })),
+        },
+        owner: {
+          handle: ownerStudy.handle,
+          displayName: ownerStudy.displayName,
+          bio: ownerStudy.bio,
+          avatarUrl: ownerStudy.avatarUrl,
+          tierLabels: ownerStudy.tierLabels,
+        },
+        items,
+        hiddenPrivateCount,
+        isOwner,
+        viewerFollowingOwner: Boolean(viewerStudy && !isOwner && viewerStudy.followingHandles.includes(ownerStudy.handle)),
+        viewerLibraryWorkIds,
+        avatars: collectAvatars(studies),
+      };
+    },
+
     async getTopicEditPageData(
       handle: string,
       topicId: string | undefined,
@@ -123,6 +246,11 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
       if (codePointLength(description) > TOPIC_DESC_MAX) {
         return { kind: 'error', status: 400, error: t('limits.topicDescTooLong') };
       }
+      const rawVisibility = body.visibility !== undefined ? String(body.visibility).trim() : '';
+      const requestedVisibility = rawVisibility ? parseTopicVisibilityStrict(rawVisibility) : null;
+      if (rawVisibility && !requestedVisibility) {
+        return { kind: 'error', status: 400, error: t('topicPage.invalidVisibility') };
+      }
       let topic = topicIdParam
         ? study.topics.find(tp => tp.id === topicIdParam || tp.title === topicIdParam)
         : study.topics.find(tp => tp.title === title);
@@ -146,11 +274,13 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
       if (topic) {
         topic.title = title;
         if (body.description !== undefined) topic.description = description || title;
+        if (requestedVisibility) topic.visibility = requestedVisibility;
       } else {
         topic = {
           id: 'topic-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
           title,
           description: description || title,
+          visibility: requestedVisibility ?? 'public',
           items: [],
         };
         study.topics.push(topic);

@@ -67,6 +67,11 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
               el.classList.remove('tp-feed-collect-btn');
               el.classList.add('tp-feed-collected-tag');
               if ('disabled' in el) el.disabled = true;
+            } else if (elSurface === 'topic') {
+              el.textContent = ${JSON.stringify(feedCollectedLabel)};
+              el.classList.remove('tp-btn-outline', 'tp-btn-xs', 'tp-track-collect-btn');
+              el.classList.add('tp-track-collected-tag');
+              if ('disabled' in el) el.disabled = true;
             } else {
               el.textContent = ${JSON.stringify(mobCollectedLabel)};
               el.classList.remove('pn-mob-collect-btn');

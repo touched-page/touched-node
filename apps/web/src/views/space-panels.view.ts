@@ -73,7 +73,7 @@ export function renderSpacePanels(model: SpaceViewModel): string {
                   (topic) => `
                   <div style="margin-bottom:0.85rem;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.45rem;">
-                      <h3 class="serif-heading" style="font-size:0.96rem;margin:0;">「${escapeHtml(topic.title)}」</h3>
+                      <h3 class="serif-heading" style="font-size:0.96rem;margin:0;"><a href="/t/${encodeURIComponent(topic.id)}" style="color:var(--tp-ink);">「${escapeHtml(topic.title)}」</a></h3>
                       ${renderCopyDiscourseButton(`topic:${topic.id}`, { className: 'pill tp-icon-pill tp-icon-btn tp-copy-md-btn' })}
                     </div>
                     ${topic.items

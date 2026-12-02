@@ -1,5 +1,6 @@
 import { t } from '../i18n.js';
 import { renderTopicEditPage } from '../views/topic-edit.view.js';
+import { renderTopicPage } from '../views/topic-page.view.js';
 import { renderPosterStudioPage } from '../views/poster.view.js';
 import type { WebAppContext } from '../context.js';
 
@@ -77,6 +78,43 @@ export function registerSpaceTopicPageRoutes(ctx: WebAppContext) {
   };
   app.get('/@:handle/topics/:topicId/edit', handleGetTopicEdit);
   app.get('/:handle{@[^/]+}/topics/:topicId/edit', handleGetTopicEdit);
+
+  const handleGetTopicPage = async (c: any) => {
+    const topicId = (c.req.param('topicId') ?? '').trim();
+    if (!topicId || topicId === 'new' || topicId === 'global') return c.notFound();
+    const data = await repo.getTopicPageData(topicId, currentHandle());
+    if (!data) return c.notFound();
+    if (data.topic.id !== topicId) {
+      const qs = new URL(c.req.url).search;
+      return c.redirect(`/t/${encodeURIComponent(data.topic.id)}${qs}`, 301);
+    }
+    if (data.topic.visibility !== 'public') {
+      c.header('Cache-Control', 'private, no-store');
+    }
+    const display = await buildDisplayContext({ tierLabels: data.owner.tierLabels, avatars: data.avatars });
+    const initialView = c.req.query('view') === 'tier' ? 'tier' : 'list';
+    return c.html(
+      renderTopicPage({
+        display,
+        siteOrigin: ctx.publicOrigin(c),
+        data,
+        initialView,
+      }),
+    );
+  };
+  app.get('/t/:topicId', handleGetTopicPage);
+
+  const handleGetHandleTopicAlias = async (c: any) => {
+    const rawHandle = (c.req.param('handle') ?? '').replace(/^@/, '').trim();
+    const topicId = (c.req.param('topicId') ?? '').trim();
+    if (!rawHandle || !topicId || topicId === 'new' || topicId === 'global') return c.notFound();
+    const data = await repo.getTopicPageData(topicId, currentHandle(), { expectedHandle: rawHandle });
+    if (!data) return c.notFound();
+    const qs = new URL(c.req.url).search;
+    return c.redirect(`/t/${encodeURIComponent(data.topic.id)}${qs}`, 302);
+  };
+  app.get('/@:handle/topics/:topicId', handleGetHandleTopicAlias);
+  app.get('/:handle{@[^/]+}/topics/:topicId', handleGetHandleTopicAlias);
 }
 
 export function registerSpaceTopicMutationRoutes(ctx: WebAppContext) {

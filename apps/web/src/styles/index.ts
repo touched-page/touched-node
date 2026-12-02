@@ -16,6 +16,7 @@ import { OVERLAYS_CSS } from './overlays.js';
 import { WAVE_B_CSS } from './wave-b.js';
 import { NSFW_CSS } from './nsfw.js';
 import { GUARDRAILS_CSS } from './guardrails.js';
+import { TOPIC_PAGE_CSS } from './topic-page.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -42,5 +43,6 @@ export const GLOBAL_STUDY_CSS = [
   WAVE_B_CSS,
   NSFW_CSS,
   GUARDRAILS_CSS,
+  TOPIC_PAGE_CSS,
   RATING_OVERRIDES_CSS
 ].join('');

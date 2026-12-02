@@ -107,6 +107,7 @@ ${quickPicker.panelClicks}      }
       const allCards = Array.from(tmPanel.querySelectorAll('.poster-card'));
       const poolBadge = tmPanel.querySelector('.tm-ready-pool .badge-accent');
       const manageLink = document.getElementById('tm-manage-topic-link');
+      const shareTopicBtn = document.getElementById('tm-share-topic-btn');
       const resetTopicInput = tmPanel.querySelector('[data-tier-sandbox-reset] input[name="topic"]');
       if (resetTopicInput) resetTopicInput.value = topicId || '';
       const tierNames = ${JSON.stringify(config.tierNames)};
@@ -120,6 +121,10 @@ ${quickPicker.panelClicks}      }
         if (manageLink) {
           manageLink.hidden = false;
           manageLink.setAttribute('href', (manageLink.getAttribute('data-base-href') || '') + '/global/edit');
+        }
+        if (shareTopicBtn) {
+          shareTopicBtn.hidden = true;
+          shareTopicBtn.setAttribute('data-copy-topic-url', '');
         }
         if (poolBadge) poolBadge.textContent = ${JSON.stringify(globalPoolLabel)};
         tmPanel.querySelectorAll('.tm-row[data-tier]').forEach((row) => {
@@ -149,6 +154,10 @@ ${quickPicker.panelClicks}      }
         if (manageLink && tp) {
           manageLink.hidden = false;
           manageLink.setAttribute('href', (manageLink.getAttribute('data-base-href') || '') + '/' + encodeURIComponent(tp.id) + '/edit');
+        }
+        if (shareTopicBtn && tp) {
+          shareTopicBtn.hidden = false;
+          shareTopicBtn.setAttribute('data-copy-topic-url', '/t/' + encodeURIComponent(tp.id));
         }
         tmPanel.querySelectorAll('.tm-row[data-tier]').forEach((row) => {
           const tierKey = row.getAttribute('data-tier') || '';

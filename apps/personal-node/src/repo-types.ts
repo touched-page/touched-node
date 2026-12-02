@@ -4,6 +4,7 @@ import {
   isQualifyingReviewState,
   normalizeIsoTimestamp,
   normalizeNsfwMode,
+  normalizeTopicVisibility,
   parseSourceShorthand,
   sanitizeFollowedDirectNodes,
   type CustomTierLabels,
@@ -380,6 +381,7 @@ export function mapTopic(
     title: row.title,
     description: row.description || '',
     tierLabels: tierLabels && Object.keys(tierLabels).length > 0 ? tierLabels : undefined,
+    visibility: normalizeTopicVisibility(row.visibility),
     items: items
       .slice()
       .sort((a, b) => a.position - b.position)

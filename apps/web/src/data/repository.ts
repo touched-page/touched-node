@@ -6,6 +6,8 @@ import type { WebUserProfile } from '../persistence.js';
 import type { TouchedProtocolData } from '../utils/touched-protocol.js';
 import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
+import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
+export type { TopicPageData, TopicPageItemData };
 import type {
   DemoArticle,
   DemoFootprint,
@@ -437,6 +439,7 @@ export interface WebRepository {
   deleteWorkAlias?(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult>;
   deleteWorkFromLibrary(handle: string, workId: string): Promise<void>;
   getPosterStudioData(handle: string, viewerHandle: string | null): Promise<PosterStudioData | null>;
+  getTopicPageData(topicId: string, viewerHandle: string | null, opts?: { expectedHandle?: string }): Promise<TopicPageData | null>;
   getTopicEditPageData(handle: string, topicId: string | undefined, globalTitle: string): Promise<TopicEditPageData | null>;
   saveTopic(handle: string, topicIdParam: string | undefined, input: SaveTopicInput): Promise<SaveTopicResult>;
   deleteTopic(handle: string, topicId: string): Promise<boolean>;

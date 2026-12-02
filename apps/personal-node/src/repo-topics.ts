@@ -1,10 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import {
   codePointLength,
+  filterPublicSourceRefs,
   getSystemList,
+  isWorkNsfw,
   normalizeRating,
+  normalizeTopicVisibility,
+  parseTopicVisibilityStrict,
   parseValidatedTierLabelsInput,
   REVIEW_NOTE_MAX_WEIGHT,
+  shouldHideNsfwOnSpace,
   t,
   TOPIC_CONTEXT_NOTE_MAX,
   TOPIC_DESC_MAX,
@@ -18,6 +23,8 @@ import {
   type TierBatchResult,
   type TierMoveResult,
   type TopicEditPageData,
+  type TopicPageData,
+  type TopicPageItemData,
 } from '@touched/web';
 import type { PersonalNodeDb } from './db.js';
 import { generateUniqueSlug, loadFullSnapshot, loadOwnerConfig } from './repo-loader.js';
@@ -30,8 +37,105 @@ export function createTopicsOperations(db: PersonalNodeDb) {
       if (handle !== snap.owner.handle) return null;
       const isOwner = viewerHandle === snap.owner.handle;
       const visibleStates = isOwner ? snap.study.states : snap.study.states.filter(st => st.visibility !== 'private');
+      const visibleTopics = isOwner ? snap.topics : snap.topics.filter(tp => normalizeTopicVisibility(tp.visibility) === 'public');
       const avatars: Record<string, string> = snap.owner.avatarUrl ? { [snap.owner.handle.toLowerCase()]: snap.owner.avatarUrl } : {};
-      return { study: { ...snap.study, states: visibleStates }, works: snap.worksMap, tierLabels: snap.owner.tierLabels, avatars };
+      return { study: { ...snap.study, states: visibleStates, topics: visibleTopics }, works: snap.worksMap, tierLabels: snap.owner.tierLabels, avatars };
+    },
+
+    async getTopicPageData(
+      topicId: string,
+      viewerHandle: string | null,
+      opts?: { expectedHandle?: string },
+    ): Promise<TopicPageData | null> {
+      const cleanId = (topicId || '').trim();
+      if (!cleanId || cleanId === 'global' || cleanId === 'new') return null;
+      const snap = await loadFullSnapshot(db);
+      if (opts?.expectedHandle && opts.expectedHandle !== snap.owner.handle) return null;
+      const topicRow = snap.topicRows.find(r => r.slug === cleanId || r.id === cleanId);
+      if (!topicRow) return null;
+      const isOwner = Boolean(viewerHandle && viewerHandle === snap.owner.handle);
+      const vis = normalizeTopicVisibility(topicRow.visibility);
+      if (vis === 'private' && !isOwner) return null;
+
+      const hideNsfw = shouldHideNsfwOnSpace(isOwner ? { nsfwMode: snap.owner.nsfwMode } : null, isOwner);
+      const rawItems = snap.topicItemRows
+        .filter(i => i.topic_id === topicRow.id)
+        .slice()
+        .sort((a, b) => a.position - b.position);
+
+      let hiddenPrivateCount = 0;
+      const items: TopicPageItemData[] = [];
+      const seenWorkIds = new Set<string>();
+      for (const item of rawItems) {
+        if (seenWorkIds.has(item.work_id)) continue;
+        seenWorkIds.add(item.work_id);
+        const work = snap.workByInternalId.get(item.work_id);
+        if (!work) continue;
+        const st = snap.stateByInternalWorkId.get(item.work_id);
+        if (st && getSystemList(st) === 'archive') continue;
+        const isPrivate = st?.visibility === 'private';
+        if (isPrivate) {
+          if (!isOwner) continue;
+          hiddenPrivateCount += 1;
+        }
+        const scopedWork = isOwner ? work : { ...work, sourceRefs: filterPublicSourceRefs(work.sourceRefs) };
+        if (hideNsfw && isWorkNsfw(scopedWork)) continue;
+        const validScore = typeof item.topic_score === 'number' && item.topic_score >= 1 && item.topic_score <= 5 ? item.topic_score : 0;
+        items.push({
+          workId: scopedWork.id,
+          work: scopedWork,
+          topicScore: validScore,
+          contextNote: item.context_note || '',
+          sortOrder: item.position ?? 0,
+          ownerState: st
+            ? {
+                rating: st.rating,
+                systemList: getSystemList(st),
+                statusText: st.statusText || st.status || '',
+                summaryNote: st.summaryNote || '',
+                customCoverUrl: st.customCoverUrl,
+                sortTitle: st.sortTitle,
+                visibility: st.visibility === 'private' ? 'private' : 'public',
+                updatedAt: st.updatedAt,
+              }
+            : null,
+        });
+      }
+      items.sort((a, b) => (b.topicScore || 0) - (a.topicScore || 0) || a.sortOrder - b.sortOrder);
+
+      const baseTopic = snap.topics.find(tp => tp.id === (topicRow.slug || topicRow.id));
+      const avatars: Record<string, string> = snap.owner.avatarUrl ? { [snap.owner.handle.toLowerCase()]: snap.owner.avatarUrl } : {};
+      return {
+        topic: {
+          id: topicRow.slug || topicRow.id,
+          title: topicRow.title,
+          description: topicRow.description || '',
+          tierLabels: baseTopic?.tierLabels,
+          visibility: vis,
+          items: items.map(it => ({
+            workId: it.workId,
+            workTitle: it.work.primaryTitle,
+            category: it.work.category,
+            globalRating: it.ownerState?.rating ?? 0,
+            topicScore: it.topicScore,
+            contextNote: it.contextNote,
+            sortOrder: it.sortOrder,
+          })),
+        },
+        owner: {
+          handle: snap.owner.handle,
+          displayName: snap.owner.displayName,
+          bio: snap.owner.bio,
+          avatarUrl: snap.owner.avatarUrl || undefined,
+          tierLabels: snap.owner.tierLabels,
+        },
+        items,
+        hiddenPrivateCount,
+        isOwner,
+        viewerFollowingOwner: false,
+        viewerLibraryWorkIds: isOwner ? items.map(it => it.workId) : [],
+        avatars,
+      };
     },
 
     async getTopicEditPageData(handle: string, topicId: string | undefined, globalTitle: string): Promise<TopicEditPageData | null> {
@@ -112,6 +216,9 @@ export function createTopicsOperations(db: PersonalNodeDb) {
       const description = String(body.description ?? '').trim();
       if (!title || codePointLength(title) > TOPIC_TITLE_MAX) return { kind: 'error', status: 400, error: t('library.invalidThemeListTitle') };
       if (codePointLength(description) > TOPIC_DESC_MAX) return { kind: 'error', status: 400, error: t('limits.topicDescTooLong') };
+      const rawVisibility = body.visibility !== undefined ? String(body.visibility).trim() : '';
+      const requestedVisibility = rawVisibility ? parseTopicVisibilityStrict(rawVisibility) : null;
+      if (rawVisibility && !requestedVisibility) return { kind: 'error', status: 400, error: t('topicPage.invalidVisibility') };
       const existingRow = topicIdParam
         ? snap.topicRows.find(row => row.id === topicIdParam || row.slug === topicIdParam || row.title === topicIdParam)
         : snap.topicRows.find(row => row.title === title);
@@ -125,16 +232,18 @@ export function createTopicsOperations(db: PersonalNodeDb) {
         let row: TopicRow;
         if (existingRow) {
           const nextLabels = parsedLabels.hasInput ? (parsedLabels.next ? JSON.stringify(parsedLabels.next) : null) : existingRow.tier_labels_json;
+          const nextVisibility = requestedVisibility ?? normalizeTopicVisibility(existingRow.visibility);
           row = (await tx.query<TopicRow>(
-            `UPDATE topics SET title = $1, description = $2, tier_labels_json = $3, updated_at = $4 WHERE id = $5 RETURNING *`,
-            [title, body.description !== undefined ? description || title : existingRow.description, nextLabels, now, existingRow.id],
+            `UPDATE topics SET title = $1, description = $2, tier_labels_json = $3, visibility = $4, updated_at = $5 WHERE id = $6 RETURNING *`,
+            [title, body.description !== undefined ? description || title : existingRow.description, nextLabels, nextVisibility, now, existingRow.id],
           )).rows[0];
         } else {
           const slug = await generateUniqueSlug(tx, 'topics');
+          const nextVisibility = requestedVisibility ?? 'public';
           row = (await tx.query<TopicRow>(
-            `INSERT INTO topics (id, slug, title, description, tier_labels_json, sort_order, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING *`,
-            [slug, slug, title, description || title, parsedLabels.next ? JSON.stringify(parsedLabels.next) : null, snap.topicRows.length, now],
+            `INSERT INTO topics (id, slug, title, description, tier_labels_json, visibility, sort_order, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) RETURNING *`,
+            [slug, slug, title, description || title, parsedLabels.next ? JSON.stringify(parsedLabels.next) : null, nextVisibility, snap.topicRows.length, now],
           )).rows[0];
         }
         if (body.returnTo !== undefined || body.workIds !== undefined) {

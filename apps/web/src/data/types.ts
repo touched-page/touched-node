@@ -202,12 +202,23 @@ export interface DemoTopicItem {
   contextNote: string;
 }
 
+export type TopicVisibility = 'public' | 'unlisted' | 'private';
+
+export function normalizeTopicVisibility(raw?: unknown): TopicVisibility {
+  return raw === 'unlisted' || raw === 'private' ? raw : 'public';
+}
+
+export function parseTopicVisibilityStrict(raw: unknown): TopicVisibility | null {
+  return raw === 'public' || raw === 'unlisted' || raw === 'private' ? raw : null;
+}
+
 export interface DemoTopic {
   id: string;
   title: string;
   description: string;
   items: DemoTopicItem[];
   tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>;
+  visibility?: TopicVisibility;
   isSystem?: boolean;
 }
 

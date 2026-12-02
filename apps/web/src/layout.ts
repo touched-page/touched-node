@@ -57,6 +57,7 @@ export interface PageLayoutOptions {
   tierLabels?: CustomTierLabels;
   avatars?: Record<string, string>;
   og?: PageOpenGraphMeta;
+  robots?: string;
   alternateLinks?: Array<{ type: string; title: string; href: string }>;
   personalNode?: PersonalNodeLayoutState | null;
   hideFooter?: boolean;
@@ -267,6 +268,10 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         rateLimited: t('guardrails.reportRateLimited'),
         failed: t('guardrails.reportFailed'),
       },
+      topicPage: {
+        linkCopied: t('topicPage.linkCopied'),
+        copyFailed: t('growth.copyFailed'),
+      },
     },
   });
   const ogTags = renderOpenGraphHeadTags(options.og);
@@ -288,6 +293,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="same-origin" />
+  ${options.robots ? `<meta name="robots" content="${escapeHtml(options.robots)}" />` : ''}
   <meta name="color-scheme" content="${ssrColorScheme}" id="tp-color-scheme-meta" />
   <meta name="theme-color" content="${ssrThemeColor}" id="tp-theme-color-meta" />
   <meta name="mobile-web-app-capable" content="yes" />

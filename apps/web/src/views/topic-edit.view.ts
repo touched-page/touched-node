@@ -1,5 +1,11 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoTopic, type DemoUserStudy, type DemoWork } from '../data.js';
+import {
+  makeEditorialCoverDataUri,
+  normalizeTopicVisibility,
+  type DemoTopic,
+  type DemoUserStudy,
+  type DemoWork,
+} from '../data.js';
 import {
   cleanWorkTitle,
   currentLocale,
@@ -38,6 +44,9 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
   return withDisplayContext(vm.display, () => {
     const { handle, study, works, topic, preselectWorkId = '' } = vm;
     const isGlobalTopic = Boolean(topic?.isSystem || topic?.id === 'global');
+    const topicVisibility = normalizeTopicVisibility(topic?.visibility);
+    const shareLinkSvg =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
     const mainLibStates = isGlobalTopic
       ? (study?.states ?? [])
       : (study?.states ?? []).filter((st) => getSystemList(st) !== 'archive');
@@ -110,7 +119,15 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
         </div>
         ${
           topic
-            ? `<a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill">${t('library.tiermakerRankings')} →</a>`
+            ? `<div class="pn-topic-edit-actions-bar">
+                ${
+                  !isGlobalTopic
+                    ? `<button type="button" class="pill tp-icon-pill tp-icon-btn" data-copy-topic-url="/t/${escapeHtml(topic.id)}" title="${escapeHtml(t('topicPage.shareTopic'))}" aria-label="${escapeHtml(t('topicPage.shareTopic'))}">${shareLinkSvg}<span class="sr-only">${escapeHtml(t('topicPage.shareTopic'))}</span></button>
+                       <a href="/t/${escapeHtml(topic.id)}" class="pill">${escapeHtml(t('topicPage.viewTopicPage'))} →</a>`
+                    : ''
+                }
+                <a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill">${t('library.tiermakerRankings')} →</a>
+              </div>`
             : ''
         }
       </header>
@@ -135,7 +152,29 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
             ${isGlobalTopic ? '' : `<label class="pn-edit-field">
               <span class="pn-edit-label">${t('topicEdit.descLabel')}</span>
               <textarea name="description" rows="4" maxlength="${TOPIC_DESC_MAX}" placeholder="${t('topicEdit.descPlaceholder')}" class="pn-edit-textarea">${escapeHtml(topic?.description || '')}</textarea>
-            </label>`}
+            </label>
+            <div class="pn-edit-field" data-topic-visibility-field>
+              <span class="pn-edit-label">${escapeHtml(t('topicPage.visibilityLabel'))}</span>
+              <div class="tp-topic-vis-group" role="radiogroup" aria-label="${escapeHtml(t('topicPage.visibilityLabel'))}">
+                ${(
+                  [
+                    ['public', t('topicPage.visPublic'), t('topicPage.visPublicHint')],
+                    ['unlisted', t('topicPage.visUnlisted'), t('topicPage.visUnlistedHint')],
+                    ['private', t('topicPage.visPrivate'), t('topicPage.visPrivateHint')],
+                  ] as const
+                )
+                  .map(
+                    ([val, label, hint]) => `<label class="tp-topic-vis-option" data-topic-vis-opt="${val}">
+                  <input type="radio" name="visibility" value="${val}" ${topicVisibility === val ? 'checked' : ''} />
+                  <span class="tp-topic-vis-copy">
+                    <span class="tp-topic-vis-title">${escapeHtml(label)}</span>
+                    <span class="tp-topic-vis-hint">${escapeHtml(hint)}</span>
+                  </span>
+                </label>`,
+                  )
+                  .join('')}
+              </div>
+            </div>`}
 
             <div class="pn-edit-field pn-topic-tier-labels-field">
               <div class="pn-topic-tier-labels-head">

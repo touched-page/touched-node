@@ -1,6 +1,6 @@
 import type { createWebStore } from '../persistence.js';
 import { URL_MAX } from '../utils/limits.js';
-import type { DemoUserStudy } from './types.js';
+import { normalizeTopicVisibility, type DemoUserStudy } from './types.js';
 import { createMemoryAuthMethods } from './memory-repo-auth.js';
 import { createMemoryBlogMethods } from './memory-repo-blog.js';
 import { createMemoryMarkMethods } from './memory-repo-marks.js';
@@ -43,6 +43,7 @@ export function visibleStudyFor(study: DemoUserStudy, viewerHandle: string | nul
     states: study.states.filter(st => st.visibility !== 'private'),
     footprints: study.footprints.filter(fp => fp.visibility !== 'private'),
     articles: study.articles.filter(art => art.visibility !== 'private'),
+    topics: study.topics.filter(tp => normalizeTopicVisibility(tp.visibility) === 'public'),
   };
 }
 
