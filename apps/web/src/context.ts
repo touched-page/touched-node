@@ -167,6 +167,9 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
       : c.req.parseBody().catch(() => ({}));
 
   const middleware: MiddlewareHandler = async (c, next) => {
+    if (c.req.path === '/mcp') {
+      return next();
+    }
     if (
       (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'OPTIONS') &&
       (c.req.path === '/healthz' ||

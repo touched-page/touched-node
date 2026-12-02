@@ -4,6 +4,7 @@
     "noEmit": true
   },
   "include": [
+    "packages/mcp/src/**/*.ts",
     "packages/widgets/src/**/*.ts",
     "apps/personal-node/src/**/*.ts",
     "apps/web/src/**/*.ts"

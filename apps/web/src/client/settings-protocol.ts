@@ -24,6 +24,34 @@ export function renderSettingsProtocolEvents(): string {
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
     };
     document.addEventListener('click', async (e) => {
+      const copyBtn = e.target.closest?.('[data-copy-text]');
+      if (copyBtn) {
+        e.preventDefault();
+        const text = copyBtn.getAttribute('data-copy-text') || '';
+        const okMsg = copyBtn.getAttribute('data-copy-toast') || 'Copied';
+        const errMsg = copyBtn.getAttribute('data-copy-error') || 'Copy failed';
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', 'true');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            if (!ok) throw new Error('execCommand copy returned false');
+          }
+          if (typeof showToast === 'function') showToast({ message: okMsg });
+        } catch (err) {
+          console.warn('[touched.page] Clipboard copy failed:', err);
+          if (typeof showToast === 'function') showToast({ message: errMsg, tone: 'error' });
+        }
+        return;
+      }
       const jsonExportLink = e.target.closest?.('[data-export-following-json]');
       if (jsonExportLink && typeof tpExternalNodes !== 'undefined') {
         const localNodes = tpExternalNodes.loadNodes();

@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "pnpm --filter @touched/personal-node start",
-    "build": "pnpm build:web && pnpm --filter @touched/personal-node build",
+    "build": "pnpm --filter @touched/mcp build && pnpm build:web && pnpm --filter @touched/personal-node build",
     "build:web": "pnpm --filter @touched/widgets build && pnpm --filter @touched/web build",
     "pretest": "pnpm build",
     "test": "vitest run",

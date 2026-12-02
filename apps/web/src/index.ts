@@ -452,6 +452,7 @@ export function createWebApp(options: CreateWebAppOptions = {}) {
   if (ctx.options.apiFetch) {
     const apiFetch = ctx.options.apiFetch;
     ctx.app.all('/api/*', c => apiFetch(c.req.raw));
+    ctx.app.all('/mcp', c => apiFetch(c.req.raw));
   } else {
     const headers = { ...TOUCHED_JSON_CORS_HEADERS, 'Cache-Control': 'public, max-age=300' };
     ctx.app.options(EXTENSION_STARTER_RULES_PATH, c => c.body(null, 204, headers));

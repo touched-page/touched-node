@@ -1,0 +1,27 @@
+{
+  "name": "@touched/mcp",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Official Model Context Protocol (MCP) server for touched.page & touched-node",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "touched-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --format=esm --platform=node --target=node24 --packages=external --outfile=dist/cli.js && chmod +x dist/cli.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "vitest": "^3.0.8"
+  }
+}

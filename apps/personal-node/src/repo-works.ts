@@ -232,27 +232,36 @@ export function createWorksOperations(db: PersonalNodeDb) {
       const rawUrl = httpUrl(input.url) ?? httpUrl(input.canonicalUrl) ?? httpUrl(input.source?.canonicalUrl);
       const explicitNs = (input.namespace ?? input.source?.namespace ?? '').trim().toLowerCase();
       const explicitExtId = (input.externalId ?? (input.namespace ? input.workId : undefined) ?? input.source?.externalId ?? '').trim();
-      const extracted = rawUrl && (!explicitNs || !explicitExtId) ? await extractFromHtmlAndUrl({ url: rawUrl, html: input.html ?? '' }) : null;
-      const ns = explicitNs || extracted?.namespace || 'web';
-      const extId = explicitExtId || extracted?.externalId || (await generateUniqueWorkPublicId(db));
-      const title = (input.title ?? input.source?.extractedTitle ?? extracted?.extractedTitle ?? rawUrl ?? `${ns}:${extId}`).trim();
-      const isNsfw = input.isNsfw === true || input.source?.isNsfw === true || extracted?.isNsfw === true || isAdultNamespace(ns);
 
-      const resolved = await upsertWorkAndSource(db, {
-        namespace: ns,
-        externalId: extId,
-        canonicalUrl: rawUrl ?? extracted?.canonicalUrl,
-        title,
-        originalTitle: input.originalTitle ?? input.source?.originalTitle ?? extracted?.originalTitle,
-        localizedTitles: input.localizedTitles ?? input.source?.localizedTitles ?? extracted?.localizedTitles,
-        category: input.category ?? input.source?.extractedCategory ?? extracted?.extractedCategory ?? fromMedia.category,
-        subtype: input.subtype ?? input.source?.extractedSubtype ?? extracted?.extractedSubtype ?? fromMedia.subtype,
-        creator: input.creatorText ?? input.source?.creatorText ?? extracted?.creatorText,
-        releaseYear: input.releaseYear ?? input.source?.releaseYear ?? extracted?.releaseYear,
-        coverUrl: input.coverUrl ?? input.source?.extractedCoverUrl ?? extracted?.extractedCoverUrl,
-        backdropUrl: input.backdropUrl,
-        isNsfw,
-      });
+      let resolved: { workRow: WorkRow; sourceRefRow: SourceRefRow; created: boolean };
+      if (!rawUrl && !explicitNs && input.workId?.trim()) {
+        const found = await findWorkRowByAnyKey(db, input.workId.trim());
+        if (!found) return { ok: false as const, status: 404 as const, error: 'Work not found' };
+        const primaryRef = await ensurePrimarySourceRef(db, found.row);
+        resolved = { workRow: found.row, sourceRefRow: primaryRef, created: false };
+      } else {
+        const extracted = rawUrl && (!explicitNs || !explicitExtId) ? await extractFromHtmlAndUrl({ url: rawUrl, html: input.html ?? '' }) : null;
+        const ns = explicitNs || extracted?.namespace || 'web';
+        const extId = explicitExtId || extracted?.externalId || (await generateUniqueWorkPublicId(db));
+        const title = (input.title ?? input.source?.extractedTitle ?? extracted?.extractedTitle ?? rawUrl ?? `${ns}:${extId}`).trim();
+        const isNsfw = input.isNsfw === true || input.source?.isNsfw === true || extracted?.isNsfw === true || isAdultNamespace(ns);
+
+        resolved = await upsertWorkAndSource(db, {
+          namespace: ns,
+          externalId: extId,
+          canonicalUrl: rawUrl ?? extracted?.canonicalUrl,
+          title,
+          originalTitle: input.originalTitle ?? input.source?.originalTitle ?? extracted?.originalTitle,
+          localizedTitles: input.localizedTitles ?? input.source?.localizedTitles ?? extracted?.localizedTitles,
+          category: input.category ?? input.source?.extractedCategory ?? extracted?.extractedCategory ?? fromMedia.category,
+          subtype: input.subtype ?? input.source?.extractedSubtype ?? extracted?.extractedSubtype ?? fromMedia.subtype,
+          creator: input.creatorText ?? input.source?.creatorText ?? extracted?.creatorText,
+          releaseYear: input.releaseYear ?? input.source?.releaseYear ?? extracted?.releaseYear,
+          coverUrl: input.coverUrl ?? input.source?.extractedCoverUrl ?? extracted?.extractedCoverUrl,
+          backdropUrl: input.backdropUrl,
+          isNsfw,
+        });
+      }
 
       const sysList = input.placement === 'inbox' ? 'archive' : input.systemList ?? (input.rating != null ? String(input.rating) : undefined);
       const statusText = (input.statusText ?? input.partProgressText ?? input.status ?? '').trim();

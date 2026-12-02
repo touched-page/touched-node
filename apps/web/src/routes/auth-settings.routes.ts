@@ -128,6 +128,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         message,
         isError,
         rawKey,
+        publicOrigin: publicOrigin(c),
         extraProtocolHtml: data.extraProtocolHtml,
       }),
       status,
@@ -453,6 +454,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         'write:log',
         'mark:write',
         'topics:write',
+        'articles:write',
       ]);
       return renderSettingsResponse(c, handle, t('keyGenerated'), rawKey);
     } catch (error) {

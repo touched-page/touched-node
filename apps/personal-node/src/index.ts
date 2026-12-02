@@ -4,6 +4,7 @@ import { mountCloudRoutes } from './cloud-bridge.js';
 import { resolveInitialCloudConfig } from './cloud-client.js';
 import { openDatabase } from './db.js';
 import { mountDataRoutes } from './protocol.js';
+import { mountMcpAndApiRoutes } from './protocol-mcp-api.js';
 import { PersonalNodeRepository } from './repository.js';
 
 export interface CreatePersonalNodeOptions extends OwnerAuthOptions {
@@ -57,6 +58,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
       const ownerOnly = requireOwner(auth, ctx.publicOrigin);
       mountUnlockRoutes(ctx.app, ctx, auth);
       mountDataRoutes(ctx.app, repo, ownerOnly);
+      mountMcpAndApiRoutes(ctx.app, repo, auth, ownerOnly, ctx.publicOrigin);
       mountCloudRoutes(ctx.app, repo, auth, ownerOnly, options);
       ctx.app.get('/healthz', async c => {
         const owner = await ownerConfig();

@@ -1,4 +1,5 @@
 packages:
+  - "packages/mcp"
   - "packages/widgets"
   - "apps/personal-node"
   - "apps/web"

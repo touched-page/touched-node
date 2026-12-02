@@ -90,6 +90,7 @@ Open `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. For Caddy HTT
 | `GET /touched.json` | Public `touched.page/v1` payload (`Access-Control-Allow-Origin: *`) |
 | `GET /rss.xml?scope=all\|posts\|reviews` | Standard RSS feed for reviews and essays |
 | `GET /api/export.json` / `POST /api/import` | Authenticated full backup & idempotent restore (`touched.page/backup/v1`) |
+| `GET /mcp` / `POST /mcp` | Built-in stateless Streamable HTTP MCP server (`Authorization: Bearer <OWNER_KEY>`) |
 | `GET /extension.zip` | Downloadable MV3 browser extension package |
 
 ## Local Development (Node 24 + pnpm 10)
@@ -111,6 +112,7 @@ pnpm start
 | [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension & 12-site starter rule pack | [Extension Guide](https://touched-page.github.io/guide/extension) · [Rule Validator](https://touched-page.github.io/guide/extension#interactive-rule-pack-validator) |
 | [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | Community declarative site-rules registry (`registry.json` + automated ReDoS/schema validator) | [Submit Rule PR](https://touched-page.github.io/guide/extension#submit-a-site-rule-pr) |
 | [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android WebView thin-shell with `ACTION_SEND` share capture & zero-CORS bridge | [Android Shell](https://touched-page.github.io/guide/android) · [Preview APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
+| [`touched-page/mcp`](https://github.com/touched-page/mcp) | Official Model Context Protocol (MCP) server (Remote Streamable HTTP `/mcp` + local `stdio` CLI) for Claude, Cursor & OpenCode | [MCP Guide](https://touched-page.github.io/guide/mcp) |
 | [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official site, manifesto, Open-Core architecture, `touched.json v1` playground & rule validator | [Live Docs](https://touched-page.github.io/) · [Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground) |
 
 ## Contributing & License

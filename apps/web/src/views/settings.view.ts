@@ -13,6 +13,7 @@ import { isSyntheticOAuthEmail } from '../auth-utils.js';
 import { API_KEY_NAME_MAX, BIO_MAX, DISPLAY_NAME_MAX, URL_MAX } from '../utils/limits.js';
 import { isPubliclyDisplayableProvider } from '../utils/public-bindings.js';
 import { renderSettingsProtocolSection } from './settings-protocol.js';
+import { renderSettingsMcpSection } from './settings-mcp.js';
 import { renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
 import { renderSettingsNav } from './settings-nav.js';
 
@@ -93,6 +94,7 @@ export interface SettingsViewModel {
   message?: string;
   isError?: boolean;
   rawKey?: string;
+  publicOrigin?: string;
   extraProtocolHtml?: string;
 }
 export interface LoginViewModel {
@@ -310,6 +312,7 @@ export function renderSettings(vm: SettingsViewModel): string {
           </div>
         </div>`}
       </section>
+      ${renderSettingsMcpSection({ origin: vm.publicOrigin || 'https://touched.page', isPersonalNode })}
           </div>
           <div id="settings-protocol" class="tp-settings-anchor" data-settings-section="settings-protocol">
       <section class="tp-settings-group" data-settings-outbound-section>
