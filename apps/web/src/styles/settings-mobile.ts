@@ -143,6 +143,9 @@ export const SETTINGS_MOBILE_CSS = `
     html[data-theme="light"] .tp-settings-mob-row:active {
       background: rgba(15, 23, 42, 0.035);
     }
+    .tp-settings-mob-row:focus:not(:focus-visible) {
+      outline: none;
+    }
     .tp-settings-mob-row:focus-visible {
       outline: 2px solid var(--tp-accent);
       outline-offset: -2px;
@@ -238,6 +241,9 @@ export const SETTINGS_MOBILE_CSS = `
     html[data-theme="light"] .tp-settings-mob-back {
       color: #2563EB;
     }
+    .tp-settings-mob-back:focus:not(:focus-visible) {
+      outline: none;
+    }
     .tp-settings-mob-back:focus-visible {
       outline: 2px solid var(--tp-accent);
       outline-offset: 2px;
@@ -253,6 +259,14 @@ export const SETTINGS_MOBILE_CSS = `
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
+    }
+    .tp-settings-mob-title:focus:not(:focus-visible) {
+      outline: none;
+    }
+    .tp-settings-mob-title:focus-visible {
+      outline: 2px solid var(--tp-accent);
+      outline-offset: 2px;
+      border-radius: 6px;
     }
     .tp-settings-mob-save {
       justify-self: end;

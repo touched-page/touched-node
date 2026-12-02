@@ -259,6 +259,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
         try { dialog.close(); } catch (error) { console.warn('[touched.page] Client fallback:', error); }
       }
       dialog.removeAttribute('open');
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('tp:space-idle'));
     };
     const selectWorkOnStage = (pnItem, skipHistory) => {
       if (!pnItem) return;

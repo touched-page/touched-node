@@ -30,6 +30,39 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
         btn.setAttribute('aria-pressed', String(active));
       });
     };
+    const setWorkSortVisual = (region, sortMode) => {
+      if (!region || !sortMode) return;
+      region.querySelectorAll('a[data-work-sort]').forEach((a) => {
+        const active = a.getAttribute('data-work-sort') === sortMode;
+        a.classList.toggle('is-active', active);
+        a.setAttribute('aria-pressed', String(active));
+        if (active) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    const setWorkTierVisual = (region, tierKey) => {
+      if (!region || !tierKey) return;
+      region.querySelectorAll('a[data-work-tier-pill]').forEach((a) => {
+        const active = a.getAttribute('data-work-tier-pill') === tierKey;
+        a.classList.toggle('is-active', active);
+        if (active) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    const setWorkLoadingState = (region, loading) => {
+      if (!region) return;
+      const activeTab = region.getAttribute('data-work-active-tab') === 'posts' ? 'posts' : 'reviews';
+      region.classList.toggle('is-loading', Boolean(loading));
+      if (loading) region.setAttribute('aria-busy', 'true');
+      else region.removeAttribute('aria-busy');
+      region.querySelectorAll('[data-work-tab-panel]').forEach((panel) => {
+        const isActivePanel = panel.getAttribute('data-work-tab-panel') === activeTab;
+        const busy = Boolean(loading && isActivePanel);
+        panel.classList.toggle('is-loading', busy);
+        if (busy) panel.setAttribute('aria-busy', 'true');
+        else panel.removeAttribute('aria-busy');
+      });
+    };
     const syncWorkSortHrefs = (region, tab) => {
       if (!region) return;
       const workId = region.getAttribute('data-work-id') || '';
@@ -49,6 +82,78 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
         const rawHref = buildHref(sortMode);
         a.setAttribute('href', !hasViewer && sortMode === 'taste' ? loginPath + '?returnTo=' + encodeURIComponent(rawHref) : rawHref);
       });
+    };
+    const syncWorkRegionFromNext = (region, nextRegion) => {
+      const preservedTab = region.getAttribute('data-work-active-tab') === 'posts' ? 'posts' : 'reviews';
+      const nextSort = nextRegion.getAttribute('data-work-sort-active') || region.getAttribute('data-work-sort-active') || 'latest';
+      const nextTier = nextRegion.getAttribute('data-work-tier-active') || 'all';
+      region.classList.toggle('is-single-review', nextRegion.classList.contains('is-single-review'));
+      region.classList.toggle('is-two-reviews', nextRegion.classList.contains('is-two-reviews'));
+      region.setAttribute('data-work-sort-active', nextSort);
+      region.setAttribute('data-work-tier-active', nextTier);
+
+      const curReviewsBody = region.querySelector('[data-work-panel-body="reviews"]');
+      const nextReviewsBody = nextRegion.querySelector('[data-work-panel-body="reviews"]');
+      const curPostsBody = region.querySelector('[data-work-panel-body="posts"]');
+      const nextPostsBody = nextRegion.querySelector('[data-work-panel-body="posts"]');
+      if (curReviewsBody && nextReviewsBody && curPostsBody && nextPostsBody) {
+        curReviewsBody.innerHTML = nextReviewsBody.innerHTML;
+        curPostsBody.innerHTML = nextPostsBody.innerHTML;
+
+        ['reviews', 'posts'].forEach((tabKey) => {
+          const curTabEl = region.querySelector('[data-work-tab="' + tabKey + '"]');
+          const nextTabEl = nextRegion.querySelector('[data-work-tab="' + tabKey + '"]');
+          if (curTabEl && nextTabEl) {
+            const href = nextTabEl.getAttribute('href');
+            if (href) curTabEl.setAttribute('href', href);
+            const curCnt = curTabEl.querySelector('[data-work-tab-count]');
+            const nextCnt = nextTabEl.querySelector('[data-work-tab-count]');
+            if (curCnt && nextCnt) curCnt.textContent = nextCnt.textContent;
+          }
+        });
+        region.querySelectorAll('a[data-work-sort]').forEach((a) => {
+          const key = a.getAttribute('data-work-sort') || '';
+          const nextA = nextRegion.querySelector('a[data-work-sort="' + key + '"]');
+          if (nextA) {
+            const href = nextA.getAttribute('href');
+            if (href) a.setAttribute('href', href);
+          }
+        });
+        setWorkSortVisual(region, nextSort);
+        syncWorkSortHrefs(region, preservedTab);
+
+        region.querySelectorAll('a[data-work-tier-pill]').forEach((a) => {
+          const key = a.getAttribute('data-work-tier-pill') || '';
+          const nextA = nextRegion.querySelector('a[data-work-tier-pill="' + key + '"]');
+          if (nextA) {
+            const href = nextA.getAttribute('href');
+            if (href) a.setAttribute('href', href);
+            a.classList.toggle('is-zero', nextA.classList.contains('is-zero'));
+            const curCnt = a.querySelector('[data-tier-count]');
+            const nextCnt = nextA.querySelector('[data-tier-count]');
+            if (curCnt && nextCnt) curCnt.textContent = nextCnt.textContent;
+          }
+        });
+        setWorkTierVisual(region, nextTier);
+      } else {
+        region.className = nextRegion.className;
+        for (const attr of ['data-work-active-tab', 'data-work-sort-active', 'data-work-tier-active']) {
+          const val = nextRegion.getAttribute(attr);
+          if (val !== null) region.setAttribute(attr, val);
+        }
+        region.innerHTML = nextRegion.innerHTML;
+      }
+
+      region.setAttribute('data-work-active-tab', preservedTab);
+      region.querySelectorAll('[data-work-tab]').forEach((tabEl) => {
+        const active = tabEl.getAttribute('data-work-tab') === preservedTab;
+        tabEl.classList.toggle('is-active', active);
+        tabEl.setAttribute('aria-selected', String(active));
+      });
+      region.querySelectorAll('[data-work-tab-panel]').forEach((panel) => {
+        panel.hidden = panel.getAttribute('data-work-tab-panel') !== preservedTab;
+      });
+      applyWorkLayout(region, readWorkLayoutPref());
     };
 `,
     clicks: {
@@ -107,7 +212,8 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
           !e.shiftKey &&
           !e.altKey &&
           (!workReviewFilterLink.target || workReviewFilterLink.target === '_self') &&
-          !workReviewFilterLink.hasAttribute('download');
+          !workReviewFilterLink.hasAttribute('download') &&
+          !workReviewFilterLink.hasAttribute('data-work-sort-guest');
         const rawHref = workReviewFilterLink.getAttribute('href') || '';
         if (isPlainLeftClick && rawHref) {
           let targetUrl = null;
@@ -120,23 +226,34 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
             const region = workReviewFilterLink.closest('[data-work-reviews-region]');
             if (region) {
               e.preventDefault();
+              const hadInFlight = Boolean(tpWorkReviewsAbort);
               if (tpWorkReviewsAbort) {
                 tpWorkReviewsAbort.abort();
                 tpWorkReviewsAbort = null;
               }
               const targetRel = targetUrl.pathname + targetUrl.search;
               const currentRel = location.pathname + location.search;
-              if (targetRel === currentRel) {
+              const clickedSort = workReviewFilterLink.getAttribute('data-work-sort');
+              const clickedTier = workReviewFilterLink.getAttribute('data-work-tier-pill');
+              const isReset = workReviewFilterLink.hasAttribute('data-work-tier-reset');
+              if (!hadInFlight && targetRel === currentRel) {
                 tpWorkReviewsReqSeq += 1;
-                region.classList.remove('is-loading');
-                region.removeAttribute('aria-busy');
+                if (clickedSort) setWorkSortVisual(region, clickedSort);
+                if (clickedTier) setWorkTierVisual(region, clickedTier);
+                if (isReset) setWorkTierVisual(region, 'all');
+                setWorkLoadingState(region, false);
                 return;
               }
+              const prevSort = region.getAttribute('data-work-sort-active') || 'latest';
+              const prevTier = region.getAttribute('data-work-tier-active') || 'all';
+              if (clickedSort) setWorkSortVisual(region, clickedSort);
+              if (clickedTier) setWorkTierVisual(region, clickedTier);
+              if (isReset) setWorkTierVisual(region, 'all');
+
               const reqSeq = ++tpWorkReviewsReqSeq;
               const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
               tpWorkReviewsAbort = ctrl;
-              region.classList.add('is-loading');
-              region.setAttribute('aria-busy', 'true');
+              setWorkLoadingState(region, true);
               const savedScrollX = window.scrollX || 0;
               const savedScrollY = window.scrollY || 0;
               fetch(targetRel, {
@@ -159,16 +276,13 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
                   const parsed = new DOMParser().parseFromString(html, 'text/html');
                   const nextRegion = parsed.querySelector('[data-work-reviews-region]');
                   if (!nextRegion) throw new Error('Missing [data-work-reviews-region]');
-                  region.className = nextRegion.className;
-                  for (const attr of ['data-work-active-tab', 'data-work-sort-active', 'data-work-tier-active']) {
-                    const val = nextRegion.getAttribute(attr);
-                    if (val !== null) region.setAttribute(attr, val);
-                  }
-                  region.classList.remove('is-loading');
-                  region.removeAttribute('aria-busy');
-                  region.innerHTML = nextRegion.innerHTML;
-                  applyWorkLayout(region, readWorkLayoutPref());
-                  history.replaceState(null, '', targetRel);
+                  syncWorkRegionFromNext(region, nextRegion);
+                  setWorkLoadingState(region, false);
+                  const activeTabNow = region.getAttribute('data-work-active-tab') === 'posts' ? 'posts' : 'reviews';
+                  const finalSyncUrl = new URL(targetRel, location.href);
+                  if (activeTabNow === 'posts') finalSyncUrl.searchParams.set('tab', 'posts');
+                  else finalSyncUrl.searchParams.delete('tab');
+                  history.replaceState(null, '', finalSyncUrl.pathname + finalSyncUrl.search);
                   if (
                     typeof window.scrollTo === 'function' &&
                     ((window.scrollX || 0) !== savedScrollX || (window.scrollY || 0) !== savedScrollY)
@@ -185,8 +299,9 @@ export function renderWorkReviewsSwitchScript(): ClientScriptParts {
                   ) {
                     return;
                   }
-                  region.classList.remove('is-loading');
-                  region.removeAttribute('aria-busy');
+                  setWorkSortVisual(region, prevSort);
+                  setWorkTierVisual(region, prevTier);
+                  setWorkLoadingState(region, false);
                   console.warn('[touched.page] Work reviews in-place switch failed, falling back:', error);
                   location.assign(targetUrl.href);
                 })

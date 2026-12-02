@@ -5,7 +5,7 @@ import { renderLibraryWorkbenchClicks } from './library-workbench-clicks.js';
 
 export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScriptParts {
   return {
-    setup: renderLibraryWorkbenchSetup(config) + `    try {
+    setup: renderLibraryWorkbenchSetup(config) + `    const initLibraryWorkbenchMount = () => { try {
       if (new URLSearchParams(location.search).get('filter') === 'open') {
         document.getElementById('pn-filter-popover')?.classList.add('is-open');
         const toggleBtn = document.querySelector('[data-pn-filter-toggle]');
@@ -24,7 +24,8 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         const firstVis = document.querySelector('[data-pn-groups-panel="list"] .pn-list-item:not([style*="display: none"]):not([style*="display:none"])') || document.querySelector('.pn-sidebar .pn-list-item:not([style*="display: none"]):not([style*="display:none"])');
         if (firstVis) selectWorkOnStage(firstVis, true);
       }
-    } catch (error) { console.warn('[touched.page] Fallback:', error); }
+    } catch (error) { console.warn('[touched.page] Fallback:', error); } };
+    initLibraryWorkbenchMount();
     const syncTopicStudioState = () => {
       const form = document.querySelector('[data-topic-edit-form]');
       if (!form) return;

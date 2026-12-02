@@ -283,8 +283,69 @@ export const WAVE_A_CSS = `
     color: #1D4ED8;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
   }
+  .tp-work-tab-panel {
+    position: relative;
+  }
   .tp-work-tab-panel[hidden] {
     display: none !important;
+  }
+  .tp-work-inline-loader {
+    height: 2px;
+    margin: -0.35rem 0 0.65rem;
+    border-radius: 999px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+  }
+  [data-work-reviews-region].is-loading .tp-work-inline-loader,
+  .tp-work-tab-panel.is-loading .tp-work-inline-loader {
+    opacity: 1;
+  }
+  .tp-work-loader-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  html[data-theme="light"] .tp-work-loader-track {
+    background: rgba(15, 23, 42, 0.08);
+  }
+  .tp-work-loader-shimmer {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 38%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, var(--tp-accent) 50%, transparent 100%);
+    transform: translateX(-110%);
+  }
+  [data-work-reviews-region].is-loading .tp-work-loader-shimmer,
+  .tp-work-tab-panel.is-loading .tp-work-loader-shimmer {
+    animation: tpWorkInlineShimmer 0.92s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @keyframes tpWorkInlineShimmer {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(360%); }
+  }
+  .tp-work-panel-body {
+    transition: opacity 0.16s ease;
+  }
+  [data-work-reviews-region].is-loading .tp-work-panel-body,
+  .tp-work-tab-panel.is-loading .tp-work-panel-body {
+    opacity: 0.46;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-work-reviews-region].is-loading .tp-work-loader-shimmer,
+    .tp-work-tab-panel.is-loading .tp-work-loader-shimmer {
+      animation: none;
+      width: 100%;
+      transform: none;
+      opacity: 0.72;
+    }
   }
 
   /* Work Detail Card Grid (Default on > 768px: auto-fill min 2 cols, <= 520px per card) vs List Mode */

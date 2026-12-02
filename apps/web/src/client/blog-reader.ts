@@ -404,14 +404,17 @@ ${renderBlogFilterPopoverAfter()}    document.addEventListener('keydown', (e) =>
     };
     window.addEventListener('scroll', syncEssayTocScrollSpy, { passive: true });
     syncEssayTocScrollSpy();
-    document.querySelectorAll('[data-blog-workbench]').forEach((wb) => {
-      const inp = wb.querySelector('input[data-blog-search]');
-      const activeTime = wb.getAttribute('data-blog-active-time') || 'all';
-      const sortOrder = wb.getAttribute('data-blog-sort-order') || 'desc';
-      if ((inp && inp.value.trim()) || activeTime !== 'all' || sortOrder === 'asc') {
-        syncBlogWorkbench(wb, { syncUrl: false });
-      }
-    });
+    const initBlogWorkbenchMount = () => {
+      document.querySelectorAll('[data-blog-workbench]').forEach((wb) => {
+        const inp = wb.querySelector('input[data-blog-search]');
+        const activeTime = wb.getAttribute('data-blog-active-time') || 'all';
+        const sortOrder = wb.getAttribute('data-blog-sort-order') || 'desc';
+        if ((inp && inp.value.trim()) || activeTime !== 'all' || sortOrder === 'asc') {
+          syncBlogWorkbench(wb, { syncUrl: false });
+        }
+      });
+    };
+    initBlogWorkbenchMount();
 `,
   };
 }

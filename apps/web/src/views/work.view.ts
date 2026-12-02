@@ -241,9 +241,9 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
           </div>
           <div class="tp-work-toolbar-right">
             <nav class="pill-bar tp-work-sort-bar" data-work-sort-bar aria-label="${escapeHtml(t('shortReviews'))}">
-              <a class="pill ${activeSort === 'taste' ? 'is-active' : ''}" href="${escapeHtml(tasteLinkHref)}" data-work-sort="taste"${!viewerHandle ? ' data-work-sort-guest' : ''}${activeSort === 'taste' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTaste'))}</a>
-              <a class="pill ${activeSort === 'latest' ? 'is-active' : ''}" href="${escapeHtml(latestHref)}" data-work-sort="latest"${activeSort === 'latest' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortLatest'))}</a>
-              <a class="pill ${activeSort === 'top' ? 'is-active' : ''}" href="${escapeHtml(topHref)}" data-work-sort="top"${activeSort === 'top' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTop'))}</a>
+              <a class="pill ${activeSort === 'taste' ? 'is-active' : ''}" href="${escapeHtml(tasteLinkHref)}" data-work-sort="taste"${!viewerHandle ? ' data-work-sort-guest' : ''} aria-pressed="${activeSort === 'taste' ? 'true' : 'false'}"${activeSort === 'taste' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTaste'))}</a>
+              <a class="pill ${activeSort === 'latest' ? 'is-active' : ''}" href="${escapeHtml(latestHref)}" data-work-sort="latest" aria-pressed="${activeSort === 'latest' ? 'true' : 'false'}"${activeSort === 'latest' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortLatest'))}</a>
+              <a class="pill ${activeSort === 'top' ? 'is-active' : ''}" href="${escapeHtml(topHref)}" data-work-sort="top" aria-pressed="${activeSort === 'top' ? 'true' : 'false'}"${activeSort === 'top' ? ' aria-current="true"' : ''}>${escapeHtml(t('work.sortTop'))}</a>
             </nav>
             <div class="tp-work-layout-toggle" role="group" aria-label="${escapeHtml(t('work.layoutGrid'))}" data-work-layout-toggle>
               <button type="button" class="tp-work-layout-btn is-active" data-work-layout-btn="grid" aria-pressed="true" title="${escapeHtml(t('work.layoutGrid'))}" aria-label="${escapeHtml(t('work.layoutGrid'))}">${gridIconSvg}<span class="sr-only">${escapeHtml(t('work.layoutGrid'))}</span></button>
@@ -262,6 +262,8 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
               return `<a class="pill tp-work-tier-pill${isActive ? ' is-active' : ''}${count === 0 ? ' is-zero' : ''}" href="${escapeHtml(buildWorkFilterHref(work.id, { sort: activeSort, tier: key, tab: 'reviews' }))}" data-work-tier-pill="${key}"${isActive ? ' aria-current="true"' : ''}><span>${escapeHtml(label)}</span><span class="tp-tier-pill-count" data-tier-count="${key}">${count}</span></a>`;
             }).join('')}
           </nav>
+          <div class="tp-work-inline-loader" data-work-inline-loader="reviews" aria-hidden="true"><span class="tp-work-loader-track"><span class="tp-work-loader-shimmer"></span></span></div>
+          <div class="tp-work-panel-body" data-work-panel-body="reviews">
           ${showTasteZeroHint ? `<p class="tp-taste-zero-hint" data-work-taste-zero-hint>${escapeHtml(t('work.tasteZeroRatedHint'))}</p>` : ''}
           ${
             filteredReviews.length > 0
@@ -288,8 +290,11 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
             </div>
           </div>`
           }
+          </div>
         </div>
         <div class="tp-work-tab-panel" role="tabpanel" data-work-tab-panel="posts"${activeTab === 'posts' ? '' : ' hidden'}>
+          <div class="tp-work-inline-loader" data-work-inline-loader="posts" aria-hidden="true"><span class="tp-work-loader-track"><span class="tp-work-loader-shimmer"></span></span></div>
+          <div class="tp-work-panel-body" data-work-panel-body="posts">
           ${viewerHandle && activeSort === 'taste' && vm.viewerRatedCount === 0 && articles.length > 0 ? `<p class="tp-taste-zero-hint" data-work-posts-taste-zero-hint>${escapeHtml(t('work.tasteZeroRatedHint'))}</p>` : ''}
           ${
             articles.length > 0
@@ -315,6 +320,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
             </div>
           </div>`
           }
+          </div>
         </div>
       </section>
       ${alsoLikedStates.length > 0 ? `<section data-also-liked class="section-panel" style="margin-top:2rem;"><div class="section-title-row"><h2 class="serif-heading" style="font-size:1.2rem;">${t('alsoLiked')}</h2></div><div class="poster-grid">${alsoLikedStates.map((st, i) => renderPosterCard(st, worksMap, i)).join('')}</div></section>` : ''}

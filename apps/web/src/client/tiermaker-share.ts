@@ -200,6 +200,8 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
           const response = await fetch('/@${escapeHtml(config.currentUserHandle || '')}/tier-batch', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({tiers, ...(topicId ? { topicId } : {})})});
           if (response.ok) {
             const tmPanel = document.querySelector('[data-library-view-panel="tiermaker"]');
+            if (tmPanel) tmPanel.removeAttribute('data-tm-dirty');
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('tp:space-idle'));
             if (!topicId && tmPanel) {
               tmPanel.querySelectorAll('[data-tier-dropzone] .poster-card').forEach((c) => {
                 const z = c.closest('[data-tier-dropzone]');

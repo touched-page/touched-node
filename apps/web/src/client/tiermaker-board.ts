@@ -1,18 +1,14 @@
-import { escapeHtml } from '@touched/widgets';
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
-
 import { renderTiermakerShare } from './tiermaker-share.js';
 import { renderTiermakerQuickPickerScript } from './tiermaker-quick-picker.js';
 import { renderTiermakerHoverScript } from './tiermaker-hover.js';
 
 export function renderTiermakerBoard(config: ClientScriptConfig): ClientScriptParts {
   const i18n = config.i18nStrings || ({} as ClientScriptConfig['i18nStrings']);
-  const rowExpandLabel = i18n.rowExpandLabel || '';
-  const rowCollapseLabel = i18n.rowCollapseLabel || '';
-  const expandAllLabel = i18n.expandAllLabel || '';
-  const collapseAllLabel = i18n.collapseAllLabel || '';
-  const globalPoolLabel = i18n.globalPoolLabel || '';
-  const candidatePoolLabel = i18n.candidatePoolLabel || '';
+  const [rowExpandLabel, rowCollapseLabel, expandAllLabel, collapseAllLabel, globalPoolLabel, candidatePoolLabel] = [
+    i18n.rowExpandLabel || '', i18n.rowCollapseLabel || '', i18n.expandAllLabel || '',
+    i18n.collapseAllLabel || '', i18n.globalPoolLabel || '', i18n.candidatePoolLabel || '',
+  ];
   const share = renderTiermakerShare(config);
   const quickPicker = renderTiermakerQuickPickerScript(config);
   return {
@@ -84,18 +80,14 @@ ${quickPicker.panelClicks}      }
           });
           const status = document.querySelector('[data-tier-save-status]');
           if (status) status.textContent = ${JSON.stringify(config.i18nStrings.returnedToPool)};
+          document.querySelector('[data-library-view-panel="tiermaker"]')?.setAttribute('data-tm-dirty', 'true');
           syncTierExpandButtons();
         }
         return;
       }
 `,
     after: `    const tmMoveState = new Map();
-    document.querySelectorAll('[data-library-view-panel="tiermaker"] [data-tier-dropzone] .poster-card').forEach((card) => {
-      const z = card.closest('[data-tier-dropzone]');
-      if (z && !card.hasAttribute('data-global-tier')) {
-        card.setAttribute('data-global-tier', z.getAttribute('data-tier-dropzone') || 'ready');
-      }
-    });
+    let tmScopeAbort = null;
     function applyTmScope(topicId) {
       const tmPanel = document.querySelector('[data-library-view-panel="tiermaker"]');
       if (!tmPanel) return;
@@ -200,28 +192,37 @@ ${quickPicker.panelClicks}      }
       });
       syncTierExpandButtons();
     }
-    document.querySelector('[data-tm-scope-select]')?.addEventListener('change', (e) => {
-      if (e.target.value === '__new__') {
-        const currentHandle = ${JSON.stringify(config.currentUserHandle || '')};
-        const base = document.getElementById('tm-manage-topic-link')?.getAttribute('data-base-href') || (currentHandle ? '/@' + encodeURIComponent(currentHandle) + '/topics' : '');
-        if (base) location.href = base + '/new';
-        return;
-      }
-      applyTmScope(e.target.value || '');
-    });
-    try {
-      const urlTopic = new URLSearchParams(location.search).get('topic') || '';
+    function initTiermakerDom(signal) {
+      if (tmScopeAbort) { try { tmScopeAbort.abort(); } catch (error) { console.warn('[touched.page] Scope abort fallback:', error); } tmScopeAbort = null; }
+      const ctrl = !signal && typeof AbortController === 'function' ? new AbortController() : null;
+      if (ctrl) tmScopeAbort = ctrl;
+      const effSignal = signal || ctrl?.signal;
+      document.querySelectorAll('[data-library-view-panel="tiermaker"] [data-tier-dropzone] .poster-card').forEach((card) => {
+        const z = card.closest('[data-tier-dropzone]');
+        if (z && !card.hasAttribute('data-global-tier')) card.setAttribute('data-global-tier', z.getAttribute('data-tier-dropzone') || 'ready');
+      });
       const scopeSel = document.querySelector('[data-tm-scope-select]');
       if (scopeSel) {
-        if (urlTopic) {
-          const matchOpt = Array.from(scopeSel.options).find((o) => o.value === urlTopic || o.textContent.includes(urlTopic));
-          if (matchOpt) scopeSel.value = matchOpt.value;
-        }
-        if (scopeSel.value) {
-          applyTmScope(scopeSel.value);
-        }
+        scopeSel.addEventListener('change', (e) => {
+          if (e.target.value === '__new__') {
+            const base = document.getElementById('tm-manage-topic-link')?.getAttribute('data-base-href') || (${JSON.stringify(config.currentUserHandle || '')} ? '/@' + encodeURIComponent(${JSON.stringify(config.currentUserHandle || '')}) + '/topics' : '');
+            if (base) location.href = base + '/new';
+            return;
+          }
+          applyTmScope(e.target.value || '');
+        }, effSignal ? { signal: effSignal } : undefined);
+        try {
+          const urlTopic = new URLSearchParams(location.search).get('topic') || '';
+          if (urlTopic) {
+            const matchOpt = Array.from(scopeSel.options).find((o) => o.value === urlTopic || o.textContent.includes(urlTopic));
+            if (matchOpt) scopeSel.value = matchOpt.value;
+          }
+          if (scopeSel.value) applyTmScope(scopeSel.value);
+        } catch (error) { console.warn('[touched.page] Client fallback:', error); }
       }
-    } catch (error) { console.warn('[touched.page] Client fallback:', error); }
+      syncTierExpandButtons();
+    }
+    initTiermakerDom();
     function getTmPosterHeight() {
       const isMobile = window.innerWidth <= 768;
       const key = isMobile ? 'tp-tm-h-mobile' : 'tp-tm-h-desktop';
@@ -244,11 +245,8 @@ ${quickPicker.panelClicks}      }
       expandAllBtn.setAttribute('title', nextLabel);
       expandAllBtn.setAttribute('aria-label', nextLabel);
       const labelEl = expandAllBtn.querySelector('[data-tm-expand-all-label]');
-      if (labelEl) {
-        labelEl.textContent = nextLabel;
-      } else if (!expandAllBtn.querySelector('svg')) {
-        expandAllBtn.textContent = nextLabel;
-      }
+      if (labelEl) labelEl.textContent = nextLabel;
+      else if (!expandAllBtn.querySelector('svg')) expandAllBtn.textContent = nextLabel;
     }
     function syncTierExpandButtons() {
       const isMobile = window.innerWidth <= 768;
@@ -256,29 +254,21 @@ ${quickPicker.panelClicks}      }
       const baseHeight = isMobile ? 82 : 104;
       const tmPanel = document.querySelector('[data-library-view-panel="tiermaker"]');
       const board = tmPanel?.querySelector('.tm-board');
-      if (board) {
-        board.style.setProperty('--tm-poster-h', currentHeight + 'px');
-      }
+      if (board) board.style.setProperty('--tm-poster-h', currentHeight + 'px');
       const zoomLabel = document.querySelector('[data-tm-zoom-label]');
       if (zoomLabel) zoomLabel.textContent = Math.round((currentHeight / baseHeight) * 100) + '%';
       const cardW = Math.round((currentHeight * 2) / 3);
       const gap = isMobile ? 4 : 6;
       const applicableRows = [];
       (tmPanel ? tmPanel.querySelectorAll('.tm-row') : []).forEach((row) => {
-        if (row.style.display === 'none') {
-          row.removeAttribute('data-tm-has-overflow');
-          return;
-        }
+        if (row.style.display === 'none') { row.removeAttribute('data-tm-has-overflow'); return; }
         const track = row.querySelector('.tm-track');
         const trackW = Math.max(200, (track && track.clientWidth ? track.clientWidth : (isMobile ? 280 : 760)) - 12);
         const maxSingleRow = Math.max(3, Math.floor((trackW + gap) / (cardW + gap)));
         const cards = Array.from(row.querySelectorAll('.poster-card')).filter((c) => c.style.display !== 'none');
         const hasOverflow = cards.length > maxSingleRow;
         if (hasOverflow) row.setAttribute('data-tm-has-overflow', 'true');
-        else {
-          row.removeAttribute('data-tm-has-overflow');
-          if (row.classList.contains('is-expanded')) row.classList.remove('is-expanded');
-        }
+        else { row.removeAttribute('data-tm-has-overflow'); row.classList.remove('is-expanded'); }
         const rowExpanded = row.classList.contains('is-expanded');
         cards.forEach((c, idx) => c.classList.toggle('is-tm-overflow-hidden', idx >= maxSingleRow && !rowExpanded));
         const btn = row.querySelector('[data-tm-row-toggle]');
@@ -294,7 +284,6 @@ ${quickPicker.panelClicks}      }
       if (board) board.classList.toggle('is-all-expanded', allApplicableExpanded);
       updateTmExpandAllBtn(tmPanel, applicableRows.length > 0, allApplicableExpanded);
     }
-    syncTierExpandButtons();
     window.addEventListener('resize', syncTierExpandButtons);
     function moveTierCard(card, zone, before, clientX, moveOpts) {
       const tmWorkbench = document.querySelector('[data-library-view-panel="tiermaker"]');
@@ -394,6 +383,7 @@ ${quickPicker.panelClicks}      }
         const onResponse = (response) => {
           st.inFlight.delete(mySeq);
           const hasNewerInFlight = Array.from(st.inFlight).some((s) => s > mySeq);
+          if (st.inFlight.size === 0 && typeof window !== 'undefined') window.dispatchEvent(new Event('tp:space-idle'));
           if (response.ok) {
             if (mySeq > st.committedSeq) {
               st.committedSeq = mySeq;
@@ -462,7 +452,11 @@ ${quickPicker.panelClicks}      }
       if (draggedCard) draggedCard.classList.remove('is-dragging');
       document.querySelectorAll('[data-tier-dropzone]').forEach((z) => z.classList.remove('is-dragover', 'is-drag-over'));
       draggedCard = null;
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('tp:space-idle'));
     });
+    if (typeof window !== 'undefined') {
+      window.__tpIsTiermakerBusy = () => Boolean(draggedCard || document.querySelector('[data-library-view-panel="tiermaker"][data-tm-dirty="true"]') || Array.from(tmMoveState.values()).some((st) => st.inFlight && st.inFlight.size > 0));
+    }
     document.addEventListener('dragover', (e) => {
       const tmWorkbench = document.querySelector('[data-library-view-panel="tiermaker"]');
       if (tmWorkbench?.getAttribute('data-is-owner') === 'false') return;
