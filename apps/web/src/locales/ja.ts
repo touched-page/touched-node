@@ -141,7 +141,6 @@ export const ja: LocaleMessages = {
   "library.workTagsQuota": "作品タグ",
   "library.themeListsQuota": "テーマリスト",
   "library.collectionCategories": "マイコレクション · 書籍 · 映像 · ゲーム · 音楽",
-  "auth.privateCheckinBanner": "活動 {days}/30 日 — 30 日達成または条件を満たすアカウント連携で公開投稿が解放されます。",
   "work.relation.soundtrack": "サウンドトラック",
   "work.relation.resonantWorks": "共鳴する作品",
   "publicPostsRss": "公開投稿は {feed} に配信",

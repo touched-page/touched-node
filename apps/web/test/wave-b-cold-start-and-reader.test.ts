@@ -280,8 +280,6 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       worksMap: { [work.id]: work },
       siteOrigin: 'https://touched.page',
       activeTab: 'article',
-      showPrivateBanner: false,
-      authorCheckinDaysCount: 5,
     });
     const v = parseDoc(visitorHtml, 'http://localhost/articles/art-test-1');
     try {
@@ -310,8 +308,6 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       worksMap: { [work.id]: work },
       siteOrigin: 'https://touched.page',
       activeTab: 'article',
-      showPrivateBanner: false,
-      authorCheckinDaysCount: 5,
     });
     const a = parseDoc(authorHtml, 'http://localhost/articles/art-test-1');
     try {

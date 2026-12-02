@@ -12,7 +12,7 @@ import {
   withDisplayContext,
 } from '../i18n.js';
 import { currentNsfwMode, isArticleNsfw, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
-import { renderPageLayout, renderPrivateBanner, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { buildLoginHref } from '../utils/auth-path.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
@@ -34,13 +34,11 @@ export interface ArticleReaderViewModel {
   siteOrigin: string;
   ogOrigin?: string;
   activeTab: 'article' | 'context' | 'comments';
-  showPrivateBanner: boolean;
-  authorCheckinDaysCount: number;
 }
 
 export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
   return withDisplayContext(vm.display, () => {
-    const { article: art, work, author, worksMap, siteOrigin, activeTab, showPrivateBanner, authorCheckinDaysCount } = vm;
+    const { article: art, work, author, worksMap, siteOrigin, activeTab } = vm;
     const viewerHandle = vm.display.viewer?.handle ?? null;
     const authorPath = `/@${encodeURIComponent(art.userHandle)}`;
     const externalUrl = art.originalUrl && /^https?:\/\//i.test(art.originalUrl) ? art.originalUrl : '';
@@ -278,7 +276,6 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       </aside>`;
 
     const bodyHtml = `
-      ${renderPrivateBanner(showPrivateBanner, authorCheckinDaysCount)}
       <article class="essay-reader-shell${isTitleless ? ' is-note-reader-shell' : ''}" lang="${escapeHtml(art.language)}" data-np-tabs-root>
         <div class="np-profile-panels">
           <div data-np-tab-panel="article" style="${effectiveTab === 'article' ? '' : 'display:none;'}">

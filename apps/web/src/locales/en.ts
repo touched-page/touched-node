@@ -141,7 +141,6 @@ export const en: LocaleMessages = {
   "library.workTagsQuota": "Work tags",
   "library.themeListsQuota": "Theme lists",
   "library.collectionCategories": "Library collection · Books · Screen · Games · Audio",
-  "auth.privateCheckinBanner": "{days}/30 active days — reach 30 days or link a qualifying account to unlock public publishing.",
   "work.relation.soundtrack": "Soundtrack",
   "work.relation.resonantWorks": "Resonant works",
   "publicPostsRss": "Public posts sync to {feed}",

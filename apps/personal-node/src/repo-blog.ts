@@ -21,7 +21,7 @@ import {
   loadFullSnapshot,
   loadOwnerConfig,
 } from './repo-loader.js';
-import { computeActiveDays, mapArticle, type ArticleRow } from './repo-types.js';
+import { mapArticle, type ArticleRow } from './repo-types.js';
 
 export function createBlogOperations(db: PersonalNodeDb) {
   return {
@@ -61,8 +61,6 @@ export function createBlogOperations(db: PersonalNodeDb) {
         authorWorkStates,
         viewerFollowingAuthor: false,
         worksMap: snap.worksMap,
-        showPrivateBanner: false,
-        authorCheckinDaysCount: computeActiveDays(snap.study.states, snap.articles).length,
         tierLabels: snap.owner.tierLabels,
         avatars,
       };
@@ -74,7 +72,6 @@ export function createBlogOperations(db: PersonalNodeDb) {
       const avatars: Record<string, string> = snap.owner.avatarUrl
         ? { [snap.owner.handle.toLowerCase()]: snap.owner.avatarUrl }
         : {};
-      const activeDays = computeActiveDays(snap.study.states, snap.articles).length;
 
       if (opts.editId) {
         const art = snap.articles.find(a => a.id === opts.editId);
@@ -97,8 +94,6 @@ export function createBlogOperations(db: PersonalNodeDb) {
             allowComments: art.allowComments,
             isNsfw: Boolean(art.isNsfw),
           },
-          showPrivateBanner: false,
-          checkinDaysCount: activeDays,
           avatars,
         };
       }
@@ -108,8 +103,6 @@ export function createBlogOperations(db: PersonalNodeDb) {
         works: snap.worksMap,
         workId: opts.workId ?? '',
         draft: {},
-        showPrivateBanner: false,
-        checkinDaysCount: activeDays,
         avatars,
       };
     },

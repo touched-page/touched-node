@@ -49,8 +49,6 @@ export async function handleGetWriterPage(ctx: WebAppContext, c: any, expectedHa
       workId: data.workId,
       draft: data.draft,
       siteOrigin: resolveSiteOrigin(ctx, c),
-      showPrivateBanner: data.showPrivateBanner,
-      checkinDaysCount: data.checkinDaysCount,
     }),
   );
 }
@@ -165,8 +163,6 @@ export async function handlePostPublishArticle(
       draft: { ...input, articleId },
       error: result.error,
       siteOrigin: resolveSiteOrigin(ctx, c),
-      showPrivateBanner: writerData.showPrivateBanner,
-      checkinDaysCount: writerData.checkinDaysCount,
     }),
     400,
   );
@@ -214,8 +210,6 @@ export function registerBlogRoutes(ctx: WebAppContext) {
         siteOrigin: resolveSiteOrigin(ctx, c),
         ogOrigin: ctx.publicOrigin(c),
         activeTab,
-        showPrivateBanner: data.showPrivateBanner,
-        authorCheckinDaysCount: data.authorCheckinDaysCount,
       }),
     );
   });

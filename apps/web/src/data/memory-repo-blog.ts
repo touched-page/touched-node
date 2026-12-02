@@ -43,9 +43,6 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
       if (art.visibility === 'private' && viewerHandle !== art.userHandle) return null;
       const work = art.workId && Object.hasOwn(works, art.workId) ? works[art.workId] : null;
       const authorStudy = Object.hasOwn(studies, art.userHandle) ? studies[art.userHandle] : null;
-      const showPrivateBanner =
-        viewerHandle === art.userHandle && Boolean(authorStudy) && !store.canPublish(art.userHandle);
-      const authorCheckinDaysCount = store.profileFor(art.userHandle)?.checkinDays.length ?? 0;
 
       const authorWorkStates: NonNullable<ArticleReaderData['authorWorkStates']> = {};
       if (authorStudy) {
@@ -86,8 +83,6 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
         authorWorkStates,
         viewerFollowingAuthor,
         worksMap: { ...works },
-        showPrivateBanner,
-        authorCheckinDaysCount,
         tierLabels: authorStudy?.tierLabels,
         avatars: collectAvatars(studies),
       };
@@ -118,8 +113,6 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
     ): Promise<WriterPageDataResult> {
       if (!Object.hasOwn(studies, handle)) return { kind: 'not_found' };
       const authorStudy = studies[handle];
-      const showPrivateBanner = !store.canPublish(handle);
-      const checkinDaysCount = store.profileFor(handle)?.checkinDays.length ?? 0;
 
       if (opts.editId) {
         const art = [
@@ -145,8 +138,6 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
             allowComments: art.allowComments,
             isNsfw: Boolean(art.isNsfw),
           },
-          showPrivateBanner,
-          checkinDaysCount,
           avatars: collectAvatars(studies),
         };
       }
@@ -157,8 +148,6 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
         works: { ...works },
         workId: opts.workId ?? '',
         draft: {},
-        showPrivateBanner,
-        checkinDaysCount,
         avatars: collectAvatars(studies),
       };
     },

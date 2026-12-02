@@ -6,7 +6,7 @@ import { isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../uti
 import { renderArticleCard, renderPosterCard, renderHomeTimelineItem, computeHeatmapActivity, renderCheckinCalendarHtml, formatArticleDate, estimateReadingMinutes } from './cards.view.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
-import { renderPageLayout, renderPrivateBanner, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { resolveLoginPath } from '../utils/auth-path.js';
 import { buildProfileOpenGraph } from '../utils/opengraph.js';
 import { renderPublicProfileLinksHtml } from '../utils/public-bindings.js';
@@ -45,8 +45,6 @@ export interface StudyPageViewModel {
   viewerFollowingHandles: string[];
   activeDays: number;
   checkinDays: string[];
-  showPrivateBanner: boolean;
-  viewerCheckinDaysCount: number;
   query: StudyPageQuery;
 }
 
@@ -347,7 +345,6 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
     const cleanStudyName = cleanPersonName(study.displayName);
     const isFollowingStudy = Boolean(viewerHandle && vm.viewerFollowingHandles.includes(study.handle));
     const bodyHtml = `
-      ${renderPrivateBanner(vm.showPrivateBanner, vm.viewerCheckinDaysCount)}
       <div class="np-profile-layout backdrop-hero" lang="${escapeHtml(study.preferredLanguages[0] || 'zh')}" data-np-tabs-root data-profile-handle="${escapeHtml(study.handle)}" data-is-profile-owner="${isOwner ? 'true' : 'false'}" style="background:transparent;border:none;box-shadow:none;padding:0;" data-cache-mode="${t('snapshotCache', { date: escapeHtml(study.snapshotGeneratedAt) })}">
         <div class="np-profile-panels">
           <section data-np-tab-panel="me" style="${activeProfileTab === 'me' ? '' : 'display:none;'}">

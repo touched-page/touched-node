@@ -229,8 +229,6 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
         worksMap: { 'rance-x': multiSourceWork },
         siteOrigin: 'https://touched.page',
         activeTab: 'article',
-        showPrivateBanner: false,
-        authorCheckinDaysCount: 30,
       });
       expect(readerHtml).toContain('批评空间');
       expect(readerHtml).toContain('VNDB');

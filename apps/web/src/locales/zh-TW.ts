@@ -141,7 +141,6 @@ export const zhTW: LocaleMessages = {
   "library.workTagsQuota": "作品標籤",
   "library.themeListsQuota": "所屬主題清單",
   "library.collectionCategories": "作品庫 · 讀·書籍 · 看·影視 · 玩·遊戲 · 聽·聲音",
-  "auth.privateCheckinBanner": "已累計活躍 {days}/30 天，滿 30 天或連結符合條件的帳號後解鎖公開發佈",
   "work.relation.soundtrack": "原聲集",
   "work.relation.resonantWorks": "同好電波",
   "publicPostsRss": "公開隨筆同步至 {feed}",

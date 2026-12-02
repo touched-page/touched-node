@@ -80,8 +80,6 @@ export interface SpacePageData {
   viewerFollowingHandles: string[];
   activeDays: number;
   checkinDays: string[];
-  showPrivateBanner: boolean;
-  viewerCheckinDaysCount: number;
   tierLabels?: CustomTierLabels;
   avatars: Record<string, string>;
 }
@@ -347,8 +345,6 @@ export interface ArticleReaderData {
   authorWorkStates?: Record<string, AuthorWorkStateSummary>;
   viewerFollowingAuthor?: boolean;
   worksMap: Record<string, DemoWork>;
-  showPrivateBanner: boolean;
-  authorCheckinDaysCount: number;
   tierLabels?: CustomTierLabels;
   avatars: Record<string, string>;
 }
@@ -362,8 +358,6 @@ export type WriterPageDataResult =
       works: Record<string, DemoWork>;
       workId: string;
       draft: Record<string, unknown>;
-      showPrivateBanner: boolean;
-      checkinDaysCount: number;
       avatars: Record<string, string>;
     };
 

@@ -139,7 +139,6 @@ export const zhCN = {
   "library.workTagsQuota": "作品标签",
   "library.themeListsQuota": "所属主题清单",
   "library.collectionCategories": "作品库 · 读·书籍 · 看·影视 · 玩·游戏 · 听·声音",
-  "auth.privateCheckinBanner": "已累计活跃 {days}/30 天，满 30 天或关联符合条件的账号后解锁公开发布",
   "work.relation.soundtrack": "原声集",
   "work.relation.resonantWorks": "同好电波",
   "publicPostsRss": "公开随笔同步至 {feed}",

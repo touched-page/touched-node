@@ -100,4 +100,70 @@ describe('Live Audit Fix Wave — Bundle 1 (TA + 4 P0s)', () => {
     expect(html).not.toContain('class="comment-reply-form tp-article-reply-form"');
     expect(html).toContain('当前账号尚未解锁公开发布权限');
   });
+
+  it('omits full-width private eligibility banner on space, article reader, and writer while keeping /settings progress and inline reply gate', async () => {
+    const store = createWebStore();
+    const repo = createMemoryWebRepository(store);
+    await repo.registerStudy({
+      handle: 'rookie_quiet',
+      displayName: '静默旅人',
+      email: 'rookie-quiet@gmail.com',
+      authUserId: 'auth-rookie-quiet',
+    });
+    const token = await repo.createSession('rookie_quiet', false);
+    const cookie = `tp_session_user=${token}`;
+    const app = createWebApp({ repo, defaultUserHandle: null });
+
+    const publishRes = await app.request('/write/publish', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({
+        title: '新手的私密随笔',
+        workId: 'disco-elysium',
+        contentMarkdown: '第一段记录文字。',
+        allowComments: true,
+      }),
+    });
+    expect(publishRes.status).toBe(303);
+    const ownArticlePath = publishRes.headers.get('location')!;
+
+    const extractMain = (html: string) => /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)?.[1] ?? html;
+
+    for (const path of ['/@rookie_quiet?hl=zh-CN', '/@rookie_quiet/blog/new?hl=zh-CN', '/write?hl=zh-CN']) {
+      const res = await app.request(path, { headers: { cookie } });
+      expect(res.status, path).toBe(200);
+      const mainHtml = extractMain(await res.text());
+      expect(mainHtml, path).not.toContain('已累计活跃');
+      expect(mainHtml, path).not.toContain('满 30 天');
+      expect(mainHtml, path).not.toContain('<p class="study-card" role="status">');
+      expect(mainHtml, path).not.toContain('解锁公开发布');
+    }
+
+    const ownArticleRes = await app.request(`${ownArticlePath}?hl=zh-CN`, { headers: { cookie } });
+    expect(ownArticleRes.status).toBe(200);
+    const ownArticleMain = extractMain(await ownArticleRes.text());
+    expect(ownArticleMain).not.toContain('已累计活跃');
+    expect(ownArticleMain).not.toContain('满 30 天');
+    expect(ownArticleMain).not.toContain('<p class="study-card" role="status">');
+
+    const publicArticleId = store.state.studiesByHandle.lin.articles[0]!.id;
+    const publicArticleMain = extractMain(
+      await (
+        await app.request(`/articles/${encodeURIComponent(publicArticleId)}?tab=comments&hl=zh-CN`, {
+          headers: { cookie },
+        })
+      ).text(),
+    );
+    expect(publicArticleMain).not.toContain('已累计活跃');
+    expect(publicArticleMain).not.toContain('满 30 天');
+    expect(publicArticleMain).not.toContain('<p class="study-card" role="status">');
+    expect(publicArticleMain).toContain('data-comment-eligibility-notice');
+
+    const settingsRes = await app.request('/settings?hl=zh-CN', { headers: { cookie } });
+    expect(settingsRes.status).toBe(200);
+    const settingsMain = extractMain(await settingsRes.text());
+    expect(settingsMain).toContain('尚未解锁公开发布');
+    expect(settingsMain).toContain('data-eligibility-details');
+    expect(settingsMain).toContain('(1/30)');
+  });
 });

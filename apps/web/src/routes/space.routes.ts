@@ -33,8 +33,6 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
         viewerFollowingHandles: data.viewerFollowingHandles,
         activeDays: data.activeDays,
         checkinDays: data.checkinDays,
-        showPrivateBanner: data.showPrivateBanner,
-        viewerCheckinDaysCount: data.viewerCheckinDaysCount,
         query: {
           tab: profileTab || c.req.query('tab') || undefined,
           view: c.req.query('view') || undefined,

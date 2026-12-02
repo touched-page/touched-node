@@ -458,8 +458,6 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
       worksMap: { 'w-embed': targetWork },
       siteOrigin: 'https://touched.page',
       activeTab: 'article',
-      showPrivateBanner: false,
-      authorCheckinDaysCount: 30,
     });
     const { doc: rDoc, close: rClose } = parseDoc(ratedHtml);
     try {
@@ -482,8 +480,6 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
       worksMap: { 'w-embed': targetWork },
       siteOrigin: 'https://touched.page',
       activeTab: 'article',
-      showPrivateBanner: false,
-      authorCheckinDaysCount: 30,
     });
     const { doc: uDoc, close: uClose } = parseDoc(unratedHtml);
     try {

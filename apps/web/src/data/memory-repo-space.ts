@@ -134,8 +134,6 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
 
       const checkinDays = targetProfile?.checkinDays ?? [];
       const activeDays = checkinDays.length;
-      const showPrivateBanner = isOwner && !store.canPublish(study.handle);
-      const viewerCheckinDaysCount = viewerHandle ? (store.profileFor(viewerHandle)?.checkinDays.length ?? 0) : 0;
 
       return {
         study,
@@ -148,8 +146,6 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
         viewerFollowingHandles,
         activeDays,
         checkinDays: [...checkinDays],
-        showPrivateBanner,
-        viewerCheckinDaysCount,
         tierLabels: target.tierLabels,
         avatars: collectAvatars(studies),
       };

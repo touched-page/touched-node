@@ -2,7 +2,7 @@ import { type WorkCategory, escapeHtml, generateWorkCardHtml, normalizeCategory,
 import { makeEditorialCoverDataUri, type DemoUserStudy, type DemoWork } from '../data.js';
 import { workImageUrl, t, getRatingSemanticLabel, getCategoryBadgeLabel, renderWorkCardMarkup, localizedWorkTitle, localizedCreator, cleanWorkTitle, cleanPersonName, renderUserAvatarHtml, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, renderNsfwBadgeHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
-import { renderPageLayout, renderPrivateBanner, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { POST_MARKDOWN_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, STATUS_TEXT_MAX, URL_MAX } from '../utils/limits.js';
 import { renderArticleMarkdownHtml } from './cards.view.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
@@ -18,13 +18,11 @@ export interface WriterPageViewModel {
   draft?: Record<string, unknown>;
   error?: string;
   siteOrigin: string;
-  showPrivateBanner: boolean;
-  checkinDaysCount: number;
 }
 
 export function renderWriterPage(vm: WriterPageViewModel): string {
   return withDisplayContext(vm.display, () => {
-    const { authorStudy, works, workId, draft = {}, error = '', siteOrigin, showPrivateBanner, checkinDaysCount } = vm;
+    const { authorStudy, works, workId, draft = {}, error = '', siteOrigin } = vm;
     const authorHandle = authorStudy.handle;
     const studyStates = authorStudy.states;
     const snippetFor = (item: DemoWork) => {
@@ -72,8 +70,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
     const proseCount = content.replace(/<touched-work-card\b[\s\S]*?<\/touched-work-card\s*>/gi, '').replace(/<script\b[^>]*\bsrc=["'][^"']*\/widgets\.js["'][^>]*>\s*<\/script\s*>/gi, '').replace(/[#>*`~\-\s]+/g, '').length;
     const readMins = Math.max(1, Math.ceil(proseCount / 400));
     const wordCountInitial = proseCount > 0 ? `${proseCount} ${t('writer.chars')} · ${readMins} ${t('minRead')}` : `0 ${t('writer.chars')}`;
-    const bodyHtml = `${renderPrivateBanner(showPrivateBanner, checkinDaysCount)}
-      <article class="essay-reader-shell tp-live-writer-shell is-live-mode" data-writer-shell>
+    const bodyHtml = `<article class="essay-reader-shell tp-live-writer-shell is-live-mode" data-writer-shell>
         <div class="essay-reader-actions tp-writer-header">
           <div class="tp-writer-header-left">
             <h1 class="serif-heading sr-only">${t('writePost')}${workId ? ' · 一、初遇时的印象' : ''}</h1>

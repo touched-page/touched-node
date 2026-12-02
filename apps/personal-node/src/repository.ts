@@ -228,8 +228,6 @@ export class PersonalNodeRepository implements WebRepository {
       viewerFollowingHandles: [],
       activeDays: activeDays.length,
       checkinDays: activeDays,
-      showPrivateBanner: false,
-      viewerCheckinDaysCount: isOwner ? activeDays.length : 0,
       tierLabels: snap.owner.tierLabels,
       avatars,
     };

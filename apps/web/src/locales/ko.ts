@@ -141,7 +141,6 @@ export const ko: LocaleMessages = {
   "library.workTagsQuota": "작품 태그",
   "library.themeListsQuota": "테마 목록",
   "library.collectionCategories": "내 컬렉션 · 책 · 영상 · 게임 · 음악",
-  "auth.privateCheckinBanner": "활동 {days}/30일 — 30일 달성 또는 조건을 충족하는 계정 연결 시 공개 게시가 열립니다.",
   "work.relation.soundtrack": "사운드트랙",
   "work.relation.resonantWorks": "취향이 통하는 작품",
   "publicPostsRss": "공개 포스트는 {feed}에 동기화",

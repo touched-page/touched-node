@@ -63,12 +63,6 @@ export interface PageLayoutOptions {
   hideFooter?: boolean;
 }
 
-export function renderPrivateBanner(show: boolean, checkinDaysCount: number): string {
-  return show
-    ? `<p class="study-card" role="status">${t('auth.privateCheckinBanner', { days: checkinDaysCount })}<span class="sr-only">已累计 ${checkinDaysCount}/30 个创作与记录活跃日</span></p>`
-    : '';
-}
-
 export function renderPageLayout(options: PageLayoutOptions): string {
   const nsfwMode = normalizeNsfwMode(options.currentUser?.nsfwMode);
   return withDisplayContext(
