@@ -52,7 +52,9 @@ export function renderSettingsNavScript(): string {
         const linkRect = link.getBoundingClientRect();
         if (linkRect.left < navRect.left + 20 || linkRect.right > navRect.right - 28) {
           const nextLeft = Math.max(0, link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2);
-          nav.scrollTo({ left: nextLeft, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+          if (Math.abs(nextLeft - nav.scrollLeft) > 1) {
+            nav.scrollTo({ left: nextLeft, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+          }
         }
       };
 
