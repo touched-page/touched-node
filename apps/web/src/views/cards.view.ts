@@ -430,10 +430,13 @@ export function renderArticleCard(
   const postedVerbHtml = options.steamActionHeadline ? `<span class="tp-feed-action-verb">${escapeHtml(t('feed.postedEssay'))}</span>` : '';
   const postDedupAttrs = ` data-feed-author-handle="${escapeHtml(art.userHandle.toLowerCase())}" data-feed-post-slug="${escapeHtml((art.id || '').trim().toLowerCase())}"${cleanArtTitle ? ` data-feed-post-title-norm="${escapeHtml(normalizeDedupTitle(cleanArtTitle))}"` : ''}`;
   if (!hasTitle) {
+    const noteBodyHtml = `<div class="feed-media-copy">
+        <div class="tp-note-prose tp-note-card-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>
+        ${linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : ''}
+      </div>`;
     return `
     <article class="study-card is-quick-note" data-feed-kind="article"${entryIdAttr}${workIdAttr}${postDedupAttrs} data-feed-ts="${toEpochMsAttr(art.publishedAt)}"${feedDayAttr} data-note-kind="quick" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}" data-author-handle="${escapeHtml(art.userHandle)}"${linkedAliasesAttr}>
       ${reasonHtml}
-      <div class="${coverWork ? 'essay-feed-layout is-quick-note-layout' : ''}"><div>
       <div class="card-meta-row${subBtnHtml ? ' has-reviewer-action' : ''}${extraMenuHtml ? ' has-card-more' : ''}">
         ${renderUserAvatarHtml({ handle: art.userHandle, name: localizedPersonName(art.userName, art.userHandle) })}
         <div class="tp-card-meta-main">
@@ -447,17 +450,20 @@ export function renderArticleCard(
         ${subBtnHtml}${extraMenuHtml}
       </div>
       ${overlapHtml}
-       <div class="tp-note-prose tp-note-card-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>
-      ${linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : ''}
-       </div>${renderCover('essay-feed-cover tp-note-mini-cover', t('notes.viewDetail'))}</div>
-      ${footerHtml}
+      ${coverWork ? `<div class="feed-media-layout essay-feed-layout is-quick-note-layout"><div class="feed-media-main">${noteBodyHtml}${footerHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', t('notes.viewDetail'))}</div>` : `${noteBodyHtml}${footerHtml}`}
     </article>`;
   }
 
+  const postBodyHtml = `<div class="feed-media-copy">
+      <h3 class="serif-heading" style="font-size:1.05rem;margin:0 0 0.3rem;">
+          <a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''} style="color:var(--tp-ink);">${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
+      </h3>
+      ${art.displayMode === 'title_only' ? '' : `<p class="impression-body essay-excerpt-clamp" style="color:var(--tp-ink-secondary);">${escapeHtml(cappedSummary)}</p>`}
+      ${linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : ''}
+    </div>`;
   return `
     <article class="study-card" data-feed-kind="article"${entryIdAttr}${workIdAttr}${postDedupAttrs} data-feed-ts="${toEpochMsAttr(art.publishedAt)}"${feedDayAttr} data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}" data-author-handle="${escapeHtml(art.userHandle)}"${linkedAliasesAttr}>
       ${reasonHtml}
-      <div class="${coverWork ? 'essay-feed-layout' : ''}"><div>
       <div class="card-meta-row${subBtnHtml ? ' has-reviewer-action' : ''}${extraMenuHtml ? ' has-card-more' : ''}">
         ${renderUserAvatarHtml({ handle: art.userHandle, name: localizedPersonName(art.userName, art.userHandle) })}
         <div class="tp-card-meta-main">
@@ -472,13 +478,7 @@ export function renderArticleCard(
         ${subBtnHtml}${extraMenuHtml}
       </div>
       ${overlapHtml}
-      <h3 class="serif-heading" style="font-size:1.05rem;margin:0.25rem 0 0.3rem;">
-          <a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''} style="color:var(--tp-ink);">${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
-      </h3>
-      ${art.displayMode === 'title_only' ? '' : `<p class="impression-body essay-excerpt-clamp" style="color:var(--tp-ink-secondary);">${escapeHtml(cappedSummary)}</p>`}
-      ${linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : ''}
-       </div>${renderCover('essay-feed-cover', cleanArtTitle)}</div>
-      ${footerHtml}
+      ${coverWork ? `<div class="feed-media-layout essay-feed-layout"><div class="feed-media-main">${postBodyHtml}${footerHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', cleanArtTitle)}</div>` : `${postBodyHtml}${footerHtml}`}
     </article>
   `;
 }

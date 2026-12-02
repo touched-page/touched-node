@@ -134,7 +134,8 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
       const { doc, close } = parseDoc(html);
       try {
         const firstTab = doc.querySelector('.header-space-tabs .np-tab-trigger:first-of-type');
-        expect(firstTab?.textContent?.trim()).toBe('@ukiyo-dev');
+        expect(firstTab?.textContent?.trim()).toBe('他');
+        expect(firstTab?.getAttribute('aria-label')).toBe('@ukiyo-dev');
         expect(html).toContain('max-width: min(calc(100% - 94px), calc(100vw - 116px))');
         expect(html).toContain('.header-space-tabs .np-tab-trigger:first-of-type');
         expect(html).toContain('text-overflow: ellipsis; white-space: nowrap;');

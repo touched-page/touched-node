@@ -117,8 +117,12 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
     const visitLib = parseDoc(visitLibHtml, 'http://localhost/@lin?tab=library');
     try {
       expect(visitLib.doc.querySelector('.pn-stage')?.getAttribute('data-current-work-id')).toBe(expectedTopWorkId);
-      const sharedBtn = visitLib.doc.querySelector('[data-pn-resonance-btn="shared"]') as unknown as HTMLElement;
+      expect(visitLib.doc.querySelector('.pn-visitor-resonance-bar')).toBeNull();
+      const sharedBtn = visitLib.doc.querySelector('#pn-filter-popover [data-pn-filter-resonance="shared"]') as unknown as HTMLElement;
+      expect(sharedBtn).not.toBeNull();
       sharedBtn.click();
+      expect(sharedBtn.getAttribute('aria-pressed')).toBe('true');
+      expect(visitLib.doc.querySelector('[data-pn-filter-count]')?.textContent?.trim()).toBe('1');
       const sidebarSharedEmpty = visitLib.doc.querySelector('[data-pn-sidebar-shared-empty]') as unknown as HTMLElement;
       const stageEmpty = visitLib.doc.querySelector('[data-pn-stage-filter-empty]') as unknown as HTMLElement;
       expect(sidebarSharedEmpty.hidden).toBe(false);
@@ -129,7 +133,9 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       const switchBtn = sidebarSharedEmpty.querySelector('[data-pn-switch-unseen]') as unknown as HTMLElement;
       expect(switchBtn).not.toBeNull();
       switchBtn.click();
-      expect(visitLib.doc.querySelector('[data-pn-resonance-btn="unseen"]')?.classList.contains('is-active')).toBe(true);
+      const unseenBtn = visitLib.doc.querySelector('#pn-filter-popover [data-pn-filter-resonance="unseen"]');
+      expect(unseenBtn?.classList.contains('is-selected')).toBe(true);
+      expect(unseenBtn?.getAttribute('aria-pressed')).toBe('true');
       expect(stageEmpty.hidden).toBe(true);
     } finally {
       visitLib.close();

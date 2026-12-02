@@ -200,7 +200,10 @@ describe('PC Library & Posts Sidebar Family Redesign + Compact Pill Filter Popov
         expect(vDoc.querySelector('.pn-sidebar-footer')).toBeNull();
         expect(vDoc.querySelector('.pn-sidebar-toprow [data-open-add-work-dialog]')).toBeNull();
         expect(vDoc.querySelector('.pn-sidebar-toprow [data-library-view-btn="tiermaker"]')).not.toBeNull();
-        expect(vDoc.querySelector('.pn-visitor-resonance-bar')).not.toBeNull();
+        expect(vDoc.querySelector('.pn-visitor-resonance-bar')).toBeNull();
+        expect(vDoc.querySelector('#pn-filter-popover [data-pn-filter-resonance-sec]')).not.toBeNull();
+        expect(vDoc.querySelector('#pn-filter-popover [data-pn-filter-resonance="shared"]')).not.toBeNull();
+        expect(vDoc.querySelector('#pn-filter-popover [data-pn-filter-resonance="unseen"]')).not.toBeNull();
       } finally {
         await closeV();
       }

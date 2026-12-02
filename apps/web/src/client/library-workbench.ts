@@ -15,10 +15,10 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         }
         applyLibraryFilters();
       }
-      const initResBtn = document.querySelector('[data-pn-resonance-btn].is-active');
+      const initResPill = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail) [data-pn-filter-resonance][aria-pressed="true"]');
       const initTopicPill = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail) [data-pn-filter-topic][aria-pressed="true"]');
       const initMobPill = document.querySelector('[data-mob-lib-filter-popover] .pn-filter-pill[aria-pressed="true"]');
-      if ((initResBtn && initResBtn.getAttribute('data-pn-resonance-btn') !== 'all') || initTopicPill || initMobPill) {
+      if ((initResPill && initResPill.getAttribute('data-pn-filter-resonance') !== 'all') || initTopicPill || initMobPill) {
         applyLibraryFilters();
         applyMobileStreamFilters();
         const firstVis = document.querySelector('[data-pn-groups-panel="list"] .pn-list-item:not([style*="display: none"]):not([style*="display:none"])') || document.querySelector('.pn-sidebar .pn-list-item:not([style*="display: none"]):not([style*="display:none"])');

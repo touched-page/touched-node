@@ -312,15 +312,6 @@ ${renderLibraryFilterPillsClicks()}      const searchClear = e.target.closest('[
         });
         return;
       }
-      const resBtn = e.target.closest('[data-pn-resonance-btn]');
-      if (resBtn) {
-        e.preventDefault();
-        document.querySelectorAll('[data-pn-resonance-btn]').forEach((b) => b.classList.toggle('is-active', b === resBtn));
-        applyLibraryFilters();
-        const firstVis = document.querySelector('[data-pn-groups-panel="list"] .pn-list-item:not([style*="display: none"]):not([style*="display:none"])') || document.querySelector('.pn-sidebar .pn-list-item:not([style*="display: none"]):not([style*="display:none"])');
-        if (firstVis) selectWorkOnStage(firstVis);
-        return;
-      }
       const openWorkMarkBtn = e.target.closest('[data-open-work-mark-dialog]');
       if (openWorkMarkBtn) {
         e.preventDefault();

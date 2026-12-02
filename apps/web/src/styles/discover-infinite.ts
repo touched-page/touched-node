@@ -100,6 +100,7 @@ export const DISCOVER_INFINITE_CSS = `
   .card-meta-row.has-card-more {
     flex-wrap: nowrap;
     align-items: flex-start;
+    justify-content: space-between;
   }
   .tp-card-more-wrap {
     position: relative;

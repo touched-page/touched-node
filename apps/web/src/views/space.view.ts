@@ -346,26 +346,32 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
           <section data-np-tab-panel="me" style="${activeProfileTab === 'me' ? '' : 'display:none;'}">
             <header class="np-profile-card">
               <div class="gh-identity-col">
-                <div class="np-profile-identity">
-                  <div class="np-avatar-ring">
-                    ${avatarCover ? `<img referrerpolicy="no-referrer" src="${escapeHtml(proxyImageUrl(avatarCover))}" alt="${escapeHtml(study.displayName)}" />` : `<span class="np-avatar-fallback" aria-hidden="true">${escapeHtml(getAuthorMonogram(cleanPersonName(study.displayName || study.handle)))}</span>`}
-                  </div>
-                  <div class="np-profile-copy">
-                    <div class="np-profile-name">
-                      <h1 class="serif-heading"><span class="np-desktop-name">${escapeHtml(study.displayName.replace(/\s*\(.*?\)\s*/g, ''))}</span><span class="np-mobile-name">${escapeHtml(study.displayName.replace(/\s*\(.*?\)\s*/g, ''))}</span><span class="sr-only">${escapeHtml(study.displayName)}</span></h1>
-                      <span class="np-profile-handle">@${escapeHtml(study.handle)}</span>
+                <div class="np-profile-tier1">
+                  <div class="np-profile-head">
+                    <div class="np-profile-identity">
+                      <div class="np-avatar-ring">
+                        ${avatarCover ? `<img referrerpolicy="no-referrer" src="${escapeHtml(proxyImageUrl(avatarCover))}" alt="${escapeHtml(study.displayName)}" />` : `<span class="np-avatar-fallback" aria-hidden="true">${escapeHtml(getAuthorMonogram(cleanPersonName(study.displayName || study.handle)))}</span>`}
+                      </div>
+                      <div class="np-profile-copy">
+                        <div class="np-profile-name">
+                          <h1 class="serif-heading"><span class="np-desktop-name">${escapeHtml(cleanStudyName)}</span><span class="np-mobile-name">${escapeHtml(cleanStudyName)}</span><span class="sr-only">${escapeHtml(study.displayName)}</span></h1>
+                          <span class="np-profile-handle">@${escapeHtml(study.handle)}</span>
+                        </div>
+                      </div>
                     </div>
+                    ${viewerHandle && viewerHandle !== study.handle ? `<div class="np-profile-primary-action"><form method="POST" action="/@${escapeHtml(study.handle)}/follow" class="tp-follow-ajax-form" data-follow-ajax-form data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}"><button type="submit" class="pill tp-follow-btn np-profile-follow-btn ${isFollowingStudy ? 'is-following' : 'is-active'}" data-follow-toggle-btn data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}" data-following="${isFollowingStudy ? 'true' : 'false'}" data-unfollow-label="${escapeHtml(t('social.unfollow'))}" aria-pressed="${isFollowingStudy ? 'true' : 'false'}"><span class="tp-follow-btn-text" data-follow-btn-text>${escapeHtml(isFollowingStudy ? t('following2') : t('follow'))}</span></button></form></div>` : ''}
                   </div>
+                  ${renderPublicProfileLinksHtml(study)}
                 </div>
-                ${renderPublicProfileLinksHtml(study)}
                 ${trimmedBio ? `<blockquote class="gh-signature-box" aria-label="${t('signature')}">${escapeHtml(trimmedBio)}</blockquote>` : ''}
-                <div class="np-profile-actions">
-                  <button type="button" class="pill" data-open-follow-dialog="following">${t('profile.followingCount')} <span data-profile-following-count>${followingUsers.length}</span></button>
-                  <button type="button" class="pill" data-open-follow-dialog="followers">${t('profile.followersCount')} <span data-profile-followers-count>${followerUsers.length}</span></button>
-                  <button type="button" class="pill" data-checkin-badge data-heatmap-active-days="${activeDays}" onclick="const d=this.closest('[data-np-tab-panel=&quot;me&quot;]').querySelector('.np-calendar-drawer');if(d){d.toggleAttribute('open');const open=d.hasAttribute('open');this.setAttribute('aria-expanded',String(open));this.classList.toggle('is-active',open);const g=d.querySelector('.np-months-grid');if(open&&g)g.scrollLeft=g.scrollWidth;}" aria-expanded="false">${t('activeD', { activeDays: activeDays })} ▾</button>
-                  ${viewerHandle && viewerHandle !== study.handle ? `<form method="POST" action="/@${escapeHtml(study.handle)}/follow" class="tp-follow-ajax-form" data-follow-ajax-form data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}"><button type="submit" class="pill tp-follow-btn ${isFollowingStudy ? 'is-following' : 'is-active'}" data-follow-toggle-btn data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}" data-following="${isFollowingStudy ? 'true' : 'false'}" data-unfollow-label="${escapeHtml(t('social.unfollow'))}" aria-pressed="${isFollowingStudy ? 'true' : 'false'}"><span class="tp-follow-btn-text" data-follow-btn-text>${escapeHtml(isFollowingStudy ? t('following2') : t('follow'))}</span></button></form>` : ''}
+                <div class="np-profile-stats" data-profile-stats>
+                  <button type="button" class="np-stat-trigger" data-open-follow-dialog="following">${t('profile.followingCount')} <strong class="np-stat-num" data-profile-following-count>${followingUsers.length}</strong></button>
+                  <span class="np-inline-sep" aria-hidden="true">·</span>
+                  <button type="button" class="np-stat-trigger" data-open-follow-dialog="followers">${t('profile.followersCount')} <strong class="np-stat-num" data-profile-followers-count>${followerUsers.length}</strong></button>
+                  <span class="np-inline-sep" aria-hidden="true">·</span>
+                  <button type="button" class="np-stat-trigger np-stat-activity" data-checkin-badge data-heatmap-active-days="${activeDays}" onclick="const d=this.closest('[data-np-tab-panel=&quot;me&quot;]').querySelector('.np-calendar-drawer');if(d){d.toggleAttribute('open');const open=d.hasAttribute('open');this.setAttribute('aria-expanded',String(open));this.classList.toggle('is-active',open);const g=d.querySelector('.np-months-grid');if(open&&g)g.scrollLeft=g.scrollWidth;}" aria-expanded="false"><span>${t('activeD', { activeDays: activeDays })}</span><svg class="np-stat-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
                 </div>
-                ${viewerHandle !== study.handle && hostRatedStates.length > 0 ? `<a href="${overlapHref}" data-taste-overlap data-taste-overlap-mode="${overlapMode}" class="badge-mono badge-accent" style="margin:0;text-decoration:none;display:inline-flex;align-items:center;gap:0.35rem;">${escapeHtml(overlapText)} <span>→</span></a>` : ''}
+                ${viewerHandle !== study.handle && hostRatedStates.length > 0 ? `<a href="${overlapHref}" data-taste-overlap data-taste-overlap-mode="${overlapMode}" class="np-resonance-strip"><span>${escapeHtml(overlapText)}</span><span class="np-resonance-arrow" aria-hidden="true">→</span></a>` : ''}
               </div>
               <div class="gh-about-card" aria-label="${escapeHtml(t('profile.aboutHeading'))}">
                 <div class="gh-readme-bar">

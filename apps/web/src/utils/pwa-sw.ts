@@ -10,8 +10,8 @@ export const PWA_PRECACHE_URLS = [
 export function buildWebAppManifest() {
   return {
     id: '/',
-    name: 'Touched.page',
-    short_name: 'Touched',
+    name: 'touched.page',
+    short_name: 'touched',
     description: '个人媒体库与作品评价',
     start_url: '/?source=pwa',
     scope: '/',

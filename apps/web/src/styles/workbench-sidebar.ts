@@ -32,27 +32,6 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .pn-sidebar-searchrow {
     display: flex; align-items: center; gap: 0.38rem;
   }
-  .pn-visitor-resonance-bar {
-    display: flex; align-items: center; gap: 0.24rem;
-    padding: 0; background: transparent; border: none;
-  }
-  .pn-res-pill {
-    flex: 1 1 auto; border: 1px solid transparent; background: transparent; color: var(--tp-ink-secondary);
-    padding: 0.25rem 0.32rem; border-radius: 7px; font-family: var(--tp-font-sans);
-    font-size: 0.7rem; font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
-    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-    text-align: center; white-space: nowrap;
-  }
-  .pn-res-pill:hover {
-    background: rgba(255, 255, 255, 0.055); color: var(--tp-ink);
-  }
-  html[data-theme="light"] .pn-res-pill:hover {
-    background: rgba(15, 23, 42, 0.045); color: var(--tp-ink);
-  }
-  .pn-res-pill.is-active {
-    background: var(--tp-accent-soft); border-color: rgba(96, 165, 250, 0.28);
-    color: var(--tp-accent); font-weight: 700;
-  }
   .pn-new-topic-bar {
     display: flex; align-items: center; gap: 0.35rem; margin: 0 0.15rem 0.45rem;
   }

@@ -138,27 +138,27 @@ export const ONBOARDING_CSS = `
     margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.5; color: var(--tp-ink-muted);
   }
 
-  /* Profile (/@handle) — Restrained Monochrome Public Binding Pills */
+  /* Profile (/@handle) — Quiet Inline Ghost Public Links (Zero Bordered Capsules) */
   .np-public-links {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem;
-    margin-top: -0.25rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.22rem 0.72rem;
+    margin: 0; line-height: 1.4;
   }
   .np-binding-pill {
-    display: inline-flex; align-items: center; gap: 0.34rem;
-    max-width: 100%; height: 26px; padding: 0 0.62rem; border-radius: 999px;
-    border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
-    color: var(--tp-ink-secondary); font-size: 0.75rem; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 0.26rem;
+    max-width: 100%; padding: 0.06rem 0; border-radius: 4px;
+    border: none; background: transparent;
+    color: var(--tp-ink-secondary); font-size: 0.76rem; font-weight: 500;
     text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    transition: color 0.14s ease;
   }
-  .np-binding-pill svg { flex-shrink: 0; color: var(--tp-ink-muted); transition: color 0.15s ease; }
-  .np-binding-pill:hover {
-    border-color: rgba(59, 130, 246, 0.44); background: var(--tp-accent-soft); color: var(--tp-ink);
-  }
+  .np-binding-pill svg { flex-shrink: 0; color: var(--tp-ink-muted); transition: color 0.14s ease; }
+  .np-binding-pill:hover { color: var(--tp-accent); }
   .np-binding-pill:hover svg { color: var(--tp-accent); }
   .np-binding-provider { color: var(--tp-ink-muted); font-weight: 500; }
-  .np-binding-handle { font-family: var(--tp-font-mono); color: var(--tp-ink); font-size: 0.74rem; }
-  .np-binding-pill.np-profile-blog { margin-top: 0; color: var(--tp-ink-secondary); }
+  .np-binding-handle { font-family: var(--tp-font-mono); color: var(--tp-ink-secondary); font-size: 0.76rem; }
+  .np-binding-pill:hover .np-binding-provider,
+  .np-binding-pill:hover .np-binding-handle { color: var(--tp-accent); }
+  .np-binding-pill.np-profile-blog { margin-top: 0; color: var(--tp-ink-secondary); font-weight: 500; }
   .np-binding-pill.np-profile-blog:hover { color: var(--tp-accent); }
 
   @media (max-width: 680px) {

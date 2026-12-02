@@ -34,8 +34,8 @@ export const CONTENT_READING_CSS = `
   .tp-review-expand-btn:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; border-radius: 4px; }
   .tp-review-expand-btn[hidden] { display: none !important; }
 
-  .feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 0.85rem; align-items: start; }
-  .feed-mini-poster { width: 54px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--tp-border); background: #E2E8F0; flex-shrink: 0; }
+  .feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 0.85rem; align-items: stretch; }
+  .feed-mini-poster { position: relative; display: block; width: 56px; height: 84px; border-radius: 8px; overflow: hidden; border: 1px solid var(--tp-border); background: var(--tp-bg-inset); align-self: start; flex-shrink: 0; }
   .feed-mini-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
   .timeline-list { position: relative; padding-left: 1.25rem; border-left: 2px solid var(--tp-border-strong); display: flex; flex-direction: column; gap: 0.75rem; }
@@ -163,9 +163,9 @@ export const CONTENT_READING_CSS = `
   :lang(ja), [data-lang="ja"], :lang(zh), [data-lang="zh"] { line-break: strict; font-feature-settings: "palt" 1; }
   @media (min-width: 769px) { .pn-sidebar { min-height: 520px; } }
   .hl-selector { appearance: none; -webkit-appearance: none; width: auto; min-width: 0; padding: 0.16rem 1.45rem 0.16rem 0.58rem; border: 1px solid var(--tp-border); border-radius: 999px; background-color: var(--tp-bg-inset); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.45rem center; color: var(--tp-ink-secondary); font: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; outline: none; }
-  .essay-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 1rem; align-items: start; }
+  .essay-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 0.85rem; align-items: stretch; }
   .essay-feed-layout > div { min-width: 0; }
-  .essay-feed-cover { position: relative; display: block; width: 72px; height: 106px; border-radius: 10px; overflow: hidden; }
+  .essay-feed-layout > .essay-feed-cover { position: relative; display: block; width: 56px; height: 84px; border-radius: 8px; overflow: hidden; border: 1px solid var(--tp-border); background: var(--tp-bg-inset); align-self: start; flex-shrink: 0; }
   .essay-feed-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .essay-work-header { position: relative; isolation: isolate; display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: start; gap: 1.5rem; padding: 2rem 1.5rem; margin-bottom: 2rem; overflow: hidden; border-radius: 18px; background: var(--tp-bg-inset); }
   .essay-header-backdrop { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(30px); opacity: 0.14; z-index: -1; }
@@ -432,9 +432,6 @@ export const CONTENT_READING_CSS = `
     .blog-column .study-card { padding: 1.1rem 0; }
     .blog-column .study-card h3,
     .gh-thoughts-col .study-card h3 { font-size: 1.02rem !important; line-height: 1.4 !important; margin: 0.3rem 0 !important; }
-    .essay-feed-layout { grid-template-columns: minmax(0, 1fr) 58px; gap: 0.75rem; }
-    .essay-feed-cover { width: 58px; height: 86px; border-radius: 8px; }
-    .essay-feed-cover img { width: 100%; height: 100%; border-radius: 0; }
     .tp-comment-row { gap: 0.5rem; min-width: 0; max-width: 100%; }
     .tp-article-comment-item { min-width: 0; max-width: 100%; }
     .tp-comment-children { margin-left: 2.1rem; padding: 0.55rem 0.65rem; min-width: 0; max-width: 100%; box-sizing: border-box; }
@@ -443,5 +440,11 @@ export const CONTENT_READING_CSS = `
     .tp-comment-md-toolbar { gap: 0.04rem; padding-right: 0.2rem; }
     .tp-comment-md-toolbar button { width: 24px; height: var(--tp-ctrl-xs); }
     .tp-comment-preview-btn { padding: 0 0.42rem 0 0.48rem; border-left: 1px solid var(--tp-border); border-radius: 0 6px 6px 0; }
+  }
+  @media (max-width: 640px) {
+    .feed-media-layout,
+    .essay-feed-layout { grid-template-columns: minmax(0, 1fr) 48px; gap: 0.75rem; }
+    .feed-mini-poster,
+    .essay-feed-layout > .essay-feed-cover { width: 48px; height: 72px; border-radius: 8px; }
   }
 `;

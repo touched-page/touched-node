@@ -1,4 +1,5 @@
 const waveBZhCN = {
+  'space.visitorTab': '他',
   'profile.aboutHeading': '简介',
   'profile.completeProfileCta': '完善资料 →',
   'profile.emptyOwnerTitle': '开始整理你的个人库',
@@ -19,6 +20,7 @@ type WaveBLocaleMap = Record<WaveBMessageKey, string>;
 export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', WaveBLocaleMap> = {
   'zh-CN': waveBZhCN,
   'zh-TW': {
+    'space.visitorTab': '他',
     'profile.aboutHeading': '簡介',
     'profile.completeProfileCta': '完善資料 →',
     'profile.emptyOwnerTitle': '開始整理你的個人庫',
@@ -33,6 +35,7 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'article.viewWorkAndReviews': '查看作品頁與同好評價 →',
   },
   ja: {
+    'space.visitorTab': '相手',
     'profile.aboutHeading': 'プロフィール',
     'profile.completeProfileCta': 'プロフィールを整える →',
     'profile.emptyOwnerTitle': 'マイライブラリをはじめよう',
@@ -47,6 +50,7 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'article.viewWorkAndReviews': '作品ページとレビューを見る →',
   },
   ko: {
+    'space.visitorTab': '상대',
     'profile.aboutHeading': '소개',
     'profile.completeProfileCta': '프로필 작성 →',
     'profile.emptyOwnerTitle': '나만의 라이브러리 시작하기',
@@ -61,6 +65,7 @@ export const WAVE_B_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Wav
     'article.viewWorkAndReviews': '작품 페이지와 평가 보기 →',
   },
   en: {
+    'space.visitorTab': 'Them',
     'profile.aboutHeading': 'About',
     'profile.completeProfileCta': 'Edit profile →',
     'profile.emptyOwnerTitle': 'Start your library',

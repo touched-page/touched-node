@@ -103,7 +103,10 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const navHandle = options.studyHandle || currentUser?.handle || pnState?.ownerHandle || null;
   const activeProfileTab = options.activeProfileTab || 'me';
   const isVisitingOther = Boolean(!pnState && options.studyHandle && options.studyHandle !== currentUser?.handle);
-  const firstTabLabel = isVisitingOther ? `@${escapeHtml(options.studyHandle!)}` : meLabel;
+  const firstTabLabel = isVisitingOther ? escapeHtml(t('space.visitorTab')) : meLabel;
+  const firstTabAriaAttrs = isVisitingOther
+    ? ` aria-label="@${escapeHtml(options.studyHandle!)}" title="@${escapeHtml(options.studyHandle!)}"`
+    : '';
   const clientScript = renderClientScript({
     locale, darkLabel: dark, lightLabel: light, countSuffix,
     loginPath,
@@ -283,7 +286,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Touched" />
+  <meta name="apple-mobile-web-app-title" content="touched" />
   <title>${escapeHtml(title)} — ${pnState?.siteTitle ? escapeHtml(pnState.siteTitle) : `touched.page · ${escapeHtml(t('meetThroughWorksAndWords'))}`}</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
@@ -352,7 +355,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         }).join('\n        ')}
       </nav>` : '') : navHandle ? `<nav class="site-nav header-space-tabs ${activeNav === 'study' ? 'is-study-space' : 'is-global-page'}" aria-label="${t('personalSpace')}">
         <span class="liquid-nav-glider" data-liquid-glider aria-hidden="true"></span>
-        <a href="/@${escapeHtml(navHandle)}?tab=me" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'me' ? 'is-active' : ''}" data-np-tab-btn="me">${firstTabLabel}</a>
+        <a href="/@${escapeHtml(navHandle)}?tab=me" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'me' ? 'is-active' : ''}" data-np-tab-btn="me"${firstTabAriaAttrs}>${firstTabLabel}</a>
         <a href="/@${escapeHtml(navHandle)}?tab=blog" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'blog' ? 'is-active' : ''}" data-np-tab-btn="blog">${blogLabel}</a>
         <a href="/@${escapeHtml(navHandle)}?tab=library" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'library' ? 'is-active' : ''}" data-np-tab-btn="library">${libLabel}</a>
       </nav>` : ''}

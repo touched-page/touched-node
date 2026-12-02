@@ -139,7 +139,7 @@ export const DISCOVER_STEAM_CSS = `
     grid-template-columns: 36px minmax(0, 1fr);
     gap: 0.78rem;
     align-items: center;
-    padding: 0.72rem 1rem !important;
+    padding: 0.78rem 1.4rem !important;
   }
   .tp-micro-poster {
     display: block;
@@ -332,11 +332,13 @@ export const DISCOVER_STEAM_CSS = `
       display: none;
     }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 768px) {
     .tp-feed-micro-card {
-      padding: 0.68rem 0.85rem !important;
+      padding: 0.72rem 1.05rem !important;
       gap: 0.65rem;
     }
+  }
+  @media (max-width: 640px) {
     .tp-discover-following-card {
       padding: 0.85rem 0.9rem;
     }

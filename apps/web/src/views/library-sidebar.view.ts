@@ -66,12 +66,27 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
     .sort((a, b) => (b.count - a.count) || a.tag.localeCompare(b.tag));
 
   const validCatSelected = ['game', 'screen', 'book', 'audio'].includes(categoryFilter);
-  const initialFilterCount = (validCatSelected ? 1 : 0) + (activeTopicId ? 1 : 0);
+  const effectiveResonance =
+    !isOwner && hasViewer && (resonanceFilter === 'shared' || resonanceFilter === 'unseen') ? resonanceFilter : 'all';
+  const validResSelected = effectiveResonance !== 'all';
+  const initialFilterCount = (validCatSelected ? 1 : 0) + (activeTopicId ? 1 : 0) + (validResSelected ? 1 : 0);
   const summaryTplAll = t('sidebar.filterSummaryAll', { total: '{total}' });
   const summaryTplActive = t('sidebar.filterSummaryActive', { selected: '{selected}', matched: '{matched}' });
   const initialSummaryText = initialFilterCount > 0
     ? t('sidebar.filterSummaryActive', { selected: initialFilterCount, matched: filteredStates.length })
     : t('sidebar.filterSummaryAll', { total: visibleStudyStates.length });
+
+  const resonanceSectionHtml =
+    !isOwner && hasViewer
+      ? `<div class="pn-filter-section" data-pn-filter-resonance-sec>
+          <div class="pn-filter-sec-label">${t('sidebar.filterResonance')}</div>
+          <div class="pn-filter-pills" role="group" aria-label="${escapeHtml(t('sidebar.filterResonance'))}">
+            <button type="button" class="pn-filter-pill${effectiveResonance === 'all' ? ' is-selected' : ''}" data-pn-filter-resonance="all" data-pn-resonance-btn="all" aria-pressed="${effectiveResonance === 'all' ? 'true' : 'false'}"><span>${t('all')}</span><span class="pn-filter-pill-count" data-pn-pill-count data-pn-res-count="all">${visibleStudyStates.length}</span></button>
+            <button type="button" class="pn-filter-pill${effectiveResonance === 'shared' ? ' is-selected' : ''}${sharedStates.length === 0 && effectiveResonance !== 'shared' ? ' is-zero' : ''}" data-pn-filter-resonance="shared" data-pn-resonance-btn="shared" aria-pressed="${effectiveResonance === 'shared' ? 'true' : 'false'}"><span>${t('library.sharedTaste')}</span><span class="pn-filter-pill-count" data-pn-pill-count data-pn-res-count="shared">${sharedStates.length}</span></button>
+            <button type="button" class="pn-filter-pill${effectiveResonance === 'unseen' ? ' is-selected' : ''}${unseenStates.length === 0 && effectiveResonance !== 'unseen' ? ' is-zero' : ''}" data-pn-filter-resonance="unseen" data-pn-resonance-btn="unseen" aria-pressed="${effectiveResonance === 'unseen' ? 'true' : 'false'}"><span>${t('library.unseenGems')}</span><span class="pn-filter-pill-count" data-pn-pill-count data-pn-res-count="unseen">${unseenStates.length}</span></button>
+          </div>
+        </div>`
+      : '';
 
   const tierPillsHtml = ([
     ['5', getGlobalTierLabel(5)],
@@ -173,6 +188,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                       <button type="button" class="pn-filter-reset-btn${initialFilterCount > 0 ? ' is-active' : ''}" data-pn-filter-reset${initialFilterCount > 0 ? '' : ' disabled'}>${t('library.reset')}</button>
                     </div>
                     <div class="pn-filter-body">
+                      ${resonanceSectionHtml}
                       ${topicsSectionHtml}
                       <div class="pn-filter-section" data-pn-filter-rating-sec>
                         <div class="pn-filter-sec-label">${t('sidebar.filterRating')}</div>
@@ -187,11 +203,6 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                     </div>
                   </div>
                 </div>
-                ${!isOwner && hasViewer ? `<div class="pn-visitor-resonance-bar" role="group" aria-label="Resonance filter">
-                  <button type="button" class="pn-res-pill ${resonanceFilter === 'all' ? 'is-active' : ''}" data-pn-resonance-btn="all">${t('all')} (${visibleStudyStates.length})</button>
-                  <button type="button" class="pn-res-pill ${resonanceFilter === 'shared' ? 'is-active' : ''}" data-pn-resonance-btn="shared">${t('library.sharedTaste')} (<span data-pn-res-count="shared">${sharedStates.length}</span>)</button>
-                  <button type="button" class="pn-res-pill ${resonanceFilter === 'unseen' ? 'is-active' : ''}" data-pn-resonance-btn="unseen">${t('library.unseenGems')} (<span data-pn-res-count="unseen">${unseenStates.length}</span>)</button>
-                </div>` : ''}
                 <div class="pn-group-tabs" role="tablist">
                   <button type="button" class="pn-group-tab is-active" data-pn-group-mode="list" role="tab" aria-selected="true">${t('library.groupByRating')}</button>
                   <button type="button" class="pn-group-tab" data-pn-group-mode="topic" role="tab" aria-selected="false">${t('library.groupByTopic')}</button>

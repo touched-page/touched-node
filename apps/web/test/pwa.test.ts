@@ -60,8 +60,8 @@ describe('touched.page PWA App v1', () => {
       expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
       const manifest = await res.json();
       expect(manifest.id).toBe('/');
-      expect(manifest.name).toBe('Touched.page');
-      expect(manifest.short_name).toBe('Touched');
+      expect(manifest.name).toBe('touched.page');
+      expect(manifest.short_name).toBe('touched');
       expect(manifest.start_url).toBe('/?source=pwa');
       expect(manifest.scope).toBe('/');
       expect(manifest.display).toBe('standalone');
@@ -169,7 +169,7 @@ describe('touched.page PWA App v1', () => {
         expect(doc.querySelector('meta[name="mobile-web-app-capable"]')?.getAttribute('content')).toBe('yes');
         expect(doc.querySelector('meta[name="apple-mobile-web-app-capable"]')?.getAttribute('content')).toBe('yes');
         expect(doc.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute('content')).toBe('black-translucent');
-        expect(doc.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute('content')).toBe('Touched');
+        expect(doc.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute('content')).toBe('touched');
         // Zero homepage install popups or banners
         expect(doc.querySelector('[data-pwa-install-section]')).toBeNull();
 

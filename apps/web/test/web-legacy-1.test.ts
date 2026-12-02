@@ -314,11 +314,11 @@ it('supports finalized personal space, life posts, source linking and ordered li
       expect(html).toContain('class="header-user-capsule"');
       expect(html).toContain('data-header-dropdown'); expect(html).toContain('href="/settings"');
       for (const tab of ['me','blog','library']) expect(html).toContain(`data-np-tab-btn="${tab}"`);
-      expect(html).toContain('data-np-tab-btn="me">@haruka</a>');
+      expect(html).toContain('data-np-tab-btn="me" aria-label="@haruka" title="@haruka">他</a>');
       expect(html).toContain('data-taste-overlap'); expect(html).toContain('data-me-unforgettable');
-      const visitorActions = html.match(/<div class="np-profile-actions">([\s\S]*?)<\/div>/)?.[1] || '';
-      expect(visitorActions).toContain('action="/@haruka/follow"');
-      expect(visitorActions).not.toContain('data-open-share-modal');
+      const visitorHeader = html.match(/<header class="np-profile-card">([\s\S]*?)<\/header>/)?.[1] || '';
+      expect(visitorHeader).toContain('action="/@haruka/follow"');
+      expect(visitorHeader).not.toContain('data-open-share-modal');
       const ownHtml = await (await mvp.request('/@lin?tab=me')).text();
       expect(ownHtml).toContain('data-np-tab-btn="me">我</a>');
       const mePanel = ownHtml.match(/<section data-np-tab-panel="me"[^>]*>([\s\S]*?)<div data-np-tab-panel="library"/)?.[1] || '';

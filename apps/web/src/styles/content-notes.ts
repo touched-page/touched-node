@@ -12,9 +12,12 @@ export const CONTENT_NOTES_CSS = `
   /* Legacy Titleless Note Cards (Stream, Profile & Discover — preserved for readability) */
   .tp-blog-compact-card.is-quick-note.has-work-cover { grid-template-columns: 54px minmax(0, 1fr); gap: 0.9rem; }
   .tp-blog-compact-card.is-quick-note .pn-mob-cover,
-  .tp-note-mini-cover,
-  .tp-note-mini-cover img { width: 54px; height: 81px; border-radius: 7px; }
-  .essay-feed-layout.is-quick-note-layout { grid-template-columns: minmax(0, 1fr) 54px; gap: 0.85rem; }
+  .tp-blog-compact-card.is-quick-note .tp-note-mini-cover,
+  .tp-blog-compact-card.is-quick-note .tp-note-mini-cover img { width: 54px; height: 81px; border-radius: 7px; }
+  .essay-feed-layout.is-quick-note-layout { grid-template-columns: minmax(0, 1fr) 56px; gap: 0.85rem; }
+  @media (max-width: 640px) {
+    .essay-feed-layout.is-quick-note-layout { grid-template-columns: minmax(0, 1fr) 48px; gap: 0.75rem; }
+  }
   .tp-note-body-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.65rem; min-width: 0; }
   .tp-note-prose {
     flex: 1; min-width: 0; color: var(--tp-ink); font-size: 0.94rem; line-height: 1.68; overflow-wrap: anywhere;
@@ -50,6 +53,9 @@ export const CONTENT_NOTES_CSS = `
   }
   .tp-post-card-footer-compact {
     margin-top: 0.35rem;
+  }
+  .feed-media-main > .tp-post-card-footer {
+    margin-top: 0;
   }
   .tp-blog-compact-card.has-work-cover > .tp-post-card-footer {
     grid-column: 1 / -1;

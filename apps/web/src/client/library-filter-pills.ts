@@ -47,8 +47,8 @@ ${renderLibraryMobileFilterSetup()}    const parseLibraryItemData = (item) => {
       const searchVal = (searchInput ? searchInput.value : '').trim().toLowerCase();
       const searchCompact = searchVal.replace(/\\s+/g, '');
       if (clearBtn) clearBtn.hidden = !searchVal;
-      const activeResBtn = sidebar.querySelector('[data-pn-resonance-btn].is-active');
-      const resVal = activeResBtn ? (activeResBtn.getAttribute('data-pn-resonance-btn') || 'all') : 'all';
+      const activeResBtn = sidebar.querySelector('[data-pn-filter-resonance][aria-pressed="true"]');
+      const resVal = activeResBtn ? (activeResBtn.getAttribute('data-pn-filter-resonance') || 'all') : 'all';
       const selectedTiers = Array.from(sidebar.querySelectorAll('[data-pn-filter-tier][aria-pressed="true"]')).map((el) => el.getAttribute('data-pn-filter-tier') || '').filter(Boolean);
       const selectedCats = Array.from(sidebar.querySelectorAll('[data-pn-filter-cat][aria-pressed="true"]')).map((el) => el.getAttribute('data-pn-filter-cat') || '').filter(Boolean);
       const selectedTopicEl = sidebar.querySelector('[data-pn-filter-topic][aria-pressed="true"]');
@@ -68,7 +68,7 @@ ${renderLibraryMobileFilterSetup()}    const parseLibraryItemData = (item) => {
       sidebar._tpPrevTopicId = activeTopicId;
       const selectedTags = Array.from(sidebar.querySelectorAll('[data-pn-filter-tag][aria-pressed="true"]')).map((el) => el.getAttribute('data-pn-filter-tag') || '').filter(Boolean);
       const tagInputVal = (sidebar.querySelector('[data-pn-filter-tag-input]')?.value || '').trim().toLowerCase();
-      const filterCount = selectedTiers.length + selectedCats.length + selectedTopics.length + selectedTags.length + (tagInputVal ? 1 : 0);
+      const filterCount = selectedTiers.length + selectedCats.length + selectedTopics.length + selectedTags.length + (tagInputVal ? 1 : 0) + (resVal !== 'all' ? 1 : 0);
       const hasSubFilter = Boolean(searchVal || selectedTiers.length || selectedCats.length || selectedTags.length || tagInputVal || resVal !== 'all');
       const hasActiveFilter = Boolean(hasSubFilter || activeTopicId);
       const badge = sidebar.querySelector('[data-pn-filter-count]');
@@ -146,7 +146,7 @@ ${renderLibraryMobileFilterSetup()}    const parseLibraryItemData = (item) => {
         return entry ? entry.tier : '';
       };
       const matchesItem = (d, skipDim) => {
-        if (resVal !== 'all' && d.res !== resVal) return false;
+        if (skipDim !== 'res' && resVal !== 'all' && d.res !== resVal) return false;
         if (skipDim !== 'topic' && activeTopicId && !d.topics.includes(activeTopicId)) return false;
         if (skipDim !== 'tier' && skipDim !== 'topic' && selectedTiers.length && !selectedTiers.includes(effectiveTierOf(d))) return false;
         if (skipDim !== 'cat' && selectedCats.length && !selectedCats.includes(d.cat)) return false;
@@ -186,6 +186,7 @@ ${renderLibraryMobileFilterSetup()}    const parseLibraryItemData = (item) => {
           }
         });
       };
+      updateDimensionPills('[data-pn-filter-resonance]', 'data-pn-filter-resonance', 'res', (d, val) => (val === 'all' ? true : d.res === val), false);
       updateDimensionPills('[data-pn-filter-tier]', 'data-pn-filter-tier', 'tier', (d, val) => effectiveTierOf(d) === val, false);
       updateDimensionPills('[data-pn-filter-cat]', 'data-pn-filter-cat', 'cat', (d, val) => d.cat === val, false);
       updateDimensionPills('[data-pn-filter-topic]', 'data-pn-filter-topic', 'topic', (d, val) => d.topics.includes(val), false);
@@ -291,7 +292,26 @@ export function renderLibraryFilterPillsClicks(): string {
         applyLibraryFilters();
         return;
       }
-${renderLibraryMobileFilterClicks()}      const topicPill = e.target.closest('.pn-filter-pill[data-pn-filter-topic]');
+${renderLibraryMobileFilterClicks()}      const resPill = e.target.closest('.pn-filter-pill[data-pn-filter-resonance]');
+      if (resPill) {
+        e.preventDefault();
+        const sidebar = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)');
+        const targetRes = resPill.getAttribute('data-pn-filter-resonance') || 'all';
+        const wasPressed = resPill.getAttribute('aria-pressed') === 'true';
+        const nextRes = targetRes !== 'all' && wasPressed ? 'all' : targetRes;
+        if (sidebar) {
+          sidebar.querySelectorAll('.pn-filter-pill[data-pn-filter-resonance]').forEach((p) => {
+            const match = (p.getAttribute('data-pn-filter-resonance') || 'all') === nextRes;
+            p.setAttribute('aria-pressed', String(match));
+            p.classList.toggle('is-selected', match);
+          });
+          applyLibraryFilters();
+          const firstVis = document.querySelector('[data-pn-groups-panel="list"] .pn-list-item:not([style*="display: none"]):not([style*="display:none"])') || document.querySelector('.pn-sidebar .pn-list-item:not([style*="display: none"]):not([style*="display:none"])');
+          if (firstVis) selectWorkOnStage(firstVis);
+        }
+        return;
+      }
+      const topicPill = e.target.closest('.pn-filter-pill[data-pn-filter-topic]');
       if (topicPill) {
         e.preventDefault();
         const sidebar = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)');
@@ -335,7 +355,11 @@ ${renderLibraryMobileFilterClicks()}      const topicPill = e.target.closest('.p
           if (tagIn) tagIn.value = '';
           const searchIn = sidebar.querySelector('[data-pn-search]');
           if (searchIn) searchIn.value = '';
-          sidebar.querySelectorAll('[data-pn-resonance-btn]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-pn-resonance-btn') === 'unseen'));
+          sidebar.querySelectorAll('[data-pn-filter-resonance]').forEach((b) => {
+            const match = b.getAttribute('data-pn-filter-resonance') === 'unseen';
+            b.setAttribute('aria-pressed', String(match));
+            b.classList.toggle('is-selected', match);
+          });
           applyLibraryFilters();
         }
         return;
@@ -352,7 +376,11 @@ ${renderLibraryMobileFilterClicks()}      const topicPill = e.target.closest('.p
           if (tagIn) tagIn.value = '';
           const searchIn = sidebar.querySelector('[data-pn-search]');
           if (searchIn) searchIn.value = '';
-          sidebar.querySelectorAll('[data-pn-resonance-btn]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-pn-resonance-btn') === 'all'));
+          sidebar.querySelectorAll('[data-pn-filter-resonance]').forEach((b) => {
+            const match = b.getAttribute('data-pn-filter-resonance') === 'all';
+            b.setAttribute('aria-pressed', String(match));
+            b.classList.toggle('is-selected', match);
+          });
           applyLibraryFilters();
         }
         return;

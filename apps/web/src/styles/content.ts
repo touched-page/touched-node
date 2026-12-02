@@ -76,13 +76,14 @@ export const DISCOVER_CSS = `
       border-radius: 5px;
     }
     .gh-carousel-btn, .gh-carousel-dots { display: none !important; }
-    .np-profile-identity { flex: 1 1 auto; gap: 0.65rem; }
-    .np-profile-name { gap: 0.35rem; flex-wrap: nowrap; }
-    .np-profile-name h1 { font-size: 1.05rem; }
+    .np-profile-identity { flex: 1 1 0; gap: 0.65rem; min-width: 0; }
+    .np-profile-name { gap: 0.1rem 0.35rem; flex-wrap: wrap; }
+    .np-profile-name h1 { font-size: 1.08rem; }
     .np-desktop-name { display: none; }
     .np-mobile-name { display: inline; }
-    .np-profile-actions { position: static; display: flex; flex-wrap: wrap; gap: 0.45rem; width: 100%; flex-shrink: 0; }
-    .np-profile-actions .pill { padding: 0.26rem 0.58rem; font-size: 0.73rem; }
+    .np-profile-follow-btn { height: 30px; padding: 0 0.72rem; font-size: 0.76rem; }
+    .np-stat-trigger { font-size: 0.78rem; }
+    .np-resonance-strip { padding: 0.5rem 0.75rem; font-size: 0.78rem; }
     .header-space-tabs {
       position: relative !important; bottom: auto !important; left: auto !important; transform: none !important;
       height: 44px; padding: 0 0.22rem !important; gap: 0.12rem !important; border-radius: 999px !important; box-sizing: border-box;
