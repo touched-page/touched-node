@@ -35,7 +35,7 @@ function isAllowedOrigin(origin: string | null, env: Env): origin is string {
 function parseQuery(url: URL, route: Provider | 'fallback'): Query | undefined {
   if (url.search.length > 4096) return;
   const params = url.searchParams;
-  const allowed = new Set(['q', 'media', 'locale', 'limit', ...(route === 'fallback' ? ['providers'] : [])]);
+  const allowed = new Set(['q', 'media', 'locale', 'limit', ...(route === 'fallback' ? ['providers', 'provider'] : [])]);
   const encountered = new Set<string>();
   for (const key of params.keys()) {
     if (!allowed.has(key) || encountered.has(key)) return;
@@ -50,7 +50,10 @@ function parseQuery(url: URL, route: Provider | 'fallback'): Query | undefined {
   const limit = rawLimit === null ? 16 : Number(rawLimit);
   if (rawLimit !== null && (!/^\d{1,2}$/.test(rawLimit) || limit < 1 || limit > 24)) return;
   if (route !== 'fallback') return { query, media, locale, limit, providers: [route] };
-  const selection = params.get('providers');
+  const rawProviders = params.get('providers');
+  const rawProvider = params.get('provider');
+  if (rawProviders !== null && rawProvider !== null) return;
+  const selection = rawProviders ?? rawProvider;
   if (selection === null) return { query, media, locale, limit, providers: FALLBACK_PROVIDERS };
   const providers = selection.split(',').map(value => value.trim());
   if (providers.some(value => !(FALLBACK_PROVIDERS as readonly string[]).includes(value))) return;

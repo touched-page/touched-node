@@ -367,11 +367,11 @@ export function renderCatalogClientProvidersScript(): string {
       const byokList = [];
       if ((m === 'all' || m === 'film') && hasTmdb) byokList.push('tmdb');
       if ((m === 'all' || m === 'film') && hasOmdb) byokList.push('omdb');
-      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], serverProviders: ['steam', 'igdb'] };
-      if (m === 'film') return { directFree: ['bangumi'], directByok: byokList, serverProviders: hasTmdb ? [] : ['tmdb'] };
-      if (m === 'book') return { directFree: ['bangumi', 'googlebooks'], directByok: [], serverProviders: [] };
-      if (m === 'audio') return { directFree: ['itunes', 'bangumi'], directByok: [], serverProviders: [] };
-      return { directFree: ['bangumi', 'vndb', 'itunes', 'googlebooks'], directByok: byokList, serverProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'] };
+      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'] };
+      if (m === 'film') return { directFree: ['bangumi'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'] };
+      if (m === 'book') return { directFree: ['bangumi', 'googlebooks'], directByok: [], edgeProviders: [] };
+      if (m === 'audio') return { directFree: ['itunes', 'bangumi'], directByok: [], edgeProviders: [] };
+      return { directFree: ['bangumi', 'vndb', 'itunes', 'googlebooks'], directByok: byokList, edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'] };
     };
 
     const runSingleClientProvider = (providerId, query, media, locale, outerSignal, byok) => {

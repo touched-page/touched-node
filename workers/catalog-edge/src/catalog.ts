@@ -166,10 +166,11 @@ export async function providerJson(url: URL | string, signal: AbortSignal, init?
   const headers = new Headers(init?.headers);
   headers.set('accept', 'application/json');
   headers.set('user-agent', 'touched.page catalog-edge/1.0 (+https://touched.page)');
-  const response = await fetch(url, { ...init, headers, signal, redirect: 'error', cache: 'no-store' });
-  if (!response.ok) {
+  // Cloudflare Workers supports 'manual' (not 'error'); any 3xx/opaqueredirect fails !response.ok below.
+  const response = await fetch(String(url), { ...init, headers, signal, redirect: 'manual' });
+  if (response.type === 'opaqueredirect' || !response.ok) {
     await response.body?.cancel();
-    throw new Error(`upstream_http_${response.status}`);
+    throw new Error(`upstream_http_${response.status || 302}`);
   }
   return readUpstreamJson(response);
 }

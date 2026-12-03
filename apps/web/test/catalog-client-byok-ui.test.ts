@@ -29,8 +29,8 @@ function parseDoc(html: string, url = 'http://localhost/works/search') {
 }
 
 describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 80x120 / 56x84 Covers & Linux.DO Logo', () => {
-  it('runs client-first direct browser fetches + BYOK (TMDB/OMDb/Google Books), 2.5s silent fallback, overlay & progressive source chips', async () => {
-    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
+  it('runs client-first direct browser fetches + BYOK (TMDB/OMDb/Google Books), edge Steam/fallback, overlay & progressive source chips with zero /works/catalog-search calls', async () => {
+    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin', catalogEdgeUrl: 'https://edge.example' });
     try {
       const html = await (await app.request('/works/search', { headers: { accept: 'text/html' } })).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/works/search');
@@ -74,7 +74,7 @@ describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 8
             );
           }
           if (url.startsWith('https://www.googleapis.com/books/v1/volumes')) {
-            // Simulate direct Google Books failure (e.g. mainland China blocked) to verify silent server fallback ONLY for googlebooks!
+            // Simulate direct Google Books failure (e.g. mainland China blocked) to verify edge fallback ONLY for googlebooks!
             return Promise.reject(new Error('network blocked'));
           }
           if (url.startsWith('https://api.themoviedb.org/3/search/multi')) {
@@ -94,21 +94,27 @@ describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 8
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
-          if (url.startsWith('/works/catalog-search')) {
-            if (url.includes('providers=googlebooks')) {
-              return new Response(
-                JSON.stringify({
-                  query: 'Matrix', media: 'all', providersUsed: ['googlebooks'], degradedProviders: [], cached: false,
-                  candidates: [{ namespace: 'googlebooks', externalId: 'gb_1', canonicalUrl: 'https://books.google.com/books?id=gb_1', title: 'Matrix Philosophy', mediaType: 'book', releaseYear: 2002, isNsfw: false, sourceName: 'Google Books', inLibrary: false }],
-                }),
-                { status: 200, headers: { 'content-type': 'application/json' } },
-              );
-            }
+          if (url.startsWith('https://edge.example/v1/fallback/search')) {
+            return new Response(
+              JSON.stringify({
+                query: 'Matrix', media: 'all', providersUsed: ['googlebooks'], degradedProviders: [], cached: false,
+                candidates: [{ namespace: 'googlebooks', externalId: 'gb_1', canonicalUrl: 'https://books.google.com/books?id=gb_1', title: 'Matrix Philosophy', mediaType: 'book', releaseYear: 2002, isNsfw: false, sourceName: 'Google Books', inLibrary: false }],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          if (url.startsWith('https://edge.example/v1/steam/search')) {
             return new Response(
               JSON.stringify({
                 query: 'Matrix', media: 'all', providersUsed: ['steam'], degradedProviders: [], cached: false,
                 candidates: [{ namespace: 'steam', externalId: '632470', canonicalUrl: 'https://store.steampowered.com/app/632470/', title: 'Disco Elysium', mediaType: 'game', isNsfw: false, sourceName: 'Steam', inLibrary: false }],
               }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          if (url.startsWith('https://edge.example/v1/igdb/search')) {
+            return new Response(
+              JSON.stringify({ query: 'Matrix', media: 'all', providersUsed: [], degradedProviders: [], cached: false, candidates: [] }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
@@ -131,22 +137,24 @@ describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 8
         form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
         await new Promise(r => setTimeout(r, 60));
 
-        // 1. Direct CORS calls & BYOK headers verified; BYOK secrets NEVER sent to /works/*
+        // 1. Direct CORS calls & BYOK headers verified; BYOK secrets NEVER sent to /works/* or edge Worker
         const tmdbCall = calls.find(c => c.url.startsWith('https://api.themoviedb.org/3/search/multi'));
         expect(tmdbCall?.auth).toBe('Bearer tmdb_local_secret');
         const omdbCall = calls.find(c => c.url.startsWith('https://www.omdbapi.com/'));
         expect(omdbCall?.url).toContain('apikey=omdb_local_key');
         const gbCall = calls.find(c => c.url.startsWith('https://www.googleapis.com/books/v1/volumes'));
         expect(gbCall?.url).toContain('key=gbooks_local_key');
-        for (const serverCall of calls.filter(c => c.url.startsWith('/works/'))) {
-          expect(serverCall.url + (serverCall.body || '')).not.toContain('tmdb_local_secret');
-          expect(serverCall.url + (serverCall.body || '')).not.toContain('omdb_local_key');
-          expect(serverCall.url + (serverCall.body || '')).not.toContain('gbooks_local_key');
+        for (const nonByokCall of calls.filter(c => c.url.startsWith('/works/') || c.url.startsWith('https://edge.example/'))) {
+          expect(nonByokCall.url + (nonByokCall.body || '')).not.toContain('tmdb_local_secret');
+          expect(nonByokCall.url + (nonByokCall.body || '')).not.toContain('omdb_local_key');
+          expect(nonByokCall.url + (nonByokCall.body || '')).not.toContain('gbooks_local_key');
         }
 
-        // 2. Server initial call ONLY requested steam,igdb (TMDB handled by client BYOK) + silent fallback ONLY requested googlebooks
-        expect(calls.some(c => c.url.includes('/works/catalog-search') && c.url.includes('providers=steam%2Cigdb'))).toBe(true);
-        expect(calls.some(c => c.url.includes('/works/catalog-search') && c.url.includes('providers=googlebooks'))).toBe(true);
+        // 2. Zero /works/catalog-search calls; edge handles steam/igdb + googlebooks fallback; local SQL handles overlay
+        expect(calls.some(c => c.url.includes('/works/catalog-search'))).toBe(false);
+        expect(calls.some(c => c.url.startsWith('https://edge.example/v1/steam/search'))).toBe(true);
+        expect(calls.some(c => c.url.startsWith('https://edge.example/v1/igdb/search'))).toBe(true);
+        expect(calls.some(c => c.url.startsWith('https://edge.example/v1/fallback/search') && c.url.includes('providers=googlebooks'))).toBe(true);
         expect(calls.some(c => c.url === '/works/catalog-overlay')).toBe(true);
 
         // 3. Overlay marked Bangumi item as ✓ 已入库 linking to /works/frieren1; TMDB has w500 + w342 fallback; IMDb ignored Poster:"N/A"

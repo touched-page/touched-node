@@ -176,7 +176,7 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
       }
 
       const guestSearchApi = await app.request('/works/catalog-search?q=test');
-      expect(guestSearchApi.status).toBe(401);
+      expect(guestSearchApi.status).toBe(410);
 
       const guestMatApi = await app.request(
         '/works/catalog-materialize',
@@ -194,29 +194,13 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
     }
   });
 
-  it('serves signed-in /works/catalog-search (mocked & unavailable) and validates /works/catalog-materialize + apiFetch proxy', async () => {
-    const catalogSearch = vi.fn(async (input: { q: string; media: string }) => ({
-      query: input.q, media: input.media, providersUsed: ['vndb'], degradedProviders: [], cached: false,
-      candidates: [{
-        namespace: 'vndb', externalId: 'v17', canonicalUrl: 'https://vndb.org/v17', title: 'Ever17 -the out of infinity-',
-        mediaType: 'game', releaseYear: 2002, creator: 'KID', coverUrl: 'https://t.vndb.org/cv/17.jpg',
-        isNsfw: true, sourceName: 'VNDB', badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' }, inLibrary: false,
-      }],
-    }));
-
-    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin', catalogSearch });
+  it('returns 410 on removed /works/catalog-search and validates /works/catalog-materialize + apiFetch proxy', async () => {
+    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
     try {
-      const emptyQ = await app.request('/works/catalog-search?q=');
-      expect(emptyQ.status).toBe(400);
-
-      const searchRes = await app.request('/works/catalog-search?q=Ever17&media=game');
-      expect(searchRes.status).toBe(200);
-      expect(searchRes.headers.get('cache-control')).toContain('no-store');
-      const searchJson = (await searchRes.json()) as { candidates: Array<{ isNsfw: boolean; badge: { label: string } }> };
-      expect(searchJson.candidates).toHaveLength(1);
-      expect(searchJson.candidates[0].isNsfw).toBe(true);
-      expect(searchJson.candidates[0].badge.label).toBe('VN');
-      expect(catalogSearch).toHaveBeenCalledWith(expect.objectContaining({ q: 'Ever17', media: 'game', viewerHandle: 'lin' }));
+      const removedRes = await app.request('/works/catalog-search?q=Ever17&media=game');
+      expect(removedRes.status).toBe(410);
+      expect(removedRes.headers.get('cache-control')).toContain('no-store');
+      expect(await removedRes.json()).toMatchObject({ error: 'catalog_search_removed' });
 
       // Standalone materialize creates canonical work in library and marks isNsfw
       const matOk = await app.request(
@@ -250,23 +234,11 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
       cleanup();
     }
 
-    // Without catalogSearch or apiFetch, returns unavailable: true
-    const standalone = createIsolatedApp({ defaultUserHandle: 'lin' });
-    try {
-      const unavail = await standalone.app.request('/works/catalog-search?q=test');
-      expect(unavail.status).toBe(200);
-      const payload = (await unavail.json()) as { unavailable: boolean; candidates: unknown[] };
-      expect(payload.unavailable).toBe(true);
-      expect(payload.candidates).toEqual([]);
-    } finally {
-      standalone.cleanup();
-    }
-
-    // With apiFetch, proxies cleanly to /api/catalog/*
+    // With apiFetch, proxies cleanly to /api/catalog/overlay & /api/catalog/materialize while /works/catalog-search stays 410
     const apiFetch = vi.fn(async (req: Request) => {
       const u = new URL(req.url);
-      if (u.pathname === '/api/catalog/search') {
-        return new Response(JSON.stringify({ query: u.searchParams.get('q'), candidates: [], proxied: true }), {
+      if (u.pathname === '/api/catalog/overlay') {
+        return new Response(JSON.stringify({ overlay: { 'googlebooks:1': { existingWorkId: 'p1', existingPublicId: 'p1', inLibrary: true, isNsfw: false } } }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -278,9 +250,10 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
     });
     const proxied = createIsolatedApp({ defaultUserHandle: 'lin', apiFetch });
     try {
-      const pSearch = await proxied.app.request('/works/catalog-search?q=Dune&media=book');
-      expect(pSearch.status).toBe(200);
-      expect(((await pSearch.json()) as { proxied: boolean }).proxied).toBe(true);
+      expect((await proxied.app.request('/works/catalog-search?q=Dune&media=book')).status).toBe(410);
+      const pOv = await proxied.app.request('/works/catalog-overlay', jsonPost({ keys: ['googlebooks:1'] }));
+      expect(pOv.status).toBe(200);
+      expect(((await pOv.json()) as { overlay: Record<string, { existingPublicId: string }> }).overlay['googlebooks:1']?.existingPublicId).toBe('p1');
       const pMat = await proxied.app.request('/works/catalog-materialize', jsonPost({ namespace: 'googlebooks', canonicalUrl: 'https://books.google.com/books?id=1', title: 'Dune' }));
       expect(pMat.status).toBe(200);
       expect(((await pMat.json()) as { canonicalPath: string }).canonicalPath).toBe('/works/p1');
@@ -305,18 +278,26 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
           if (url.startsWith('/works/search')) {
             return new Response(JSON.stringify({ works: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url === 'https://api.vndb.org/kana/vn') {
             return new Response(
               JSON.stringify({
-                query: 'Saya', media: 'game', providersUsed: ['vndb'], degradedProviders: [], cached: false,
-                candidates: [{
-                  namespace: 'vndb', externalId: 'v97', canonicalUrl: 'https://vndb.org/v97', title: 'Saya no Uta',
-                  mediaType: 'game', releaseYear: 2003, creator: 'Nitroplus', coverUrl: 'https://t.vndb.org/cv/97.jpg',
-                  isNsfw: true, sourceName: 'VNDB', badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' }, inLibrary: false,
+                results: [{
+                  id: 'v97', title: 'Saya no Uta', released: '2003-12-26',
+                  developers: [{ name: 'Nitroplus' }],
+                  image: { url: 'https://t.vndb.org/cv/97.jpg', sexual: 2, violence: 2 },
                 }],
               }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
+          }
+          if (url.startsWith('https://api.bgm.tv/')) {
+            return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('https://itunes.apple.com/') || url.startsWith('https://www.googleapis.com/')) {
+            return new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url === '/works/catalog-overlay') {
+            return new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           if (url === '/works/catalog-materialize') {
             return new Response(
@@ -332,17 +313,18 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
         const input = studio.querySelector('[data-ws-search-input]') as HappyInput;
         const form = studio.querySelector('[data-works-search-form]') as HappyElement;
 
-        // 1. Typing ONLY queries local /works/search — ZERO /works/catalog-search calls!
+        // 1. Typing ONLY queries local /works/search — ZERO external calls!
         input.value = 'Saya';
         input.dispatchEvent(new win.Event('input', { bubbles: true }));
         await new Promise(r => setTimeout(r, 200));
         expect(fetchedUrls.some(u => u.startsWith('/works/search?format=json'))).toBe(true);
-        expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search'))).toBe(false);
+        expect(fetchedUrls.some(u => u.startsWith('https://'))).toBe(false);
 
-        // 2. Submitting form invokes /works/catalog-search and flips data-ws-ext-active="1"
+        // 2. Submitting form invokes browser direct external providers and flips data-ws-ext-active="1"
         form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
         await new Promise(r => setTimeout(r, 40));
-        expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search'))).toBe(true);
+        expect(fetchedUrls.some(u => u === 'https://api.vndb.org/kana/vn')).toBe(true);
+        expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search'))).toBe(false);
         expect(studio.getAttribute('data-ws-ext-active')).toBe('1');
 
         // 3. Rendered external row obeys NSFW no-proxy invariant + compact blur veil + source badge SVG, and local empty stays calm
@@ -411,7 +393,7 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
   });
 
   it('handles /works/search live typing, local-vs-external dedup, no duplicate empty CTA, and NSFW placeholder un-veiling', async () => {
-    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
+    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin', catalogEdgeUrl: 'https://edge.example' });
     try {
       const html = await (await app.request('/works/search', { headers: { accept: 'text/html' } })).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/works/search');
@@ -426,14 +408,29 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
               works: [{ id: 'elden-ring', title: 'ELDEN RING', primaryTitle: 'ELDEN RING', category: 'game', subtype: 'game', releaseYear: 2022, creatorText: 'FromSoftware', coverUrl: 'https://cdn.example/er.jpg', isNsfw: false, inLibrary: true, sources: [] }],
             }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url.startsWith('https://edge.example/v1/steam/search')) {
             return new Response(JSON.stringify({
-              query: 'Elden', media: 'game', providersUsed: ['steam', 'bangumi'], degradedProviders: ['igdb'], cached: false,
+              query: 'Elden', media: 'game', providersUsed: ['steam'], degradedProviders: [], cached: false,
               candidates: [
-                { namespace: 'steam', externalId: '1245620', canonicalUrl: 'https://store.steampowered.com/app/1245620/', title: 'ELDEN RING', mediaType: 'game', releaseYear: 2022, coverUrl: 'https://cdn.example/er.jpg', isNsfw: false, sourceName: 'Steam', existingPublicId: 'elden-ring', inLibrary: true },
+                { namespace: 'steam', externalId: '1245620', canonicalUrl: 'https://store.steampowered.com/app/1245620/', title: 'ELDEN RING', mediaType: 'game', releaseYear: 2022, coverUrl: 'https://cdn.example/er.jpg', isNsfw: false, sourceName: 'Steam', inLibrary: true },
                 { namespace: 'steam', externalId: '412830', canonicalUrl: 'https://store.steampowered.com/app/412830/', title: 'STEINS;GATE', mediaType: 'game', releaseYear: 2016, creator: 'MAGES.', coverUrl: 'https://cdn.example/sg.jpg', isNsfw: false, sourceName: 'Steam', inLibrary: false },
-                { namespace: 'bangumi', externalId: '999', canonicalUrl: 'https://bgm.tv/subject/999', title: 'ランス10', mediaType: 'game', releaseYear: 2018, coverUrl: '', isNsfw: true, sourceName: 'Bangumi', inLibrary: false },
               ],
+            }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('https://edge.example/v1/igdb/search')) {
+            return new Response(JSON.stringify({ query: 'Elden', media: 'game', providersUsed: [], degradedProviders: ['igdb'], cached: false, candidates: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('https://api.bgm.tv/')) {
+            return new Response(JSON.stringify({
+              data: [{ id: 999, type: 4, name: 'ランス10', name_cn: 'ランス10', date: '2018-02-23', nsfw: true }],
+            }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url === 'https://api.vndb.org/kana/vn' || url.startsWith('https://www.googleapis.com/')) {
+            return new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url === '/works/catalog-overlay') {
+            return new Response(JSON.stringify({
+              overlay: { 'steam:1245620': { existingWorkId: 'elden-ring', existingPublicId: 'elden-ring', inLibrary: true, isNsfw: false } },
             }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -450,26 +447,28 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
         gamePill.click();
         await new Promise(r => setTimeout(r, 180));
         expect(fetchedUrls.some(u => u.startsWith('/works/search?format=json'))).toBe(true);
-        expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search'))).toBe(false);
+        expect(fetchedUrls.some(u => u.startsWith('https://'))).toBe(false);
 
-        // Submitting form invokes /works/catalog-search, deduplicates elden-ring, and omits NSFW veil on empty-cover placeholder
+        // Submitting form invokes edge + direct providers, deduplicates elden-ring, and omits NSFW veil on empty-cover placeholder
         form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise(r => setTimeout(r, 30));
-        expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search') && u.includes('media=game'))).toBe(true);
+        await new Promise(r => setTimeout(r, 40));
+        expect(fetchedUrls.some(u => u.startsWith('https://edge.example/v1/steam/search') && u.includes('media=game'))).toBe(true);
         expect((doc.querySelector('[data-ws-external-note]') as HappyElement).hidden).toBe(false);
         const extRows = Array.from(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row'));
         expect(extRows).toHaveLength(2);
         expect(extRows.some(r => r.textContent?.includes('ELDEN RING'))).toBe(false);
-        expect(extRows[0]?.textContent).toContain('STEINS;GATE');
-        expect(extRows[1]?.textContent).toContain('ランス10');
-        expect(extRows[1]?.querySelector('.tp-nsfw-cover')).toBeNull();
-        expect(extRows[1]?.querySelector('img')?.getAttribute('data-no-proxy')).toBe('1');
-        expect(extRows[1]?.querySelector('[data-nsfw-badge]')?.textContent).toBe('NSFW');
+        expect(extRows.some(r => r.textContent?.includes('STEINS;GATE'))).toBe(true);
+        const nsfwRow = extRows.find(r => r.textContent?.includes('ランス10'));
+        expect(nsfwRow).toBeDefined();
+        expect(nsfwRow?.querySelector('.tp-nsfw-cover')).toBeNull();
+        expect(nsfwRow?.querySelector('img')?.getAttribute('data-no-proxy')).toBe('1');
+        expect(nsfwRow?.querySelector('[data-nsfw-badge]')?.textContent).toBe('NSFW');
 
-        // Switching media pill AFTER external search is active re-fetches external search with new media
+        // Switching media pill AFTER external search is active re-fetches external search with new media (book -> googlebooks + bangumi)
+        const countBeforeBook = fetchedUrls.length;
         (doc.querySelector('[data-ws-media-pill="book"]') as HappyElement).click();
-        await new Promise(r => setTimeout(r, 30));
-        expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search') && u.includes('media=book'))).toBe(true);
+        await new Promise(r => setTimeout(r, 40));
+        expect(fetchedUrls.slice(countBeforeBook).some(u => u.startsWith('https://www.googleapis.com/books/v1/volumes'))).toBe(true);
       } finally {
         close();
       }

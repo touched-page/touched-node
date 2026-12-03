@@ -96,28 +96,28 @@ describe('Wave 4 Polish — Searchable Link Picker, Honest Separation, Blocked C
             }
             return Promise.resolve(new Response(JSON.stringify({ works: [] }), { status: 200, headers: { 'content-type': 'application/json' } }));
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url.startsWith('https://api.bgm.tv/')) {
             externalCalls += 1;
             return Promise.resolve(
               new Response(
                 JSON.stringify({
-                  query: 'One', media: 'all', providersUsed: ['bangumi'], degradedProviders: [], cached: false,
-                  candidates: [
+                  data: [
                     {
-                      namespace: 'bangumi', externalId: '999001', canonicalUrl: 'https://bgm.tv/subject/999001',
-                      title: '极乐迪斯科 最终剪辑版', mediaType: 'game', releaseYear: 2021, creator: 'ZA/UM',
-                      coverUrl: 'https://lain.bgm.tv/pic/cover/l/de.jpg', isNsfw: false, sourceName: 'Bangumi', inLibrary: false,
+                      id: 999001, type: 4, name: 'Disco Elysium', name_cn: '极乐迪斯科 最终剪辑版',
+                      date: '2021-03-30', nsfw: false, images: { large: 'https://lain.bgm.tv/pic/cover/l/de.jpg' },
                     },
                     {
-                      namespace: 'bangumi', externalId: '999002', canonicalUrl: 'https://bgm.tv/subject/999002',
-                      title: 'One Last Kiss - EP', mediaType: 'audio', releaseYear: 2021, creator: '宇多田ヒカル',
-                      coverUrl: 'https://lain.bgm.tv/pic/cover/l/olk.jpg', isNsfw: false, sourceName: 'Bangumi', inLibrary: false,
+                      id: 999002, type: 3, name: 'One Last Kiss - EP', name_cn: 'One Last Kiss - EP',
+                      date: '2021-03-09', nsfw: false, images: { large: 'https://lain.bgm.tv/pic/cover/l/olk.jpg' },
                     },
                   ],
                 }),
                 { status: 200, headers: { 'content-type': 'application/json' } },
               ),
             );
+          }
+          if (url === 'https://api.vndb.org/kana/vn' || url.startsWith('https://itunes.apple.com/') || url.startsWith('https://www.googleapis.com/')) {
+            return Promise.resolve(new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } }));
           }
           if (url === '/works/catalog-overlay') {
             return Promise.resolve(new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } }));
@@ -327,20 +327,19 @@ describe('Wave 4 Polish — Searchable Link Picker, Honest Separation, Blocked C
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url.startsWith('https://api.bgm.tv/')) {
             return new Response(
               JSON.stringify({
-                query: 'Disco', media: 'all', providersUsed: ['bangumi'], degradedProviders: [], cached: false,
-                candidates: [
-                  {
-                    namespace: 'bangumi', externalId: '292522', canonicalUrl: 'https://bgm.tv/subject/292522',
-                    title: '极乐迪斯科 最终剪辑版', mediaType: 'game', releaseYear: 2021, creator: 'ZA/UM',
-                    coverUrl: 'https://lain.bgm.tv/pic/cover/l/de.jpg', isNsfw: false, sourceName: 'Bangumi', inLibrary: false,
-                  },
-                ],
+                data: [{
+                  id: 292522, type: 4, name: 'Disco Elysium', name_cn: '极乐迪斯科 最终剪辑版',
+                  date: '2021-03-30', nsfw: false, images: { large: 'https://lain.bgm.tv/pic/cover/l/de.jpg' },
+                }],
               }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
+          }
+          if (url === 'https://api.vndb.org/kana/vn' || url.startsWith('https://itunes.apple.com/') || url.startsWith('https://www.googleapis.com/')) {
+            return new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           return new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
         }) as unknown as typeof win.fetch;

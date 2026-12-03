@@ -24,7 +24,7 @@ function parseDoc(html: string, url = 'http://localhost/works/search') {
 
 describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize cover sync', () => {
   it('walks coverUrl -> coverFallbackUrl -> editorial SVG, preserves NSFW data-no-proxy, and sends resolved fallback on materialize', async () => {
-    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
+    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin', catalogEdgeUrl: 'https://edge.example' });
     try {
       const html = await (await app.request('/works/search', { headers: { accept: 'text/html' } })).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/works/search');
@@ -35,9 +35,9 @@ describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize c
           if (url.startsWith('/works/search')) {
             return new Response(JSON.stringify({ works: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url.startsWith('https://edge.example/v1/steam/search')) {
             return new Response(JSON.stringify({
-              query: 'Steins', media: 'game', providersUsed: ['steam', 'vndb'], degradedProviders: [], cached: false,
+              query: 'Steins', media: 'game', providersUsed: ['steam'], degradedProviders: [], cached: false,
               candidates: [
                 {
                   namespace: 'steam', externalId: '825630', canonicalUrl: 'https://store.steampowered.com/app/825630/',
@@ -55,6 +55,18 @@ describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize c
                 },
               ],
             }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('https://edge.example/')) {
+            return new Response(JSON.stringify({ candidates: [], providersUsed: [], degradedProviders: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('https://api.bgm.tv/')) {
+            return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('https://api.vndb.org/') || url.startsWith('https://itunes.apple.com/') || url.startsWith('https://www.googleapis.com/')) {
+            return new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url === '/works/catalog-overlay') {
+            return new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           if (url === '/works/catalog-materialize') {
             materializeBodies.push(JSON.parse(String(init?.body || '{}')));
@@ -130,30 +142,31 @@ describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize c
           if (url.startsWith('/works/search')) {
             return new Response(JSON.stringify({ works: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url.startsWith('https://itunes.apple.com/search')) {
             return new Response(
               JSON.stringify({
-                query: 'One', media: 'all', providersUsed: ['itunes', 'bangumi'], degradedProviders: [], cached: false,
-                candidates: [
-                  {
-                    namespace: 'applemusic', externalId: '1555123456',
-                    canonicalUrl: 'https://music.apple.com/album/1555123456',
-                    title: 'One Last Kiss', mediaType: 'audio', releaseYear: 2021,
-                    coverUrl: 'https://is1-ssl.mzstatic.com/broken.jpg',
-                    isNsfw: false, sourceName: 'Apple Music', inLibrary: false,
-                  },
-                  {
-                    namespace: 'bangumi', externalId: '54321',
-                    canonicalUrl: 'https://bgm.tv/subject/54321',
-                    title: 'Steins & <Gate>: An Extraordinarily Long Subtitle That Must Ellipsize Honestly',
-                    mediaType: 'game', releaseYear: 2015,
-                    coverUrl: '',
-                    isNsfw: false, sourceName: 'Bangumi', inLibrary: false,
-                  },
-                ],
+                results: [{
+                  collectionId: 1555123456, collectionName: 'One Last Kiss', releaseDate: '2021-03-09',
+                  artworkUrl100: 'https://is1-ssl.mzstatic.com/broken.jpg',
+                }],
               }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
+          }
+          if (url.startsWith('https://api.bgm.tv/')) {
+            return new Response(
+              JSON.stringify({
+                data: [{
+                  id: 54321, type: 4,
+                  name: 'Steins & <Gate>: An Extraordinarily Long Subtitle That Must Ellipsize Honestly',
+                  name_cn: '', date: '2015-01-01', nsfw: false,
+                }],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          if (url === 'https://api.vndb.org/kana/vn' || url.startsWith('https://www.googleapis.com/')) {
+            return new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           return new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
         }) as unknown as typeof win.fetch;
@@ -162,13 +175,15 @@ describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize c
         const form = doc.querySelector('[data-works-search-form]') as HappyElement;
         input.value = 'One';
         form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise(r => setTimeout(r, 30));
+        await new Promise(r => setTimeout(r, 40));
 
         const rows = Array.from(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row'));
         expect(rows).toHaveLength(2);
 
         // Audio row starts with is-square-artwork, then broken cover -> 2-line editorial SVG with full words "One Last" & "Kiss" (never "One Last K")
-        const audioWrap = rows[0]!.querySelector('.tp-ws-thumb-wrap')!;
+        const audioRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'applemusic')!;
+        const longRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'bangumi')!;
+        const audioWrap = audioRow.querySelector('.tp-ws-thumb-wrap')!;
         expect(audioWrap.classList.contains('is-square-artwork')).toBe(true);
         const audioImg = audioWrap.querySelector('img[data-catalog-cover]')!;
         audioImg.setAttribute('data-cover-sub', 'Audio · Album');
@@ -182,7 +197,7 @@ describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize c
         expect(audioWrap.classList.contains('is-square-artwork')).toBe(false);
 
         // Long title with XML special chars escapes safely (&amp;, &lt;, &gt;) without raw tag injection and uses honest ellipsis
-        const longImg = rows[1]!.querySelector('img[data-catalog-cover]')!;
+        const longImg = longRow.querySelector('img[data-catalog-cover]')!;
         const longSvg = decodeURIComponent(longImg.getAttribute('src') || '');
         expect(longSvg).toContain('Steins &amp;');
         expect(longSvg).toContain('&lt;Gate&gt;:');

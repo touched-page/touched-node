@@ -20,7 +20,7 @@
 ## 配置
 
 1. 在 [`wrangler.toml`](wrangler.toml) 设置 `ALLOWED_ORIGINS`。上游凭证存为 Worker 密钥，不写入 `[vars]` 或源码。使用自己控制的 Worker 或自定义域名。
-2. Worker 准备好后，在应用中设置 `CATALOG_EDGE_URL`，填源地址（不带路径），例如 `https://catalog.example`。留空时保留原有搜索。设置后，Steam、IGDB、未配置本地密钥的 TMDB，以及失败的免费来源由浏览器请求 Worker；Worker 异常时不会改走应用服务器。直连和本地密钥使用方式不变；本地入库状态查询和实际入库仍由应用处理。
+2. Worker 准备好后，在应用中设置 `CATALOG_EDGE_URL`，填源地址（不带路径），例如 `https://catalog.touched.page`。留空时（如离线自建节点），浏览器直连免费来源与本地 BYOK 仍可正常工作，需要边缘的来源（Steam、站点 TMDB/IGDB 及超时回退）会静默跳过。核心服务端对外发起 0 次外部目录 HTTP 请求，仅提供本地数据库覆盖与入库校验。
 3. 如需签名，在 Worker 和平台服务端配置相同的专用 `CATALOG_EDGE_HMAC_SECRET`。不要复用会话密钥或上游凭证。平台仅在边缘模式下认可边缘签名；未签名结果仍按原有不受信任候选规则处理。`touched-node` 在本地入库，不通过签名增加权限。
 
 成功的目录数据由 [Cloudflare Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/) 按机房缓存 24 小时（`public, max-age=86400`）。缓存不含凭证、用户数据、CORS 响应头或签名。每次响应重新设置 CORS；配置签名时重新签发有效期 10 分钟的 `catalogSig`。浏览器响应不缓存（`no-store`），避免重用过期签名或旧 CORS 响应头。上游失败不缓存。

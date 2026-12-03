@@ -1,4 +1,4 @@
-import { currentLocale, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import type { CatalogMediaFilter } from '../views/library-add-work.js';
 import type { WebAppContext } from '../context.js';
 import { httpUrl } from '../data/memory-repository.js';
@@ -20,16 +20,6 @@ export const CATALOG_MATERIALIZE_NAMESPACES = new Set([
   'igdb',
 ]);
 
-const KNOWN_CATALOG_PROVIDERS = new Set([
-  'bangumi',
-  'steam',
-  'vndb',
-  'itunes',
-  'googlebooks',
-  'tmdb',
-  'igdb',
-]);
-
 const CATALOG_TITLE_LOCALES = new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
 const CATALOG_ALLOWED_MEDIA_INPUT = new Set(['game', 'film', 'book', 'audio', 'screen', 'music']);
 const MAX_OVERLAY_KEYS = 60;
@@ -47,26 +37,6 @@ export function normalizeCatalogMedia(raw?: string | null): CatalogMediaFilter {
 export function catalogMediaToCategory(media: CatalogMediaFilter): string | undefined {
   if (media === 'all') return undefined;
   return media === 'film' ? 'screen' : media;
-}
-
-function parseProvidersQueryParam(raw?: string | null): { valid: true; providers?: string[] } | { valid: false; invalid: string } {
-  const trimmed = String(raw || '').trim();
-  if (!trimmed) return { valid: true };
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const part of trimmed.split(',')) {
-    const rawToken = part.trim().toLowerCase();
-    if (!rawToken) continue;
-    const token = rawToken === 'applemusic' || rawToken === 'apple_music' || rawToken === 'apple-music' ? 'itunes' : rawToken;
-    if (!KNOWN_CATALOG_PROVIDERS.has(token)) {
-      return { valid: false, invalid: rawToken };
-    }
-    if (!seen.has(token)) {
-      seen.add(token);
-      out.push(token);
-    }
-  }
-  return { valid: true, providers: out.length > 0 ? out : undefined };
 }
 
 function sanitizeCatalogLocalizedTitles(raw: unknown): Record<string, string[]> | undefined {
@@ -206,62 +176,15 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
     trustProxy: ctx.options.rateLimits?.trustProxy,
   });
 
-  app.get('/works/catalog-search', async c => {
-    const viewer = currentHandle();
-    if (!viewer) return rejectUnauthenticated(c);
-    const q = String(c.req.query('q') || '').trim();
-    if (!q || q.length > 120) {
-      return c.json({ error: !q ? t('catalog.externalQueryRequired') : 'Query too long' }, 400);
-    }
-    const parsedProviders = parseProvidersQueryParam(c.req.query('providers'));
-    if (!parsedProviders.valid) {
-      return c.json({ error: `Unsupported catalog provider: ${parsedProviders.invalid}` }, 400);
-    }
-    const media = normalizeCatalogMedia(c.req.query('media'));
-    const limit = Math.min(24, Math.max(1, Number(c.req.query('limit')) || 16));
-    const locale = String(c.req.query('locale') || currentLocale()).trim() || currentLocale();
-    if (!ctx.catalogEdgeUrl && ctx.options.apiFetch) {
-      const qsParams = new URLSearchParams({ q, media, limit: String(limit), locale });
-      if (parsedProviders.providers?.length) qsParams.set('providers', parsedProviders.providers.join(','));
-      const upstreamReq = new Request(`http://127.0.0.1/api/catalog/search?${qsParams.toString()}`, {
-        method: 'GET',
-        headers: buildForwardedApiHeaders(c, { accept: 'application/json' }),
-      });
-      const upstreamRes = await ctx.options.apiFetch(upstreamReq);
-      const text = await upstreamRes.text();
-      return new Response(text, {
-        status: upstreamRes.status,
-        headers: {
-          'content-type': upstreamRes.headers.get('content-type') || 'application/json; charset=utf-8',
-          'cache-control': 'private, no-store',
-        },
-      });
-    }
-    if (!ctx.catalogEdgeUrl && ctx.options.catalogSearch) {
-      const viewerSummary = await repo.getViewerSummary(viewer);
-      const nsfwMode = viewerSummary?.nsfwMode ?? 'blur';
-      const payload = await ctx.options.catalogSearch({
-        q,
-        media,
-        locale,
-        limit,
-        ...(parsedProviders.providers ? { providers: parsedProviders.providers } : {}),
-        viewerHandle: viewer,
-        nsfwMode,
-      });
-      c.header('Cache-Control', 'private, no-store');
-      return c.json(payload, 200);
-    }
-    c.header('Cache-Control', 'private, no-store');
-    return c.json({
-      query: q,
-      media,
-      candidates: [],
-      providersUsed: [],
-      degradedProviders: [],
-      cached: false,
-      unavailable: true,
-    });
+  app.get('/works/catalog-search', c => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(
+      {
+        error: 'catalog_search_removed',
+        message: 'External catalog search moved to browser direct providers and CATALOG_EDGE_URL.',
+      },
+      410,
+    );
   });
 
   app.post('/works/catalog-overlay', readRateLimit, async c => {

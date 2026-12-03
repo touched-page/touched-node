@@ -47,15 +47,6 @@ export interface CreateWebAppOptions {
   authFetch?: typeof fetch;
   apiFetch?: (req: Request) => Response | Promise<Response>;
   catalogEdgeUrl?: string;
-  catalogSearch?: (input: {
-    q: string;
-    media: string;
-    locale: string;
-    limit: number;
-    providers?: string[];
-    viewerHandle: string;
-    nsfwMode: string;
-  }) => Promise<Record<string, unknown>> | Record<string, unknown>;
   catalogOverlay?: (input: {
     viewerHandle: string;
     keys: string[];

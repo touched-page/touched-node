@@ -34,7 +34,8 @@ describe('Personal Node — Offline Catalog Overlay & Multi-Source Materialize (
     const page = await node.app.request('/works/search', { headers: auth });
     expect(await page.text()).toContain('data-catalog-edge-url="https://node-edge.example"');
     const legacy = await node.app.request('/works/catalog-search?q=test&providers=steam,bangumi', { headers: auth });
-    expect(await legacy.json()).toMatchObject({ unavailable: true, candidates: [] });
+    expect(legacy.status).toBe(410);
+    expect(await legacy.json()).toMatchObject({ error: 'catalog_search_removed' });
     expect(fetch).not.toHaveBeenCalled();
   }, 30_000);
 

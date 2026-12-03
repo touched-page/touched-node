@@ -24,13 +24,12 @@ it('validates the operator-configured Worker origin and never exposes server sec
   expect(html).not.toContain('must-not-appear');
 });
 
-it('routes Steam and timed-out browser providers to the Worker, preserving BYOK and local overlay but never retrying through the server', async () => {
+it('routes Steam and timed-out browser providers to the Worker, preserving BYOK and local overlay, and gracefully skips edge providers when CATALOG_EDGE_URL is unset', async () => {
   vi.stubEnv('CATALOG_EDGE_URL', 'https://edge.example');
-  const catalogSearch = vi.fn(() => ({ candidates: [] }));
-  const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true, catalogSearch });
+  const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true });
   const legacy = await app.request('/works/catalog-search?q=Fallback&providers=bangumi');
-  expect(await legacy.json()).toMatchObject({ unavailable: true, candidates: [] });
-  expect(catalogSearch).not.toHaveBeenCalled();
+  expect(legacy.status).toBe(410);
+  expect(await legacy.json()).toMatchObject({ error: 'catalog_search_removed' });
 
   const win = new Window({ url: 'https://touched.page/works/search?hl=en' });
   try {
@@ -110,8 +109,42 @@ it('routes Steam and timed-out browser providers to the Worker, preserving BYOK 
     submit();
     await vi.waitFor(() => expect(doc.querySelector<HTMLElement>('[data-ws-external-loading]')?.hidden).toBe(true));
     expect(calls.some(c => c.url.startsWith('/works/catalog-search'))).toBe(false);
-    expect(catalogSearch).not.toHaveBeenCalled();
   } finally {
     await win.happyDOM.close();
+  }
+
+  // Offline self-hosted node with CATALOG_EDGE_URL unset: runs direct browser providers and gracefully skips Steam/IGDB/fallback with zero /works/catalog-search calls
+  vi.stubEnv('CATALOG_EDGE_URL', '');
+  const offlineApp = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true });
+  const offWin = new Window({ url: 'https://node.local/works/search?hl=en' });
+  try {
+    const offHtml = await (await offlineApp.request('/works/search?hl=en', { headers: { accept: 'text/html' } })).text();
+    expect(offHtml).not.toContain('data-catalog-edge-url="http');
+    const offCalls: string[] = [];
+    offWin.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      offCalls.push(url);
+      const target = new URL(url, 'https://node.local');
+      if (target.pathname === '/works/search') return Response.json({ works: [] });
+      if (target.pathname === '/works/catalog-search') throw new Error('Must never call /works/catalog-search');
+      if (target.pathname === '/works/catalog-overlay') return Response.json({ overlay: {} });
+      if (target.hostname === 'api.bgm.tv') {
+        return Response.json({ data: [{ id: 88, type: 4, name: 'Offline Direct Game', name_cn: '离线直连游戏' }] });
+      }
+      if (target.hostname === 'www.googleapis.com') return Response.json({ totalItems: 0 });
+      return Response.json({ results: [] });
+    }) as unknown as typeof offWin.fetch;
+    offWin.document.write(offHtml);
+    const offQuery = offWin.document.querySelector<HTMLInputElement>('[data-ws-search-input]')!;
+    offQuery.value = 'Direct';
+    offWin.document.querySelector('[data-works-search-form]')!.dispatchEvent(
+      new offWin.Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(offWin.document.querySelectorAll('[data-ws-external-results] .tp-catalog-row')).toHaveLength(1), { timeout: 4000 });
+    expect(offCalls.some(u => u.includes('/works/catalog-search'))).toBe(false);
+    expect(offCalls.some(u => u.includes('/v1/steam/search'))).toBe(false);
+    expect(offWin.document.querySelector<HTMLElement>('[data-ws-external-status]')?.hidden).toBe(true);
+  } finally {
+    await offWin.happyDOM.close();
   }
 }, 10_000);

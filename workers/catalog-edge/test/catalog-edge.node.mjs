@@ -51,6 +51,8 @@ test('rejects unknown routes, absent or nonexact origins, unapproved methods, he
     assert.equal((await call(`/v1/steam/search?${query}`)).status, 400);
   }
   assert.equal((await call('/v1/fallback/search?q=x&providers=steam')).status, 400);
+  assert.equal((await call('/v1/fallback/search?q=x&provider=steam')).status, 400);
+  assert.equal((await call('/v1/fallback/search?q=x&provider=bangumi&providers=vndb')).status, 400);
   const allowed = await call(STEAM, {
     method: 'OPTIONS', headers: { 'access-control-request-method': 'GET', 'access-control-request-headers': 'Accept' },
   });
@@ -84,7 +86,7 @@ test('stores unsigned 24h metadata, freshly signs cache hits, and never caches o
   assert.equal(cachedResponse.headers.get('access-control-allow-origin'), null);
   assert.equal((await cachedResponse.clone().json())[0].catalogSig, undefined);
   assert.equal(calls[0].url.hostname, 'store.steampowered.com');
-  assert.equal(calls[0].init.redirect, 'error');
+  assert.equal(calls[0].init.redirect, 'manual');
   for (const header of ['cookie', 'authorization', 'origin', 'range']) assert.equal(calls[0].init.headers.get(header), null);
   now += 601_000;
   const hit = await call('/v1/steam/search?limit=1&locale=zh-CN&q=++Game++', { origin: customOrigin, env });
@@ -179,4 +181,7 @@ test('normalizes the remaining free adapters and rejects oversized payloads', as
   assert.equal(data.candidates[0].isNsfw, true);
   assert.equal(data.candidates[1].coverUrl, 'https://is1.mzstatic.com/600x600bb.jpg');
   assert.deepEqual(data.degradedProviders, ['googlebooks']);
+  const single = await (await call('/v1/fallback/search?q=test&provider=vndb')).json();
+  assert.deepEqual(single.providersUsed, ['vndb']);
+  assert.deepEqual(single.candidates.map(c => c.namespace), ['vndb']);
 });

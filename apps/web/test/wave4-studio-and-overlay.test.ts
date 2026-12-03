@@ -104,7 +104,7 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
   });
 
   it('2. 1-Click 关联已有 interactive flow (HappyDOM): opens .tp-ws-link-popover, calls POST /works/:id/link-source, updates linked/proposed badge, clears cache & fires Toast', async () => {
-    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
+    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin', catalogEdgeUrl: 'https://edge.example' });
     try {
       const html = await (await app.request('/works/search?from=library&q=%E6%9E%81%E4%B9%90', { headers: { accept: 'text/html' } })).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/works/search?from=library&q=%E6%9E%81%E4%B9%90');
@@ -128,29 +128,35 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
-          if (url.startsWith('/works/catalog-search')) {
+          if (url.startsWith('https://api.bgm.tv/')) {
             return new Response(
               JSON.stringify({
-                query: '极乐',
-                media: 'game',
-                providersUsed: ['bangumi', 'tmdb'],
-                degradedProviders: [],
-                cached: false,
-                candidates: [
-                  {
-                    namespace: 'bangumi', externalId: '999001', canonicalUrl: 'https://bgm.tv/subject/999001',
-                    title: '极乐迪斯科 最终剪辑版', mediaType: 'game', releaseYear: 2021, creator: 'ZA/UM',
-                    coverUrl: 'https://lain.bgm.tv/pic/cover/l/de.jpg', isNsfw: false, sourceName: 'Bangumi', inLibrary: false,
-                  },
-                  {
-                    namespace: 'tmdb', externalId: '999002', canonicalUrl: 'https://www.themoviedb.org/movie/999002',
-                    title: 'Disco Elysium Documentary', mediaType: 'film', releaseYear: 2022, creator: 'ZA/UM',
-                    coverUrl: 'https://image.tmdb.org/t/p/w500/doc.jpg', isNsfw: false, sourceName: 'TMDB', inLibrary: false,
-                  },
-                ],
+                data: [{
+                  id: 999001, type: 4, name: 'Disco Elysium', name_cn: '极乐迪斯科 最终剪辑版',
+                  date: '2021-03-30', nsfw: false, images: { large: 'https://lain.bgm.tv/pic/cover/l/de.jpg' },
+                }],
               }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
+          }
+          if (url.startsWith('https://edge.example/v1/tmdb/search')) {
+            return new Response(
+              JSON.stringify({
+                query: '极乐', media: 'all', providersUsed: ['tmdb'], degradedProviders: [], cached: false,
+                candidates: [{
+                  namespace: 'tmdb', externalId: 'movie/999002', canonicalUrl: 'https://www.themoviedb.org/movie/999002',
+                  title: 'Disco Elysium Documentary', mediaType: 'film', releaseYear: 2022, creator: 'ZA/UM',
+                  coverUrl: 'https://image.tmdb.org/t/p/w500/doc.jpg', isNsfw: false, sourceName: 'TMDB', inLibrary: false,
+                }],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          if (url.startsWith('https://edge.example/')) {
+            return new Response(JSON.stringify({ candidates: [], providersUsed: [], degradedProviders: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url === 'https://api.vndb.org/kana/vn' || url.startsWith('https://itunes.apple.com/') || url.startsWith('https://www.googleapis.com/')) {
+            return new Response(JSON.stringify({ results: [], totalItems: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           if (url === '/works/catalog-overlay') {
             return new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -178,7 +184,9 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
 
         const rows = Array.from(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row')) as HappyElement[];
         expect(rows).toHaveLength(2);
-        for (const row of rows) {
+        const bgmRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'bangumi')!;
+        const tmdbRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'tmdb')!;
+        for (const row of [bgmRow, tmdbRow]) {
           const linkBtn = row.querySelector('[data-catalog-link-existing]') as HappyElement | null;
           const matBtn = row.querySelector('[data-catalog-materialize]') as HappyElement | null;
           expect(linkBtn).not.toBeNull();
@@ -188,8 +196,8 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
           expect(matBtn?.textContent?.trim()).toBe('+ 入库');
         }
 
-        // Row 1 -> linked status
-        (rows[0].querySelector('[data-catalog-link-existing]') as HappyElement).click();
+        // Bangumi row -> linked status
+        (bgmRow.querySelector('[data-catalog-link-existing]') as HappyElement).click();
         const pop1 = doc.querySelector('.tp-ws-link-popover[data-ws-link-popover]') as HappyElement | null;
         expect(pop1).not.toBeNull();
         const target1 = pop1?.querySelector('[data-ws-link-target="disco-elysium"]') as HappyElement | null;
@@ -200,24 +208,24 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
         expect(linkCalls).toHaveLength(1);
         expect(linkCalls[0].body).toMatchObject({ namespace: 'bangumi', externalId: '999001' });
         expect(doc.querySelector('.tp-ws-link-popover')).toBeNull();
-        const linkedBadge = rows[0].querySelector('a.tp-ws-linked-badge[data-ws-linked="linked"]');
+        const linkedBadge = bgmRow.querySelector('a.tp-ws-linked-badge[data-ws-linked="linked"]');
         expect(linkedBadge?.textContent?.trim()).toBe('✓ 已关联');
         expect(linkedBadge?.getAttribute('href')).toBe('/works/disco-elysium');
-        expect(rows[0].querySelector('a[data-catalog-title-slot]')?.getAttribute('href')).toBe('/works/disco-elysium');
+        expect(bgmRow.querySelector('a[data-catalog-title-slot]')?.getAttribute('href')).toBe('/works/disco-elysium');
         const toast = doc.getElementById('tp-global-toast') as HappyElement;
         expect(toast.hidden).toBe(false);
         expect(toast.textContent).toContain('已关联到《');
         expect(clearCacheSpy).toHaveBeenCalledTimes(1);
 
-        // Row 2 -> proposed status
-        (rows[1].querySelector('[data-catalog-link-existing]') as HappyElement).click();
+        // TMDB row -> proposed status
+        (tmdbRow.querySelector('[data-catalog-link-existing]') as HappyElement).click();
         const pop2 = doc.querySelector('.tp-ws-link-popover[data-ws-link-popover]') as HappyElement | null;
         expect(pop2).not.toBeNull();
         (pop2?.querySelector('[data-ws-link-target="disco-elysium"]') as HappyElement).click();
         await new Promise(r => setTimeout(r, 30));
 
         expect(linkCalls).toHaveLength(2);
-        const proposedBadge = rows[1].querySelector('span.tp-ws-linked-badge.is-proposed[data-ws-linked="proposed"]');
+        const proposedBadge = tmdbRow.querySelector('span.tp-ws-linked-badge.is-proposed[data-ws-linked="proposed"]');
         expect(proposedBadge?.textContent?.trim()).toBe('✓ 已提交关联');
         expect(toast.textContent).toContain('已提交关联建议');
         expect(clearCacheSpy).toHaveBeenCalledTimes(2);
