@@ -218,7 +218,9 @@ export const TIERMAKER_CSS = `
     }
     .tm-studio-split.is-visitor-readonly .tm-board .poster-art-wrap { border-radius: 8px !important; }
     .tm-studio-split.is-visitor-readonly .tm-board .poster-title,
-    .tm-studio-split.is-visitor-readonly .tm-board .poster-title a { font-size: 0.72rem !important; }
+    .tm-studio-split.is-visitor-readonly .tm-board .poster-title a {
+      display: block; white-space: normal; overflow-wrap: anywhere; font-size: 0.72rem !important;
+    }
   }
   .tm-board .poster-card .poster-badge-tr,
   .tm-board .poster-card .poster-tier-corner,
