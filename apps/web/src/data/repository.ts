@@ -9,6 +9,7 @@ import type { TouchedProtocolData } from '../utils/touched-protocol.js';
 import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
 import type { DefaultWorkVisibility } from '../utils/work-visibility.js';
+import type { AdminInviteCodeItem, CreateAdminInviteInput, CreateAdminInviteResult, RedeemInviteResult, RevokeAdminInviteResult } from '../utils/invite-codes.js';
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
 import type { WorkMergeRepository } from './work-merge.js';
 export type { TopicPageData, TopicPageItemData };
@@ -55,6 +56,8 @@ export interface SettingsPageData {
   study: DemoUserStudy;
   profile: WebUserProfile;
   canPublishPublicly: boolean;
+  isAdmin?: boolean;
+  adminInvites?: AdminInviteCodeItem[];
   personalizationEnabled?: boolean;
   nsfwMode?: NsfwDisplayMode;
   defaultWorkVisibility?: DefaultWorkVisibility;
@@ -427,6 +430,10 @@ export interface WebRepository extends Partial<WorkMergeRepository> {
   syncAllRssFeeds(): Promise<Array<{ handle: string; status: 'ok' | 'error'; message: string }>>;
   generateApiKey(handle: string, name: string, scopes: string[]): Promise<{ item: WebUserProfile['apiKeys'][number]; rawKey: string }>;
   revokeApiKey(handle: string, id: string): Promise<void>;
+  redeemInviteCode?(handle: string, rawCode: string, opts?: { skipIfAlreadyPublishable?: boolean }): Promise<RedeemInviteResult>;
+  listAdminInvites?(handle: string): Promise<{ ok: true; invites: AdminInviteCodeItem[] } | { ok: false; status: 403; error: 'forbidden' }>;
+  createAdminInvite?(handle: string, input: CreateAdminInviteInput): Promise<CreateAdminInviteResult>;
+  revokeAdminInvite?(handle: string, id: string): Promise<RevokeAdminInviteResult>;
 
   // Space, Discover & RSS
   getSpacePageData(targetHandle: string, viewerHandle: string | null): Promise<SpacePageData | null>;

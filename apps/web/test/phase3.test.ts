@@ -7,7 +7,10 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { Window } from 'happy-dom';
 
-vi.mock('node:dns/promises', () => ({ lookup: vi.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]) }));
+vi.mock('node:dns/promises', () => {
+  const lookup = async () => [{ address: '93.184.216.34', family: 4 }];
+  return { default: { lookup }, lookup };
+});
 const candidate = (namespace: string, externalId: string, extra: Partial<ExtractedWorkCandidate> = {}): ExtractedWorkCandidate => ({
   namespace, externalId, rawUrl: `https://example.com/${namespace}/${externalId}`, canonicalUrl: `https://example.com/${namespace}/${externalId}`,
   extractedTitle: '回声群岛 (Echo Isles)', extractedCategory: 'screen', releaseYear: 2020,

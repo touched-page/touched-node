@@ -32,10 +32,16 @@ export interface PublicPublishEligibilityInput {
   /** Set only after server-side verification of account age/activity evidence. */
   hasHighWeightOAuth?: boolean;
   verifiedBlogDomain?: boolean;
+  invitedUnlock?: boolean;
 }
 
 export function evaluatePublicPublishEligibility(input: PublicPublishEligibilityInput): boolean {
-  return input.hasHighWeightOAuth === true || input.verifiedBlogDomain === true || input.checkinDaysCount >= 30;
+  return (
+    input.invitedUnlock === true ||
+    input.hasHighWeightOAuth === true ||
+    input.verifiedBlogDomain === true ||
+    input.checkinDaysCount >= 30
+  );
 }
 
 export const RESERVED_HANDLES = new Set([

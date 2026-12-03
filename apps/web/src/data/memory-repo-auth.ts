@@ -1,5 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { getMemoryDefaultWorkVisibility, getMemoryNsfwMode, getMemoryPersonalizationEnabled } from './memory-repo-mutes-feed.js';
+import { codePointLength } from '../utils/limits.js';
+import {
+  generateInviteCode,
+  INVITE_MAX_USES_MAX,
+  INVITE_MAX_USES_MIN,
+  INVITE_NOTE_MAX,
+  isInviteAdminUser,
+  normalizeInviteCode,
+  resolveInviteCodeStatus,
+  type AdminInviteCodeItem,
+  type CreateAdminInviteInput,
+} from '../utils/invite-codes.js';
 import type {
   RegisterStudyInput,
   SetOAuthVisibilityInput,
@@ -31,10 +44,29 @@ type AuthMethods = Pick<
   | 'syncAllRssFeeds'
   | 'generateApiKey'
   | 'revokeApiKey'
+  | 'redeemInviteCode'
+  | 'listAdminInvites'
+  | 'createAdminInvite'
+  | 'revokeAdminInvite'
 >;
 
 export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
   const studies = store.state.studiesByHandle;
+  const toInviteItem = (row: NonNullable<typeof store.state.inviteCodes>[number]): AdminInviteCodeItem => ({
+    id: row.id,
+    code: row.code,
+    note: row.note,
+    maxUses: row.maxUses,
+    usedCount: row.usedCount,
+    expiresAt: row.expiresAt,
+    revokedAt: row.revokedAt,
+    createdAt: row.createdAt,
+    status: resolveInviteCodeStatus(row),
+  });
+  const isAdminHandle = (handle: string) => {
+    const profile = store.profileFor(handle);
+    return isInviteAdminUser({ handle, role: profile?.role });
+  };
 
   return {
     async resolveSession(token: string) {
@@ -86,10 +118,19 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
       const profile = store.profileFor(handle);
       if (!profile) return null;
       const rawMutes = store.state.mutesByHandle?.[handle] ?? [];
+      const isAdmin = isAdminHandle(handle);
+      const adminInvites = isAdmin
+        ? [...(store.state.inviteCodes ?? [])]
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+            .slice(0, 100)
+            .map(toInviteItem)
+        : undefined;
       return {
         study,
         profile,
         canPublishPublicly: store.canPublish(handle),
+        isAdmin,
+        adminInvites,
         personalizationEnabled: getMemoryPersonalizationEnabled(store, handle),
         nsfwMode: getMemoryNsfwMode(store, handle),
         defaultWorkVisibility: getMemoryDefaultWorkVisibility(store, handle),
@@ -133,6 +174,91 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
     },
     async revokeApiKey(handle: string, id: string) {
       store.revokeApiKey(id, handle);
+    },
+    async redeemInviteCode(handle: string, rawCode: string, opts?: { skipIfAlreadyPublishable?: boolean }) {
+      const code = normalizeInviteCode(rawCode);
+      if (!code) return { ok: false as const, status: 400 as const, code: 'invalid_code' as const, error: 'invalid_code' as const };
+      const profile = store.profileFor(handle);
+      if (!profile) return { ok: false as const, status: 404 as const, code: 'user_not_found' as const, error: 'user_not_found' as const };
+      if (profile.invitedUnlock) {
+        profile.canPublishPublicly = true;
+        return { ok: true as const, alreadyUnlocked: true, canPublishPublicly: true as const };
+      }
+      if (opts?.skipIfAlreadyPublishable && store.canPublish(handle)) {
+        return { ok: true as const, alreadyUnlocked: true, canPublishPublicly: true as const };
+      }
+      const list = store.state.inviteCodes ?? [];
+      const row = list.find(item => item.code === code);
+      if (!row) return { ok: false as const, status: 404 as const, code: 'invite_not_found' as const, error: 'invite_not_found' as const };
+      if (row.revokedAt) return { ok: false as const, status: 410 as const, code: 'invite_revoked' as const, error: 'invite_revoked' as const };
+      if (row.expiresAt && Date.parse(row.expiresAt) <= Date.now()) {
+        return { ok: false as const, status: 410 as const, code: 'invite_expired' as const, error: 'invite_expired' as const };
+      }
+      if (row.usedCount >= row.maxUses) {
+        return { ok: false as const, status: 409 as const, code: 'invite_exhausted' as const, error: 'invite_exhausted' as const };
+      }
+      row.usedCount += 1;
+      profile.invitedUnlock = true;
+      profile.canPublishPublicly = true;
+      store.save();
+      return { ok: true as const, alreadyUnlocked: false, canPublishPublicly: true as const };
+    },
+    async listAdminInvites(handle: string) {
+      if (!isAdminHandle(handle)) return { ok: false as const, status: 403 as const, error: 'forbidden' as const };
+      const invites = [...(store.state.inviteCodes ?? [])]
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .slice(0, 100)
+        .map(toInviteItem);
+      return { ok: true as const, invites };
+    },
+    async createAdminInvite(handle: string, input: CreateAdminInviteInput) {
+      if (!isAdminHandle(handle)) return { ok: false as const, status: 403 as const, error: 'forbidden' };
+      const maxUses = input.maxUses === undefined ? 1 : Number(input.maxUses);
+      if (!Number.isInteger(maxUses) || maxUses < INVITE_MAX_USES_MIN || maxUses > INVITE_MAX_USES_MAX) {
+        return { ok: false as const, status: 400 as const, error: 'invalid_max_uses' };
+      }
+      const note = typeof input.note === 'string' ? input.note.trim() : '';
+      if (codePointLength(note) > INVITE_NOTE_MAX) {
+        return { ok: false as const, status: 400 as const, error: 'note_too_long' };
+      }
+      let expiresAt: string | null = null;
+      if (input.expiresInDays !== undefined && input.expiresInDays !== null) {
+        const days = Number(input.expiresInDays);
+        if (!Number.isInteger(days) || days < 1 || days > 3650) {
+          return { ok: false as const, status: 400 as const, error: 'invalid_expires_in_days' };
+        }
+        expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+      }
+      store.state.inviteCodes ??= [];
+      const existingCodes = new Set(store.state.inviteCodes.map(item => item.code));
+      let code = '';
+      for (let i = 0; i < 8; i++) {
+        const candidate = generateInviteCode();
+        if (!existingCodes.has(candidate)) { code = candidate; break; }
+      }
+      if (!code) return { ok: false as const, status: 400 as const, error: 'code_generation_failed' };
+      const row = {
+        id: randomUUID(),
+        code,
+        createdByHandle: handle,
+        note,
+        maxUses,
+        usedCount: 0,
+        expiresAt,
+        revokedAt: null,
+        createdAt: new Date().toISOString(),
+      };
+      store.state.inviteCodes.unshift(row);
+      store.save();
+      return { ok: true as const, invite: toInviteItem(row) };
+    },
+    async revokeAdminInvite(handle: string, id: string) {
+      if (!isAdminHandle(handle)) return { ok: false as const, status: 403 as const, error: 'forbidden' };
+      const row = (store.state.inviteCodes ?? []).find(item => item.id === id);
+      if (!row) return { ok: false as const, status: 404 as const, error: 'not_found' };
+      row.revokedAt ??= new Date().toISOString();
+      store.save();
+      return { ok: true as const, id: row.id, revokedAt: row.revokedAt };
     },
   };
 }

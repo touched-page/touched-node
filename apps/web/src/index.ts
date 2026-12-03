@@ -120,12 +120,7 @@ export {
   type NsfwArticleLike,
   type NsfwCoverPresentation,
 } from './utils/nsfw.js';
-export {
-  VALID_DEFAULT_WORK_VISIBILITIES,
-  normalizeDefaultWorkVisibility,
-  parseDefaultWorkVisibilityStrict,
-  type DefaultWorkVisibility,
-} from './utils/work-visibility.js';
+export * from './utils/work-visibility.js';
 export {
   DISCOVER_FEED_DEFAULT_LIMIT,
   DISCOVER_FEED_MAX_LIMIT,
@@ -256,6 +251,7 @@ export * from './utils/verified-image-hosts.js';
 export { matchesCatalogSourceIdentity } from './utils/catalog-source-identity.js';
 export { resolveCatalogEdgeUrl } from './utils/catalog-edge-config.js';
 export * from './utils/personal-overlay.js';
+export * from './utils/invite-codes.js';
 export {
   validateAndNormalizeEmail,
   isSyntheticOAuthEmail,

@@ -16,6 +16,8 @@ import { renderSettingsProtocolSection } from './settings-protocol.js';
 import { renderSettingsMcpSection } from './settings-mcp.js';
 import { renderSettingsCatalogByokSection } from './settings-catalog-byok.js';
 import { renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
+import { renderSettingsAdminInvitesSection, renderSettingsInviteRedeemSection } from './settings-invites.js';
+import type { AdminInviteCodeItem } from '../utils/invite-codes.js';
 import {
   providerLabel,
   renderProviderIcon,
@@ -66,6 +68,8 @@ export interface SettingsViewModel {
   study: DemoUserStudy;
   profile: WebUserProfile;
   canPublishPublicly: boolean;
+  isAdmin?: boolean;
+  adminInvites?: AdminInviteCodeItem[];
   personalizationEnabled?: boolean;
   nsfwMode?: NsfwDisplayMode;
   defaultWorkVisibility?: 'public' | 'private';
@@ -91,6 +95,7 @@ export interface LoginViewModel {
   demoAccounts?: Array<{ handle: string; label: string }>;
   activeAuthTab?: 'signin' | 'signup';
   returnTo?: string;
+  inviteCode?: string;
   signupOpen?: boolean;
 }
 
@@ -108,18 +113,22 @@ export function renderSettings(vm: SettingsViewModel): string {
       ? t('settings.linuxdoVerified', { level: linuxdoAcc.trustLevel ?? 2 })
       : githubAcc?.highWeight || (profile.hasHighWeightOAuth && !linuxdoAcc?.highWeight)
         ? t('githubVerified')
-        : checkinCount >= 30
-          ? t('settings.activeDaysUnlocked')
-          : '';
+        : profile.invitedUnlock
+          ? t('invite.unlockedSource')
+          : checkinCount >= 30
+            ? t('settings.activeDaysUnlocked')
+            : '';
     const statusSourceLabel = linuxdoAcc?.highWeight
       ? t('settings.linuxdoVerified', { level: linuxdoAcc.trustLevel ?? 2 })
       : githubAcc?.highWeight || (profile.hasHighWeightOAuth && !linuxdoAcc?.highWeight)
         ? t('githubVerified')
-        : checkinCount >= 30
-          ? t('settings.activeDaysUnlocked')
-          : linuxdoAcc
-            ? `Linux.DO TL${linuxdoAcc.trustLevel ?? 0}`
-            : '';
+        : profile.invitedUnlock
+          ? t('invite.unlockedSource')
+          : checkinCount >= 30
+            ? t('settings.activeDaysUnlocked')
+            : linuxdoAcc
+              ? `Linux.DO TL${linuxdoAcc.trustLevel ?? 0}`
+              : '';
     const linkedProviders = new Set(accounts.map(a => a.provider));
     const unlinkedProviders = (['linuxdo', 'github', 'google'] as const).filter(p => providers[p] && !linkedProviders.has(p));
     const eligibilityNote = eligible && specificUnlockSource
@@ -134,6 +143,7 @@ export function renderSettings(vm: SettingsViewModel): string {
       eligible,
       checkinCount,
       domainVerified: Boolean(study.domainVerified),
+      invitedUnlock: Boolean(profile.invitedUnlock),
     });
 
     const connectRowHtml = unlinkedProviders.length
@@ -197,7 +207,7 @@ export function renderSettings(vm: SettingsViewModel): string {
               <span class="tp-identity-meta-group">
                 <span class="tp-meta-text">${t('checkinTotal', { count: checkinCount })}<span class="sr-only"> 累计签到 ${checkinCount} 天</span></span>
                 ${statusSourceLabel ? `<span class="tp-meta-text">${escapeHtml(statusSourceLabel)}</span>` : ''}
-                <span class="tp-meta-status ${eligible ? 'is-ok' : ''}">${eligible ? t('publishingUnlocked') : t('publishingLocked')}</span>
+                <span class="tp-meta-status ${eligible ? 'is-ok' : ''}" data-settings-publish-status>${eligible ? t('publishingUnlocked') : t('publishingLocked')}</span>
               </span>
             </div>
           </div>
@@ -320,6 +330,7 @@ export function renderSettings(vm: SettingsViewModel): string {
       ${renderSettingsProtocolSection(study.handle)}${vm.extraProtocolHtml ?? ''}
           </div>
           <div id="settings-account" class="tp-settings-anchor" data-settings-section="settings-account">
+      ${!isPersonalNode && !eligible ? renderSettingsInviteRedeemSection() : ''}
       ${renderSettingsFeedPrefsSection({ nsfwOnly: isPersonalNode, personalizationEnabled: vm.personalizationEnabled !== false, nsfwMode: vm.nsfwMode ?? vm.display.viewer?.nsfwMode ?? 'blur', defaultWorkVisibility: vm.defaultWorkVisibility ?? vm.display.viewer?.defaultWorkVisibility ?? 'public', mutes: vm.mutes ?? { mutedWorks: [], mutedUsers: [] } })}
       <section class="tp-settings-group" id="pwa-install" data-pwa-install-section>
         <div class="tp-sec-bar">
@@ -339,6 +350,7 @@ export function renderSettings(vm: SettingsViewModel): string {
           </div>
         </div>
       </section>
+      ${!isPersonalNode && vm.isAdmin ? renderSettingsAdminInvitesSection({ invites: vm.adminInvites ?? [], origin: vm.publicOrigin || 'https://touched.page' }) : ''}
 
       ${renderSettingsSessionSection(study.handle, display.locale)}
           </div>
@@ -363,13 +375,17 @@ export function renderSettings(vm: SettingsViewModel): string {
 
 export function renderLogin(vm: LoginViewModel): string {
   return withDisplayContext(vm.display, () => {
-    const { display, message = '', isError = false, demoAccounts = [], activeAuthTab = 'signin', returnTo = '', signupOpen = true } = vm;
+    const { display, message = '', isError = false, demoAccounts = [], activeAuthTab = 'signin', returnTo = '', inviteCode = '', signupOpen = true } = vm;
     const isSignupTab = signupOpen && activeAuthTab === 'signup';
     const providers = vm.providers ?? DEFAULT_PROVIDERS;
     const showDemo = vm.isDemoEnabled !== undefined ? vm.isDemoEnabled : demoEnabled();
     const hasAnyOAuth = providers.linuxdo || providers.github || providers.google;
-    const oauthQs = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : '';
+    const oauthParams = new URLSearchParams();
+    if (returnTo) oauthParams.set('returnTo', returnTo);
+    if (inviteCode) oauthParams.set('invite', inviteCode);
+    const oauthQs = oauthParams.toString() ? `?${oauthParams.toString()}` : '';
     const returnToInput = returnTo ? `<input type="hidden" name="returnTo" value="${escapeHtml(returnTo)}" />` : '';
+    const inviteInput = inviteCode ? `<input type="hidden" name="invite" value="${escapeHtml(inviteCode)}" />` : '';
 
     const secondaryProviders: string[] = [];
     if (providers.github) {
@@ -430,6 +446,7 @@ export function renderLogin(vm: LoginViewModel): string {
       </div>
     </div>
     ${message ? `<p role="${isError ? 'alert' : 'status'}" class="tp-settings-toast${isError ? ' is-error' : ''}">${escapeHtml(message)}</p>` : ''}
+    ${inviteCode ? `<p role="status" class="tp-settings-toast" data-login-invite-banner>${escapeHtml(t('invite.loginBanner'))}</p>` : ''}
     ${sessionBarHtml}
     <section class="tp-settings-group" data-auth-tabs-root>
       ${oauthSectionHtml}
@@ -441,7 +458,7 @@ export function renderLogin(vm: LoginViewModel): string {
       </div>`
         : `<p class="tp-oauth-empty-hint" data-signup-closed-notice>${escapeHtml(t('selfHost.signupClosed'))}</p>`}
       <form method="POST" action="/auth/signin" class="tp-settings-form" data-auth-panel="signin"${isSignupTab ? ' hidden' : ''}>
-        ${returnToInput}
+        ${returnToInput}${inviteInput}
         <label class="tp-field-compact"><span>${t('publicEmail')}</span><input name="email" type="email" required placeholder="reader@gmail.com" class="tp-input" autocomplete="email" /></label>
         <label class="tp-field-compact"><span>${t('password')}</span><input name="password" type="password" minlength="8" required class="tp-input" autocomplete="current-password" /></label>
         <div class="tp-auth-actions">
@@ -449,7 +466,7 @@ export function renderLogin(vm: LoginViewModel): string {
         </div>
       </form>
       ${signupOpen ? `<form method="POST" action="/auth/signup" class="tp-settings-form" data-auth-panel="signup"${isSignupTab ? '' : ' hidden'}>
-        ${returnToInput}
+        ${returnToInput}${inviteInput}
         <div class="tp-control-grid-2">
           <label class="tp-field-compact"><span>${t('studyAddress')}</span><input name="handle" required placeholder="@handle" class="tp-input" autocomplete="username" /></label>
           <label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" maxlength="${DISPLAY_NAME_MAX}" class="tp-input" autocomplete="nickname" /></label>

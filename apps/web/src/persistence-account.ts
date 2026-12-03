@@ -95,6 +95,7 @@ export function unbindMemoryOAuthAccount(
       checkinDaysCount: checkinCount,
       hasHighWeightOAuth: nextHighWeight,
       verifiedBlogDomain: Boolean(study.domainVerified),
+      invitedUnlock: Boolean(profile.invitedUnlock),
     });
   profile.hasHighWeightOAuth = nextHighWeight;
   profile.canPublishPublicly = nextCanPublish;

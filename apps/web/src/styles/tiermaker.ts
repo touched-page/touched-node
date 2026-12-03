@@ -371,17 +371,24 @@ export const SHARE_CSS = `
     }
   }
   .tp-poster-studio {
-    display: flex; flex-direction: column; gap: 1.15rem; max-width: 760px; margin: 0 auto; padding-bottom: 2.5rem;
+    display: flex; flex-direction: column; gap: 1.05rem; max-width: 760px; margin: 0 auto; padding-bottom: 2.5rem;
   }
-  .tp-poster-topbar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
-    padding-bottom: 0.85rem; border-bottom: 1px solid var(--tp-border);
-  }
-  .tp-poster-topbar-left {
-    display: flex; align-items: center; gap: 0.75rem;
+  .tp-poster-topbar,
+  .tp-poster-action-bar {
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.55rem;
+    padding-bottom: 0.72rem; border-bottom: 1px solid var(--tp-border);
   }
   .tp-poster-topbar-actions {
-    display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+    display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: nowrap; margin-left: auto;
+  }
+  .tp-poster-topbar-actions > .tp-icon-btn,
+  .tp-poster-topbar-actions > .pill.tp-icon-pill {
+    box-sizing: border-box;
+    width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px); min-width: var(--tp-ctrl-sm, 32px);
+    padding: 0; border-radius: 8px;
+  }
+  .tp-poster-topbar-actions > [data-download-share-png] {
+    height: var(--tp-ctrl-sm, 32px); min-height: var(--tp-ctrl-sm, 32px); border-radius: 8px;
   }
   .tp-poster-controls {
     display: flex; flex-direction: column; gap: 0.85rem; padding: 0.15rem 0 0.85rem;
@@ -466,6 +473,9 @@ export const SHARE_CSS = `
     font-size: 0.82rem; line-height: 1.3;
   }
   @media (max-width: 768px) {
+    .tp-poster-studio {
+      padding-bottom: 3rem;
+    }
     .tp-poster-control-row {
       grid-template-columns: 1fr 1fr;
     }

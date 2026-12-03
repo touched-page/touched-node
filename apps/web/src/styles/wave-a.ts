@@ -157,6 +157,18 @@ export const WAVE_A_CSS = `
       padding-bottom: 0.58rem !important;
       margin-bottom: 0 !important;
     }
+    .tp-poster-action-bar.tp-mobile-smart-sticky {
+      padding-top: max(0.75rem, env(safe-area-inset-top, 0px)) !important;
+      padding-bottom: 0.58rem !important;
+      margin-top: -0.85rem !important;
+      margin-bottom: 0 !important;
+      border-bottom: 1px solid var(--tp-border);
+    }
+  }
+  @media (display-mode: standalone) and (max-width: 768px) {
+    .tp-poster-action-bar.tp-mobile-smart-sticky {
+      margin-top: calc(-0.85rem - env(safe-area-inset-top, 0px)) !important;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .tp-mobile-smart-sticky {

@@ -48,7 +48,8 @@ export interface OAuthProviderAvailability {
   google: boolean;
 }
 export interface WebUserProfile {
-  userId?: string; checkinDaysCount?: number; canPublishPublicly?: boolean;
+  userId?: string; checkinDaysCount?: number; canPublishPublicly?: boolean; invitedUnlock?: boolean;
+  role?: 'user' | 'admin';
   rssSyncMode?: 'all' | 'cards_only';
   email: string; rssUrl: string; checkinDays: string[]; hasHighWeightOAuth: boolean; authUserId?: string;
   hasPasswordCredential?: boolean;
@@ -73,6 +74,17 @@ export interface WebPersistentState {
   personalizationByHandle?: Record<string, boolean>;
   nsfwModeByHandle?: Record<string, 'hide' | 'blur' | 'show'>;
   defaultWorkVisibilityByHandle?: Record<string, 'public' | 'private'>;
+  inviteCodes?: Array<{
+    id: string;
+    code: string;
+    createdByHandle?: string;
+    note: string;
+    maxUses: number;
+    usedCount: number;
+    expiresAt: string | null;
+    revokedAt: string | null;
+    createdAt: string;
+  }>;
   mutesByHandle?: Record<string, Array<{
     id: string;
     targetType: 'work' | 'user';
@@ -126,7 +138,7 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
     return study;
   }
   const profileFor = (handle: string) => state.profilesByHandle[handle];
-  const canPublish = (handle: string) => !!profileFor(handle)?.canPublishPublicly || evaluatePublicPublishEligibility({ checkinDaysCount: Math.max(profileFor(handle)?.checkinDays.length ?? 0, profileFor(handle)?.checkinDaysCount ?? 0), hasHighWeightOAuth: profileFor(handle)?.hasHighWeightOAuth, verifiedBlogDomain: studyFor(handle).domainVerified });
+  const canPublish = (handle: string) => !!profileFor(handle)?.canPublishPublicly || !!profileFor(handle)?.invitedUnlock || evaluatePublicPublishEligibility({ checkinDaysCount: Math.max(profileFor(handle)?.checkinDays.length ?? 0, profileFor(handle)?.checkinDaysCount ?? 0), hasHighWeightOAuth: profileFor(handle)?.hasHighWeightOAuth, verifiedBlogDomain: studyFor(handle).domainVerified, invitedUnlock: profileFor(handle)?.invitedUnlock });
   function footprint(handle: string, workId: string, st: DemoUserState, content: string): DemoFootprint {
     const work = state.works[workId];
     return { id: randomUUID(), workId, workTitle: work.primaryTitle, category: work.category, userHandle: handle,

@@ -16,6 +16,7 @@ import { registerBrandIconRoutes } from '../utils/brand-icons.js';
 import { sanitizeSafeRelativePath } from '../utils/work-discovery.js';
 import { isSignupAllowedForUserCount } from '../utils/self-host.js';
 import { registerOnboardingAndConsentRoutes } from './onboarding.routes.js';
+import { applyInviteCodeAfterEmailAuth, registerStandaloneInviteRoutes, resolveLoginInviteCode } from './invites.routes.js';
 import type { WebAppContext } from '../context.js';
 
 export const isDemoAuthEnabled = (override?: boolean): boolean => demoEnabled(override);
@@ -82,7 +83,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     for (const cookie of cookies) c.header('Set-Cookie', cookie, { append: true });
   };
 
-  const renderLoginHtml = async (message = '', isError = false, activeAuthTab: 'signin' | 'signup' = 'signin', returnTo = '') => {
+  const renderLoginHtml = async (message = '', isError = false, activeAuthTab: 'signin' | 'signup' = 'signin', returnTo = '', inviteCode = '') => {
     const [display, userCount] = await Promise.all([buildDisplayContext(), repo.countUsers()]);
     const signupOpen = isSignupAllowedForUserCount(userCount);
     const isDemoEnabled = isDemoAuthEnabled(ctx.options.enableDemoAuth);
@@ -101,7 +102,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         { handle: 'guest', label: t('switchGuest') },
       ];
     }
-    return renderLogin({ display, message, isError, providers, isDemoEnabled, demoAccounts, activeAuthTab: signupOpen ? activeAuthTab : 'signin', returnTo, signupOpen });
+    return renderLogin({ display, message, isError, providers, isDemoEnabled, demoAccounts, activeAuthTab: signupOpen ? activeAuthTab : 'signin', returnTo, inviteCode, signupOpen });
   };
 
   const renderSettingsResponse = async (
@@ -116,6 +117,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     return c.html(
       renderSettings({
         display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
+        isAdmin: data.isAdmin, adminInvites: data.adminInvites,
         personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, mutes: data.mutes,
         providers: getConfiguredOAuthProviders(), message, isError, rawKey,
         publicOrigin: origin, extraProtocolHtml: data.extraProtocolHtml,
@@ -146,9 +148,11 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
   if (!ctx.options.skipLoginRoute) {
   app.get('/login', async c => {
     const errorMessage = mapOAuthErrorMessage(c.req.query('error'));
-    const mode = c.req.query('mode') === 'signup' ? 'signup' : 'signin';
+    const inviteCode = resolveLoginInviteCode(c, publicOrigin(c).startsWith('https:'));
+    const rawMode = c.req.query('mode');
+    const mode = rawMode === 'signin' ? 'signin' : (rawMode === 'signup' || Boolean(inviteCode) ? 'signup' : 'signin');
     const returnTo = sanitizeSafeRelativePath(c.req.query('returnTo'));
-    return c.html(await renderLoginHtml(errorMessage, Boolean(errorMessage), mode, returnTo));
+    return c.html(await renderLoginHtml(errorMessage, Boolean(errorMessage), mode, returnTo, inviteCode));
   });
 
   app.post('/auth/switch', async c => {
@@ -199,13 +203,15 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         ).handle;
       }
       copyAuthCookies(c, response);
+      await applyInviteCodeAfterEmailAuth(c, ctx, owner, body.invite, signup);
       await sessionCookie(c, owner);
       const safeReturnTo = sanitizeSafeRelativePath(String(body.returnTo ?? ''));
       return c.redirect(safeReturnTo || `/@${owner}`, 303);
     } catch (error) {
       const safeReturnTo = sanitizeSafeRelativePath(String(body.returnTo ?? ''));
+      const fallbackInvite = typeof body.invite === 'string' ? body.invite.trim() : '';
       return c.html(
-        await renderLoginHtml(error instanceof Error ? error.message : t('authUnavailable'), true, signup ? 'signup' : 'signin', safeReturnTo),
+        await renderLoginHtml(error instanceof Error ? error.message : t('authUnavailable'), true, signup ? 'signup' : 'signin', safeReturnTo, fallbackInvite),
         400,
       );
     }
@@ -220,6 +226,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     oauthProviderName,
     renderSettingsResponse,
   });
+  registerStandaloneInviteRoutes(ctx, authRateLimit);
 
   const handleLogout = (allowJson: boolean) => async (c: any) => {
     const token = getCookie(c, 'tp_session_user');
@@ -259,10 +266,10 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       if (c.req.method === 'GET' && c.req.path === '/api/auth/sign-in/social') {
         const provider = encodeURIComponent(c.req.query('provider') || '');
         const params = new URLSearchParams();
-        const intent = c.req.query('intent');
-        const returnTo = c.req.query('returnTo');
-        if (intent) params.set('intent', intent);
-        if (returnTo) params.set('returnTo', returnTo);
+        for (const key of ['intent', 'returnTo', 'invite'] as const) {
+          const val = c.req.query(key);
+          if (val) params.set(key, val);
+        }
         const qs = params.toString();
         return c.redirect(`/api/auth/oauth/${provider}/start${qs ? `?${qs}` : ''}`, 302);
       }
@@ -274,18 +281,10 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         'x-forwarded-host': c.req.header('x-forwarded-host') || c.req.header('host') || new URL(origin).host,
         'x-forwarded-proto': c.req.header('x-forwarded-proto') || (origin.startsWith('https:') ? 'https' : 'http'),
       };
-      const contentType = c.req.header('content-type');
-      if (contentType) forwardHeaders['content-type'] = contentType;
-      const accept = c.req.header('accept');
-      if (accept) forwardHeaders.accept = accept;
-      const authHeader = c.req.header('authorization');
-      if (authHeader) forwardHeaders.authorization = authHeader;
-      const devUserHeader = c.req.header('x-user-id');
-      if (devUserHeader) forwardHeaders['x-user-id'] = devUserHeader;
-      const cfIp = c.req.header('cf-connecting-ip');
-      if (cfIp) forwardHeaders['cf-connecting-ip'] = cfIp;
-      const xff = c.req.header('x-forwarded-for');
-      if (xff) forwardHeaders['x-forwarded-for'] = xff;
+      for (const hKey of ['content-type', 'accept', 'authorization', 'x-user-id', 'cf-connecting-ip', 'x-forwarded-for']) {
+        const val = c.req.header(hKey);
+        if (val) forwardHeaders[hKey] = val;
+      }
 
       const response = await authRequest(c.req.path + new URL(c.req.url).search, {
         method: c.req.method,

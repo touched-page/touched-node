@@ -48,13 +48,14 @@ export interface ConnectedAccountsRenderInput {
   eligible: boolean;
   checkinCount: number;
   domainVerified: boolean;
+  invitedUnlock?: boolean;
 }
 
 export function renderSettingsConnectedAccounts(input: ConnectedAccountsRenderInput): {
   accountsHtml: string;
   oauthVisibilityForms: string[];
 } {
-  const { accounts, hasPasswordCredential, eligible, checkinCount, domainVerified } = input;
+  const { accounts, hasPasswordCredential, eligible, checkinCount, domainVerified, invitedUnlock } = input;
   const oauthVisibilityForms: string[] = [];
   if (!accounts.length) {
     return {
@@ -81,7 +82,7 @@ export function renderSettingsConnectedAccounts(input: ConnectedAccountsRenderIn
       }
 
       let willDropEligibility = false;
-      if (!isSoleMethod && eligible && !selfHost && checkinCount < 30 && !domainVerified) {
+      if (!isSoleMethod && eligible && !selfHost && !invitedUnlock && checkinCount < 30 && !domainVerified) {
         const remainingHasHighWeight = accounts.some(
           (other, otherIdx) => otherIdx !== idx && evaluateOAuthAccountHighWeight(other).highWeight,
         );

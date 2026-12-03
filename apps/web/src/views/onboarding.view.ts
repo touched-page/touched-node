@@ -7,6 +7,7 @@ export interface OnboardingViewModel {
   provider: string;
   handleValue?: string;
   displayNameValue?: string;
+  hasInvite?: boolean;
   message?: string;
   isError?: boolean;
 }
@@ -25,6 +26,7 @@ export function renderOnboarding(vm: OnboardingViewModel): string {
       provider,
       handleValue = '',
       displayNameValue = '',
+      hasInvite = false,
       message = '',
       isError = false,
     } = vm;
@@ -60,6 +62,7 @@ export function renderOnboarding(vm: OnboardingViewModel): string {
       <span class="tp-onboarding-shield">${shieldSvg}</span>
       <div class="tp-onboarding-reassurance-copy">
         <span class="tp-onboarding-provider-chip">${checkSvg}<span>${escapeHtml(t('onboarding.providerVerified', { provider: providerName }))}</span></span>
+        ${hasInvite ? `<span class="tp-meta-status is-ok" data-onboarding-invite-badge>${escapeHtml(t('invite.onboardingBadge'))}</span>` : ''}
         <p class="tp-onboarding-reassurance-title">${escapeHtml(t('onboarding.privacyTitle'))}</p>
         <p class="tp-onboarding-reassurance-body">${escapeHtml(t('onboarding.privacyBody'))}</p>
       </div>

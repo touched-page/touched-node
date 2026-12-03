@@ -16,9 +16,10 @@ import { renderDiscourseCopyClickHandler } from '../src/client/discourse-copy.js
 import { renderTiermakerShare } from '../src/client/tiermaker-share.js';
 import type { ClientScriptConfig } from '../src/client/index.js';
 
-vi.mock('node:dns/promises', () => ({
-  lookup: vi.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]),
-}));
+vi.mock('node:dns/promises', () => {
+  const lookup = async () => [{ address: '93.184.216.34', family: 4 }];
+  return { default: { lookup }, lookup };
+});
 
 const tempDirs: string[] = [];
 function makeTempCacheDir(): string {

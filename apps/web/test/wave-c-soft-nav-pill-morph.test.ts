@@ -326,7 +326,6 @@ describe('Wave C — Liquid-Glass Pill FLIP Morphing Animation', () => {
 
         // 1. Mobile dock CSS fallback: Library (166px) -> Settings (128px) + transitionend cleanup
         await winAny.__tpSoftNavigate('/settings', { mode: 'push' });
-        await waitMs(15);
 
         const settingsNav = doc.querySelector('.header-space-tabs') as HappyElement;
         const settingsGlider = settingsNav.querySelector('[data-liquid-glider]') as HappyElement;
@@ -349,7 +348,6 @@ describe('Wave C — Liquid-Glass Pill FLIP Morphing Animation', () => {
 
         // 2. Nearly same-width cross-pill: Settings (128px) -> Home (128.6px, delta 0.6px <= 1px)
         await winAny.__tpSoftNavigate('/', { mode: 'push' });
-        await waitMs(15);
 
         const homeNav = doc.querySelector('.header-space-tabs') as HappyElement;
         const homeGlider = homeNav.querySelector('[data-liquid-glider]') as HappyElement;
@@ -376,7 +374,6 @@ describe('Wave C — Liquid-Glass Pill FLIP Morphing Animation', () => {
         await winAny.__tpSoftNavigate('/@lin?tab=library', { mode: 'push' });
         await waitMs(350);
         await winAny.__tpSoftNavigate('/@lin?tab=me', { mode: 'pop' });
-        await waitMs(15);
 
         const samePillMeta = winAny.__tpSoftNav.getLastPillMorph();
         expect(samePillMeta?.itemsChanged).toBe(false);

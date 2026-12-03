@@ -39,6 +39,7 @@ export const DISCOVERY_MESSAGES = {
     'nav.pillSpace': '空间',
     'nav.pillTopic': '主题',
     'nav.pillEdit': '编辑',
+    'nav.pillPoster': '海报',
   },
   'zh-TW': {
     'discover.tabFollowing': '我關注的人',
@@ -80,6 +81,7 @@ export const DISCOVERY_MESSAGES = {
     'nav.pillSpace': '空間',
     'nav.pillTopic': '主題',
     'nav.pillEdit': '編輯',
+    'nav.pillPoster': '海報',
   },
   ja: {
     'discover.tabFollowing': 'フォロー中',
@@ -121,6 +123,7 @@ export const DISCOVERY_MESSAGES = {
     'nav.pillSpace': 'スペース',
     'nav.pillTopic': 'テーマ',
     'nav.pillEdit': '編集',
+    'nav.pillPoster': 'ポスター',
   },
   ko: {
     'discover.tabFollowing': '팔로잉',
@@ -162,6 +165,7 @@ export const DISCOVERY_MESSAGES = {
     'nav.pillSpace': '공간',
     'nav.pillTopic': '테마',
     'nav.pillEdit': '편집',
+    'nav.pillPoster': '포스터',
   },
   en: {
     'discover.tabFollowing': 'Following',
@@ -203,5 +207,6 @@ export const DISCOVERY_MESSAGES = {
     'nav.pillSpace': 'Space',
     'nav.pillTopic': 'Topic',
     'nav.pillEdit': 'Edit',
+    'nav.pillPoster': 'Poster',
   },
 } as const;

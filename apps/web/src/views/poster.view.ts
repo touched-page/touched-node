@@ -18,7 +18,8 @@ import {
   resolvePersonalNsfw,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
-import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
+import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { buildDiscourseExportPayload, renderCopyDiscourseButton } from '../utils/discourse-markdown.js';
 
 export interface PosterStudioOptions {
@@ -152,6 +153,24 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
     return `<div class="np-share-item" data-share-item-nsfw="${item.isNsfw}"><span class="np-share-item-thumb-wrap${item.isNsfw ? ' is-poster-nsfw-blur' : ''}"><img referrerpolicy="no-referrer" src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.cleanTitle)}" title="${escapeHtml(item.cleanTitle)}" class="np-share-thumb"${nc.imgAttrs}${item.noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${item.isNsfw ? nc.veilHtml : ''}</span><span class="np-share-item-title">${escapeHtml(item.cleanTitle)}</span></div>`;
   };
 
+  const isPersonalNode = Boolean(currentPersonalNodeState());
+  const libraryHref = isPersonalNode ? '/?tab=library' : `/@${encodeURIComponent(study.handle)}?tab=library`;
+  const customSpaceTabs: CustomSpaceTabItem[] = [
+    {
+      id: 'return',
+      label: t('library'),
+      href: libraryHref,
+      active: false,
+      attrs: 'data-pill-return-link="poster" data-return-kind="library"',
+    },
+    {
+      id: 'poster',
+      label: t('nav.pillPoster'),
+      active: true,
+      attrs: 'aria-current="page" data-poster-pill-current',
+    },
+  ];
+
   const bodyHtml = `
     <div class="tp-poster-studio"
       data-poster-studio
@@ -163,16 +182,13 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
       data-poster-global-labels="${escapeHtml(JSON.stringify(globalLabels))}"
       data-poster-topics="${escapeHtml(JSON.stringify(topicsPayload))}"
       data-poster-works="${escapeHtml(JSON.stringify(posterWorks))}">
-      <header class="tp-poster-topbar">
-        <div class="tp-poster-topbar-left">
-          <a href="/@${escapeHtml(study.handle)}?tab=library" class="pill tp-icon-pill tp-icon-btn" title="${escapeHtml(t('library.backToLibrary'))}" aria-label="${escapeHtml(t('library.backToLibrary'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span class="sr-only">← ${t('library')}</span></a>
-          <h1 class="serif-heading" style="font-size:1.25rem;margin:0;">${t('shareTastePoster')}</h1>
-        </div>
+      <h1 class="sr-only">${t('shareTastePoster')}</h1>
+      <header class="tp-poster-topbar tp-poster-action-bar tp-mobile-smart-sticky" data-poster-action-bar data-mobile-smart-sticky>
         <div class="tp-poster-topbar-actions">
           <span role="status" class="sr-only" data-copy-md-status aria-live="polite"></span>
           ${hasPublicExport ? renderCopyDiscourseButton('poster', { className: 'pill tp-icon-pill tp-icon-btn tp-copy-md-btn' }) : ''}
           <button type="button" class="tp-btn-solid tp-btn-sm" data-download-share-png>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:0.35rem;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>${t('downloadHighResolutionPng')}</span>
           </button>
         </div>
@@ -272,6 +288,8 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
     return renderPageLayout({
       title: `${defaultTitle} · ${t('shareTastePoster')}`,
       activeNav: 'work',
+      customSpaceTabs,
+      customSpaceTabsLabel: t('shareTastePoster'),
       bodyHtml,
       locale: vm.display.locale,
       currentUser: vm.display.viewer,

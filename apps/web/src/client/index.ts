@@ -19,6 +19,7 @@ import { renderExternalNodesFeedScript } from './external-nodes-feed.js';
 import { renderPwaInstallScript } from './pwa-install.js';
 import { renderPwaShareScript } from './pwa-share.js';
 import { renderSettingsNavScript } from './settings-nav.js';
+import { renderSettingsInvitesScript } from './settings-invites.js';
 import { renderToastScript } from './toast.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
 import { renderReportDialogScript } from './report-dialog.js';
@@ -282,5 +283,5 @@ ${clicks}
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }

@@ -75,6 +75,7 @@ export function registerOnboardingAndConsentRoutes(ctx: WebAppContext, deps: Onb
     }
 
     let pendingProvider = '';
+    let hasInvite = false;
     try {
       const response = await authRequest('/api/auth/onboarding/pending', {
         method: 'GET',
@@ -82,9 +83,10 @@ export function registerOnboardingAndConsentRoutes(ctx: WebAppContext, deps: Onb
       });
       copyAuthCookies(c, response);
       if (response.ok) {
-        const data = (await response.json()) as { valid?: boolean; provider?: string };
+        const data = (await response.json()) as { valid?: boolean; provider?: string; hasInvite?: boolean };
         if (data.valid && typeof data.provider === 'string' && data.provider) {
           pendingProvider = data.provider;
+          hasInvite = Boolean(data.hasInvite);
         }
       }
     } catch (error) {
@@ -103,6 +105,7 @@ export function registerOnboardingAndConsentRoutes(ctx: WebAppContext, deps: Onb
         provider: pendingProvider,
         handleValue: '',
         displayNameValue: '',
+        hasInvite,
       }),
     );
   });

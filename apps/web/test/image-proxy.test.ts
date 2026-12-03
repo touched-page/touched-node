@@ -6,7 +6,10 @@ import { proxyImageUrl } from '../src/i18n.js';
 import { renderLibraryWorkbenchEvents } from '../src/client/library-workbench-events.js';
 import { renderLibraryWorkbenchSetup } from '../src/client/library-workbench-setup.js';
 
-vi.mock('node:dns/promises', () => ({ lookup: vi.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]) }));
+vi.mock('node:dns/promises', () => {
+  const lookup = async () => [{ address: '93.184.216.34', family: 4 }];
+  return { default: { lookup }, lookup };
+});
 
 const doubanCover = 'https://img1.doubanio.com/view/subject/l/public/s1074291.jpg';
 const config = { i18nStrings: { saved: 'Saved', saveFailed: 'Failed', sourceNames: {} } } as Parameters<typeof renderLibraryWorkbenchEvents>[0];

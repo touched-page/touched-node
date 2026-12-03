@@ -261,8 +261,115 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     white-space: nowrap;
   }
 
+  /* Anonymous Invite Codes — Redeem & Admin Generator (/settings #settings-account) */
+  .tp-invite-code-input {
+    font-family: var(--tp-font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .tp-invite-redeem-form .tp-input {
+    height: var(--tp-ctrl-md, 36px);
+  }
+  .tp-invite-redeem-form .tp-btn-solid {
+    height: var(--tp-ctrl-md, 36px);
+  }
+  .tp-admin-invite-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.72rem;
+    min-width: 0;
+  }
+  .tp-admin-invite-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1.15rem;
+  }
+  .tp-admin-invite-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+    min-width: 0;
+  }
+  .tp-admin-invite-sublabel {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--tp-ink-secondary);
+  }
+  .tp-admin-invite-submit-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .tp-admin-invite-submit-row .tp-input {
+    height: var(--tp-ctrl-md, 36px);
+  }
+  .tp-admin-invite-submit-row .tp-btn-solid {
+    height: var(--tp-ctrl-md, 36px);
+  }
+  .tp-invite-code-tag {
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    color: var(--tp-ink);
+  }
+  .tp-invite-note {
+    font-size: 0.76rem;
+    color: var(--tp-ink-muted);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tp-invite-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    flex-shrink: 0;
+  }
+  .tp-invite-row-actions > .tp-icon-btn {
+    box-sizing: border-box;
+    width: var(--tp-ctrl-sm, 32px);
+    height: var(--tp-ctrl-sm, 32px);
+    min-width: var(--tp-ctrl-sm, 32px);
+    padding: 0;
+    border-radius: 8px;
+  }
+  .tp-invite-row-actions > .tp-btn-sm {
+    height: var(--tp-ctrl-sm, 32px);
+    min-height: var(--tp-ctrl-sm, 32px);
+  }
+  .tp-setting-control > [data-invite-unlocked-badge] {
+    align-self: flex-start;
+  }
+
   /* Mobile /settings Scheme A Overrides (<= 860px, Zero Box-in-Box) */
   @media (max-width: 860px) {
+    .tp-invite-redeem-form,
+    .tp-admin-invite-submit-row {
+      flex-wrap: wrap;
+    }
+    .tp-invite-redeem-form .tp-input,
+    .tp-admin-invite-submit-row .tp-input {
+      flex: 1 1 11rem;
+    }
+    .tp-invite-redeem-form button,
+    .tp-admin-invite-submit-row button {
+      margin-inline-start: auto;
+    }
+    .tp-admin-invite-controls {
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .tp-admin-invite-group {
+      width: 100%;
+    }
+    .tp-invite-row {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tp-invite-row-actions {
+      margin-left: auto;
+    }
     .tp-settings-shell .tp-handle-field {
       padding-bottom: 0.65rem;
       margin-bottom: 0.2rem;

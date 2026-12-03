@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { PGlite, type PGliteInterface, type Transaction as PGliteTransaction } from '@electric-sql/pglite';
 import pg from 'pg';
 import { applySchema } from './schema.js';
+import { acquirePooledPersonalNodePGlite } from './db-test-pool.js';
 
 export type StorageKind = 'pglite' | 'postgres';
 export type DatabaseKind = StorageKind;
@@ -127,7 +128,10 @@ function createRunner(
   };
 }
 
-function createPgliteAdapter(client: PGliteInterface): PersonalNodeDb {
+function createPgliteAdapter(
+  client: PGliteInterface,
+  onClose?: () => Promise<void>,
+): PersonalNodeDb {
   let closed = false;
 
   const queryPglite = async <T extends Record<string, unknown> = Record<string, unknown>>(
@@ -185,7 +189,11 @@ function createPgliteAdapter(client: PGliteInterface): PersonalNodeDb {
     async close(): Promise<void> {
       if (closed) return;
       closed = true;
-      await client.close();
+      if (onClose) {
+        await onClose();
+      } else {
+        await client.close();
+      }
     },
   };
 }
@@ -278,6 +286,13 @@ export async function openDatabase(options?: OpenDatabaseOptions): Promise<Perso
       await db.close();
       throw error;
     }
+  }
+
+  if (!target.dataDir && process.env.VITEST === 'true') {
+    const leased = await acquirePooledPersonalNodePGlite(async client => {
+      await applySchema(createPgliteAdapter(client));
+    });
+    return createPgliteAdapter(leased.client, leased.release);
   }
 
   if (target.dataDir) {
