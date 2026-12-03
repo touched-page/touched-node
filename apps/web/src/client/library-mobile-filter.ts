@@ -75,7 +75,7 @@ export function renderLibraryMobileFilterSetup(): string {
     };
     const restoreGlassPopover = (pop) => {
       if (!pop) return;
-      pop.classList.remove('is-open', 'is-portaled');
+      pop.classList.remove('is-open', 'is-portaled', 'is-desktop-right');
       pop.style.cssText = '';
       const body = pop.querySelector(':scope > .pn-filter-body') || pop.querySelector('.pn-filter-body');
       if (body) body.classList.remove('has-scroll-bottom');

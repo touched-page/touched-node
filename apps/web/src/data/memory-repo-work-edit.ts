@@ -7,15 +7,16 @@ import {
   STATUS_TEXT_MAX,
   TOPIC_CONTEXT_NOTE_MAX,
   TOPIC_TITLE_MAX,
+  truncateCodePoints,
   URL_MAX,
   weightedTextLength,
-  WORK_TITLE_MAX,
 } from '../utils/limits.js';
-import { mergeTitlesI18n, removeWorkTitleAlias } from '../utils/work-titles.js';
+import { addWorkTitleAlias, removeWorkTitleAlias, titlesI18nEqual } from '../utils/work-titles.js';
 import type { DemoUserState } from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { getMemoryDefaultWorkVisibility } from './memory-repo-mutes-feed.js';
 import type {
+  AddWorkAliasResult,
   DeleteWorkAliasResult,
   WebRepository,
   WorkEditMutationInput,
@@ -25,8 +26,15 @@ import type {
 
 type WorkEditMethods = Pick<
   WebRepository,
-  'getWorkEditPageData' | 'saveWorkEdit' | 'deleteWorkAlias' | 'deleteWorkFromLibrary'
+  'getWorkEditPageData' | 'saveWorkEdit' | 'addWorkAlias' | 'deleteWorkAlias' | 'deleteWorkFromLibrary'
 >;
+
+function aliasErrorMessage(reason: 'empty' | 'too_long' | 'placeholder' | 'cap_exceeded'): string {
+  if (reason === 'too_long') return t('limits.workTitleTooLong');
+  if (reason === 'cap_exceeded') return t('workEdit.aliasCapReached');
+  if (reason === 'placeholder') return t('workEdit.aliasInvalid');
+  return t('workEdit.aliasEmpty');
+}
 
 export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMethods {
   const studies = store.state.studiesByHandle;
@@ -123,14 +131,29 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
       }
 
       if (!isScopedTab || activeTab === 'curation') {
-        const rawTags = Array.isArray(body.tags) ? body.tags : String(body.tags ?? '').split(/[,，]/);
-        const tags = [
-          ...new Set(rawTags.map((tg: unknown) => String(tg).trim().replace(/^#+/, '').trim()).filter(Boolean)),
-        ] as string[];
-        const allTags = new Set([
-          ...study.states.filter(st => st.workId !== workId).flatMap(st => st.tags || []),
-          ...tags,
-        ]);
+        const tagsProvided = body.tags !== undefined || body.tagsPresent === '1' || body.tagsPresent === true;
+        const topicsProvided = body.topicsPresent === '1' || body.topicsPresent === true || body.topicIds !== undefined;
+        const rawTagsList = Array.isArray(body.tags)
+          ? body.tags.flatMap(tg => String(tg ?? '').split(/[,，]/))
+          : String(body.tags ?? '').split(/[,，]/);
+        const tags = tagsProvided
+          ? [
+              ...new Set(
+                rawTagsList
+                  .map(tg => truncateCodePoints(tg.trim().replace(/^#+/, '').trim(), 40).trim())
+                  .filter(Boolean),
+              ),
+            ]
+          : (userState.tags || []);
+        if (tagsProvided) {
+          const allTags = new Set([
+            ...study.states.filter(st => st.workId !== workId).flatMap(st => st.tags || []),
+            ...tags,
+          ]);
+          if (tags.length > 50 || allTags.size > 50) {
+            return { kind: 'error', status: 400, error: t('organizationLimit') };
+          }
+        }
         const topicTitle = String(body.topicTitle ?? '').trim();
         if (topicTitle && codePointLength(topicTitle) > TOPIC_TITLE_MAX) {
           return { kind: 'error', status: 400, error: t('library.invalidThemeListTitle') };
@@ -138,16 +161,16 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         if (body.topicNote !== undefined && codePointLength(String(body.topicNote).trim()) > TOPIC_CONTEXT_NOTE_MAX) {
           return { kind: 'error', status: 400, error: t('limits.topicNoteTooLong') };
         }
-        if (
-          allTags.size > 50 ||
-          (topicTitle && !study.topics.some(tp => tp.title === topicTitle) && study.topics.length >= 50)
-        ) {
+        if (topicTitle && !study.topics.some(tp => tp.title === topicTitle) && study.topics.length >= 50) {
           return { kind: 'error', status: 400, error: t('organizationLimit') };
         }
         userState.updatedAt = todayIso();
         const curRating = userState.rating;
+        if (tagsProvided) {
+          userState.tags = tags.slice(0, 50);
+        }
 
-        if (activeTab === 'curation' || body.topicIds !== undefined) {
+        if (topicsProvided) {
           const rawTopicIds = body.topicIds;
           const submittedKeys = [
             ...new Set(
@@ -156,37 +179,31 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
                 .filter(Boolean),
             ),
           ];
-          const effectiveKeys =
-            submittedKeys.length > 0
-              ? submittedKeys
-              : body.topicIds === undefined
-                ? tags.map(tg => study.topics.find(tp => tp.title === tg)?.id ?? `tag:${tg}`)
-                : [];
           const attachedTopicIds = new Set<string>();
-          const attachedTitles: string[] = [];
 
-          for (const key of effectiveKeys) {
-            let tp = key.startsWith('tag:')
-              ? study.topics.find(item => item.title === key.slice(4).trim())
-              : study.topics.find(item => item.id === key);
-            if (!tp) {
-              const title = (key.startsWith('tag:') ? key.slice(4) : key).trim();
-              if (title && codePointLength(title) > TOPIC_TITLE_MAX) {
+          for (const key of submittedKeys) {
+            const isPrefixedNew = key.startsWith('new:') || key.startsWith('tag:');
+            const titleCandidate = (isPrefixedNew ? key.slice(4) : key).trim();
+            let tp = isPrefixedNew
+              ? study.topics.find(item => item.title === titleCandidate)
+              : study.topics.find(item => item.id === key || item.title === key);
+            if (!tp && titleCandidate) {
+              if (codePointLength(titleCandidate) > TOPIC_TITLE_MAX) {
                 return { kind: 'error', status: 400, error: t('library.invalidThemeListTitle') };
               }
-              if (title && study.topics.length < 50) {
-                tp = {
-                  id: `topic-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-                  title,
-                  description: title,
-                  items: [],
-                };
-                study.topics.push(tp);
+              if (study.topics.length >= 50) {
+                return { kind: 'error', status: 400, error: t('organizationLimit') };
               }
+              tp = {
+                id: `topic-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+                title: titleCandidate,
+                description: titleCandidate,
+                items: [],
+              };
+              study.topics.push(tp);
             }
             if (tp) {
               attachedTopicIds.add(tp.id);
-              attachedTitles.push(tp.title);
               const rawScore = body[`topicScore_${key}`] ?? body[`topicScore_${tp.id}`];
               const score = normalizeRating(rawScore) ?? 0;
               const note = String(body[`topicNote_${key}`] ?? body[`topicNote_${tp.id}`] ?? '').trim();
@@ -211,14 +228,12 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
               tp.items = tp.items.filter(i => i.workId !== workId);
             }
           }
-          userState.tags = [...new Set(attachedTitles)].slice(0, 50);
-        } else {
-          userState.tags = tags.slice(0, 50);
         }
 
         if (topicTitle) {
           let tp = study.topics.find(item => item.title === topicTitle);
           if (!tp) {
+            if (study.topics.length >= 50) return { kind: 'error', status: 400, error: t('organizationLimit') };
             tp = { id: `topic-${Date.now().toString(36)}`, title: topicTitle, description: topicTitle, items: [] };
             study.topics.push(tp);
           }
@@ -250,6 +265,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         const defaultCover = work.coverUrl || '';
         const rawSort = body.sortTitle !== undefined ? String(body.sortTitle ?? '').trim() : (userState.sortTitle ?? '');
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
+        const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
         const rawCover =
           body.customCoverUrl !== undefined ? String(body.customCoverUrl ?? '').trim() : (userState.customCoverUrl ?? '');
         const rawBackdrop =
@@ -258,9 +274,6 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
             : (userState.customBackdropUrl ?? '');
         if (codePointLength(rawSort) > SORT_TITLE_MAX) {
           return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
-        }
-        if (rawAlias && codePointLength(rawAlias) > WORK_TITLE_MAX) {
-          return { kind: 'error', status: 400, error: t('limits.workTitleTooLong') };
         }
         if (rawCover.length > URL_MAX || rawBackdrop.length > URL_MAX) {
           return { kind: 'error', status: 400, error: t('limits.urlTooLong') };
@@ -277,10 +290,16 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           work.isNsfw = nextNsfw;
         }
         if (rawAlias) {
-          const seed = Object.keys(work.titlesI18n ?? {}).length === 0 && work.primaryTitle
-            ? [{ title: work.primaryTitle, namespace: work.sourceRefs[0]?.namespace }, { title: rawAlias }]
-            : [{ title: rawAlias }];
-          work.titlesI18n = mergeTitlesI18n(work.titlesI18n, seed);
+          const aliasRes = addWorkTitleAlias(work.titlesI18n, {
+            title: rawAlias,
+            locale: rawAliasLocale,
+            primaryTitle: work.primaryTitle,
+            sourceNamespace: work.sourceRefs[0]?.namespace,
+          });
+          if (!aliasRes.ok) {
+            return { kind: 'error', status: 400, error: aliasErrorMessage(aliasRes.reason) };
+          }
+          work.titlesI18n = aliasRes.next;
         }
         const defaultBackdrop = work.backdropUrl || '';
         const isDataImageUri = (u: string | null | undefined) => /^data:image\//i.test((u || '').trim());
@@ -311,6 +330,41 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
       store.performDailyCheckin(handle, todayIso());
       store.save();
       return { kind: 'saved_state', state: userState };
+    },
+
+    async addWorkAlias(
+      handle: string,
+      workId: string,
+      input: { title: string; locale?: string },
+    ): Promise<AddWorkAliasResult> {
+      if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) {
+        return { ok: false, status: 404, error: t('sources.workNotFound') };
+      }
+      const study = studies[handle];
+      if (!study.states.some(st => st.workId === workId)) {
+        return { ok: false, status: 403, error: t('ownStudyOnly') };
+      }
+      const work = works[workId];
+      const added = addWorkTitleAlias(work.titlesI18n, {
+        title: input.title,
+        locale: input.locale,
+        primaryTitle: work.primaryTitle,
+        sourceNamespace: work.sourceRefs[0]?.namespace,
+      });
+      if (!added.ok) return { ok: false, status: 400, error: aliasErrorMessage(added.reason) };
+      if (!titlesI18nEqual(work.titlesI18n, added.next)) {
+        work.titlesI18n = added.next;
+        store.save();
+      }
+      return {
+        ok: true,
+        locale: added.locale,
+        badge: added.badge,
+        title: added.title,
+        duplicate: added.duplicate,
+        titlesI18n: added.next,
+        message: added.duplicate ? t('workEdit.aliasDuplicate') : t('workEdit.aliasAdded'),
+      };
     },
 
     async deleteWorkAlias(

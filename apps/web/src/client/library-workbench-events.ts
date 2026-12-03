@@ -32,9 +32,10 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       if (saveBtn) saveBtn.classList.toggle('is-dirty', anyDirty);
     };
     const markWorkEditPanelDirty = (targetEl) => {
-      if (!targetEl || !targetEl.closest || targetEl.type === 'hidden' || targetEl.closest('[data-source-link-input]')) return;
+      if (!targetEl || !targetEl.closest || targetEl.type === 'hidden' || targetEl.closest('[data-source-link-input]') || targetEl.closest('[data-work-alias-composer]')) return;
       const panel = targetEl.closest('[data-work-edit-panel]');
       if (!panel) return;
+      if (panel.getAttribute('data-work-edit-panel') === 'curation' && typeof syncCurationPanelDirtyState === 'function' && syncCurationPanelDirtyState(panel)) return;
       panel.setAttribute('data-panel-dirty', 'true');
       const tabId = panel.getAttribute('data-work-edit-panel');
       const tabBtn = tabId ? (document.querySelector('[role="tab"][data-work-edit-tab="' + tabId + '"]') || document.querySelector('[data-work-edit-tab="' + tabId + '"]')) : null;
@@ -63,6 +64,12 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
         activeList.innerHTML = '';
         activeList._initialRows.forEach((r) => addWorkEditTopicRow(r.title, false, r.score, r.note));
         if (typeof syncWorkEditTopicsDom === 'function') syncWorkEditTopicsDom(false);
+      }
+      const personalTagsWrap = panel.querySelector('[data-personal-tags-active]');
+      if (personalTagsWrap && Array.isArray(personalTagsWrap._initialPersonalTags) && typeof addPersonalTagChip === 'function') {
+        personalTagsWrap.innerHTML = '';
+        personalTagsWrap._initialPersonalTags.forEach((tg) => addPersonalTagChip(tg, false));
+        if (typeof syncPersonalTagsDom === 'function') syncPersonalTagsDom(false);
       }
       panel.querySelectorAll('.pn-tier-choice').forEach((lbl) => {
         const rb = lbl.querySelector('input[type="radio"]');

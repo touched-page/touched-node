@@ -123,6 +123,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
     const libraryView = requestedTab === 'tier' || rawView === 'tiermaker' ? 'tiermaker' : rawView === 'inbox' ? 'inbox' : 'workbench';
     const resonanceFilter = query.resonance || 'all';
     const requestedTopicParam = query.topic || '';
+    const requestedTagParam = (query.tag || '').trim();
     const viewer = viewerHandle ? vm.viewerStudy ?? undefined : undefined;
     const viewerWorkIdsSet = new Set((viewer?.states ?? []).map(s => s.workId));
     const viewerRatedWorkIdsSet = new Set<string>();
@@ -316,6 +317,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
       libraryView,
       resonanceFilter,
       requestedTopicParam,
+      requestedTagParam,
       stageState,
       stageWork,
       renderSidebarGroup,

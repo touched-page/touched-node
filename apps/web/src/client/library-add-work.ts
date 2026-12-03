@@ -102,8 +102,8 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
           closeMobMoreMenus();
           const filterPop = document.getElementById('pn-filter-popover');
           if (filterPop && filterPop.classList.contains('is-open')) {
-            filterPop.classList.remove('is-open');
-            if (typeof applyLibraryFilters === 'function') applyLibraryFilters();
+            if (typeof closeDesktopLibFilterPopover === 'function') closeDesktopLibFilterPopover(false);
+            else filterPop.classList.remove('is-open');
           }
           openStageDialog(dlg);
           if (typeof dlg.focus === 'function') dlg.focus({ preventScroll: true });

@@ -66,7 +66,42 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     background: var(--tp-bg-solid); color: var(--tp-ink); font-weight: 600;
   }
   .pn-stage-tags-bar {
-    gap: 0.35rem; align-items: center;
+    gap: 0.38rem; align-items: center;
+  }
+  .pn-stage-tags-bar .pn-tag-chip {
+    background: transparent; border: none; padding: 0; border-radius: 0;
+  }
+  .pn-tag-chip .badge-topic.pn-stage-tag-link {
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 26px; padding: 0 0.65rem; border-radius: 999px;
+    background: var(--tp-accent-soft); border: 1px solid rgba(96, 165, 250, 0.3);
+    color: var(--tp-accent); font-family: var(--tp-font-sans); font-size: 0.76rem; font-weight: 600;
+    line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .pn-tag-chip .badge-topic.pn-stage-tag-link:hover,
+  .pn-tag-chip .badge-topic.pn-stage-tag-link:focus-visible {
+    background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.56); color: #EFF6FF;
+    outline: none;
+  }
+  .pn-tag-chip .badge-topic.pn-stage-tag-link:focus-visible {
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.38);
+  }
+  .pn-tag-chip .badge-topic.pn-stage-tag-link.is-active {
+    background: rgba(59, 130, 246, 0.32); border-color: #60A5FA; color: #FFFFFF;
+    box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.42);
+  }
+  html[data-theme="light"] .pn-tag-chip .badge-topic.pn-stage-tag-link {
+    background: rgba(59, 130, 246, 0.1); border-color: rgba(37, 99, 235, 0.26); color: #1D4ED8;
+  }
+  html[data-theme="light"] .pn-tag-chip .badge-topic.pn-stage-tag-link:hover,
+  html[data-theme="light"] .pn-tag-chip .badge-topic.pn-stage-tag-link:focus-visible {
+    background: rgba(59, 130, 246, 0.18); border-color: #3B82F6; color: #1E40AF;
+  }
+  html[data-theme="light"] .pn-tag-chip .badge-topic.pn-stage-tag-link.is-active {
+    background: #2563EB; border-color: #1D4ED8; color: #FFFFFF;
+    box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.32);
   }
   .pn-tag-chip {
     display: inline-flex; align-items: center; gap: 0.15rem;
@@ -121,13 +156,16 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     display: flex; align-items: center; gap: 0.45rem; max-width: 390px;
   }
   .pn-tag-composer-row > .pn-edit-input {
-    height: var(--tp-ctrl-md); padding: 0 0.75rem; font-size: 0.82rem; flex: 1 1 auto;
+    box-sizing: border-box; height: var(--tp-ctrl-md, 36px); padding: 0 0.75rem;
+    font-size: 0.82rem; line-height: 1; flex: 1 1 auto; min-width: 0;
   }
   .pn-tag-composer-row > [data-add-tag-btn] {
-    height: var(--tp-ctrl-md); padding: 0 0.85rem; font-size: 0.8rem; white-space: nowrap; flex-shrink: 0;
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-md, 36px); padding: 0 0.85rem; font-size: 0.8rem; line-height: 1;
+    white-space: nowrap; flex-shrink: 0;
   }
   .pn-tag-suggestions {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.32rem; margin-top: 0.05rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.1rem;
   }
   .pn-tag-suggestions[hidden],
   .pn-tag-sug-pill[hidden],
@@ -135,19 +173,33 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     display: none !important;
   }
   .pn-tag-sug-label {
-    font-size: 0.74rem; color: var(--tp-ink-muted); margin-right: 0.15rem;
+    font-size: 0.74rem; color: var(--tp-ink-muted); margin-right: 0.15rem; line-height: 1.4;
   }
   .pn-tag-sug-pill {
-    height: 25px; padding: 0 0.58rem; border-radius: 999px;
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 28px; height: auto; padding: 0.25rem 0.68rem; border-radius: 999px;
     border: 1px solid var(--tp-border-strong); background: var(--tp-bg-inset);
-    color: var(--tp-ink-secondary); font-family: var(--tp-font-mono); font-size: 0.72rem;
+    color: var(--tp-ink-secondary); font-family: var(--tp-font-sans); font-size: 0.76rem; font-weight: 500;
+    line-height: 1.25; white-space: nowrap;
     cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
   }
-  .pn-tag-sug-pill:hover {
-    border-color: var(--tp-accent); color: var(--tp-ink);
+  .pn-tag-sug-pill:hover,
+  .pn-tag-sug-pill:focus-visible {
+    border-color: var(--tp-accent); background: var(--tp-accent-soft); color: var(--tp-ink); outline: none;
   }
   .pn-tag-sug-pill.is-active {
     background: var(--tp-accent-soft); border-color: var(--tp-accent); color: var(--tp-accent); font-weight: 700;
+  }
+  html[data-theme="light"] .pn-tag-sug-pill {
+    background: #FFFFFF; border-color: rgba(15, 23, 42, 0.14); color: #334155;
+  }
+  html[data-theme="light"] .pn-tag-sug-pill:hover,
+  html[data-theme="light"] .pn-tag-sug-pill:focus-visible {
+    background: rgba(59, 130, 246, 0.1); border-color: #3B82F6; color: #1D4ED8;
+  }
+  html[data-theme="light"] .pn-tag-sug-pill.is-active {
+    background: rgba(59, 130, 246, 0.14); border-color: #2563EB; color: #1D4ED8;
   }
 
   /* Emby Full-Viewport Ambient Detail View on /works/:id */
@@ -329,4 +381,111 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     color: var(--tp-ink-secondary);
   }
 
-${WORKBENCH_FULL_PAGE_EDITOR_CSS}`;
+${WORKBENCH_FULL_PAGE_EDITOR_CSS}
+  /* Work Editor Tab 2 Personal #tag Composer & Tab 3 Alias Composer (post-override cascade) */
+  .pn-tag-composer-row > .pn-edit-input,
+  .pn-personal-tag-composer-row > .pn-edit-input {
+    box-sizing: border-box; height: var(--tp-ctrl-md, 36px); padding: 0 0.75rem;
+    font-size: 0.82rem; line-height: 1; flex: 1 1 auto; min-width: 0;
+  }
+  .pn-edit-personal-tags-sec {
+    margin-top: 1.35rem; padding-top: 1.15rem; border-top: 1px solid var(--tp-border);
+    display: flex; flex-direction: column; gap: 0.52rem;
+  }
+  .pn-personal-tag-composer-row {
+    display: flex; align-items: center; gap: 0.45rem; max-width: 390px;
+  }
+  .pn-personal-tag-composer-row > [data-add-personal-tag-btn] {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-md, 36px); padding: 0 0.85rem; font-size: 0.8rem; line-height: 1;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .pn-personal-tags-active {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-top: 0.1rem;
+  }
+  .pn-personal-tags-active[hidden] {
+    display: none !important;
+  }
+  .pn-personal-tag-chip {
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; gap: 0.18rem;
+    min-height: 30px; padding: 0.12rem 0.2rem 0.12rem 0.68rem; border-radius: 999px;
+    background: var(--tp-accent-soft); border: 1px solid rgba(96, 165, 250, 0.3);
+    color: var(--tp-accent); font-family: var(--tp-font-sans); font-size: 0.78rem; font-weight: 600;
+    line-height: 1.2; max-width: 100%;
+  }
+  html[data-theme="light"] .pn-personal-tag-chip {
+    color: #1D4ED8; background: rgba(59, 130, 246, 0.1); border-color: rgba(37, 99, 235, 0.26);
+  }
+  .pn-personal-tag-text {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
+  }
+  .pn-personal-tag-rm {
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; padding: 0; border: none; border-radius: 999px;
+    background: transparent; color: currentColor; opacity: 0.78; cursor: pointer; flex-shrink: 0;
+    transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+  }
+  .pn-personal-tag-rm:hover,
+  .pn-personal-tag-rm:focus-visible {
+    opacity: 1; color: #F43F5E; background: rgba(244, 63, 94, 0.16); outline: none;
+  }
+  html[data-theme="light"] .pn-personal-tag-rm:hover,
+  html[data-theme="light"] .pn-personal-tag-rm:focus-visible {
+    color: #BE123C; background: rgba(225, 29, 72, 0.12);
+  }
+  .pn-edit-shell .pn-alias-composer-row {
+    display: flex; align-items: center; gap: 0.45rem; max-width: 540px; width: 100%;
+  }
+  .pn-edit-shell .pn-alias-composer-row .tp-custom-select-compact {
+    flex: 0 0 auto; width: 88px; min-width: 82px;
+  }
+  .pn-edit-shell .pn-alias-composer-row .tp-select-trigger,
+  .pn-edit-shell .pn-alias-composer-row > select.pn-alias-locale-select {
+    box-sizing: border-box; height: var(--tp-ctrl-md, 36px); padding: 0 0.6rem;
+    border-radius: 8px; font-size: 0.8rem; line-height: 1;
+  }
+  .pn-edit-shell .pn-alias-composer-row > .pn-edit-input {
+    box-sizing: border-box; flex: 1 1 0%; min-width: 0;
+    height: var(--tp-ctrl-md, 36px); padding: 0 0.75rem;
+    border-radius: 8px; font-size: 0.84rem; line-height: 1;
+  }
+  .pn-edit-shell .pn-alias-composer-row > .pn-alias-add-btn {
+    box-sizing: border-box; flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-md, 36px); padding: 0 0.85rem;
+    border-radius: 8px; font-size: 0.8rem; line-height: 1; white-space: nowrap;
+  }
+  .pn-edit-shell .pn-alias-composer-row > .pn-alias-add-btn:disabled {
+    opacity: 0.6; cursor: progress;
+  }
+  .tp-custom-select-compact .tp-select-popover {
+    min-width: 136px; max-width: 180px;
+  }
+  html[data-theme="light"] .pn-edit-alias-chip {
+    background: #FFFFFF; border-color: rgba(15, 23, 42, 0.12); color: #334155;
+  }
+  html[data-theme="light"] .pn-edit-alias-loc {
+    color: #64748B;
+  }
+  @media (max-width: 768px) {
+    .pn-personal-tag-composer-row, .pn-edit-shell .pn-alias-composer-row { max-width: 100%; }
+    .pn-personal-tag-chip { min-height: 32px; padding: 0.12rem 0.18rem 0.12rem 0.72rem; }
+    .pn-personal-tag-rm { width: 28px; height: 28px; }
+  }
+  @media (max-width: 420px) {
+    .pn-edit-shell .pn-alias-composer-row {
+      gap: 0.35rem;
+    }
+    .pn-edit-shell .pn-alias-composer-row .tp-custom-select-compact {
+      width: 78px; min-width: 74px;
+    }
+    .pn-edit-shell .pn-alias-composer-row .tp-select-trigger {
+      padding: 0 0.48rem; font-size: 0.76rem;
+    }
+    .pn-edit-shell .pn-alias-composer-row > .pn-alias-add-btn {
+      padding: 0 0.68rem; font-size: 0.78rem;
+    }
+  }
+`;

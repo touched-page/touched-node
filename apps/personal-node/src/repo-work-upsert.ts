@@ -170,7 +170,7 @@ export async function upsertWorkState(
   const statusText = patch.statusText !== undefined ? patch.statusText : (prev?.status_text ?? '');
   const summaryNote = patch.summaryNote !== undefined ? patch.summaryNote : (prev?.summary_note ?? '');
   const tags = patch.tags !== undefined
-    ? [...new Set(patch.tags.map(v => v.trim()).filter(Boolean))].slice(0, 50)
+    ? [...new Set(patch.tags.map(v => truncateCodePoints(v.trim().replace(/^#+/, '').trim(), 40).trim()).filter(Boolean))].slice(0, 50)
     : safeJsonParse<string[]>(prev?.tags_json, []);
   const tierOrder = patch.tierOrder ?? prev?.tier_order ?? 0;
   const sortTitle = patch.sortTitle !== undefined ? patch.sortTitle : (prev?.sort_title ?? null);

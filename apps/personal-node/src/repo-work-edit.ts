@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  addWorkTitleAlias,
   cleanWorkTitle,
   codePointLength,
   collectTitleEntriesFromSource,
@@ -16,13 +17,14 @@ import {
   SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
   t,
+  titlesI18nEqual,
   TOPIC_CONTEXT_NOTE_MAX,
   TOPIC_MAX_COUNT,
   TOPIC_TITLE_MAX,
   truncateCodePoints,
   URL_MAX,
   weightedTextLength,
-  WORK_TITLE_MAX,
+  type AddWorkAliasResult,
   type DeleteWorkAliasResult,
   type LinkWorkSourceInput,
   type LinkWorkSourceResult,
@@ -49,6 +51,13 @@ import {
   type WorkStateRow,
 } from './repo-types.js';
 import { upsertWorkState } from './repo-works.js';
+
+function aliasErrorMessage(reason: 'empty' | 'too_long' | 'placeholder' | 'cap_exceeded'): string {
+  if (reason === 'too_long') return t('limits.workTitleTooLong');
+  if (reason === 'cap_exceeded') return t('workEdit.aliasCapReached');
+  if (reason === 'placeholder') return t('workEdit.aliasInvalid');
+  return t('workEdit.aliasEmpty');
+}
 
 export function createWorkEditOperations(db: PersonalNodeDb) {
   return {
@@ -103,27 +112,55 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       }
 
       if (!isScopedTab || activeTab === 'curation') {
-        const rawTags = Array.isArray(body.tags) ? body.tags : String(body.tags ?? '').split(/[,，]/);
-        const tags = [...new Set(rawTags.map((tg: unknown) => String(tg).trim().replace(/^#+/, '').trim()).filter(Boolean))];
+        const tagsProvided = body.tags !== undefined || body.tagsPresent === '1' || body.tagsPresent === true;
+        const topicsProvided = body.topicsPresent === '1' || body.topicsPresent === true || body.topicIds !== undefined;
+        const rawTagsList = Array.isArray(body.tags)
+          ? body.tags.flatMap(tg => String(tg ?? '').split(/[,，]/))
+          : String(body.tags ?? '').split(/[,，]/);
+        const tags = tagsProvided
+          ? [
+              ...new Set(
+                rawTagsList
+                  .map(tg => truncateCodePoints(tg.trim().replace(/^#+/, '').trim(), 40).trim())
+                  .filter(Boolean),
+              ),
+            ]
+          : [];
+        if (tagsProvided) {
+          const otherRows = await db.queryAll<{ work_id: string; tags_json: string }>(
+            `SELECT work_id, tags_json FROM work_states`,
+          );
+          const allTags = new Set([
+            ...otherRows.filter(r => r.work_id !== workRow.id).flatMap(r => safeJsonParse<string[]>(r.tags_json, [])),
+            ...tags,
+          ]);
+          if (tags.length > 50 || allTags.size > 50) return { kind: 'error', status: 400, error: t('organizationLimit') };
+          patch.tags = tags.slice(0, 50);
+        }
         const topicTitle = String(body.topicTitle ?? '').trim();
         if (topicTitle && codePointLength(topicTitle) > TOPIC_TITLE_MAX) return { kind: 'error', status: 400, error: t('library.invalidThemeListTitle') };
         if (body.topicNote !== undefined && codePointLength(String(body.topicNote).trim()) > TOPIC_CONTEXT_NOTE_MAX) {
           return { kind: 'error', status: 400, error: t('limits.topicNoteTooLong') };
         }
-        if (activeTab === 'curation' || body.topicIds !== undefined) {
-          const rawIds = body.topicIds;
-          const submitted = [...new Set((Array.isArray(rawIds) ? rawIds.map(String) : rawIds ? [String(rawIds)] : []).map(s => s.trim()).filter(Boolean))];
+        if (topicsProvided || topicTitle) {
           const allTopics = await db.queryAll<{ id: string; slug: string | null; title: string }>(`SELECT id, slug, title FROM topics`);
-          const attachedIds = new Set<string>();
-          const attachedTitles: string[] = [];
           const now = new Date().toISOString();
-          for (const key of submitted) {
-            let tp = key.startsWith('tag:')
-              ? allTopics.find(row => row.title === key.slice(4).trim())
-              : allTopics.find(row => row.id === key || row.slug === key);
-            if (!tp && allTopics.length < TOPIC_MAX_COUNT) {
-              const nextTitle = (key.startsWith('tag:') ? key.slice(4) : key).trim();
-              if (nextTitle && codePointLength(nextTitle) <= TOPIC_TITLE_MAX) {
+          if (topicTitle && !allTopics.some(tp => tp.title === topicTitle) && allTopics.length >= TOPIC_MAX_COUNT) {
+            return { kind: 'error', status: 400, error: t('organizationLimit') };
+          }
+          if (topicsProvided) {
+            const rawIds = body.topicIds;
+            const submitted = [...new Set((Array.isArray(rawIds) ? rawIds.map(String) : rawIds ? [String(rawIds)] : []).map(s => s.trim()).filter(Boolean))];
+            const attachedIds = new Set<string>();
+            for (const key of submitted) {
+              const isPrefixedNew = key.startsWith('new:') || key.startsWith('tag:');
+              const nextTitle = (isPrefixedNew ? key.slice(4) : key).trim();
+              let tp = isPrefixedNew
+                ? allTopics.find(row => row.title === nextTitle)
+                : allTopics.find(row => row.id === key || row.slug === key || row.title === key);
+              if (!tp && nextTitle) {
+                if (codePointLength(nextTitle) > TOPIC_TITLE_MAX) return { kind: 'error', status: 400, error: t('library.invalidThemeListTitle') };
+                if (allTopics.length >= TOPIC_MAX_COUNT) return { kind: 'error', status: 400, error: t('organizationLimit') };
                 const inserted = await db.queryOne<{ id: string; slug: string | null; title: string }>(
                   `INSERT INTO topics (id, slug, title, description, created_at, updated_at) VALUES ($1, $1, $2, $2, $3, $3) RETURNING id, slug, title`,
                   [`tp-${randomUUID().slice(0, 10)}`, nextTitle, now],
@@ -133,12 +170,41 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
                   allTopics.push(tp);
                 }
               }
+              if (tp) {
+                attachedIds.add(tp.id);
+                const score = normalizeRating(body[`topicScore_${key}`] ?? body[`topicScore_${tp.id}`]) ?? null;
+                const note = String(body[`topicNote_${key}`] ?? body[`topicNote_${tp.id}`] ?? '').trim();
+                if (codePointLength(note) > TOPIC_CONTEXT_NOTE_MAX) return { kind: 'error', status: 400, error: t('limits.topicNoteTooLong') };
+                await db.query(
+                  `INSERT INTO topic_items (id, topic_id, work_id, context_note, topic_score, position, created_at)
+                   VALUES ($1, $2, $3, $4, $5, 0, $6)
+                   ON CONFLICT (topic_id, work_id) DO UPDATE SET context_note = EXCLUDED.context_note, topic_score = EXCLUDED.topic_score`,
+                  [`ti-${randomUUID().slice(0, 12)}`, tp.id, workRow.id, note, score, now],
+                );
+              }
+            }
+            for (const tp of allTopics) {
+              if (!attachedIds.has(tp.id)) {
+                await db.query(`DELETE FROM topic_items WHERE topic_id = $1 AND work_id = $2`, [tp.id, workRow.id]);
+              }
+            }
+          }
+          if (topicTitle) {
+            let tp = allTopics.find(row => row.title === topicTitle);
+            if (!tp) {
+              if (allTopics.length >= TOPIC_MAX_COUNT) return { kind: 'error', status: 400, error: t('organizationLimit') };
+              tp = await db.queryOne<{ id: string; slug: string | null; title: string }>(
+                `INSERT INTO topics (id, slug, title, description, created_at, updated_at) VALUES ($1, $1, $2, $2, $3, $3) RETURNING id, slug, title`,
+                [`tp-${randomUUID().slice(0, 10)}`, topicTitle, now],
+              ) ?? undefined;
             }
             if (tp) {
-              attachedIds.add(tp.id);
-              attachedTitles.push(tp.title);
-              const score = normalizeRating(body[`topicScore_${key}`] ?? body[`topicScore_${tp.id}`]) ?? null;
-              const note = String(body[`topicNote_${key}`] ?? body[`topicNote_${tp.id}`] ?? '').trim();
+              const existingItem = await db.queryOne<{ topic_score: number | null }>(
+                `SELECT topic_score FROM topic_items WHERE topic_id = $1 AND work_id = $2 LIMIT 1`,
+                [tp.id, workRow.id],
+              );
+              const score = normalizeRating(body.topicScore) ?? existingItem?.topic_score ?? patch.rating ?? prevState?.rating ?? 5;
+              const note = String(body.topicNote ?? '').trim();
               await db.query(
                 `INSERT INTO topic_items (id, topic_id, work_id, context_note, topic_score, position, created_at)
                  VALUES ($1, $2, $3, $4, $5, 0, $6)
@@ -147,24 +213,16 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
               );
             }
           }
-          for (const tp of allTopics) {
-            if (!attachedIds.has(tp.id)) {
-              await db.query(`DELETE FROM topic_items WHERE topic_id = $1 AND work_id = $2`, [tp.id, workRow.id]);
-            }
-          }
-          patch.tags = [...new Set(attachedTitles)].slice(0, 50);
-        } else {
-          patch.tags = tags.slice(0, 50);
         }
       }
 
       if (!isScopedTab || activeTab === 'media') {
         const rawSort = body.sortTitle !== undefined ? String(body.sortTitle ?? '').trim() : (prevState?.sort_title ?? '');
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
+        const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
         const rawCover = body.customCoverUrl !== undefined ? String(body.customCoverUrl ?? '').trim() : (prevState?.custom_cover_url ?? '');
         const rawBackdrop = body.customBackdropUrl !== undefined ? String(body.customBackdropUrl ?? '').trim() : (prevState?.custom_backdrop_url ?? '');
         if (codePointLength(rawSort) > SORT_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
-        if (rawAlias && codePointLength(rawAlias) > WORK_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.workTitleTooLong') };
         if (rawCover.length > URL_MAX || rawBackdrop.length > URL_MAX) return { kind: 'error', status: 400, error: t('limits.urlTooLong') };
 
         let nextNsfw = Boolean(workRow.is_nsfw);
@@ -174,7 +232,16 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
           nextNsfw = rawNsfw === true || rawNsfw === 'true' || rawNsfw === 'on' || rawNsfw === '1';
         }
         let nextTitles = safeJsonParse<Record<string, string[]>>(workRow.titles_i18n_json, {});
-        if (rawAlias) nextTitles = mergeTitlesI18n(nextTitles, [{ title: rawAlias }]);
+        if (rawAlias) {
+          const aliasRes = addWorkTitleAlias(nextTitles, {
+            title: rawAlias,
+            locale: rawAliasLocale,
+            primaryTitle: workRow.primary_title,
+            sourceNamespace: refRow.namespace,
+          });
+          if (!aliasRes.ok) return { kind: 'error', status: 400, error: aliasErrorMessage(aliasRes.reason) };
+          nextTitles = aliasRes.next;
+        }
         await db.query(
           `UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`,
           [nextNsfw, JSON.stringify(nextTitles), new Date().toISOString(), workRow.id],
@@ -193,6 +260,47 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [workRow.id]);
       const updatedWork = (await db.queryOne<WorkRow>(`SELECT * FROM works WHERE id = $1`, [workRow.id])) ?? workRow;
       return { kind: 'saved_state', state: mapUserState(savedRow, mapWork(updatedWork, refs, savedRow)) };
+    },
+
+    async addWorkAlias(
+      handle: string,
+      workId: string,
+      input: { title: string; locale?: string },
+    ): Promise<AddWorkAliasResult> {
+      const owner = await loadOwnerConfig(db);
+      if (handle !== owner.handle) return { ok: false, status: 403, error: t('ownStudyOnly') };
+      const found = await findWorkRowByAnyKey(db, workId);
+      if (!found) return { ok: false, status: 404, error: t('sources.workNotFound') };
+      const stateRow = await db.queryOne<{ id: string }>(`SELECT id FROM work_states WHERE work_id = $1 LIMIT 1`, [found.row.id]);
+      if (!stateRow) return { ok: false, status: 403, error: t('ownStudyOnly') };
+      const firstRef = await db.queryOne<{ namespace: string }>(
+        `SELECT namespace FROM source_refs WHERE work_id = $1 ORDER BY created_at ASC LIMIT 1`,
+        [found.row.id],
+      );
+      const cur = safeJsonParse<Record<string, string[]>>(found.row.titles_i18n_json, {});
+      const added = addWorkTitleAlias(cur, {
+        title: input.title,
+        locale: input.locale,
+        primaryTitle: found.row.primary_title,
+        sourceNamespace: firstRef?.namespace,
+      });
+      if (!added.ok) return { ok: false, status: 400, error: aliasErrorMessage(added.reason) };
+      if (!titlesI18nEqual(cur, added.next)) {
+        await db.query(`UPDATE works SET titles_i18n_json = $1, updated_at = $2 WHERE id = $3`, [
+          JSON.stringify(added.next),
+          new Date().toISOString(),
+          found.row.id,
+        ]);
+      }
+      return {
+        ok: true,
+        locale: added.locale,
+        badge: added.badge,
+        title: added.title,
+        duplicate: added.duplicate,
+        titlesI18n: added.next,
+        message: added.duplicate ? t('workEdit.aliasDuplicate') : t('workEdit.aliasAdded'),
+      };
     },
 
     async deleteWorkAlias(

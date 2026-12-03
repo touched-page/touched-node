@@ -5,32 +5,11 @@ export function renderBlogFilterPopoverSetup(): string {
     });
     const positionPcBlogPopover = (wb, pop, trigger) => {
       if (!wb || !pop || !trigger || !document.body) return;
-      if (typeof window !== 'undefined' && typeof window.happyDOM !== 'undefined') return;
-      if (!pop._tpOwnerParent && pop.parentElement && pop.parentElement !== document.body) {
-        pop._tpOwnerParent = pop.parentElement;
-      }
       pop._tpOwnerWb = wb;
-      pop._tpOwnerTrigger = trigger;
       wb._tpPcBlogPop = pop;
-      if (pop.parentElement !== document.body) document.body.appendChild(pop);
-      pop.classList.add('is-portaled');
-      const rail = wb.querySelector('.tp-blog-time-rail');
-      const railRect = rail ? rail.getBoundingClientRect() : trigger.getBoundingClientRect();
-      const trigRect = trigger.getBoundingClientRect();
-      const vw = window.innerWidth || document.documentElement.clientWidth || 1440;
-      const vh = window.innerHeight || document.documentElement.clientHeight || 900;
-      const popW = Math.min(288, Math.max(248, Math.round(railRect.width - 20)));
-      const left = Math.max(12, Math.min(Math.round(railRect.left + 12), vw - popW - 12));
-      const top = Math.max(68, Math.min(Math.round(trigRect.bottom + 8), vh - 260));
-      const maxH = Math.max(220, Math.min(520, vh - top - 20));
-      pop.style.position = 'fixed';
-      pop.style.left = left + 'px';
-      pop.style.right = 'auto';
-      pop.style.top = top + 'px';
-      pop.style.bottom = 'auto';
-      pop.style.width = popW + 'px';
-      pop.style.maxHeight = Math.round(maxH) + 'px';
-      pop.style.zIndex = '420';
+      if (typeof positionDesktopRightFilterPopover === 'function') {
+        positionDesktopRightFilterPopover(pop, wb.querySelector('.tp-blog-time-rail'), trigger);
+      }
     };
     const closeBlogFilterPopovers = (exceptPop, restoreFocus) => {
       const pops = [

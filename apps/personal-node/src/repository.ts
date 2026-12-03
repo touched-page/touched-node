@@ -362,6 +362,8 @@ export class PersonalNodeRepository implements WebRepository {
   // Delegations
   getWorkEditPageData(h: string, w: string) { return this.workEditOps.getWorkEditPageData(h, w); }
   saveWorkEdit(h: string, w: string, i: WorkEditMutationInput) { return this.workEditOps.saveWorkEdit(h, w, i); }
+  addWorkAlias(h: string, w: string, i: { title: string; locale?: string }) { return this.workEditOps.addWorkAlias(h, w, i); }
+  deleteWorkAlias(h: string, w: string, i: { locale: string; title: string }) { return this.workEditOps.deleteWorkAlias(h, w, i); }
   deleteWorkFromLibrary(h: string, w: string) { return this.workEditOps.deleteWorkFromLibrary(h, w); }
   linkWorkSource(h: string, w: string, i: LinkWorkSourceInput) { return this.workEditOps.linkWorkSource(h, w, i); }
   unlinkWorkSource(h: string, w: string, s: string) { return this.workEditOps.unlinkWorkSource(h, w, s); }

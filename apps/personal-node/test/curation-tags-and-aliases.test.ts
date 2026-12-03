@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { createPersonalNode } from '../src/index.js';
+
+const ORIGIN = 'http://127.0.0.1:4411';
+const OWNER_KEY = 'tp_live_curation_aliases_pn_2026';
+
+async function unlockClient(app: { request: (input: string, init?: RequestInit) => Promise<Response> }) {
+  const res = await app.request(`${ORIGIN}/unlock`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ORIGIN },
+    body: JSON.stringify({ ownerKey: OWNER_KEY }),
+  });
+  expect(res.status).toBe(303);
+  const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  return {
+    postJson: (path: string, body: unknown) =>
+      app.request(`${ORIGIN}${path}`, {
+        method: 'POST',
+        headers: { cookie, origin: ORIGIN, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    postForm: (path: string, body: Record<string, string>) =>
+      app.request(`${ORIGIN}${path}`, {
+        method: 'POST',
+        headers: { cookie, origin: ORIGIN, 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(body).toString(),
+      }),
+  };
+}
+
+describe('Personal Node — Direction B (#tag vs 主题 decoupling) & Explicit-Locale Aliases', () => {
+  it('decouples #tags from topics, strips #, never leaks tags into work.topicTags, and supports /aliases + aliasLocale', async () => {
+    const node = await createPersonalNode({ dataDir: ':memory:', handle: 'lin', displayName: 'Lin', ownerKey: OWNER_KEY });
+    try {
+      const client = await unlockClient(node.app);
+
+      // 1. Capture via /api/works/capture with #tags
+      const capRes = await node.app.request(`${ORIGIN}/api/works/capture`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${OWNER_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          namespace: 'bangumi',
+          externalId: '326',
+          title: '攻壳机动队',
+          category: 'screen',
+          rating: 5,
+          tags: ['#赛博朋克', '赛博朋克', '#押井守'],
+        }),
+      });
+      expect(capRes.status).toBe(200);
+      const { work, state } = (await capRes.json()) as {
+        work: { id: string; topicTags: string[] };
+        state: { tags: string[] };
+      };
+      expect(state.tags).toEqual(['赛博朋克', '押井守']);
+      expect(work.topicTags).toEqual([]);
+
+      // 2. Saving Tab 2 topics (including new:<title>) preserves existing #tags and does NOT copy topic titles into tags
+      const saveTopics = await client.postJson(`/@lin/works/${work.id}/edit`, {
+        activeTab: 'curation',
+        topicsPresent: '1',
+        topicIds: ['new:九十年代动画'],
+      });
+      expect(saveTopics.status).toBe(200);
+      expect((await saveTopics.json()).state.tags).toEqual(['赛博朋克', '押井守']);
+
+      // 3. Saving Tab 2 #tags strips #, dedupes, and preserves attached topics
+      const saveTags = await client.postJson(`/@lin/works/${work.id}/edit`, {
+        activeTab: 'curation',
+        tagsPresent: '1',
+        tags: '#科幻, 科幻，#经典重温',
+      });
+      expect(saveTags.status).toBe(200);
+      expect((await saveTags.json()).state.tags).toEqual(['科幻', '经典重温']);
+
+      const spaceAfterTags = await node.repo.getSpacePageData('lin', 'lin');
+      expect(spaceAfterTags?.works[work.id]?.topicTags).toEqual([]);
+      expect(spaceAfterTags?.study.topics.find(tp => tp.title === '九十年代动画')?.items.some(i => i.workId === work.id)).toBe(true);
+
+      // 4. Detaching all topics with topicsPresent=1 leaves #tags untouched
+      const detachRes = await client.postForm(`/@lin/works/${work.id}/edit`, {
+        activeTab: 'curation',
+        topicsPresent: '1',
+      });
+      expect(detachRes.status).toBe(303);
+      const spaceAfterDetach = await node.repo.getSpacePageData('lin', 'lin');
+      expect(spaceAfterDetach?.study.states.find(st => st.workId === work.id)?.tags).toEqual(['科幻', '经典重温']);
+      expect(spaceAfterDetach?.study.topics.find(tp => tp.title === '九十年代动画')?.items).toHaveLength(0);
+
+      // 5. Explicit-locale /aliases endpoint + Tab 3 aliasLocale fallback + guards
+      const aliasPath = `/@lin/works/${work.id}/aliases`;
+      expect((await node.app.request(`${ORIGIN}${aliasPath}`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Ghost in the Shell' }) })).status).toBe(401);
+
+      const jaRes = await client.postJson(aliasPath, { title: '攻殻機動隊', locale: 'ja' });
+      expect(jaRes.status).toBe(200);
+      expect(await jaRes.json()).toMatchObject({ ok: true, locale: 'ja', badge: 'JA', duplicate: false });
+
+      const twRes = await client.postJson(aliasPath, { title: '攻殼機動隊', locale: 'zh-TW' });
+      expect(twRes.status).toBe(200);
+      expect(await twRes.json()).toMatchObject({ ok: true, locale: 'zh-TW', badge: 'ZH-TW', duplicate: false });
+
+      const autoRes = await client.postJson(aliasPath, { title: 'Ghost in the Shell', locale: 'auto' });
+      expect(autoRes.status).toBe(200);
+      expect(await autoRes.json()).toMatchObject({ ok: true, locale: 'en', badge: 'EN', duplicate: false });
+
+      expect((await client.postJson(aliasPath, { title: 'Valid', locale: 'bogus' })).status).toBe(400);
+      expect((await client.postJson(aliasPath, { title: 'https://example.com', locale: 'en' })).status).toBe(400);
+
+      const fallbackRes = await client.postForm(`/@lin/works/${work.id}/edit`, {
+        activeTab: 'media',
+        aliasTitle: '공각기동대',
+        aliasLocale: 'ko',
+      });
+      expect(fallbackRes.status).toBe(303);
+
+      const finalSpace = await node.repo.getSpacePageData('lin', 'lin');
+      expect(finalSpace?.works[work.id]?.titlesI18n).toMatchObject({
+        ja: ['攻殻機動隊'],
+        'zh-TW': ['攻殼機動隊'],
+        en: ['Ghost in the Shell'],
+        ko: ['공각기동대'],
+      });
+    } finally {
+      await node.close();
+    }
+  }, 30_000);
+});

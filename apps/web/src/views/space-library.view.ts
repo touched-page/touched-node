@@ -116,7 +116,6 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
         ${item.contextNote ? `<span class="pn-topic-inline-sep">—</span><span class="pn-topic-inline-note">${escapeHtml(item.contextNote)}</span>` : ''}
       </div>`;
     }).join('') || `<p class="pn-empty-hint">${t('library.noThemeListsYet')}</p>`;
-  const stageTopicTitles = new Set((topicsByWork.get(stageWork.id) ?? []).map(({ topic }) => topic.title));
   const stageSystemTier = getSystemList(stageState);
   const stageTierLabel = stageSystemTier === 'archive'
     ? t('archive')
@@ -128,6 +127,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
   const stageNc = buildNsfwCoverPresentation(stageNsfw, nsfwLabels);
   const { backdropSrc: stageBackdropSrc, hasDedicatedBackdrop: stageHasBackdrop } = resolveStageHeroBackdrop(stageState, stageWork, stageCoverSrc);
   const requestedTopicParam = model.requestedTopicParam || '';
+  const requestedTagParam = model.requestedTagParam || '';
   const activeTopicObj = requestedTopicParam
     ? study.topics.find(tp => tp.id === requestedTopicParam || tp.title === requestedTopicParam)
     : undefined;
@@ -215,6 +215,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
     categoryFilter,
     resonanceFilter,
     activeTopicObj,
+    requestedTagParam,
     visibleStudyStates,
     filteredStates,
     sharedStates,
@@ -309,6 +310,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
               categoryFilter,
               resonanceFilter,
               activeTopicId: activeTopicObj?.id || '',
+              requestedTagParam,
               visibleStudyStates,
               filteredStates,
               archiveStates,
@@ -358,7 +360,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                 ${renderStageReviewBlock(stageState.summaryNote)}
                 <div class="pn-curation-strip">
                   <div id="pn-stage-topics" class="pn-curation-topics">${renderWorkTopicsHtml(stageWork.id)}</div>
-                  <div id="pn-stage-tags" class="pill-bar pn-stage-tags-bar">${(stageState.tags || []).map((tag) => stageTopicTitles.has(tag) ? `<span class="sr-only">#${escapeHtml(tag)}</span>` : `<span class="pn-tag-chip"><a href="/pov/${encodeURIComponent(tag)}" class="badge-mono badge-topic">#${escapeHtml(tag)}</a></span>`).join('')}</div>
+                  <div id="pn-stage-tags" class="pill-bar pn-stage-tags-bar">${(stageState.tags || []).map((tag) => `<span class="pn-tag-chip"><a href="/@${escapeHtml(study.handle)}?tab=library&tag=${encodeURIComponent(tag)}" class="badge-mono badge-topic pn-stage-tag-link${requestedTagParam === tag ? ' is-active' : ''}" data-stage-filter-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</a></span>`).join('')}</div>
                 </div>
               </div>
 

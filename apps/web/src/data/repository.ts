@@ -12,21 +12,9 @@ import type { DefaultWorkVisibility } from '../utils/work-visibility.js';
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
 export type { TopicPageData, TopicPageItemData };
 import type {
-  DemoArticle,
-  DemoFootprint,
-  DemoSourceRef,
-  DemoTopic,
-  DemoUserState,
-  DemoUserStudy,
-  DemoWork,
-  DiscoverFeedKind,
-  DiscoverFeedPageResult,
-  DiscoverFeedTab,
-  DiscoverFollowingPerson,
-  DiscoverViewerWorkState,
-  UserMuteItem,
-  UserMutesResult,
-  ViewerMuteClientSummary,
+  DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
+  DiscoverFeedKind, DiscoverFeedPageResult, DiscoverFeedTab, DiscoverFollowingPerson, DiscoverViewerWorkState,
+  UserMuteItem, UserMutesResult, ViewerMuteClientSummary,
 } from './types.js';
 
 export interface ViewerSummary extends LayoutUser {
@@ -132,6 +120,10 @@ export type WorkEditMutationResult =
   | { kind: 'deleted_footprint'; footprintId: string }
   | { kind: 'saved_footprint'; footprintId: string }
   | { kind: 'saved_state'; state: DemoUserState };
+
+export type AddWorkAliasResult =
+  | { ok: true; locale: string; badge: string; title: string; duplicate: boolean; titlesI18n: Record<string, string[]>; message: string }
+  | { ok: false; status: 400 | 403 | 404; error: string };
 
 export type DeleteWorkAliasResult =
   | { ok: true; titlesI18n: Record<string, string[]>; message: string }
@@ -425,22 +417,13 @@ export interface WebRepository {
   getDiscoverPageData(viewerHandle: string | null, opts: { lang: string }): Promise<DiscoverPageData>;
   getDiscoverFeedPage(viewerHandle: string | null, opts: DiscoverFeedQueryInput): Promise<DiscoverFeedPageResult>;
   getUserMutes(handle: string): Promise<UserMutesResult>;
-  addUserMute(
-    handle: string,
-    input: AddUserMuteInput,
-  ): Promise<{ ok: true; mute: UserMuteItem } | { ok: false; status: 400 | 404; error: string }>;
+  addUserMute(handle: string, input: AddUserMuteInput): Promise<{ ok: true; mute: UserMuteItem } | { ok: false; status: 400 | 404; error: string }>;
   deleteUserMute(handle: string, muteId: string): Promise<{ ok: true; id: string } | { ok: false; status: 404; error: string }>;
-  setPersonalizationEnabled(
-    handle: string,
-    enabled: boolean,
-  ): Promise<{ ok: true; personalizationEnabled: boolean } | { ok: false; status: 404; error: string }>;
+  setPersonalizationEnabled(handle: string, enabled: boolean): Promise<{ ok: true; personalizationEnabled: boolean } | { ok: false; status: 404; error: string }>;
   updateUserPreferences(
     handle: string,
     input: { personalizationEnabled?: boolean; nsfwMode?: NsfwDisplayMode; defaultWorkVisibility?: DefaultWorkVisibility },
-  ): Promise<
-    | { ok: true; personalizationEnabled: boolean; nsfwMode: NsfwDisplayMode; defaultWorkVisibility: DefaultWorkVisibility }
-    | { ok: false; status: 400 | 404; error: string }
-  >;
+  ): Promise<{ ok: true; personalizationEnabled: boolean; nsfwMode: NsfwDisplayMode; defaultWorkVisibility: DefaultWorkVisibility } | { ok: false; status: 400 | 404; error: string }>;
   getRssFeedData(handle: string): Promise<RssFeedData | null>;
   getTouchedProtocolData(handle: string): Promise<TouchedProtocolData | null>;
   getCheckinCount(handle: string): Promise<number>;
@@ -449,6 +432,7 @@ export interface WebRepository {
   // Work Edit, Poster, Topics & TierMaker
   getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null>;
   saveWorkEdit(handle: string, workId: string, input: WorkEditMutationInput): Promise<WorkEditMutationResult>;
+  addWorkAlias?(handle: string, workId: string, input: { title: string; locale?: string }): Promise<AddWorkAliasResult>;
   deleteWorkAlias?(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult>;
   deleteWorkFromLibrary(handle: string, workId: string): Promise<void>;
   getPosterStudioData(handle: string, viewerHandle: string | null): Promise<PosterStudioData | null>;
@@ -463,10 +447,7 @@ export interface WebRepository {
   // Works, Marks & POV
   resolveWorkKey(key: string): Promise<WorkKeyResolution | null>;
   findWorkBySourceUrl(url: string): Promise<DemoWork | null>;
-  searchWorks(
-    query: string,
-    opts?: { limit?: number; hideNsfw?: boolean; category?: string; viewerHandle?: string | null },
-  ): Promise<DemoWork[]>;
+  searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean; category?: string; viewerHandle?: string | null }): Promise<DemoWork[]>;
   getViewerLibraryWorkKeys?(handle: string, workKeys: string[]): Promise<Set<string>>;
   lookupCatalogOverlay?(handle: string, keys: string[]): Promise<Record<string, CatalogOverlayEntry>>;
   createOrResolveWorkAndMark(handle: string, input: CreateWorkFromWebInput): Promise<CreateWorkFromWebResult>;
@@ -474,20 +455,14 @@ export interface WebRepository {
   unlinkWorkSource(handle: string, workId: string, sourceRefId: string): Promise<UnlinkWorkSourceResult>;
   resolveOrCreateWorkFromUrl(url: string, opts?: { html?: string; allowLiveFetch?: boolean }): Promise<{ work: DemoWork; sourceRef: DemoSourceRef; created: boolean; extraction: ExtractedWorkCandidate }>;
   getWorkPageData(workId: string, viewerHandle: string | null, opts: { lang: string; sort: string }): Promise<WorkPageData | null>;
-  toggleReviewLike(
-    viewerHandle: string,
-    stateId: string,
-  ): Promise<{ ok: true; liked: boolean; likeCount: number } | { ok: false; status: 404; error: string }>;
+  toggleReviewLike(viewerHandle: string, stateId: string): Promise<{ ok: true; liked: boolean; likeCount: number } | { ok: false; status: 404; error: string }>;
   markWorkFromWeb(handle: string, workId: string, input: WebMarkWorkInput): Promise<WebMarkWorkResult>;
   performQuickWorkAction(handle: string, workId: string, action: 'done' | 'reconsume' | 'favorite'): Promise<{ ok: true; canPublishPublicly: boolean } | { ok: false; status: 404 }>;
   getPovPageData(rawTag: string): Promise<PovPageData>;
 
   // Blog, Writer & Studio
   getArticleReaderData(requestedId: string, viewerHandle: string | null): Promise<ArticleReaderData | null>;
-  toggleArticleLike(
-    viewerHandle: string,
-    articleId: string,
-  ): Promise<{ ok: true; articleId: string; liked: boolean; likeCount: number } | { ok: false; status: 404; error: string }>;
+  toggleArticleLike(viewerHandle: string, articleId: string): Promise<{ ok: true; articleId: string; liked: boolean; likeCount: number } | { ok: false; status: 404; error: string }>;
   getWriterPageData(handle: string, opts: { editId?: string; workId?: string }): Promise<WriterPageDataResult>;
   getWorksCatalog(): Promise<Record<string, DemoWork>>;
   saveOrPublishArticle(handle: string, input: PublishArticleInput): Promise<PublishArticleResult>;

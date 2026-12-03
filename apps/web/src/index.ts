@@ -48,6 +48,7 @@ export type {
   WorkEditPageData,
   WorkEditMutationInput,
   WorkEditMutationResult,
+  AddWorkAliasResult,
   DeleteWorkAliasResult,
   PosterStudioData,
   TopicPageData,
@@ -166,13 +167,16 @@ export {
 export {
   WORK_TITLE_ALIAS_MAX_CHARS,
   WORK_TITLE_ALIASES_PER_LOCALE_CAP,
+  WORK_ALIAS_LOCALE_OPTIONS,
   STRICT_JAPANESE_NAMESPACES,
   normalizeTitleLocaleKey,
   normalizeWorkTitleText,
   isRawSourceKeyLike,
   isPlaceholderWorkTitle,
   detectTitleLocale,
+  resolveWorkAliasLocale,
   mergeTitlesI18n,
+  addWorkTitleAlias,
   removeWorkTitleAlias,
   collectTitleEntriesFromSource,
   getAllWorkTitleAliases,
@@ -182,6 +186,7 @@ export {
   formatAliasLocaleBadge,
   type WorkTitleEntryInput,
   type WorkTitleLike,
+  type AddWorkTitleAliasResult,
 } from './utils/work-titles.js';
 export {
   SHORT_ID_ALPHABET,

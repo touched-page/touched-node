@@ -7,8 +7,14 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
   return {
     setup: renderLibraryWorkbenchSetup(config) + `    const initLibraryWorkbenchMount = () => { try {
       if (new URLSearchParams(location.search).get('filter') === 'open') {
-        document.getElementById('pn-filter-popover')?.classList.add('is-open');
+        const sidebar = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)');
+        const pop = document.getElementById('pn-filter-popover');
         const toggleBtn = document.querySelector('[data-pn-filter-toggle]');
+        if (pop) {
+          if (sidebar) sidebar._tpLibPop = pop;
+          pop.classList.add('is-open');
+          if (toggleBtn) positionDesktopRightFilterPopover(pop, sidebar, toggleBtn);
+        }
         if (toggleBtn) {
           toggleBtn.classList.add('is-active');
           toggleBtn.setAttribute('aria-expanded', 'true');
@@ -17,8 +23,9 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
       }
       const initResPill = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail) [data-pn-filter-resonance][aria-pressed="true"]');
       const initTopicPill = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail) [data-pn-filter-topic][aria-pressed="true"]');
+      const initTagPill = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail) [data-pn-filter-tag][aria-pressed="true"]');
       const initMobPill = document.querySelector('[data-mob-lib-filter-popover] .pn-filter-pill[aria-pressed="true"]');
-      if ((initResPill && initResPill.getAttribute('data-pn-filter-resonance') !== 'all') || initTopicPill || initMobPill) {
+      if ((initResPill && initResPill.getAttribute('data-pn-filter-resonance') !== 'all') || initTopicPill || initTagPill || initMobPill) {
         applyLibraryFilters();
         applyMobileStreamFilters();
         const firstVis = document.querySelector('[data-pn-groups-panel="list"] .pn-list-item:not([style*="display: none"]):not([style*="display:none"])') || document.querySelector('.pn-sidebar .pn-list-item:not([style*="display: none"]):not([style*="display:none"])');
@@ -85,22 +92,16 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
     };
 ` + renderLibraryWorkbenchEvents(config) + `    const getWorkEditTags = () => {
       const listEl = document.querySelector('[data-active-topics-list]');
-      if (listEl) {
-        return Array.from(listEl.querySelectorAll('[data-active-topic-row]')).map((r) => (r.getAttribute('data-active-topic-row') || '').trim()).filter(Boolean).slice(0, 50);
-      }
-      const hiddenIn = document.querySelector('[data-tags-hidden-input]');
-      if (!hiddenIn) return [];
-      return Array.from(new Set((hiddenIn.value || '').split(/[,，]/).map((s) => s.trim().replace(/^#+/, '').trim()).filter(Boolean))).slice(0, 50);
+      if (!listEl) return [];
+      return Array.from(listEl.querySelectorAll('[data-active-topic-row]')).map((r) => (r.getAttribute('data-active-topic-row') || '').trim()).filter(Boolean).slice(0, 50);
     };
     const syncWorkEditTopicsDom = (markDirty) => {
       const listEl = document.querySelector('[data-active-topics-list]');
-      const nextTags = getWorkEditTags();
-      const hiddenIn = document.querySelector('[data-tags-hidden-input]');
-      if (hiddenIn) hiddenIn.value = nextTags.join(', ');
+      const nextTopics = getWorkEditTags();
       let visSugCount = 0;
       document.querySelectorAll('[data-toggle-tag-sug]').forEach((btn) => {
-        const tg = btn.getAttribute('data-toggle-tag-sug') || '';
-        const isSel = nextTags.includes(tg);
+        const tp = btn.getAttribute('data-toggle-tag-sug') || '';
+        const isSel = nextTopics.includes(tp);
         btn.classList.toggle('is-active', isSel);
         btn.hidden = isSel;
         btn.style.display = isSel ? 'none' : '';
@@ -120,7 +121,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
       const existingRows = Array.from(listEl.querySelectorAll('[data-topic-edit-row]'));
       if (existingRows.some((r) => r.getAttribute('data-active-topic-row') === cleanTitle) || existingRows.length >= 50) return;
       const sugBtn = Array.from(document.querySelectorAll('[data-toggle-tag-sug]')).find((b) => b.getAttribute('data-toggle-tag-sug') === cleanTitle);
-      const topicKey = sugBtn?.getAttribute('data-sug-topic-id') || ('tag:' + cleanTitle);
+      const topicKey = sugBtn?.getAttribute('data-sug-topic-id') || ('new:' + cleanTitle);
       let defTiers = {};
       let customTiers = {};
       try { defTiers = JSON.parse(listEl.getAttribute('data-default-tiers') || '{}'); } catch (error) { console.warn('[touched.page] Fallback:', error); }
@@ -135,7 +136,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         return '<option value="' + r + '"' + (isSel ? ' selected' : '') + '>' + escapeClientHtml(lbl) + '</option>';
       }).join('');
       const rowHtml = '<div class="pn-topic-edit-row" data-topic-edit-row data-active-topic-row="' + escapeClientHtml(cleanTitle) + '" data-topic-key="' + escapeClientHtml(topicKey) + '">' +
-        '<div class="pn-topic-row-badge"><input type="hidden" name="topicIds" value="' + escapeClientHtml(topicKey) + '" /><span class="badge-mono badge-topic">#' + escapeClientHtml(cleanTitle) + '</span></div>' +
+        '<div class="pn-topic-row-badge"><input type="hidden" name="topicIds" value="' + escapeClientHtml(topicKey) + '" /><span class="badge-mono badge-topic">' + escapeClientHtml(cleanTitle) + '</span></div>' +
         '<select name="topicScore_' + escapeClientHtml(topicKey) + '" class="pn-edit-select" aria-label="' + escapeClientHtml(cleanTitle + ' ' + ratingAria) + '"><option value="">' + escapeClientHtml(optUnrated) + '</option>' + optsHtml + '</select>' +
         '<input type="text" name="topicNote_' + escapeClientHtml(topicKey) + '" value="' + escapeClientHtml(initNote || '') + '" placeholder="' + escapeClientHtml(notePh) + '" class="pn-edit-input" />' +
         '<button type="button" class="pn-fp-action-btn is-danger pn-topic-remove-btn" data-remove-work-topic="' + escapeClientHtml(cleanTitle) + '" aria-label="' + escapeClientHtml(remAria) + '">×</button>' +
@@ -159,6 +160,113 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
       if (!incoming.length) return;
       incoming.forEach((tg) => addWorkEditTopicRow(tg, true));
     };
+    const PERSONAL_TAG_CLOSE_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    const getPersonalTags = () => {
+      const activeWrap = document.querySelector('[data-personal-tags-active]');
+      if (activeWrap) {
+        return Array.from(activeWrap.querySelectorAll('[data-personal-tag-chip]')).map((el) => (el.getAttribute('data-personal-tag-chip') || '').trim()).filter(Boolean).slice(0, 50);
+      }
+      const hiddenIn = document.querySelector('[data-personal-tags-hidden]');
+      if (!hiddenIn) return [];
+      return Array.from(new Set((hiddenIn.value || '').split(/[,，]/).map((s) => s.trim().replace(/^#+/, '').trim()).filter(Boolean))).slice(0, 50);
+    };
+    const syncPersonalTagsDom = (markDirty) => {
+      const activeWrap = document.querySelector('[data-personal-tags-active]');
+      const nextTags = getPersonalTags();
+      const hiddenIn = document.querySelector('[data-personal-tags-hidden]');
+      if (hiddenIn) hiddenIn.value = nextTags.join(', ');
+      if (activeWrap) activeWrap.hidden = nextTags.length === 0;
+      let visSugCount = 0;
+      document.querySelectorAll('[data-toggle-personal-tag-sug]').forEach((btn) => {
+        const tg = btn.getAttribute('data-toggle-personal-tag-sug') || '';
+        const isSel = nextTags.includes(tg);
+        btn.classList.toggle('is-active', isSel);
+        btn.hidden = isSel;
+        btn.style.display = isSel ? 'none' : '';
+        if (!isSel) visSugCount++;
+      });
+      const sugWrap = document.querySelector('[data-personal-tag-suggestions]');
+      if (sugWrap) sugWrap.hidden = visSugCount === 0;
+      if (markDirty && activeWrap) markWorkEditPanelDirty(activeWrap);
+    };
+    const addPersonalTagChip = (rawTag, markDirty) => {
+      const cleanTag = String(rawTag || '').trim().replace(/^#+/, '').trim().slice(0, 40);
+      if (!cleanTag) return;
+      const activeWrap = document.querySelector('[data-personal-tags-active]');
+      if (!activeWrap) return;
+      const existing = getPersonalTags();
+      if (existing.includes(cleanTag) || existing.length >= 50) return;
+      const ariaTpl = activeWrap.getAttribute('data-remove-aria-tpl') || 'Remove {tag}';
+      const removeAria = ariaTpl.replace('{tag}', cleanTag);
+      activeWrap.insertAdjacentHTML(
+        'beforeend',
+        '<span class="pn-personal-tag-chip" data-personal-tag-chip="' + escapeClientHtml(cleanTag) + '"><span class="pn-personal-tag-text">#' + escapeClientHtml(cleanTag) + '</span><button type="button" class="pn-personal-tag-rm" data-remove-personal-tag="' + escapeClientHtml(cleanTag) + '" title="' + escapeClientHtml(removeAria) + '" aria-label="' + escapeClientHtml(removeAria) + '">' + PERSONAL_TAG_CLOSE_SVG + '</button></span>',
+      );
+      const dl = document.getElementById('pn-edit-personal-tags-datalist');
+      if (dl && !Array.from(dl.options).some((o) => o.value === cleanTag)) {
+        const opt = document.createElement('option');
+        opt.value = cleanTag;
+        dl.appendChild(opt);
+      }
+      syncPersonalTagsDom(markDirty);
+    };
+    const removePersonalTagChip = (tagVal, markDirty) => {
+      const activeWrap = document.querySelector('[data-personal-tags-active]');
+      if (!activeWrap || !tagVal) return;
+      const chip = Array.from(activeWrap.querySelectorAll('[data-personal-tag-chip]')).find((el) => el.getAttribute('data-personal-tag-chip') === tagVal);
+      if (chip) {
+        chip.remove();
+        syncPersonalTagsDom(markDirty);
+      }
+    };
+    const commitPersonalTagDraft = (draftIn) => {
+      if (!draftIn) return;
+      const incoming = (draftIn.value || '').split(/[,，]/).map((s) => s.trim().replace(/^#+/, '').trim()).filter(Boolean);
+      draftIn.value = '';
+      if (!incoming.length) return;
+      incoming.forEach((tg) => addPersonalTagChip(tg, true));
+    };
+    const initPersonalTagsWrap = document.querySelector('[data-personal-tags-active]');
+    if (initPersonalTagsWrap) {
+      initPersonalTagsWrap._initialPersonalTags = getPersonalTags();
+    }
+    const serializeWorkEditCurationState = (panel) => {
+      const p = panel || document.querySelector('[data-work-edit-panel="curation"]');
+      if (!p) return '';
+      const topics = Array.from(p.querySelectorAll('[data-active-topics-list] [data-topic-edit-row]'))
+        .map((r) => ({
+          title: (r.getAttribute('data-active-topic-row') || '').trim(),
+          score: (r.querySelector('select')?.value || '').trim(),
+          note: (r.querySelector('input[type="text"]')?.value || '').trim(),
+        }))
+        .sort((a, b) => a.title.localeCompare(b.title));
+      const tags = [...getPersonalTags()].sort();
+      const topicDraft = (p.querySelector('[data-tag-draft-input]')?.value || '').trim();
+      const tagDraft = (p.querySelector('[data-personal-tag-input]')?.value || '').trim();
+      return JSON.stringify({ topics, tags, topicDraft, tagDraft });
+    };
+    const syncCurationPanelDirtyState = (panel) => {
+      const p = panel || document.querySelector('[data-work-edit-panel="curation"]');
+      if (!p || typeof p._initialCurationSnapshot !== 'string') return false;
+      const isDirty = serializeWorkEditCurationState(p) !== p._initialCurationSnapshot;
+      const tabBtn = document.querySelector('[role="tab"][data-work-edit-tab="curation"]') || document.querySelector('[data-work-edit-tab="curation"]');
+      if (isDirty) {
+        p.setAttribute('data-panel-dirty', 'true');
+        if (tabBtn) tabBtn.classList.add('is-dirty');
+        const savedToast = document.querySelector('[data-work-edit-saved]');
+        if (savedToast) savedToast.hidden = true;
+      } else {
+        p.removeAttribute('data-panel-dirty');
+        if (tabBtn) tabBtn.classList.remove('is-dirty');
+      }
+      syncWorkEditDirtyHint();
+      if (typeof scheduleLiquidGliderSync === 'function') scheduleLiquidGliderSync();
+      return true;
+    };
+    const initCurationPanel = document.querySelector('[data-work-edit-panel="curation"]');
+    if (initCurationPanel) {
+      initCurationPanel._initialCurationSnapshot = serializeWorkEditCurationState(initCurationPanel);
+    }
     const commitAddTagInput = (inputEl) => {
       if (!inputEl) return;
       const rawTag = (inputEl.value || '').trim().replace(/^#+/, '').trim();
@@ -190,14 +298,21 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
           e.preventDefault();
           const draftIn = editForm.querySelector('[data-tag-draft-input]');
           if (draftIn && draftIn.value.trim()) commitWorkEditDraftTags(draftIn);
+          const pTagIn = editForm.querySelector('[data-personal-tag-input]');
+          if (pTagIn && pTagIn.value.trim()) commitPersonalTagDraft(pTagIn);
           if (typeof editForm.requestSubmit === 'function') editForm.requestSubmit();
           else editForm.submit();
           return;
         }
       }
-      if (e.target && e.target.matches && e.target.matches('[data-tag-draft-input]') && (e.key === 'Enter' || e.key === ',' || e.key === '，')) {
+      if (e.target && e.target.matches && e.target.matches('[data-tag-draft-input]') && !e.isComposing && e.keyCode !== 229 && (e.key === 'Enter' || e.key === ',' || e.key === '，')) {
         e.preventDefault();
         commitWorkEditDraftTags(e.target);
+        return;
+      }
+      if (e.target && e.target.matches && e.target.matches('[data-personal-tag-input]') && !e.isComposing && e.keyCode !== 229 && (e.key === 'Enter' || e.key === ',' || e.key === '，')) {
+        e.preventDefault();
+        commitPersonalTagDraft(e.target);
         return;
       }
       if (e.target.matches('[data-inline-status-input]') && e.key === 'Enter') {
@@ -227,6 +342,8 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
       if (workEditForm) {
         const draftIn = workEditForm.querySelector('[data-tag-draft-input]');
         if (draftIn && draftIn.value.trim()) commitWorkEditDraftTags(draftIn);
+        const pTagIn = workEditForm.querySelector('[data-personal-tag-input]');
+        if (pTagIn && pTagIn.value.trim()) commitPersonalTagDraft(pTagIn);
       }
       const newTopicForm = e.target.closest('[data-pn-new-topic-form]');
       if (newTopicForm) {

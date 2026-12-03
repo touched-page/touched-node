@@ -9,6 +9,7 @@ export interface MobileLibraryFilterInput {
   categoryFilter: string;
   resonanceFilter: string;
   activeTopicObj?: DemoUserStudy['topics'][number];
+  requestedTagParam?: string;
   visibleStudyStates: DemoUserState[];
   filteredStates: DemoUserState[];
   sharedStates: DemoUserState[];
@@ -28,6 +29,7 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
     categoryFilter,
     resonanceFilter,
     activeTopicObj,
+    requestedTagParam = '',
     visibleStudyStates,
     filteredStates,
     sharedStates,
@@ -48,7 +50,9 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
 
   const validCatSelected = ['game', 'screen', 'book', 'audio'].includes(categoryFilter);
   const validResSelected = !isOwner && hasViewer && (resonanceFilter === 'shared' || resonanceFilter === 'unseen');
-  const initialFilterCount = (activeTopicId ? 1 : 0) + (validCatSelected ? 1 : 0) + (validResSelected ? 1 : 0);
+  const validTagSelected = Boolean(requestedTagParam && allStudyTags.includes(requestedTagParam));
+  const initialFilterCount =
+    (activeTopicId ? 1 : 0) + (validCatSelected ? 1 : 0) + (validResSelected ? 1 : 0) + (validTagSelected ? 1 : 0);
 
   const sharedIdSet = new Set(sharedStates.map((st) => st.workId));
   const unseenIdSet = new Set(unseenStates.map((st) => st.workId));
@@ -56,6 +60,7 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
   const initialMatched = visibleStudyStates.filter((st) => {
     if (validCatSelected && st.category !== categoryFilter) return false;
     if (activeTopicMap && !activeTopicMap.has(st.workId)) return false;
+    if (validTagSelected && !(st.tags || []).includes(requestedTagParam)) return false;
     if (validResSelected) {
       const res = resOf(st.workId);
       if (res !== resonanceFilter) return false;
@@ -175,10 +180,10 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
           ${tagSearchHtml}
           <div class="pn-filter-pills pn-tag-pills-wrap">
             ${sortedTags
-              .map(
-                ({ tag, count }) =>
-                  `<button type="button" class="pn-filter-pill pn-filter-tag-pill${count === 0 ? ' is-zero' : ''}" data-mob-filter-tag="${escapeHtml(tag)}" aria-pressed="false"><span>#${escapeHtml(tag)}</span><span class="pn-filter-pill-count" data-mob-pill-count>${count}</span></button>`,
-              )
+              .map(({ tag, count }) => {
+                const isSel = validTagSelected && requestedTagParam === tag;
+                return `<button type="button" class="pn-filter-pill pn-filter-tag-pill${isSel ? ' is-selected' : ''}${count === 0 && !isSel ? ' is-zero' : ''}" data-mob-filter-tag="${escapeHtml(tag)}" aria-pressed="${isSel ? 'true' : 'false'}"><span>#${escapeHtml(tag)}</span><span class="pn-filter-pill-count" data-mob-pill-count>${count}</span></button>`;
+              })
               .join('')}
           </div>
         </div>`

@@ -4,6 +4,7 @@ const HAN_RE = /[\u4e00-\u9fff]/;
 
 export const WORK_TITLE_ALIAS_MAX_CHARS = 300;
 export const WORK_TITLE_ALIASES_PER_LOCALE_CAP = 8;
+export const WORK_ALIAS_LOCALE_OPTIONS = ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const;
 
 export const STRICT_JAPANESE_NAMESPACES: ReadonlySet<string> = new Set([
   'erogamescape',
@@ -285,4 +286,70 @@ export function formatAliasLocaleBadge(localeKey: string): string {
     default:
       return localeKey.toUpperCase().slice(0, 6);
   }
+}
+
+export function resolveWorkAliasLocale(
+  title: string,
+  rawLocale?: string | null,
+  sourceNamespace?: string,
+): string {
+  const trimmed = (rawLocale || '').trim();
+  if (!trimmed || trimmed.toLowerCase() === 'auto') {
+    return detectTitleLocale(title, sourceNamespace);
+  }
+  const normalized = normalizeTitleLocaleKey(trimmed);
+  if (normalized === 'zh') return 'zh-CN';
+  if (normalized) return normalized;
+  return detectTitleLocale(title, sourceNamespace);
+}
+
+export type AddWorkTitleAliasResult =
+  | { ok: true; duplicate: boolean; locale: string; badge: string; title: string; next: Record<string, string[]> }
+  | { ok: false; reason: 'empty' | 'too_long' | 'placeholder' | 'cap_exceeded' };
+
+export function addWorkTitleAlias(
+  existing: Record<string, string[]> | null | undefined,
+  input: { title: string; locale?: string | null; primaryTitle?: string | null; sourceNamespace?: string | null },
+): AddWorkTitleAliasResult {
+  const rawTrimmed = (input.title || '').trim();
+  if (!rawTrimmed) return { ok: false, reason: 'empty' };
+  if (Array.from(rawTrimmed).length > WORK_TITLE_ALIAS_MAX_CHARS) {
+    return { ok: false, reason: 'too_long' };
+  }
+  const cleaned = normalizeWorkTitleText(rawTrimmed);
+  if (!cleaned) return { ok: false, reason: 'empty' };
+  if (isPlaceholderWorkTitle(cleaned)) return { ok: false, reason: 'placeholder' };
+
+  const targetLocale = resolveWorkAliasLocale(cleaned, input.locale, input.sourceNamespace ?? undefined);
+  let base = mergeTitlesI18n(existing, []);
+  if (Object.keys(base).length === 0 && input.primaryTitle) {
+    base = mergeTitlesI18n(existing, [
+      { title: input.primaryTitle, namespace: input.sourceNamespace ?? undefined },
+    ]);
+  }
+  const existingList = base[targetLocale] ?? [];
+  const duplicatePool = targetLocale === 'zh-CN' ? [...existingList, ...(base.zh ?? [])] : existingList;
+  const lower = cleaned.toLowerCase();
+  if (duplicatePool.some(item => item.toLowerCase() === lower)) {
+    return {
+      ok: true,
+      duplicate: true,
+      locale: targetLocale,
+      badge: formatAliasLocaleBadge(targetLocale),
+      title: cleaned,
+      next: base,
+    };
+  }
+  if (existingList.length >= WORK_TITLE_ALIASES_PER_LOCALE_CAP) {
+    return { ok: false, reason: 'cap_exceeded' };
+  }
+  const next = mergeTitlesI18n(base, [{ title: cleaned, locale: targetLocale }]);
+  return {
+    ok: true,
+    duplicate: false,
+    locale: targetLocale,
+    badge: formatAliasLocaleBadge(targetLocale),
+    title: cleaned,
+    next,
+  };
 }

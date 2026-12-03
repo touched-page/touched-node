@@ -3,6 +3,7 @@ import { parseRssScope, renderRssFeedXml } from '../utils/rss-feed.js';
 import { applyTouchedJsonCorsHeaders, getHomeOwnerRedirectHandle, getSelfHostOwnerHandle } from '../utils/self-host.js';
 import { buildTouchedProtocolPayload } from '../utils/touched-protocol.js';
 import { sanitizeSafeRelativePath } from '../utils/work-discovery.js';
+import { normalizeTitleLocaleKey } from '../utils/work-titles.js';
 import { renderDiscoverPage } from '../views/discover.view.js';
 import { renderStudyPage } from '../views/space.view.js';
 import { registerSpaceTopicPageRoutes, registerSpaceTopicMutationRoutes } from './space-topics.routes.js';
@@ -363,6 +364,48 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
   };
   app.post('/@:handle/works/:workId/sources/:sourceRefId/delete', handlePostWorkSourceUnlink);
   app.post('/:handle{@[^/]+}/works/:workId/sources/:sourceRefId/delete', handlePostWorkSourceUnlink);
+
+  const handlePostWorkAliasAdd = async (c: any) => {
+    const rawHandle = (c.req.param('handle') ?? '').replace(/^@/, '');
+    const workId = c.req.param('workId') ?? '';
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    if (rawHandle !== viewer) return c.json({ error: t('ownStudyOnly') }, 403);
+    const contentType = c.req.header('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    const body: Record<string, any> = isJson
+      ? await c.req.json().catch((error: unknown) => {
+          console.warn('[touched.page] Invalid JSON alias add payload:', error);
+          return {};
+        })
+      : await c.req.parseBody().catch((error: unknown) => {
+          console.warn('[touched.page] Invalid form alias add payload:', error);
+          return {};
+        });
+    const rawTitle = Array.isArray(body.title) ? body.title[0] : body.title;
+    const title = typeof rawTitle === 'string' ? rawTitle : rawTitle != null ? String(rawTitle) : '';
+    const rawLocale = String((Array.isArray(body.locale) ? body.locale[0] : body.locale) ?? '').trim();
+    const wantsJson =
+      Boolean(c.req.header('accept')?.includes('application/json')) ||
+      isJson ||
+      c.req.header('x-requested-with') === 'fetch';
+    const editUrl = `/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media`;
+    if (rawLocale && rawLocale.toLowerCase() !== 'auto' && !normalizeTitleLocaleKey(rawLocale)) {
+      return c.json({ ok: false, status: 400, error: t('workEdit.aliasAddFailed') }, 400);
+    }
+    if (!repo.addWorkAlias) {
+      return wantsJson ? c.json({ ok: false, status: 404, error: t('workEdit.aliasAddFailed') }, 404) : c.redirect(editUrl, 303);
+    }
+    const result = await repo.addWorkAlias(rawHandle, workId, { title, ...(rawLocale ? { locale: rawLocale } : {}) });
+    if (wantsJson) return c.json(result, result.ok ? 200 : result.status);
+    const fromPage = String(body.from ?? c.req.query('from') ?? 'library').trim() || 'library';
+    return c.redirect(
+      `/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media&from=${encodeURIComponent(fromPage)}${result.ok ? '&saved=1' : ''}`,
+      303,
+    );
+  };
+  app.post('/@:handle/works/:workId/aliases', handlePostWorkAliasAdd);
+  app.post('/:handle{@[^/]+}/works/:workId/aliases', handlePostWorkAliasAdd);
 
   const handlePostWorkAliasDelete = async (c: any) => {
     const rawHandle = (c.req.param('handle') ?? '').replace(/^@/, '');

@@ -20,12 +20,10 @@ import {
   REVIEW_QUOTE_MAX_WEIGHT,
   SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
-  TOPIC_CONTEXT_NOTE_MAX,
   URL_MAX,
-  WORK_TITLE_MAX,
 } from '../utils/limits.js';
-import { formatAliasLocaleBadge } from '../utils/work-titles.js';
 import { renderSourcePillHtml } from './space-library.view.js';
+import { renderWorkEditAliasField, renderWorkEditCurationPanel } from './work-edit-sections.js';
 import { renderWorkEditSourcesSection, type WorkEditSourceFeedback } from './work-edit-sources.js';
 
 export type WorkEditTab = 'general' | 'curation' | 'media';
@@ -141,75 +139,10 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
   const customCoverUrl = sanitizeEditableMediaUrl(userState.customCoverUrl);
   const defaultBackdropUrl = sanitizeEditableMediaUrl(work.backdropUrl);
   const customBackdropUrl = sanitizeEditableMediaUrl(userState.customBackdropUrl);
-  const existingAliasEntries: Array<{ locale: string; badge: string; title: string }> = [];
-  const seenAliasKeys = new Set<string>();
-  for (const [loc, titles] of Object.entries(work.titlesI18n ?? {})) {
-    if (!Array.isArray(titles)) continue;
-    for (const rawTitle of titles) {
-      const cleaned = typeof rawTitle === 'string' ? rawTitle.trim() : '';
-      if (!cleaned) continue;
-      const key = `${loc.toLowerCase()}::${cleaned.toLowerCase()}`;
-      if (seenAliasKeys.has(key)) continue;
-      seenAliasKeys.add(key);
-      existingAliasEntries.push({ locale: loc, badge: formatAliasLocaleBadge(loc), title: cleaned });
-    }
-  }
-  const aliasDeleteAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/aliases/delete`;
-  const aliasDeleteIconSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-  const existingAliasesHtml = existingAliasEntries.length > 0
-    ? `<div class="pn-edit-aliases-list" data-work-existing-aliases data-alias-delete-action="${escapeHtml(aliasDeleteAction)}" data-alias-removed-msg="${escapeHtml(t('workEdit.aliasRemoved'))}" data-alias-failed-msg="${escapeHtml(t('workEdit.aliasRemoveFailed'))}"><span class="pn-edit-aliases-label">${escapeHtml(t('workEdit.existingAliasesLabel'))}</span>${existingAliasEntries.map(entry => {
-      const removeAria = t('workEdit.removeAliasAria', { title: entry.title });
-      const removeBtn = canManageGlobalMeta
-        ? `<button type="button" class="pn-edit-alias-del" data-work-alias-delete data-alias-locale="${escapeHtml(entry.locale)}" data-alias-title="${escapeHtml(entry.title)}" title="${escapeHtml(removeAria)}" aria-label="${escapeHtml(removeAria)}">${aliasDeleteIconSvg}</button>`
-        : '';
-      return `<span class="pn-edit-alias-chip" data-alias-chip data-alias-locale="${escapeHtml(entry.locale)}"><span class="pn-edit-alias-loc">${escapeHtml(entry.badge)}</span><span>${escapeHtml(entry.title)}</span>${removeBtn}</span>`;
-    }).join('')}</div>`
-    : '';
   const sharedMetaNoticeHtml = isSharedWork && !canManageGlobalMeta
     ? `<p class="pn-edit-shared-notice" data-work-shared-meta-notice role="note">${escapeHtml(t('workEdit.sharedMetaNotice'))} <a href="/guidelines" class="tp-link-muted" data-work-edit-leave-link>${escapeHtml(t('workEdit.guidelinesLink'))}</a></p>`
     : '';
   const resetIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
-
-  const allStudyTags = [...new Set((study?.states ?? []).flatMap((st) => st.tags || []))].slice(0, 50);
-  const userTags = userState.tags || [];
-  const studyTopics = study?.topics ?? [];
-  const unifiedThemes: Array<{
-    id: string;
-    title: string;
-    tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>;
-    memberItem?: { workId: string; topicScore: number; contextNote: string };
-    isAttached: boolean;
-  }> = studyTopics.map((tp) => {
-    const memberItem = tp.items.find((i) => i.workId === work.id);
-    const isAttached = Boolean(memberItem) || userTags.includes(tp.title);
-    return {
-      id: tp.id,
-      title: tp.title,
-      tierLabels: tp.tierLabels,
-      memberItem: memberItem ?? (isAttached ? { workId: work.id, topicScore: 0, contextNote: '' } : undefined),
-      isAttached,
-    };
-  });
-  const seenThemeTitles = new Set(unifiedThemes.map((tItem) => tItem.title));
-  for (const tg of [...new Set([...userTags, ...allStudyTags])]) {
-    if (!tg || seenThemeTitles.has(tg) || unifiedThemes.length >= 50) continue;
-    seenThemeTitles.add(tg);
-    const isAttached = userTags.includes(tg);
-    unifiedThemes.push({
-      id: `tag:${tg}`,
-      title: tg,
-      memberItem: isAttached ? { workId: work.id, topicScore: 0, contextNote: '' } : undefined,
-      isAttached,
-    });
-  }
-  const attachedThemes = unifiedThemes.filter((tItem) => tItem.isAttached);
-  const defaultTierMap = {
-    '5': getStudyTierLabel(5),
-    '4': getStudyTierLabel(4),
-    '3': getStudyTierLabel(3),
-    '2': getStudyTierLabel(2),
-    '1': getStudyTierLabel(1),
-  };
 
   const tierChoices: Array<[string, string]> = [
     ['5', getStudyTierLabel(5)],
@@ -348,49 +281,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
             </div>
           </section>
 
-          <section class="pn-edit-panel" data-work-edit-panel="curation"${normalizedTab === 'curation' ? '' : ' hidden'}>
-            <div class="pn-edit-tag-cluster">
-              <div class="pn-edit-sec-head">
-                <label class="pn-edit-label" for="pn-edit-tag-draft">${t('topicEdit.titleLabel')}</label>
-                <a href="/@${escapeHtml(handle)}/topics/new?workId=${encodeURIComponent(work.id)}" class="tp-link-muted" data-work-edit-leave-link>${t('topicEdit.newBtn')}</a>
-              </div>
-              <input id="pn-edit-tags-input" type="hidden" name="tags" value="${escapeHtml(attachedThemes.map((item) => item.title).join(', '))}" data-tags-hidden-input />
-              <div class="pn-tag-composer-row">
-                <input id="pn-edit-tag-draft" type="text" class="pn-edit-input" data-tag-draft-input placeholder="${t('workEdit.tagInputPlaceholder')}" list="pn-edit-tags-datalist" />
-                <button type="button" class="tp-btn-outline" data-add-tag-btn>+ ${t('workEdit.addTagBtn')}</button>
-              </div>
-              <datalist id="pn-edit-tags-datalist">${unifiedThemes.map((tp) => `<option value="${escapeHtml(tp.title)}"></option>`).join('')}</datalist>
-              ${unifiedThemes.length > 0 ? `<div class="pn-tag-suggestions" data-tag-suggestions${unifiedThemes.every((tp) => tp.isAttached) ? ' hidden' : ''}><span class="pn-tag-sug-label">${t('workEdit.existingTagsHint')}</span>${unifiedThemes.map((tp) => `<button type="button" class="pn-tag-sug-pill ${tp.isAttached ? 'is-active' : ''}" data-toggle-tag-sug="${escapeHtml(tp.title)}" data-sug-topic-id="${escapeHtml(tp.id)}" data-sug-tier-labels="${escapeHtml(JSON.stringify(tp.tierLabels || {}))}"${tp.isAttached ? ' hidden style="display:none;"' : ''}>+ ${escapeHtml(tp.title)}</button>`).join('')}</div>` : ''}
-              <div class="pn-topic-edit-list" data-active-topics-list
-                data-opt-unrated="${escapeHtml(t('library.themeRatingOptional'))}"
-                data-default-tiers="${escapeHtml(JSON.stringify(defaultTierMap))}"
-                data-rating-aria="${escapeHtml(t('library.themeRating'))}"
-                data-note-placeholder="${escapeHtml(t('library.themeNote'))}"
-                data-remove-aria="${escapeHtml(t('common.close'))}">
-                ${attachedThemes
-                  .map(
-                    (tp) => `<div class="pn-topic-edit-row" data-topic-edit-row data-active-topic-row="${escapeHtml(tp.title)}" data-topic-key="${escapeHtml(tp.id)}">
-                      <div class="pn-topic-row-badge">
-                        <input type="hidden" name="topicIds" value="${escapeHtml(tp.id)}" />
-                        <span class="badge-mono badge-topic">#${escapeHtml(tp.title)}</span>
-                      </div>
-                      <select name="topicScore_${escapeHtml(tp.id)}" class="pn-edit-select" aria-label="${escapeHtml(tp.title)} ${t('library.themeRating')}">
-                        <option value="">${t('library.themeRatingOptional')}</option>
-                        ${[5, 4, 3, 2, 1]
-                          .map(
-                            (r) =>
-                              `<option value="${r}" ${tp.memberItem?.topicScore === r ? 'selected' : ''}>${escapeHtml(tp.tierLabels?.[String(r) as '5'] || getStudyTierLabel(r))}</option>`,
-                          )
-                          .join('')}
-                      </select>
-                      <input type="text" name="topicNote_${escapeHtml(tp.id)}" maxlength="${TOPIC_CONTEXT_NOTE_MAX}" value="${escapeHtml(tp.memberItem?.contextNote || '')}" placeholder="${t('library.themeNote')}" class="pn-edit-input" />
-                      <button type="button" class="pn-fp-action-btn is-danger pn-topic-remove-btn" data-remove-work-topic="${escapeHtml(tp.title)}" aria-label="${t('common.close')}">×</button>
-                    </div>`,
-                  )
-                  .join('')}
-              </div>
-            </div>
-          </section>
+          ${renderWorkEditCurationPanel({ handle, work, study, userState, normalizedTab, getStudyTierLabel })}
 
           <section class="pn-edit-panel" data-work-edit-panel="media"${normalizedTab === 'media' ? '' : ' hidden'}>
             <div class="pn-edit-meta-cluster">
@@ -402,11 +293,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
                 </div>
               </div>
 
-              <div class="pn-edit-field" data-work-alias-field>
-                <label class="pn-edit-label" for="pn-edit-alias-title">${t('workEdit.aliasTitle')}</label>
-                <input type="text" id="pn-edit-alias-title" name="aliasTitle" maxlength="${WORK_TITLE_MAX}" value="" placeholder="${escapeHtml(t('workEdit.aliasTitlePlaceholder'))}" class="pn-edit-input" data-edit-alias-input />
-                ${existingAliasesHtml}
-              </div>
+              ${renderWorkEditAliasField({ handle, work, canManageGlobalMeta })}
 
               <div class="pn-edit-media-url-grid">
                 <div class="pn-edit-field">

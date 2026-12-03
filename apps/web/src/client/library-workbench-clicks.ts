@@ -51,6 +51,38 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
         if (tg) addWorkEditTopicRow(tg, true);
         return;
       }
+      const addPersonalTagBtn = e.target.closest('[data-add-personal-tag-btn]');
+      if (addPersonalTagBtn) { e.preventDefault(); commitPersonalTagDraft(document.querySelector('[data-personal-tag-input]')); return; }
+      const removePersonalTagBtn = e.target.closest('[data-remove-personal-tag]');
+      if (removePersonalTagBtn) {
+        e.preventDefault();
+        const tg = removePersonalTagBtn.getAttribute('data-remove-personal-tag') || '';
+        if (tg) removePersonalTagChip(tg, true);
+        return;
+      }
+      const togglePersonalTagSug = e.target.closest('[data-toggle-personal-tag-sug]');
+      if (togglePersonalTagSug) {
+        e.preventDefault();
+        const tg = togglePersonalTagSug.getAttribute('data-toggle-personal-tag-sug') || '';
+        if (tg) addPersonalTagChip(tg, true);
+        return;
+      }
+      const stageFilterTag = e.target.closest('[data-stage-filter-tag]');
+      if (stageFilterTag) {
+        const filterRoot = document.getElementById('pn-filter-popover') || document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)');
+        const targetTag = stageFilterTag.getAttribute('data-stage-filter-tag') || '';
+        const matchingPill = filterRoot && targetTag
+          ? Array.from(filterRoot.querySelectorAll('.pn-filter-pill[data-pn-filter-tag]')).find((p) => p.getAttribute('data-pn-filter-tag') === targetTag)
+          : null;
+        if (matchingPill) {
+          e.preventDefault();
+          const nextPressed = matchingPill.getAttribute('aria-pressed') !== 'true';
+          matchingPill.setAttribute('aria-pressed', String(nextPressed));
+          matchingPill.classList.toggle('is-selected', nextPressed);
+          applyLibraryFilters();
+          return;
+        }
+      }
       const stageTierClick = e.target.closest('#pn-stage-tier');
       if (stageTierClick) {
         const { isOwner } = getWorkbenchMeta();
@@ -178,6 +210,8 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
           if (form) {
             const draftIn = form.querySelector('[data-tag-draft-input]');
             if (draftIn && draftIn.value.trim()) commitWorkEditDraftTags(draftIn);
+            const pTagIn = form.querySelector('[data-personal-tag-input]');
+            if (pTagIn && pTagIn.value.trim()) commitPersonalTagDraft(pTagIn);
             const showSaveError = (message) => {
               if (settingsForm) settingsForm.setAttribute('data-form-dirty', 'true');
               const shell = document.querySelector('.tp-settings-shell, .pn-edit-shell');
@@ -219,6 +253,8 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
           if (form) {
             const draftIn = form.querySelector('[data-tag-draft-input]');
             if (draftIn && draftIn.value.trim()) commitWorkEditDraftTags(draftIn);
+            const pTagIn = form.querySelector('[data-personal-tag-input]');
+            if (pTagIn && pTagIn.value.trim()) commitPersonalTagDraft(pTagIn);
             if (typeof form.requestSubmit === 'function') form.requestSubmit();
             else form.submit();
           }
@@ -402,7 +438,7 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
         if (libPanels.length > 0) {
           e.preventDefault();
           const activeTopicId = view === 'tiermaker'
-            ? (document.querySelector('.pn-sidebar:not(.tp-blog-time-rail) [data-pn-filter-topic][aria-pressed="true"]')?.getAttribute('data-pn-filter-topic') || '')
+            ? ((document.getElementById('pn-filter-popover') || document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)'))?.querySelector('[data-pn-filter-topic][aria-pressed="true"]')?.getAttribute('data-pn-filter-topic') || '')
             : '';
           if (view !== 'tiermaker' && typeof closeTmQuickPopover === 'function') {
             closeTmQuickPopover();

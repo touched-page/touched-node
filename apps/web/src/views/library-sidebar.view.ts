@@ -10,6 +10,7 @@ export interface LibrarySidebarInput {
   categoryFilter: string;
   resonanceFilter: string;
   activeTopicId?: string;
+  requestedTagParam?: string;
   visibleStudyStates: DemoUserState[];
   filteredStates: DemoUserState[];
   archiveStates: DemoUserState[];
@@ -42,6 +43,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
   const {
     study, isOwner, hasViewer, libraryView, categoryFilter, resonanceFilter,
     activeTopicId = '',
+    requestedTagParam = '',
     visibleStudyStates, filteredStates, archiveStates, sharedStates, unseenStates,
     tier5States, tier4States, tier3States, archivedStates, readyPoolStates,
     tier2Count, tier1Count, timeBuckets, allStudyTags,
@@ -70,7 +72,8 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
   const effectiveResonance =
     !isOwner && hasViewer && (resonanceFilter === 'shared' || resonanceFilter === 'unseen') ? resonanceFilter : 'all';
   const validResSelected = effectiveResonance !== 'all';
-  const initialFilterCount = (validCatSelected ? 1 : 0) + (activeTopicId ? 1 : 0) + (validResSelected ? 1 : 0);
+  const validTagSelected = Boolean(requestedTagParam && sortedTags.some((item) => item.tag === requestedTagParam));
+  const initialFilterCount = (validCatSelected ? 1 : 0) + (activeTopicId ? 1 : 0) + (validResSelected ? 1 : 0) + (validTagSelected ? 1 : 0);
   const summaryTplAll = t('sidebar.filterSummaryAll', { total: '{total}' });
   const summaryTplActive = t('sidebar.filterSummaryActive', { selected: '{selected}', matched: '{matched}' });
   const initialSummaryText = initialFilterCount > 0
@@ -134,10 +137,13 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
   const tagsSectionHtml = sortedTags.length > 0
     ? `<div class="pn-filter-section pn-filter-tags-sec">
         <div class="pn-filter-sec-label">${t('sidebar.filterTags')}</div>
-        <div class="pn-filter-pills pn-tag-pills-wrap">
-          ${sortedTags.map(({ tag, count }) => `<button type="button" class="pn-filter-pill pn-filter-tag-pill${count === 0 ? ' is-zero' : ''}" data-pn-filter-tag="${escapeHtml(tag)}" aria-pressed="false"><span>#${escapeHtml(tag)}</span><span class="pn-filter-pill-count" data-pn-pill-count>${count}</span></button>`).join('')}
-        </div>
         <input type="search" class="pn-tag-search-input" data-pn-filter-tag-input placeholder="${escapeHtml(t('library.typeATagToFilter'))}" aria-label="${escapeHtml(t('library.typeATagToFilter'))}" />
+        <div class="pn-filter-pills pn-tag-pills-wrap">
+          ${sortedTags.map(({ tag, count }) => {
+            const isSel = validTagSelected && requestedTagParam === tag;
+            return `<button type="button" class="pn-filter-pill pn-filter-tag-pill${isSel ? ' is-selected' : ''}${count === 0 && !isSel ? ' is-zero' : ''}" data-pn-filter-tag="${escapeHtml(tag)}" aria-pressed="${isSel ? 'true' : 'false'}"><span>#${escapeHtml(tag)}</span><span class="pn-filter-pill-count" data-pn-pill-count>${count}</span></button>`;
+          }).join('')}
+        </div>
       </div>`
     : '';
 

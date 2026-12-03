@@ -245,7 +245,6 @@ export function mapWork(
   const mappedRefs = refs.map(r => mapSourceRef(r, row.public_id));
   const titlesI18n = safeJsonParse<Record<string, string[]>>(row.titles_i18n_json, {});
   const isNsfw = Boolean(row.is_nsfw) || mappedRefs.some(r => isAdultNamespace(r.namespace));
-  const tags = state ? safeJsonParse<string[]>(state.tags_json, []) : [];
   const rating = state?.rating && state.rating >= 1 && state.rating <= 5 ? state.rating : undefined;
   return {
     id: row.public_id,
@@ -261,7 +260,7 @@ export function mapWork(
     ratingAverage: rating ? String(rating) : '',
     ratingCount: rating ? 1 : 0,
     sourceRefs: mappedRefs,
-    topicTags: tags,
+    topicTags: [],
     impressions,
     articles,
   };

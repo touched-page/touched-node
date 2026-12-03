@@ -46,7 +46,8 @@ describe('Live Audit Fix Wave — Bundle 2 (7 P1s + 80x120/60x90 Cards) & Bundle
     expect(GLOBAL_STUDY_CSS).not.toContain('grid-template-columns: minmax(0, 1fr) 60px;');
     expect(GLOBAL_STUDY_CSS).toContain('--tp-poster-hairline: rgba(15, 23, 42, 0.09);');
     expect(GLOBAL_STUDY_CSS).toContain('--tp-poster-hairline: rgba(255, 255, 255, 0.09);');
-    expect(GLOBAL_STUDY_CSS).toContain('min-width: 248px; max-width: 288px;');
+    expect(GLOBAL_STUDY_CSS).toContain('left: calc(100% + 22px);');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 324px; min-width: 288px; max-width: 340px;');
 
     const app = createWebApp({ defaultUserHandle: 'lin' });
     const profileHtml = await (await app.request('/@lin?tab=me')).text();

@@ -29,7 +29,8 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
       const vw = window.innerWidth || document.documentElement.clientWidth || 360;
       const vh = window.innerHeight || document.documentElement.clientHeight || 700;
       const bottomReserve = vw <= 768 ? 78 : 16;
-      const popW = Math.min(Math.max(Math.ceil(rect.width), 208), Math.min(280, vw - 24));
+      const minPopW = wrap.classList.contains('tp-custom-select-compact') ? 136 : 208;
+      const popW = Math.min(Math.max(Math.ceil(rect.width), minPopW), Math.min(280, vw - 24));
       const left = Math.max(12, Math.min(rect.left, vw - popW - 12));
       const spaceBelow = Math.max(0, vh - rect.bottom - bottomReserve - 8);
       const spaceAbove = Math.max(0, rect.top - 16);
@@ -109,6 +110,7 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
         wrapper.className = 'tp-custom-select';
         if (select.hasAttribute('data-tm-scope-select')) wrapper.classList.add('tp-custom-select-tm');
         if (select.hasAttribute('data-tp-select') || select.classList.contains('pn-edit-select')) wrapper.classList.add('tp-custom-select-form');
+        if (select.classList.contains('pn-alias-locale-select')) wrapper.classList.add('tp-custom-select-compact');
         const selectedOpt = select.options[select.selectedIndex] || select.options[0];
         const trigText = selectedOpt ? (selectedOpt.getAttribute('data-trigger-label') || selectedOpt.textContent) : '';
         wrapper.innerHTML = '<button type="button" class="tp-select-trigger" aria-haspopup="listbox" aria-expanded="false"><span class="tp-select-label">' + escapeClientHtml(trigText) + '</span><svg class="tp-select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></button><div class="tp-select-popover" role="listbox" hidden></div>';
@@ -161,16 +163,21 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
       }, 2200);
     };
     const renderStageTagsDom = (tags, isOwner) => {
-      const wrap = document.getElementById('pn-stage-tags');
-      const topicTitles = new Set(
-        Array.from(document.querySelectorAll('#pn-stage-topics .pn-topic-inline-title')).map((el) => (el.textContent || '').replace(/^[「\s]+|[」\s]+$/g, ''))
+      const { handle } = getWorkbenchMeta();
+      const filterRoot = document.getElementById('pn-filter-popover') || document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)');
+      const activeFilterTags = new Set(
+        Array.from((filterRoot ? filterRoot.querySelectorAll('[data-pn-filter-tag][aria-pressed="true"]') : []))
+          .map((el) => el.getAttribute('data-pn-filter-tag') || '')
+          .filter(Boolean),
       );
+      const tagHref = (t) => '/@' + encodeURIComponent(handle || '') + '?tab=library&tag=' + encodeURIComponent(t);
+      const wrap = document.getElementById('pn-stage-tags');
       if (wrap) {
-        wrap.innerHTML = (tags || []).map((t) => topicTitles.has(t) ? '<span class="sr-only">#' + escapeClientHtml(t) + '</span>' : '<span class="pn-tag-chip"><a href="/pov/' + encodeURIComponent(t) + '" class="badge-mono badge-topic">#' + escapeClientHtml(t) + '</a></span>').join('');
+        wrap.innerHTML = (tags || []).map((t) => '<span class="pn-tag-chip"><a href="' + tagHref(t) + '" class="badge-mono badge-topic pn-stage-tag-link' + (activeFilterTags.has(t) ? ' is-active' : '') + '" data-stage-filter-tag="' + escapeClientHtml(t) + '">#' + escapeClientHtml(t) + '</a></span>').join('');
       }
       const dlgWrap = document.getElementById('pn-dialog-tags');
       if (dlgWrap && isOwner) {
-        dlgWrap.innerHTML = (tags || []).map((t) => '<span class="pn-tag-chip"><a href="/pov/' + encodeURIComponent(t) + '" class="badge-mono badge-topic">#' + escapeClientHtml(t) + '</a><button type="button" class="pn-tag-remove" data-remove-tag="' + escapeClientHtml(t) + '" aria-label="Remove ' + escapeClientHtml(t) + '">×</button></span>').join('');
+        dlgWrap.innerHTML = (tags || []).map((t) => '<span class="pn-tag-chip"><a href="' + tagHref(t) + '" class="badge-mono badge-topic pn-stage-tag-link' + (activeFilterTags.has(t) ? ' is-active' : '') + '" data-stage-filter-tag="' + escapeClientHtml(t) + '">#' + escapeClientHtml(t) + '</a><button type="button" class="pn-tag-remove" data-remove-tag="' + escapeClientHtml(t) + '" aria-label="Remove ' + escapeClientHtml(t) + '">×</button></span>').join('');
       }
     };
     const moveSidebarItemToTier = (workId, targetTier, targetLabel) => {

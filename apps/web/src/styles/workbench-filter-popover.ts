@@ -161,22 +161,43 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   }
 
   /* Compact Single-Column Horizontal Pill-Chip Filter Popover */
+  @keyframes tpPopoverInRight {
+    from { opacity: 0; transform: translateX(-6px) scale(0.98); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
   .pn-filter-popover {
-    position: absolute; left: 0; top: calc(100% + 8px);
-    width: 100%; min-width: 248px; max-width: 288px; max-height: min(72vh, 520px);
-    overflow-y: auto; z-index: 140; display: none;
-    padding: 0.85rem 0.9rem 0.92rem; border-radius: 14px;
-    background: var(--tp-surface-popover); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    position: absolute; left: calc(100% + 22px); top: -6px;
+    width: 324px; min-width: 288px; max-width: 340px; max-height: min(74vh, 580px);
+    overflow: hidden; overscroll-behavior: contain; z-index: 140; display: none;
+    padding: 0; border-radius: 14px; transform-origin: top left;
+    background: var(--tp-surface-popover); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
     color: var(--tp-ink); border: 1px solid var(--tp-border-strong);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 56px -12px rgba(0, 0, 0, 0.82);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 12px 24px 56px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
   }
   html[data-theme="light"] .pn-filter-popover {
-    background: linear-gradient(165deg, #FFFFFF 0%, #F5F8FF 100%);
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
     color: var(--tp-ink); border-color: rgba(15, 23, 42, 0.14);
-    box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.18), 0 4px 16px -4px rgba(59, 130, 246, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    box-shadow: 10px 20px 44px -10px rgba(15, 23, 42, 0.18), 0 4px 16px -4px rgba(59, 130, 246, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.98);
   }
   .pn-filter-popover.is-open {
-    display: block; animation: tpPopoverIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex; flex-direction: column; animation: tpPopoverInRight 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pn-filter-popover.tp-mob-filter-popover.is-open {
+    animation: tpPopoverIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pn-filter-popover.is-portaled.is-desktop-right {
+    min-width: 0; transform-origin: top left;
+  }
+  .pn-filter-popover > .pn-filter-popover-head {
+    flex: 0 0 auto; margin-bottom: 0; padding: 0.78rem 0.9rem 0.65rem;
+  }
+  .pn-filter-popover > .pn-filter-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.78rem 0.9rem 0.92rem;
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  html[data-theme="light"] .pn-filter-popover > .pn-filter-body {
+    scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
   }
   .pn-filter-popover.is-portaled {
     position: fixed; margin: 0; z-index: 420; -webkit-overflow-scrolling: touch;
@@ -242,11 +263,6 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   }
   .tp-blog-ym-pill-text {
     font-family: var(--tp-font-mono); font-size: 0.73rem; font-variant-numeric: tabular-nums;
-  }
-  @media (max-width: 900px) {
-    .pn-filter-popover:not(.tp-mob-filter-popover) {
-      left: 0; top: calc(100% + 8px); width: 100%;
-    }
   }
   @media (max-width: 768px) {
     .pn-filter-popover.tp-mob-filter-popover {
@@ -326,17 +342,12 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   .pn-filter-pills {
     display: flex; flex-wrap: wrap; gap: 0.38rem;
   }
-  .pn-filter-topics-wrap {
-    max-height: 112px; overflow-y: auto; padding-right: 2px;
-  }
+  .pn-filter-topics-wrap,
   .pn-tag-pills-wrap {
-    max-height: 134px; overflow-y: auto; padding: 1px 2px 2px 0;
-    scrollbar-width: thin;
+    max-height: none; overflow-y: visible; padding: 0;
   }
   .pn-tag-pills-wrap.has-scroll-bottom {
-    padding-bottom: 14px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
+    padding-bottom: 0;
   }
   .pn-filter-pill {
     display: inline-flex; align-items: center; gap: 0.35rem;
@@ -409,7 +420,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     box-sizing: border-box; width: 100%; height: 30px; padding: 0 0.68rem; border-radius: 8px;
     border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
     color: var(--tp-ink); font-family: var(--tp-font-sans); font-size: 0.78rem;
-    outline: none; margin-top: 0.16rem;
+    outline: none; margin-top: 0;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .pn-tag-search-input::placeholder {
