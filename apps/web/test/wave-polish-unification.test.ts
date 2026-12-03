@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Window, type HTMLButtonElement as HappyButton, type HTMLInputElement as HappyInput } from 'happy-dom';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { createWebApp } from '../src/index.js';
+import { createWebApp, getAppJsPath } from '../src/index.js';
 import { GLOBAL_STUDY_CSS } from '../src/layout.js';
 import { renderArticleMarkdownHtml } from '../src/utils/article-markdown.js';
 import { renderArticleReaderPage } from '../src/views/article-reader.js';
@@ -91,11 +91,13 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
         { id: 'c1', authorHandle: 'haruka', authorName: '遥', content: '第一条回复', createdAt: '2026-11-10' },
       ];
       const html = await (await app.request(`/articles/${art.id}?hl=zh-CN`)).text();
-      expect(html).toContain('new ResizeObserver(scheduleLiquidGliderSync)');
-      expect(html).toContain('new MutationObserver(');
-      expect(html).toContain('syncLiquidGliderPassive');
-      expect(html).toContain('isGliderAnimating');
-      expect(html).toContain('syncArticleCommentPillCount');
+      const appJs = await (await app.request(getAppJsPath())).text();
+      expect(html).toContain(`src="${getAppJsPath()}"`);
+      expect(appJs).toContain('new ResizeObserver(scheduleLiquidGliderSync)');
+      expect(appJs).toContain('new MutationObserver(');
+      expect(appJs).toContain('syncLiquidGliderPassive');
+      expect(appJs).toContain('isGliderAnimating');
+      expect(appJs).toContain('syncArticleCommentPillCount');
 
       const { doc, close } = parseDoc(html, `http://localhost/articles/${art.id}?hl=zh-CN`);
       try {
@@ -282,12 +284,14 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const html = await (await app.request('/@lin/works/disco-elysium/edit')).text();
-      expect(html).toContain('activatePillTabByElement');
-      expect(html).toContain("(ox === 'auto' || ox === 'scroll')");
-      expect(html).toContain('[contenteditable]');
-      expect(html).toContain("observedGliderNav.addEventListener('pointerdown'");
-      expect(html).toContain("window.addEventListener('pointermove'");
-      expect(html).toContain("observedGliderNav.addEventListener('dragstart'");
+      const appJs = await (await app.request(getAppJsPath())).text();
+      expect(html).toContain(`src="${getAppJsPath()}"`);
+      expect(appJs).toContain('activatePillTabByElement');
+      expect(appJs).toContain("(ox === 'auto' || ox === 'scroll')");
+      expect(appJs).toContain('[contenteditable]');
+      expect(appJs).toContain("observedGliderNav.addEventListener('pointerdown'");
+      expect(appJs).toContain("window.addEventListener('pointermove'");
+      expect(appJs).toContain("observedGliderNav.addEventListener('dragstart'");
 
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit');
       try {

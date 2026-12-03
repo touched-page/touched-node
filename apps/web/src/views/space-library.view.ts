@@ -156,7 +156,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
       '<article class="poster-card"',
       `<article class="poster-card" data-global-tier="${escapeHtml(getSystemList(st))}"`,
     );
-    return isOwner ? injectTiermakerQuickBtn(base, st.workId) : base;
+    return isOwner ? injectTiermakerQuickBtn(base, st.workId) : base.replace(' draggable="true"', '');
   };
   const getGlobalTierLabel = (tier: number) => study.tierLabels?.[String(tier) as '5'] || getRatingSemanticLabel(tier)!;
   const getTmTierLabel = (tier: number) => activeTopicObj
@@ -387,39 +387,34 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
 
             <div data-shelf-mode-panel="tier" class="tm-studio-split ${isOwner ? '' : 'is-visitor-readonly'}">
               <div class="tm-board">
-                <div class="tm-row" data-tier="5" data-tier-dropzone="5" style="${!isOwner && tmTier5States.length === 0 ? 'display:none;' : ''}">
-                  <div class="tm-label tm-label-5">
-                    <span class="tm-tier-name" data-default-label="${escapeHtml(getGlobalTierLabel(5))}" data-tier-len="${tierLenBucket(getTmTierLabel(5))}">${escapeHtml(getTmTierLabel(5))}</span>
-                    <span class="tm-label-sub" data-tier-count>${tmTier5States.length} ${t('items')}</span>
-                    <button type="button" class="tm-row-expand-btn" data-tm-row-toggle aria-expanded="false" ${tmTier5States.length <= 8 ? 'hidden' : ''} title="${t('library.expandRowsCollapseTo1Row')}"><span data-tm-row-toggle-label>${t('library.expand')}</span></button>
+                ${(() => {
+                  const rows = ([
+                    [5, tmTier5States, 0],
+                    [4, tmTier4States, 4],
+                    [3, tmTier3States, 8],
+                    [2, tmTier2States, 0],
+                    [1, tmTier1States, 0],
+                  ] as const);
+                  const firstVisibleTier = rows.find(([, list]) => isOwner || list.length > 0)?.[0];
+                  return rows.map(([tier, list, idxOffset]) => {
+                    const lbl = getTmTierLabel(tier);
+                    const hiddenRow = !isOwner && list.length === 0;
+                    const firstCls = tier === firstVisibleTier ? ' is-tm-first-visible' : '';
+                    const countText = isOwner ? `${list.length} ${t('items')}` : String(list.length);
+                    return `<div class="tm-row${firstCls}" data-tier="${tier}" data-tier-dropzone="${tier}" style="${hiddenRow ? 'display:none;' : ''}">
+                  <div class="tm-label tm-label-${tier}">
+                    <span class="tm-tier-name" data-default-label="${escapeHtml(getGlobalTierLabel(tier))}" data-tier-len="${tierLenBucket(lbl)}">${escapeHtml(lbl)}</span>
+                    <div class="tm-label-meta">
+                      ${isOwner ? `<button type="button" class="tm-row-expand-btn" data-tm-row-toggle aria-expanded="false" ${list.length <= 8 ? 'hidden' : ''} title="${t('library.expandRowsCollapseTo1Row')}"><span data-tm-row-toggle-label>${t('library.expand')}</span></button>` : ''}
+                      <span class="tm-label-sub" data-tier-count>${countText}</span>
+                    </div>
                   </div>
                   <div class="tm-track poster-grid">
-                    ${tmTier5States.map((st, idx) => renderTmPosterCard(st, idx)).join('')}
+                    ${list.map((st, idx) => renderTmPosterCard(st, idx + idxOffset)).join('')}
                   </div>
-                </div>
-
-                <div class="tm-row" data-tier="4" data-tier-dropzone="4" style="${!isOwner && tmTier4States.length === 0 ? 'display:none;' : ''}">
-                  <div class="tm-label tm-label-4">
-                    <span class="tm-tier-name" data-default-label="${escapeHtml(getGlobalTierLabel(4))}" data-tier-len="${tierLenBucket(getTmTierLabel(4))}">${escapeHtml(getTmTierLabel(4))}</span>
-                    <span class="tm-label-sub" data-tier-count>${tmTier4States.length} ${t('items')}</span>
-                    <button type="button" class="tm-row-expand-btn" data-tm-row-toggle aria-expanded="false" ${tmTier4States.length <= 8 ? 'hidden' : ''} title="${t('library.expandRowsCollapseTo1Row')}"><span data-tm-row-toggle-label>${t('library.expand')}</span></button>
-                  </div>
-                  <div class="tm-track poster-grid">
-                    ${tmTier4States.map((st, idx) => renderTmPosterCard(st, idx + 4)).join('')}
-                  </div>
-                </div>
-
-                <div class="tm-row" data-tier="3" data-tier-dropzone="3" style="${!isOwner && tmTier3States.length === 0 ? 'display:none;' : ''}">
-                  <div class="tm-label tm-label-3">
-                    <span class="tm-tier-name" data-default-label="${escapeHtml(getGlobalTierLabel(3))}" data-tier-len="${tierLenBucket(getTmTierLabel(3))}">${escapeHtml(getTmTierLabel(3))}</span>
-                    <span class="tm-label-sub" data-tier-count>${tmTier3States.length} ${t('items')}</span>
-                    <button type="button" class="tm-row-expand-btn" data-tm-row-toggle aria-expanded="false" ${tmTier3States.length <= 8 ? 'hidden' : ''} title="${t('library.expandRowsCollapseTo1Row')}"><span data-tm-row-toggle-label>${t('library.expand')}</span></button>
-                  </div>
-                  <div class="tm-track poster-grid">
-                    ${tmTier3States.map((st, idx) => renderTmPosterCard(st, idx + 8)).join('')}
-                  </div>
-                </div>
-                ${([2, 1] as const).map(tier => { const list = tier === 2 ? tmTier2States : tmTier1States; const lbl = getTmTierLabel(tier); return `<div class="tm-row" data-tier="${tier}" data-tier-dropzone="${tier}" style="${!isOwner && list.length === 0 ? 'display:none;' : ''}"><div class="tm-label tm-label-${tier}"><span class="tm-tier-name" data-default-label="${escapeHtml(getGlobalTierLabel(tier))}" data-tier-len="${tierLenBucket(lbl)}">${escapeHtml(lbl)}</span><span class="tm-label-sub" data-tier-count>${list.length} ${t('items')}</span><button type="button" class="tm-row-expand-btn" data-tm-row-toggle aria-expanded="false" ${list.length <= 8 ? 'hidden' : ''} title="${t('library.expandRowsCollapseTo1Row')}"><span data-tm-row-toggle-label>${t('library.expand')}</span></button></div><div class="tm-track poster-grid">${list.map((st,i) => renderTmPosterCard(st,i)).join('')}</div></div>`; }).join('')}
+                </div>`;
+                  }).join('');
+                })()}
               </div>
 
               ${isOwner ? `<!-- Right-Hand Puzzle-Stacked Unranked Pool Dock -->

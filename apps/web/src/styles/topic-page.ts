@@ -143,21 +143,30 @@ html[data-theme="light"] .tp-topic-copy-btn.is-copied { color: #047857 !importan
   color: var(--tp-emerald); font-size: 0.74rem; font-weight: 650; line-height: 1; white-space: nowrap;
 }
 
-/* ── View 2: Read-Only Tier Wall ── */
-.tp-topic-tier-board { display: flex; flex-direction: column; gap: 8px; }
-.tp-topic-tier-row {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr); border-radius: 12px;
-  overflow: hidden; border: 1px solid var(--tp-border); background: var(--tp-bg-card);
+/* ── View 2: Read-Only Gallery Pill Tier Wall ── */
+.tp-topic-tier-board {
+  display: flex; flex-direction: column; gap: 0;
+  padding: 0.35rem 1.5rem; border-radius: 18px;
+  border: 1px solid var(--tp-border); background: var(--tp-bg-card); box-shadow: var(--tp-shadow);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
 }
-html[data-theme="light"] .tp-topic-tier-row { background: var(--tp-bg-elevated); border-color: var(--tp-border-strong); }
+html[data-theme="light"] .tp-topic-tier-board {
+  background: var(--tp-bg-elevated); border-color: var(--tp-border-strong); box-shadow: var(--tp-shadow);
+}
+.tp-topic-tier-row {
+  display: flex; flex-direction: column; gap: 0.85rem; padding: 1.15rem 0;
+  border: none; border-radius: 0; background: transparent; overflow: visible;
+}
+.tp-topic-tier-row + .tp-topic-tier-row { border-top: 1px solid var(--tp-border); }
+html[data-theme="light"] .tp-topic-tier-row { background: transparent; border-color: var(--tp-border); }
 .tp-topic-tier-row .tm-label { cursor: default; }
 .tp-topic-tier-track {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 108px));
-  gap: 0.7rem; padding: 0.78rem 0.9rem; align-items: start;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 144px));
+  gap: 0.9rem 0.85rem; padding: 0; align-items: start;
 }
-.tp-topic-tier-card { display: flex; flex-direction: column; gap: 0.32rem; min-width: 0; }
+.tp-topic-tier-card { display: flex; flex-direction: column; gap: 0.42rem; min-width: 0; }
 .tp-topic-tier-poster {
-  position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 7px; overflow: hidden;
+  position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 9px; overflow: hidden;
   border: 1px solid var(--tp-poster-hairline); background: var(--tp-bg-inset); isolation: isolate;
 }
 .tp-topic-tier-poster > img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s ease; }
@@ -168,7 +177,7 @@ html[data-theme="light"] .tp-topic-tier-row { background: var(--tp-bg-elevated);
   background: rgba(9, 9, 11, 0.82); color: #E4E4E7; border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .tp-topic-tier-title {
-  font-size: 0.74rem; font-weight: 600; line-height: 1.28; color: var(--tp-ink); text-decoration: none;
+  font-size: 0.78rem; font-weight: 600; line-height: 1.32; color: var(--tp-ink); text-decoration: none;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
 .tp-topic-tier-title:hover { color: var(--tp-accent); }
@@ -326,9 +335,11 @@ html[data-theme="light"] .tp-manage-topic-btn.tp-icon-btn.is-copied { color: #04
   .tp-track-num { width: 20px; font-size: 0.74rem; }
   .tp-track-head { gap: 0.45rem; }
   .tp-track-title { font-size: 0.94rem; line-height: 22px; }
-  .tp-topic-tier-row { grid-template-columns: 64px minmax(0, 1fr); border-radius: 10px; }
-  .tp-topic-tier-track { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.55rem 0.6rem; }
-  .tp-topic-tier-title { font-size: 0.7rem; }
+  .tp-topic-tier-board { padding: 0.25rem 0.95rem; border-radius: 16px; }
+  .tp-topic-tier-row { gap: 0.7rem; padding: 0.95rem 0; }
+  .tp-topic-tier-track { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem 0.55rem; padding: 0; }
+  .tp-topic-tier-poster { border-radius: 8px; }
+  .tp-topic-tier-title { font-size: 0.72rem; }
   .tp-manage-topics-dialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); border-radius: 16px; }
   .tp-manage-topics-head { padding: 0.85rem 0.95rem 0.78rem; gap: 0.5rem; }
   .tp-manage-topics-body { padding: 0.1rem 0.95rem 0.75rem; }

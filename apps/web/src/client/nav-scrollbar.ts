@@ -1,5 +1,5 @@
-export const NAV_SCROLLBAR_SCRIPT = `    const webScrollbar = document.querySelector('[data-web-scrollbar]');
-    const webScrollbarThumb = document.querySelector('[data-web-scrollbar-thumb]');
+export const NAV_SCROLLBAR_SCRIPT = `    const webScrollbar = document.getElementById('tp-web-scrollbar') || document.querySelector('[data-web-scrollbar]');
+    const webScrollbarThumb = document.getElementById('tp-web-scrollbar-thumb') || document.querySelector('[data-web-scrollbar-thumb]');
     let scrollHideTimer = null;
     function syncWebScrollbar() {
       if (!webScrollbar || !webScrollbarThumb) return;

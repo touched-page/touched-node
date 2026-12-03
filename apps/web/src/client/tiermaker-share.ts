@@ -1,6 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
-
+import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
 export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptParts {
   return {
     setup: '',
@@ -197,7 +197,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         const topicId = document.querySelector('[data-tm-scope-select]')?.value || undefined;
         const status = document.querySelector('[data-tier-save-status]');
         try {
-          const response = await fetch('/@${escapeHtml(config.currentUserHandle || '')}/tier-batch', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({tiers, ...(topicId ? { topicId } : {})})});
+          const response = await fetch(${isStaticRuntimeConfig(config) ? "'/@' + encodeURIComponent(TP_CFG.currentUserHandle || '') + '/tier-batch'" : `'/@${escapeHtml(config.currentUserHandle || '')}/tier-batch'`}, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({tiers, ...(topicId ? { topicId } : {})})});
           if (response.ok) {
             const tmPanel = document.querySelector('[data-library-view-panel="tiermaker"]');
             if (tmPanel) tmPanel.removeAttribute('data-tm-dirty');
@@ -222,15 +222,15 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
               } catch (error) { console.warn('[touched.page] Fallback:', error); }
             }
           }
-          if (status) status.textContent = response.ok ? ${JSON.stringify(config.i18nStrings.saved)} : ${JSON.stringify(config.i18nStrings.saveFailed)};
-        } catch (error) { console.warn('[touched.page] Tier batch save failed:', error); if (status) status.textContent = ${JSON.stringify(config.i18nStrings.saveFailed)}; }
+          if (status) status.textContent = response.ok ? ${cfgJs(config, 'TP_CFG.i18nStrings?.saved || ""', config.i18nStrings.saved)} : ${cfgJs(config, 'TP_CFG.i18nStrings?.saveFailed || ""', config.i18nStrings.saveFailed)};
+        } catch (error) { console.warn('[touched.page] Tier batch save failed:', error); if (status) status.textContent = ${cfgJs(config, 'TP_CFG.i18nStrings?.saveFailed || ""', config.i18nStrings.saveFailed)}; }
         return;
       }
       const dlBtn = e.target.closest('[data-download-share-png]');
       if (!dlBtn || dlBtn.disabled) return;
       dlBtn.disabled = true;
       const previousLabel = dlBtn.textContent;
-      dlBtn.textContent = ${JSON.stringify(config.i18nStrings.generatingPoster)};
+      dlBtn.textContent = ${cfgJs(config, 'TP_CFG.i18nStrings?.generatingPoster || ""', config.i18nStrings.generatingPoster)};
       try {
       const canvas = document.createElement('canvas');
       canvas.width = 1080;
@@ -242,11 +242,11 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         modal?.querySelector('[data-share-tier="' + tier + '"] [data-share-tier-label]')?.textContent?.trim() ||
         fallback;
       const tierDefs = [
-        { tier: 5, label: getExportTierLabel(5, ${JSON.stringify(config.tierNames['5'])}), color: '#E11D48' },
-        { tier: 4, label: getExportTierLabel(4, ${JSON.stringify(config.tierNames['4'])}), color: '#D97706' },
-        { tier: 3, label: getExportTierLabel(3, ${JSON.stringify(config.tierNames['3'])}), color: '#059669' },
-        { tier: 2, label: getExportTierLabel(2, ${JSON.stringify(config.tierNames['2'])}), color: '#475569' },
-        { tier: 1, label: getExportTierLabel(1, ${JSON.stringify(config.tierNames['1'])}), color: '#9F1239' },
+        { tier: 5, label: getExportTierLabel(5, ${cfgJs(config, "TP_CFG.tierNames?.['5'] || ''", config.tierNames['5'])}), color: '#E11D48' },
+        { tier: 4, label: getExportTierLabel(4, ${cfgJs(config, "TP_CFG.tierNames?.['4'] || ''", config.tierNames['4'])}), color: '#D97706' },
+        { tier: 3, label: getExportTierLabel(3, ${cfgJs(config, "TP_CFG.tierNames?.['3'] || ''", config.tierNames['3'])}), color: '#059669' },
+        { tier: 2, label: getExportTierLabel(2, ${cfgJs(config, "TP_CFG.tierNames?.['2'] || ''", config.tierNames['2'])}), color: '#475569' },
+        { tier: 1, label: getExportTierLabel(1, ${cfgJs(config, "TP_CFG.tierNames?.['1'] || ''", config.tierNames['1'])}), color: '#9F1239' },
       ];
       const isTierEnabledOnStage = (tier) => {
         const rowEl = modal?.querySelector('[data-share-tier="' + tier + '"]');
@@ -307,7 +307,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       ctx.fillRect(0, 0, 1080, canvas.height);
       const customHeaderTitle = document.querySelector('[data-poster-title-input]')?.value?.trim() || document.querySelector('[data-share-modal-title]')?.textContent?.trim();
       const rawOwnerName = (document.querySelector('.np-desktop-name')?.textContent?.trim() || '');
-      const headerTitle = customHeaderTitle || (rawOwnerName + ${JSON.stringify(config.i18nStrings.tasteBoardSuffix)});
+      const headerTitle = customHeaderTitle || (rawOwnerName + ${cfgJs(config, 'TP_CFG.i18nStrings?.tasteBoardSuffix || ""', config.i18nStrings.tasteBoardSuffix)});
       const posterHandle = (
         document.querySelector('[data-poster-studio]')?.getAttribute('data-poster-handle') ||
         document.querySelector('[data-study-handle]')?.getAttribute('data-study-handle') ||
@@ -488,7 +488,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       link.download = 'touched-page-' + (posterHandle || 'tier-wall') + '-tier-wall.png';
       link.href = canvas.toDataURL('image/png');
       document.body.appendChild(link); link.click(); link.remove();
-      dlBtn.textContent = ${JSON.stringify(config.i18nStrings.posterExported)};
+      dlBtn.textContent = ${cfgJs(config, 'TP_CFG.i18nStrings?.posterExported || ""', config.i18nStrings.posterExported)};
       } catch (error) { console.warn('[touched.page] Poster export failed:', error); dlBtn.textContent = previousLabel; }
       finally { dlBtn.disabled = false; }
     });

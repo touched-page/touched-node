@@ -11,7 +11,7 @@ export function renderSettingsProtocolEvents(): string {
         summaryEl.textContent = summaryEl.getAttribute('data-tpl-zero') || '';
       }
     };
-    syncSettingsExternalNodesSummary();
+    if (typeof tpDeferInitToMount === 'undefined') syncSettingsExternalNodesSummary();
     const triggerClientDownload = (content, mimeType, filename) => {
       const blob = new Blob([content], { type: mimeType });
       const blobUrl = URL.createObjectURL(blob);

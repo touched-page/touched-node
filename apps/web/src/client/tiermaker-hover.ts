@@ -1,7 +1,9 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderTiermakerHoverScript(config: ClientScriptConfig): string {
   const savedLabel = config.i18nStrings?.savedList || '';
+  const savedLabelJs = cfgJs(config, 'TP_CFG.i18nStrings?.savedList || ""', savedLabel);
   return `    let tmHoverCard = null;
     let tmHoveredPoster = null;
     const ensureTmHoverCard = () => {
@@ -66,7 +68,7 @@ export function renderTiermakerHoverScript(config: ClientScriptConfig): string {
       const tierKey = zone?.getAttribute('data-tier-dropzone') || posterCard.getAttribute('data-global-tier') || 'ready';
       const rowName = zone?.querySelector('.tm-tier-name')?.textContent?.trim();
       const badgeText = posterCard.querySelector('.poster-badge-tr, .poster-tier-corner')?.textContent?.trim();
-      const tierLabel = rowName || badgeText || ${JSON.stringify(savedLabel)};
+      const tierLabel = rowName || badgeText || ${savedLabelJs};
       const quoteText = (posterCard.querySelector('.poster-hover-quote')?.textContent || '').trim();
 
       const titleOut = cardEl.querySelector('[data-tm-hover-title]');

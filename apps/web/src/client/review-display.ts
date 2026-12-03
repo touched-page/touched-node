@@ -144,7 +144,7 @@ export function renderReviewDisplayScript(): ClientScriptParts {
       }
 `,
     },
-    after: `    document.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
+    after: `    if (typeof tpDeferInitToMount === 'undefined') document.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
 `,
   };
 }

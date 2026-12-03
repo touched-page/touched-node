@@ -1,4 +1,5 @@
 import type { ClientScriptConfig } from './index.js';
+import { isStaticRuntimeConfig } from './runtime-config.js';
 
 export function renderTiermakerQuickPickerScript(config: ClientScriptConfig): {
   overlayClicks: string;
@@ -6,6 +7,9 @@ export function renderTiermakerQuickPickerScript(config: ClientScriptConfig): {
   after: string;
 } {
   const undoneLabel = config.i18nStrings?.wave2?.undone || 'Undone';
+  const tmUndoneDecl = isStaticRuntimeConfig(config)
+    ? `Object.defineProperty(typeof globalThis !== 'undefined' ? globalThis : window, 'TM_UNDONE_LABEL', { configurable: true, get: () => (TP_CFG.i18nStrings?.wave2?.undone || 'Undone') });`
+    : `const TM_UNDONE_LABEL = ${JSON.stringify(undoneLabel)};`;
   return {
     overlayClicks: `      const undoBtn = e.target.closest('[data-tm-undo-btn]');
       if (undoBtn) {
@@ -188,7 +192,7 @@ export function renderTiermakerQuickPickerScript(config: ClientScriptConfig): {
         closeTmQuickPopover();
       }, { passive: true, capture: true });
     }
-    const TM_UNDONE_LABEL = ${JSON.stringify(undoneLabel)};
+    ${tmUndoneDecl}
 `,
   };
 }

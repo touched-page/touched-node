@@ -1,11 +1,17 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
 
 export function renderExternalNodesCardBuilders(config: ClientScriptConfig): string {
+  const staticMode = isStaticRuntimeConfig(config);
   const ext = config.i18nStrings.externalNodes;
-  return `      const EXT_TXT = ${JSON.stringify(ext)};
-      const TIER_NAMES = ${JSON.stringify(config.tierNames)};
-      const EXPAND_LBL = ${JSON.stringify(ext.expandFull)};
-      const COLLAPSE_LBL = ${JSON.stringify(ext.collapse)};
+  const extTxtExpr = staticMode
+    ? "new Proxy({}, { get: (_t, k) => TP_CFG.i18nStrings?.externalNodes?.[k] ?? '' })"
+    : JSON.stringify(ext);
+  const tierNamesExpr = staticMode
+    ? 'new Proxy({}, { get: (_t, k) => TP_CFG.tierNames?.[k] })'
+    : JSON.stringify(config.tierNames);
+  return `      const EXT_TXT = ${extTxtExpr};
+      const TIER_NAMES = ${tierNamesExpr};
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const makeSvg = (size, paths) => {
         const svg = document.createElementNS(SVG_NS, 'svg');
@@ -149,14 +155,16 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         });
         wrap.appendChild(bodyDiv);
         if (clamped) {
+          const expandLbl = ${cfgJs(config, "TP_CFG.i18nStrings?.externalNodes?.expandFull || ''", ext.expandFull)};
+          const collapseLbl = ${cfgJs(config, "TP_CFG.i18nStrings?.externalNodes?.collapse || ''", ext.collapse)};
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'tp-review-expand-btn';
           btn.setAttribute('data-review-expand', '');
           btn.setAttribute('aria-expanded', 'false');
-          btn.setAttribute('data-expand-label', EXPAND_LBL);
-          btn.setAttribute('data-collapse-label', COLLAPSE_LBL);
-          btn.textContent = EXPAND_LBL;
+          btn.setAttribute('data-expand-label', expandLbl);
+          btn.setAttribute('data-collapse-label', collapseLbl);
+          btn.textContent = expandLbl;
           wrap.appendChild(btn);
         }
         return wrap;
@@ -172,7 +180,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         coverLink.classList.add('tp-nsfw-cover', 'is-nsfw-blurred', 'is-nsfw-compact');
         coverLink.setAttribute('data-nsfw-cover', '1');
         coverLink.setAttribute('data-nsfw-revealed', 'false');
-        coverLink.setAttribute('title', ${JSON.stringify(config.i18nStrings.nsfw.veilRevealAria)});
+        coverLink.setAttribute('title', ${cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.veilRevealAria || ''", config.i18nStrings.nsfw.veilRevealAria)});
         const veil = document.createElement('span');
         veil.className = 'tp-nsfw-veil';
         veil.setAttribute('data-nsfw-veil', '');

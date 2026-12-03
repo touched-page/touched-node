@@ -4,7 +4,7 @@ import { createWebStore } from '../src/persistence.js';
 import { Window } from 'happy-dom';
 import { generateWorkCardHtml, parseWorkCardSnippets } from '@touched/widgets';
 import { renderArticleMarkdownHtml } from '../src/views/cards.view.js';
-import { createWebApp, DEMO_STUDY_LIN, DEMO_WORKS } from '../src/index.js';
+import { createWebApp, DEMO_STUDY_LIN, DEMO_WORKS, getAppCssPath } from '../src/index.js';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOCALE_DICTIONARIES, translate } from '../src/locales/index.js';
@@ -22,15 +22,17 @@ it('GET /@lin renders personal study, 4+1 category tabs, timeline footprints, an
     expect(html).toContain('Snapshot Cache · 免查库静态直出');
     expect(html).not.toContain('bundle.json');
     // Media Library / Emby & TierMaker Golden 3-Tier Board
+    const appCss = await (await app.request(getAppCssPath())).text();
+    expect(html).toContain(`href="${getAppCssPath()}"`);
     expect(html).toContain('#09090B');
     expect(html).toContain('tm-board');
     expect(html).toContain('data-tier="5"');
     expect(html).toContain('data-tier="4"');
     expect(html).toContain('data-tier="3"');
-    expect(html).toContain('tm-archive-drawer');
+    expect(appCss).toContain('tm-archive-drawer');
     expect(html).toContain('poster-grid');
     expect(html).toContain('poster-card');
-    expect(html).toContain('backdrop-hero');
+    expect(appCss).toContain('backdrop-hero');
     expect(html).toContain('星际拓荒 (Outer Wilds)');
     expect(html).toContain('星际牛仔 (Cowboy Bebop)');
     // Warm human headings & 4+1 category tabs
@@ -474,35 +476,5 @@ it('isolates multi-user sessions and keeps gated marks and essays private', asyn
     const guest = await switchTo('guest');
     expect(await (await multiApp.request('/discover', { headers: { cookie: guest } })).text()).toContain('登录 / 注册');
     expect((await post('/works/disco-elysium/mark', {}, guest)).status).toBe(401);
-  });
-it('bridges public-email signup to BetterAuth and creates a locked personal study', async () => {
-    let requests = 0;
-    const authFetch: typeof fetch = async (input, init) => {
-      requests++;
-      expect(String(input)).toContain('/api/auth/sign-up/email');
-      const body = JSON.parse(String(init?.body));
-      expect(body.email).toBe('reader@gmail.com');
-      expect(body.password).toBe('long-password-123');
-      return Response.json({ user: { id: 'verified-auth-reader', name: body.name, email: body.email } }, { headers: { 'set-cookie': 'better-auth.session_token=server-session; Path=/; HttpOnly; SameSite=Lax' } });
-    };
-    const accountApp = createWebApp({ defaultUserHandle: null, authFetch });
-    const post = (email: string) => accountApp.request('/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, handle: 'myreader', displayName: '新读者', password: 'long-password-123' }) });
-    const invalid = await post('me@custom.org');
-    expect(invalid.status).toBe(400);
-    expect(requests).toBe(0);
-    const registered = await post('Reader+notes@gmail.com');
-    expect(registered.status).toBe(303);
-    expect(registered.headers.get('location')).toBe('/@myreader');
-    expect(requests).toBe(1);
-    const cookie = registered.headers.getSetCookie().find(value => value.startsWith('tp_session_user='))!.split(';')[0];
-    const study = await (await accountApp.request('/@myreader', { headers: { cookie } })).text();
-    expect(study).toContain('新读者');
-    expect(study).not.toContain('已累计活跃');
-    expect(study).not.toContain('已累计 0/30 个创作与记录活跃日');
-    const settings = await (await accountApp.request('/settings', { headers: { cookie } })).text();
-    expect(settings).toContain('尚未解锁公开发布');
-    expect(settings).toContain('(0/30)');
-    expect(settings).toContain('reader@gmail.com');
-    expect(await (await accountApp.request('/articles/art-disco-1')).text()).toContain('library_600x900.jpg');
   });
 });

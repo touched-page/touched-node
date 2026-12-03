@@ -31,15 +31,51 @@ export const DISCOVER_STEAM_CSS = `
     background: var(--tp-border);
   }
   .tp-feed-action-headline {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.3rem 0.36rem;
-    line-height: 1.48;
+    display: block;
+    line-height: 1.44;
+    overflow-wrap: anywhere;
+  }
+  .tp-feed-action-headline > strong,
+  .tp-feed-action-headline > .tp-feed-action-verb {
+    margin-right: 0.28rem;
   }
   .tp-feed-action-headline .rating,
   .tp-micro-headline .rating {
     margin-left: 0 !important;
+  }
+  .tp-feed-review-subline {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.45rem;
+    margin-top: 0.24rem;
+    min-width: 0;
+  }
+  .tp-feed-review-subline .rating {
+    margin-left: 0 !important;
+    display: inline-flex;
+    align-items: center;
+  }
+  .tp-feed-review-rating-date {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+  }
+  .tp-feed-review-subline .rating-score,
+  .tp-feed-review-subline .badge-mono {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--tp-badge-h, 22px);
+    min-height: var(--tp-badge-h, 22px);
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .tp-feed-review-subline .tp-feed-time {
+    margin-top: 0;
+    line-height: 1.2;
+    white-space: nowrap;
   }
   .tp-feed-author-link {
     color: var(--tp-ink);

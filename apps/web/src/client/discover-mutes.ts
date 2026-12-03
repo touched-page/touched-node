@@ -1,4 +1,5 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScriptParts {
   const inf = config.i18nStrings.infiniteFeed;
@@ -101,7 +102,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
           .then(async (res) => {
             if (res.status === 401) {
               restoreMatched();
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
               return;
             }
             const data = await res.json().catch((error) => {
@@ -116,12 +117,12 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
             addedSources.forEach((k) => tpViewerMutes.sourceKeys.add(k));
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (typeof window.__tpRefreshExternalNodesFeed === 'function') window.__tpRefreshExternalNodesFeed();
-            const msgTpl = actionType === 'work' ? ${JSON.stringify(inf.hiddenWorkToast)} : ${JSON.stringify(inf.mutedUserToast)};
+            const msgTpl = actionType === 'work' ? ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.hiddenWorkToast || ''", inf.hiddenWorkToast)} : ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.mutedUserToast || ''", inf.mutedUserToast)};
             const msg = msgTpl.replace('{title}', label).replace('{name}', label);
             if (typeof showToast === 'function') {
               showToast({
                 message: msg,
-                actionLabel: ${JSON.stringify(config.i18nStrings.wave2.undo)},
+                actionLabel: ${cfgJs(config, "TP_CFG.i18nStrings?.wave2?.undo || ''", config.i18nStrings.wave2.undo)},
                 onAction: () => {
                   fetch('/api/me/mutes/' + encodeURIComponent(mute.id), {
                     method: 'DELETE',
@@ -135,11 +136,11 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
                       addedSources.forEach((k) => tpViewerMutes.sourceKeys.delete(k));
                       if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
                       if (typeof window.__tpRefreshExternalNodesFeed === 'function') window.__tpRefreshExternalNodesFeed();
-                      if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(config.i18nStrings.wave2.undone)} });
+                      if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.wave2?.undone || ''", config.i18nStrings.wave2.undone)} });
                     })
                     .catch((error) => {
                       console.warn('[touched.page] Undo mute failed:', error);
-                      if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.muteFailed)}, tone: 'error' });
+                      if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.muteFailed || ''", inf.muteFailed)}, tone: 'error' });
                     });
                 },
               });
@@ -148,7 +149,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
           .catch((error) => {
             restoreMatched();
             console.warn('[touched.page] Mute request failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.muteFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.muteFailed || ''", inf.muteFailed)}, tone: 'error' });
           });
         return;
       }
@@ -165,7 +166,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
           workMuteBtn.setAttribute('data-mute-id', muteId || '');
           workMuteBtn.classList.toggle('is-muted', muted);
           workMuteBtn.setAttribute('aria-pressed', String(muted));
-          const lbl = muted ? ${JSON.stringify(inf.unmuteThisWork)} : ${JSON.stringify(inf.hideThisWork)};
+          const lbl = muted ? ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.unmuteThisWork || ''", inf.unmuteThisWork)} : ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.hideThisWork || ''", inf.hideThisWork)};
           workMuteBtn.setAttribute('title', lbl);
           workMuteBtn.setAttribute('aria-label', lbl);
         };
@@ -178,7 +179,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
           })
             .then(async (res) => {
               if (res.status === 401) {
-                location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+                location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
                 return;
               }
               const data = await res.json().catch((error) => {
@@ -190,8 +191,8 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
               setWorkMuteUi(data.mute.id);
               if (typeof showToast === 'function') {
                 showToast({
-                  message: ${JSON.stringify(inf.hiddenWorkToast)}.replace('{title}', workTitle),
-                  actionLabel: ${JSON.stringify(config.i18nStrings.wave2.undo)},
+                  message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.hiddenWorkToast || ''", inf.hiddenWorkToast)}.replace('{title}', workTitle),
+                  actionLabel: ${cfgJs(config, "TP_CFG.i18nStrings?.wave2?.undo || ''", config.i18nStrings.wave2.undo)},
                   onAction: () => {
                     fetch('/api/me/mutes/' + encodeURIComponent(data.mute.id), {
                       method: 'DELETE',
@@ -199,7 +200,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
                     }).then((r) => {
                       if (r.ok) {
                         setWorkMuteUi('');
-                        if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(config.i18nStrings.wave2.undone)} });
+                        if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.wave2?.undone || ''", config.i18nStrings.wave2.undone)} });
                       }
                     }).catch((err) => console.warn('[touched.page] Work unmute failed:', err));
                   },
@@ -208,7 +209,7 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
             })
             .catch((error) => {
               console.warn('[touched.page] Work mute failed:', error);
-              if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.muteFailed)}, tone: 'error' });
+              if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.muteFailed || ''", inf.muteFailed)}, tone: 'error' });
             })
             .finally(() => { workMuteBtn.disabled = false; });
         } else {
@@ -220,11 +221,11 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
               if (!res.ok) throw new Error('HTTP ' + res.status);
               if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
               setWorkMuteUi('');
-              if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.unmutedToast)} });
+              if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.unmutedToast || ''", inf.unmutedToast)} });
             })
             .catch((error) => {
               console.warn('[touched.page] Work unmute failed:', error);
-              if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.muteFailed)}, tone: 'error' });
+              if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.muteFailed || ''", inf.muteFailed)}, tone: 'error' });
             })
             .finally(() => { workMuteBtn.disabled = false; });
         }
@@ -253,12 +254,12 @@ export function renderDiscoverMutesScript(config: ClientScriptConfig): ClientScr
               const emptyEl = document.querySelector('[data-settings-muted-empty="' + muteType + '"]');
               if (emptyEl) emptyEl.hidden = false;
             }
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.unmutedToast)} });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.unmutedToast || ''", inf.unmutedToast)} });
           })
           .catch((error) => {
             settingsUnmuteBtn.disabled = false;
             console.warn('[touched.page] Settings unmute failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.muteFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.muteFailed || ''", inf.muteFailed)}, tone: 'error' });
           });
         return;
       }

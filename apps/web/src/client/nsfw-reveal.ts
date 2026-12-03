@@ -1,4 +1,5 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderNsfwClientScript(config: ClientScriptConfig): ClientScriptParts {
   const nsfwStrings = config.i18nStrings.nsfw ?? {
@@ -8,6 +9,11 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
   };
   const prefSaveFailed = config.i18nStrings.infiniteFeed?.prefSaveFailed ?? 'Failed';
   const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
+  const veilHideAriaJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.veilHideAria || 'Blur NSFW cover'", nsfwStrings.veilHideAria);
+  const veilRevealAriaJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.veilRevealAria || 'Reveal NSFW cover'", nsfwStrings.veilRevealAria);
+  const prefSavedToastJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.prefSavedToast || 'Saved'", nsfwStrings.prefSavedToast);
+  const prefSaveFailedJs = cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefSaveFailed || 'Failed'", prefSaveFailed);
+  const loginReturnToBaseJs = cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase);
   return {
     setup: `    const getViewerNsfwMode = () => {
       const m = document.documentElement.getAttribute('data-nsfw-mode') || 'blur';
@@ -25,8 +31,8 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
         nsfwCover.setAttribute('aria-pressed', nextRevealed ? 'true' : 'false');
       }
       const lbl = nextRevealed
-        ? (nsfwCover.getAttribute('data-nsfw-hide-label') || ${JSON.stringify(nsfwStrings.veilHideAria)})
-        : (nsfwCover.getAttribute('data-nsfw-reveal-label') || ${JSON.stringify(nsfwStrings.veilRevealAria)});
+        ? (nsfwCover.getAttribute('data-nsfw-hide-label') || ${veilHideAriaJs})
+        : (nsfwCover.getAttribute('data-nsfw-reveal-label') || ${veilRevealAriaJs});
       nsfwCover.setAttribute('title', lbl);
       if (nsfwCover.hasAttribute('aria-label')) {
         nsfwCover.setAttribute('aria-label', lbl);
@@ -87,7 +93,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
           .then(async (res) => {
             if (res.status === 401) {
               applyNsfwModeUi(prevMode);
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${loginReturnToBaseJs} + encodeURIComponent(location.pathname + location.search);
               return;
             }
             const data = await res.json().catch((error) => {
@@ -101,14 +107,14 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
             applyNsfwModeUi(persisted);
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (typeof showToast === 'function') {
-              showToast({ message: ${JSON.stringify(nsfwStrings.prefSavedToast)} });
+              showToast({ message: ${prefSavedToastJs} });
             }
           })
           .catch((error) => {
             applyNsfwModeUi(prevMode);
             console.warn('[touched.page] NSFW preference save failed:', error);
             if (typeof showToast === 'function') {
-              showToast({ message: ${JSON.stringify(prefSaveFailed)}, tone: 'error' });
+              showToast({ message: ${prefSaveFailedJs}, tone: 'error' });
             }
           })
           .finally(() => {
@@ -144,7 +150,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
           .then(async (res) => {
             if (res.status === 401) {
               applyDefaultVisUi(prevVis);
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${loginReturnToBaseJs} + encodeURIComponent(location.pathname + location.search);
               return;
             }
             const data = await res.json().catch((error) => {
@@ -155,7 +161,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
             const persisted = data.defaultWorkVisibility === 'private' ? 'private' : 'public';
             applyDefaultVisUi(persisted);
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            const savedMsg = (group && group.getAttribute(persisted === 'private' ? 'data-saved-private' : 'data-saved-public')) || ${JSON.stringify(nsfwStrings.prefSavedToast)};
+            const savedMsg = (group && group.getAttribute(persisted === 'private' ? 'data-saved-private' : 'data-saved-public')) || ${prefSavedToastJs};
             if (typeof showToast === 'function') {
               showToast({ message: savedMsg });
             }
@@ -164,7 +170,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
             applyDefaultVisUi(prevVis);
             console.warn('[touched.page] Default work visibility save failed:', error);
             if (typeof showToast === 'function') {
-              showToast({ message: ${JSON.stringify(prefSaveFailed)}, tone: 'error' });
+              showToast({ message: ${prefSaveFailedJs}, tone: 'error' });
             }
           })
           .finally(() => {

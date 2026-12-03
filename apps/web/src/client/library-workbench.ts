@@ -1,9 +1,13 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 import { renderLibraryWorkbenchSetup } from './library-workbench-setup.js';
 import { renderLibraryWorkbenchEvents, renderLibraryWorkbenchFilters } from './library-workbench-events.js';
 import { renderLibraryWorkbenchClicks } from './library-workbench-clicks.js';
 
 export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScriptParts {
+  const rankShortJs = cfgJs(config, 'TP_CFG.i18nStrings?.rankShort || ""', config.i18nStrings.rankShort);
+  const savedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saved || ""', config.i18nStrings.saved);
+  const inThemePrefixJs = cfgJs(config, 'TP_CFG.i18nStrings?.inThemePrefix || ""', config.i18nStrings.inThemePrefix);
   return {
     setup: renderLibraryWorkbenchSetup(config) + `    const initLibraryWorkbenchMount = () => { try {
       if (new URLSearchParams(location.search).get('filter') === 'open') {
@@ -364,7 +368,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
             if (input) input.value = '';
             const tree = document.querySelector('[data-pn-topics-tree]');
             if (tree) {
-              tree.insertAdjacentHTML('beforeend', '<div data-pn-topic-group="' + escapeClientHtml(topic.id) + '"><details class="pn-tree-group" open><summary class="pn-group-title"><span class="pn-tree-sign" aria-hidden="true"></span><span class="pn-group-name">' + escapeClientHtml(topic.title) + '</span><span class="pn-group-count" data-pn-group-count>(0)</span><span class="pn-group-actions"><span class="pn-topic-rank-link" data-open-topic-tier="' + escapeClientHtml(topic.id) + '" title="' + escapeClientHtml(${JSON.stringify(config.i18nStrings.rankShort)}) + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span></span></summary><div class="pn-group-items"></div></details></div>');
+              tree.insertAdjacentHTML('beforeend', '<div data-pn-topic-group="' + escapeClientHtml(topic.id) + '"><details class="pn-tree-group" open><summary class="pn-group-title"><span class="pn-tree-sign" aria-hidden="true"></span><span class="pn-group-name">' + escapeClientHtml(topic.title) + '</span><span class="pn-group-count" data-pn-group-count>(0)</span><span class="pn-group-actions"><span class="pn-topic-rank-link" data-open-topic-tier="' + escapeClientHtml(topic.id) + '" title="' + escapeClientHtml(${rankShortJs}) + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span></span></summary><div class="pn-group-items"></div></details></div>');
             }
             const scopeSel = document.querySelector('[data-tm-scope-select]');
             if (scopeSel && !scopeSel.querySelector('option[value="' + topic.id + '"]')) {
@@ -381,7 +385,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
                 holder.setAttribute('data-study-topics', JSON.stringify(topics));
               } catch (error) { console.warn('[touched.page] Fallback:', error); }
             });
-            flashPnFeedback(${JSON.stringify(config.i18nStrings.saved)});
+            flashPnFeedback(${savedJs});
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
           }
         } catch (error) { console.warn('[touched.page] Fallback:', error); }
@@ -415,7 +419,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         const topicsWrap = document.getElementById('pn-stage-topics');
         const scoreLabel = topicScoreRaw ? markForm.querySelector('[name="topicScore"]')?.selectedOptions?.[0]?.textContent : '';
         if (topicsWrap) {
-          const cardHtml = '<div class="pn-topic-note-row"><button type="button" class="pn-topic-inline-link"><span class="pn-topic-inline-prefix">' + escapeClientHtml(${JSON.stringify(config.i18nStrings.inThemePrefix)}) + '</span><strong class="pn-topic-inline-title">「' + escapeClientHtml(topicTitle) + '」</strong>' + (scoreLabel ? '<span class="pn-topic-inline-tier" data-tier="' + escapeClientHtml(topicScoreRaw) + '" data-topic-score="' + escapeClientHtml(topicScoreRaw) + '">' + escapeClientHtml(scoreLabel) + '</span>' : '') + '</button>' + (topicNote ? '<span class="pn-topic-inline-sep">—</span><span class="pn-topic-inline-note">' + escapeClientHtml(topicNote) + '</span>' : '') + '</div>';
+          const cardHtml = '<div class="pn-topic-note-row"><button type="button" class="pn-topic-inline-link"><span class="pn-topic-inline-prefix">' + escapeClientHtml(${inThemePrefixJs}) + '</span><strong class="pn-topic-inline-title">「' + escapeClientHtml(topicTitle) + '」</strong>' + (scoreLabel ? '<span class="pn-topic-inline-tier" data-tier="' + escapeClientHtml(topicScoreRaw) + '" data-topic-score="' + escapeClientHtml(topicScoreRaw) + '">' + escapeClientHtml(scoreLabel) + '</span>' : '') + '</button>' + (topicNote ? '<span class="pn-topic-inline-sep">—</span><span class="pn-topic-inline-note">' + escapeClientHtml(topicNote) + '</span>' : '') + '</div>';
           if (topicsWrap.querySelector('.pn-topic-note-row')) topicsWrap.insertAdjacentHTML('afterbegin', cardHtml);
           else topicsWrap.innerHTML = cardHtml;
         }
@@ -428,7 +432,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
 `,
     clicks: {
       filters: renderLibraryWorkbenchFilters(config),
-      ...renderLibraryWorkbenchClicks(),
+      ...renderLibraryWorkbenchClicks(config),
     },
     after: '',
   };

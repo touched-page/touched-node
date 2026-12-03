@@ -46,10 +46,10 @@ describe('Light Theme Reload & Anti-Mixed-State Hardening', () => {
     expect(queryHtml).toContain('data-theme="light" data-theme-mode="light"');
   });
 
-  it('2. Early theme bootstrap <script> executes BEFORE <style> in layout, offline page, and single-tenant pages', async () => {
+  it('2. Early theme bootstrap <script> executes BEFORE stylesheet in layout, offline page, and single-tenant pages', async () => {
     const html = renderPageLayout({ title: 'Discover', bodyHtml: '<p>Hi</p>' });
     const firstScriptIdx = html.indexOf('<script>');
-    const firstStyleIdx = html.indexOf('<style>');
+    const firstStyleIdx = html.indexOf('<link rel="stylesheet" href="/assets/app.');
     expect(firstScriptIdx).toBeGreaterThan(-1);
     expect(firstStyleIdx).toBeGreaterThan(firstScriptIdx);
 

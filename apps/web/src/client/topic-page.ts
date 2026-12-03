@@ -1,8 +1,11 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptParts {
   const linkCopied = config.i18nStrings.topicPage?.linkCopied || 'Topic link copied';
   const copyFailed = config.i18nStrings.topicPage?.copyFailed || config.i18nStrings.copyFailed || 'Copy failed';
+  const linkCopiedJs = cfgJs(config, "TP_CFG.i18nStrings?.topicPage?.linkCopied || 'Topic link copied'", linkCopied);
+  const copyFailedJs = cfgJs(config, "TP_CFG.i18nStrings?.topicPage?.copyFailed || TP_CFG.i18nStrings?.copyFailed || 'Copy failed'", copyFailed);
   return {
     setup: '',
     clicks: {
@@ -27,9 +30,9 @@ export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptP
               copyTopicBtn.classList.remove('is-copied');
               copyTopicBtn.removeAttribute('data-copied');
             }, 1800);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(linkCopied)} });
+            if (typeof showToast === 'function') showToast({ message: ${linkCopiedJs} });
           } else if (typeof showToast === 'function') {
-            showToast({ message: ${JSON.stringify(copyFailed)}, tone: 'error' });
+            showToast({ message: ${copyFailedJs}, tone: 'error' });
           }
         };
         const fallbackCopyText = (val) => {

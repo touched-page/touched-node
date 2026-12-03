@@ -1,12 +1,17 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
 import { renderBlogLiveWriterScript } from './blog-live-writer.js';
 import { renderCommentHelpersScript } from './comments-writer-helpers.js';
 import { localeContext, t } from '../i18n.js';
 
 export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptParts {
+  const staticMode = isStaticRuntimeConfig(config);
   const commentSubmitFailed = config.i18nStrings?.social?.commentSubmitFailed || config.i18nStrings?.saveFailed || 'Failed to post comment';
   const commentDeleteFailed = config.i18nStrings?.social?.commentDeleteFailed || config.i18nStrings?.saveFailed || 'Failed to delete comment';
   const commentLikeFailed = config.i18nStrings?.social?.commentLikeFailed || config.i18nStrings?.saveFailed || 'Failed to update like';
+  const replyTargetTplExpr = staticMode
+    ? "(TP_CFG.i18nStrings?.replyTargetTpl || 'to {target}')"
+    : JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.replyTarget')));
   return {
     setup: '',
     clicks: {
@@ -232,7 +237,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
               if (count) count.textContent = prevCountText;
             }
             console.warn('[touched.page] Comment like failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(commentLikeFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentLikeFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to update like'", commentLikeFailed)}, tone: 'error' });
           });
         return;
       }
@@ -302,7 +307,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
             if (countEl) countEl.textContent = String(prevCountNum);
             if (list?.classList.contains('tp-article-comments-section') || targetType === 'article') syncArticleCommentPillCount(prevCountNum);
             console.warn('[touched.page] Comment delete failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(commentDeleteFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentDeleteFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to delete comment'", commentDeleteFailed)}, tone: 'error' });
           });
         return;
       }
@@ -318,7 +323,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).catch((error) => { console.warn('[touched.page] Request failed:', error); });
       }
-      btn.textContent = ${JSON.stringify(config.i18nStrings.copiedHtml)};
+      btn.textContent = ${cfgJs(config, "TP_CFG.i18nStrings?.copiedHtml || ''", config.i18nStrings.copiedHtml)};
       setTimeout(() => {
         btn.textContent = originalLabel;
       }, 2000);
@@ -351,15 +356,15 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
           formattedBody = '<span class="comment-mention">@' + escapeCommentText(activeReplyTo) + '</span> ' + formattedBody;
         }
         const tpl = document.createElement('div');
-        tpl.innerHTML = ${JSON.stringify(config.i18nStrings.replyMarkup)};
+        tpl.innerHTML = ${cfgJs(config, "TP_CFG.i18nStrings?.replyMarkup || ''", config.i18nStrings.replyMarkup)};
         const authorName = (tpl.querySelector('strong')?.textContent || '我').replace(/\\s*\\([^)]*\\)\\s*$/, '').replace(/^@+/, '').trim();
         const monogram = authorName.charAt(0).toUpperCase() || '读';
         const avatarHue = Array.from(authorName).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
-        const avatarUrl = ${JSON.stringify(config.currentUserAvatarUrl || '')};
-        const nowText = (tpl.lastElementChild?.textContent || ${JSON.stringify(config.i18nStrings.justNow)}).trim();
-        const replyLabel = (list.querySelector('[data-reply-to]')?.textContent || ${JSON.stringify(config.i18nStrings.replyLabel)}).trim();
-        const deleteLabel = ${JSON.stringify(config.i18nStrings.deleteCommentLabel)};
-        const handleAttr = ${JSON.stringify(config.currentUserHandle || '')};
+        const avatarUrl = ${cfgJs(config, "TP_CFG.currentUserAvatarUrl || ''", config.currentUserAvatarUrl || '')};
+        const nowText = (tpl.lastElementChild?.textContent || ${cfgJs(config, "TP_CFG.i18nStrings?.justNow || ''", config.i18nStrings.justNow)}).trim();
+        const replyLabel = (list.querySelector('[data-reply-to]')?.textContent || ${cfgJs(config, "TP_CFG.i18nStrings?.replyLabel || ''", config.i18nStrings.replyLabel)}).trim();
+        const deleteLabel = ${cfgJs(config, "TP_CFG.i18nStrings?.deleteCommentLabel || ''", config.i18nStrings.deleteCommentLabel)};
+        const handleAttr = ${cfgJs(config, "TP_CFG.currentUserHandle || ''", config.currentUserHandle || '')};
         const maxFloor = Array.from(list.querySelectorAll('[data-comment-floor]')).reduce((max, el) => {
           const m = (el.getAttribute('data-comment-floor') || el.textContent || '').match(/^#(\\d+)$/);
           return m ? Math.max(max, Number(m[1])) : max;
@@ -368,7 +373,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         const activeReplyFloor = form.getAttribute('data-reply-to-floor') || (activePid ? (list.querySelector('[data-comment-item="' + activePid + '"] [data-comment-floor]')?.getAttribute('data-comment-floor') || '') : '');
         const item = document.createElement('div');
         if (articleItems) {
-          const replyTargetTpl = ${JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.replyTarget')))};
+          const replyTargetTpl = ${replyTargetTplExpr};
           const replyBadgeText = activeReplyFloor || ('@' + activeReplyTo);
           const headerReplyHtml = (activeRid && activePid && activePid !== activeRid && (activeReplyFloor || activeReplyTo))
             ? '<span class="tp-comment-reply-to"' + (activeReplyFloor ? ' data-reply-target-floor="' + escapeCommentText(activeReplyFloor) + '"' : '') + '>' + escapeCommentText(replyTargetTpl.replace('{target}', replyBadgeText)) + '</span>' : '';
@@ -434,7 +439,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
           if (list?.classList.contains('tp-article-comments-section') || form.getAttribute('data-target-type') === 'article') syncArticleCommentPillCount(nextRbCount);
         }
         if (input && !input.value) { input.value = val; input.dispatchEvent(new Event('input', { bubbles: true })); }
-        if (typeof showToast === 'function') showToast({ message: errMsg || ${JSON.stringify(commentSubmitFailed)}, tone: 'error' });
+        if (typeof showToast === 'function') showToast({ message: errMsg || ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentSubmitFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to post comment'", commentSubmitFailed)}, tone: 'error' });
       };
       fetch('/api/comments', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({ targetType: form.getAttribute('data-target-type') || 'work_state', targetId: form.getAttribute('data-target-id') || '', content: val, replyTo: effectiveReplyTo, pid: activePid || undefined, rid: activeRid || undefined }) })
@@ -444,7 +449,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
             return null;
           });
           if (!r.ok) {
-            rollbackOptimistic(typeof mapCommentSubmitError === 'function' ? mapCommentSubmitError(data) : ((data && (data.errmsg || data.error)) || ${JSON.stringify(commentSubmitFailed)}));
+            rollbackOptimistic(typeof mapCommentSubmitError === 'function' ? mapCommentSubmitError(data) : ((data && (data.errmsg || data.error)) || ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentSubmitFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to post comment'", commentSubmitFailed)}));
             return null;
           }
           return data;
@@ -469,7 +474,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
             if (children) children.setAttribute('data-comment-children', data.comment.id);
           }
         })
-        .catch((error) => { rollbackOptimistic(${JSON.stringify(commentSubmitFailed)}); console.warn('[touched.page] Comment submit failed:', error); });
+        .catch((error) => { rollbackOptimistic(${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentSubmitFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to post comment'", commentSubmitFailed)}); console.warn('[touched.page] Comment submit failed:', error); });
       input.value = '';
       if (input.matches?.('.tp-article-reply-textarea')) input.style.height = '';
       const composerBox = form.querySelector('.tp-comment-composer-box');

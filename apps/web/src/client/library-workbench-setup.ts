@@ -1,4 +1,5 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 import { renderLibraryFilterPillsSetup } from './library-filter-pills.js';
 import { buildNsfwCoverPresentation } from '../utils/nsfw.js';
 
@@ -6,6 +7,13 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
   const stageCollectedLabel = '✓ ' + config.i18nStrings.stageCollectedLabel;
   const stageUncollectedLabel = '+ ' + config.i18nStrings.stageUncollectedLabel;
   const stageVeilHtml = buildNsfwCoverPresentation(true, { modeOverride: 'blur' }).veilHtml;
+  const currentHandleJs = cfgJs(config, 'TP_CFG.currentUserHandle || ""', config.currentUserHandle || '');
+  const savedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saved || ""', config.i18nStrings.saved);
+  const saveFailedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saveFailed || ""', config.i18nStrings.saveFailed);
+  const stageCollectedJs = cfgJs(config, '"✓ " + (TP_CFG.i18nStrings?.stageCollectedLabel || "")', stageCollectedLabel);
+  const stageUncollectedJs = cfgJs(config, '"+ " + (TP_CFG.i18nStrings?.stageUncollectedLabel || "")', stageUncollectedLabel);
+  const revealLblJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.veilRevealAria || 'Reveal NSFW cover'", config.i18nStrings.nsfw?.veilRevealAria ?? 'Reveal NSFW cover');
+  const sourceNamesJs = cfgJs(config, 'TP_CFG.i18nStrings?.sourceNames || {}', config.i18nStrings.sourceNames);
   return `    function escapeClientHtml(val) { return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     const getCustomSelectPopover = (wrap) => (wrap && (wrap._tpPopover || wrap.querySelector('.tp-select-popover'))) || null;
     const restoreCustomSelectPopover = (wrap) => {
@@ -146,13 +154,13 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
       const wb = document.querySelector('.pn-workbench');
       const stage = document.querySelector('.pn-stage');
       const isOwner = wb?.getAttribute('data-is-owner') === 'true';
-      const handle = wb?.getAttribute('data-study-handle') || ${JSON.stringify(config.currentUserHandle || '')};
+      const handle = wb?.getAttribute('data-study-handle') || ${currentHandleJs};
       const workId = stage?.getAttribute('data-current-work-id') || document.querySelector('.pn-list-item.is-active')?.getAttribute('data-pn-work-select') || '';
       return { wb, stage, isOwner, handle, workId };
     };
     let pnFeedbackTimer;
     const flashPnFeedback = (text) => {
-      const msg = text || ${JSON.stringify(config.i18nStrings.saved)};
+      const msg = text || ${savedJs};
       document.querySelectorAll('[data-pn-inline-feedback], [data-pn-save-status]').forEach((el) => {
         el.textContent = msg;
         el.hidden = false;
@@ -248,10 +256,10 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
           body: JSON.stringify(payload),
         });
         if (res.ok && typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-        flashPnFeedback(res.ok ? ${JSON.stringify(config.i18nStrings.saved)} : ${JSON.stringify(config.i18nStrings.saveFailed)});
+        flashPnFeedback(res.ok ? ${savedJs} : ${saveFailedJs});
       } catch (error) {
         console.warn('[touched.page] Inline mark save failed:', error);
-        flashPnFeedback(${JSON.stringify(config.i18nStrings.saveFailed)});
+        flashPnFeedback(${saveFailedJs});
       }
     };
     const openStageDialog = (dialog) => {
@@ -331,7 +339,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
         stageCollectBtn.setAttribute('data-pn-collect-work', workId);
         stageCollectBtn.setAttribute('data-collect-title', rawTitle);
         stageCollectBtn.setAttribute('data-collected', inMyLib ? 'true' : 'false');
-        stageCollectBtn.textContent = inMyLib ? ${JSON.stringify(stageCollectedLabel)} : ${JSON.stringify(stageUncollectedLabel)};
+        stageCollectBtn.textContent = inMyLib ? ${stageCollectedJs} : ${stageUncollectedJs};
       }
       const boxartWrap = document.getElementById('pn-stage-boxart-wrap');
       if (boxartWrap) {
@@ -342,7 +350,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
         else boxartWrap.removeAttribute('data-nsfw-cover');
         boxartWrap.querySelectorAll('[data-nsfw-veil], [data-nsfw-reblur-chip]').forEach((el) => el.remove());
         if (shouldBlur) {
-          const revealLbl = ${JSON.stringify(config.i18nStrings.nsfw?.veilRevealAria ?? 'Reveal NSFW cover')};
+          const revealLbl = ${revealLblJs};
           boxartWrap.setAttribute('role', 'button');
           boxartWrap.setAttribute('tabindex', '0');
           boxartWrap.setAttribute('aria-pressed', 'false');
@@ -398,7 +406,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
       renderStageTagsDom(tags, isOwner);
       const sourcesEl = document.getElementById('pn-stage-sources');
       if (sourcesEl) {
-        const srcNames = ${JSON.stringify(config.i18nStrings.sourceNames)};
+        const srcNames = ${sourceNamesJs};
         sourcesEl.hidden = sources.length === 0;
         sourcesEl.innerHTML = sources.map((sr) => {
           const ns = String(sr.ns || String(sr.label || '').split(':')[0] || '').toLowerCase();

@@ -1,3 +1,5 @@
+import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 import { renderCatalogLinkRankingScript } from './catalog-link-ranking.js';
 
 export interface CatalogLinkExistingScriptParts {
@@ -13,7 +15,7 @@ const LINK_SEARCH_ICON_SVG =
 const LINK_CLEAR_ICON_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
-export function renderCatalogLinkExistingScript(loginBase: string): CatalogLinkExistingScriptParts {
+export function renderCatalogLinkExistingScript(loginBase: string, config?: ClientScriptConfig): CatalogLinkExistingScriptParts {
   return {
     setup: `    let tpWsLocalWorks = [], tpWsLinkPop = null, tpWsLinkTrigger = null, tpWsLinkCandidateKey = '';
     let tpWsLinkSearchTimer = null, tpWsLinkSearchAbort = null, tpWsLinkSearchSeq = 0;
@@ -332,7 +334,7 @@ ${renderCatalogLinkRankingScript()}
         })
           .then(async (res) => {
             if (res.status === 401) {
-              location.href = ${JSON.stringify(loginBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginBase)} + encodeURIComponent(location.pathname + location.search);
               return;
             }
             const data = await res.json().catch((error) => {

@@ -1,8 +1,9 @@
 import { escapeHtml } from '@touched/widgets';
-import { GLOBAL_STUDY_CSS } from './styles/index.js';
-import { renderClientScript } from './client/index.js';
+import { getAppCssPath, getAppJsPath } from './assets.js';
+import { buildClientScriptConfig } from './client/build-config.js';
+import { serializeJsonForScriptTag } from './client/runtime-config.js';
 import { LANGUAGE_OPTIONS } from './locales/language-options.js';
-import { cleanPersonName, currentThemeMode, getAuthorMonogram, getRatingSemanticLabel, proxyImageUrl, resolveUserAvatarUrl, t, withDisplayContext, type CustomTierLabels, type ThemePreference } from './i18n.js';
+import { currentThemeMode, getAuthorMonogram, proxyImageUrl, resolveUserAvatarUrl, t, withDisplayContext, type CustomTierLabels, type ThemePreference } from './i18n.js';
 import { renderOpenGraphHeadTags, type PageOpenGraphMeta } from './utils/opengraph.js';
 import { normalizeNsfwMode, type NsfwDisplayMode } from './utils/nsfw.js';
 import type { DefaultWorkVisibility } from './utils/work-visibility.js';
@@ -110,181 +111,18 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const firstTabAriaAttrs = isVisitingOther
     ? ` aria-label="@${escapeHtml(options.studyHandle!)}" title="@${escapeHtml(options.studyHandle!)}"`
     : '';
-  const clientScript = renderClientScript({
-    locale, darkLabel: dark, lightLabel: light, countSuffix,
+  const clientConfigJson = serializeJsonForScriptTag(buildClientScriptConfig({
+    locale,
+    darkLabel: dark,
+    lightLabel: light,
+    countSuffix,
     loginPath,
     currentUserHandle: currentUser?.handle || '',
+    currentUserDisplayName: currentUser?.displayName || currentUser?.handle || '',
     currentUserAvatarUrl: userAvatarSrc,
-    tierNames: { '5': getRatingSemanticLabel(5)!, '4': getRatingSemanticLabel(4)!, '3': getRatingSemanticLabel(3)!, '2': getRatingSemanticLabel(2)!, '1': getRatingSemanticLabel(1)!, ready: t('saved'), archive: t('archive') },
-    i18nStrings: {
-      copiedHtml: t('htmlCopied'),
-      replyMarkup: `<span><strong>${escapeHtml(cleanPersonName(currentUser?.displayName || currentUser?.handle || ''))}</strong>: </span><span style="font-size:0.76rem;color:var(--tp-ink-muted);">${t('justNow')}</span>`,
-      replyLabel: t('comments.replyAction'),
-      deleteCommentLabel: t('workEdit.deleteFootprintBtn'),
-      untitledPost: t('untitledPost'),
-      previewUnavailable: t('previewUnavailableYourTextIsStillInTheEditor'),
-      savedList: t('saved'),
-      returnedToPool: t('returnedToPoolSaveToApply'),
-      saved: t('saved2'),
-      saveFailed: t('saveFailed'),
-      generatingPoster: t('generatingPoster'),
-      tasteBoardSuffix: t('tasteBoard'),
-      posterExported: t('pngPosterExported'),
-      archiveLabel: t('archive'),
-      rowExpandLabel: t('library.expand'),
-      rowCollapseLabel: t('library.collapseUp'),
-      expandAllLabel: t('library.expandAllRows'),
-      collapseAllLabel: t('library.collapseToOneRow'),
-      globalPoolLabel: t('library.unrankedSaved'),
-      candidatePoolLabel: t('library.candidatePoolForTopic'),
-      stageCollectedLabel: t('library.inMyLibrary'),
-      stageUncollectedLabel: t('library.collectToMyLib'),
-      mobCollectedLabel: t('library.inMyLibShort'),
-      inThemePrefix: t('library.inThemePrefix'),
-      rankShort: t('library.rankShort'),
-      justNow: t('justNow'),
-      quickPublishing: t('notes.quickPublishing'),
-      quickPublished: t('notes.quickPublished'),
-      quickFailed: t('notes.quickFailed'),
-      visibilityPublic: t('notes.visibilityPublic'),
-      visibilityPrivate: t('notes.visibilityPrivate'),
-      removeWork: t('notes.removeWork'),
-      activeDaysTpl: t('activeD'),
-      checkedInTodayTpl: t('checkedInToday'),
-      copiedDiscourseMd: t('growth.copiedDiscourseMd'),
-      copyFailed: t('growth.copyFailed'),
-      sourceNames: {
-        steam: t('source.steam'), douban: t('source.douban'), bangumi: t('source.bangumi'),
-        vndb: t('source.vndb'), erogamescape: t('source.erogamescape'), goodreads: t('source.goodreads'),
-        imdb: t('source.imdb'), letterboxd: t('source.letterboxd'), mal: t('source.mal'),
-        howlongtobeat: t('source.howlongtobeat'), taptap: t('source.taptap'), igdb: t('source.igdb'),
-        qidian: t('source.qidian'), tmdb: t('source.tmdb'), bilibili: t('source.bilibili'),
-        weread: t('source.weread'), rym: t('source.rym'), musicbrainz: t('source.musicbrainz'),
-      },
-      wave2: {
-        addToLibBtn: t('wave2.addToLibBtn'),
-        addedToLib: t('wave2.addedToLib'),
-        adding: t('wave2.adding'),
-        titleRequired: t('wave2.titleRequired'),
-        addWorkFailed: t('wave2.addWorkFailed'),
-        createSubmitBtn: t('wave2.createSubmitBtn'),
-        undo: t('wave2.undo'),
-        undone: t('wave2.undone'),
-        mediaTypeLabels: {
-          game: t('wave2.mediaTypeGame'),
-          anime: t('wave2.mediaTypeAnime'),
-          book: t('wave2.mediaTypeBook'),
-          movie: t('wave2.mediaTypeMovie'),
-          screen: t('wave2.mediaTypeMovie'),
-          music: t('wave2.mediaTypeMusic'),
-          audio: t('wave2.mediaTypeMusic'),
-          other: t('wave2.mediaTypeOther'),
-        },
-      },
-      discovery: {
-        subscribe: t('work.subscribe'),
-        subscribed: t('work.subscribed'),
-        likeReview: t('discover.likeReview'),
-        unlikeReview: t('discover.unlikeReview'),
-        likePost: t('discover.likePost'),
-        unlikePost: t('discover.unlikePost'),
-      },
-      social: {
-        follow: t('follow'),
-        following: t('following2'),
-        followBack: t('social.followBack'),
-        unfollow: t('social.unfollow'),
-        followedToast: t('social.followedToast'),
-        unfollowedToast: t('social.unfollowedToast'),
-        followFailed: t('social.followFailed'),
-        collectedToast: t('social.collectedToast'),
-        collectedToLibToast: t('social.collectedToLibToast'),
-        goReviewCta: t('social.goReviewCta'),
-        collectFailed: t('social.collectFailed'),
-        likeFailed: t('social.likeFailed'),
-        commentSubmitFailed: t('social.commentSubmitFailed'),
-        commentEligibilityRequired: t('social.commentEligibilityRequired'),
-        commentReviewDisabled: t('social.commentReviewDisabled'),
-        commentAuthorDisabled: t('social.commentAuthorDisabled'),
-        commentDeleteFailed: t('social.commentDeleteFailed'),
-        commentLikeFailed: t('social.commentLikeFailed'),
-        feedInLibrary: t('feed.inLibrary'),
-        feedCollect: t('feed.collect'),
-        feedToday: t('feed.today'),
-        feedYesterday: t('feed.yesterday'),
-      },
-      externalNodes: {
-        meta: t('protocol.extNodesMeta'),
-        subscribe: t('protocol.extNodesSubscribe'),
-        subscribing: t('protocol.extNodesSubscribing'),
-        refresh: t('protocol.extNodesRefresh'),
-        remove: t('protocol.extNodesRemove'),
-        badgePrefix: t('protocol.extNodesBadgePrefix'),
-        directBadgePrefix: t('protocol.directNodeBadgePrefix'),
-        invalidUrl: t('protocol.extNodesInvalidUrl'),
-        invalidPayload: t('protocol.extNodesInvalidPayload'),
-        fetchFailed: t('protocol.extNodesFetchFailed'),
-        limitReached: t('protocol.extNodesLimitReached'),
-        subscribedOk: t('protocol.extNodesSubscribedOk'),
-        refreshedOk: t('protocol.extNodesRefreshedOk'),
-        errorTag: t('protocol.extNodesErrorTag'),
-        loadingTag: t('protocol.extNodesLoadingTag'),
-        readMore: t('protocol.extNodesReadMore'),
-        expandFull: t('review.expandFull'),
-        collapse: t('review.collapse'),
-      },
-      infiniteFeed: {
-        prefEnabledToast: t('feed.personalizationEnabledToast'),
-        prefDisabledToast: t('feed.personalizationDisabledToast'),
-        prefSaveFailed: t('feed.personalizationSaveFailed'),
-        hideWorkTpl: t('mute.hideWork'),
-        hideThisWork: t('mute.hideThisWork'),
-        unmuteThisWork: t('mute.unmuteThisWork'),
-        hiddenWorkToast: t('mute.hiddenWorkToast'),
-        mutedUserToast: t('mute.mutedUserToast'),
-        unmutedToast: t('mute.unmutedToast'),
-        muteFailed: t('mute.actionFailed'),
-      },
-      nsfw: {
-        veilRevealAria: t('nsfw.veilRevealAria'),
-        veilHideAria: t('nsfw.veilHideAria'),
-        prefSavedToast: t('nsfw.prefSavedToast'),
-      },
-      guardrails: {
-        dialogTitle: t('guardrails.reportDialogTitle'),
-        reasonLabel: t('guardrails.reportReasonLabel'),
-        reasonNsfw: t('guardrails.reasonNsfw'),
-        reasonSpam: t('guardrails.reasonSpam'),
-        reasonAbuse: t('guardrails.reasonAbuse'),
-        reasonOther: t('guardrails.reasonOther'),
-        detailLabel: t('guardrails.reportDetailLabel'),
-        detailPlaceholder: t('guardrails.reportDetailPlaceholder'),
-        cancel: t('guardrails.reportCancel'),
-        submit: t('guardrails.reportSubmit'),
-        submitting: t('guardrails.reportSubmitting'),
-        submittedToast: t('guardrails.reportSubmittedToast'),
-        rateLimited: t('guardrails.reportRateLimited'),
-        failed: t('guardrails.reportFailed'),
-      },
-      topicPage: {
-        linkCopied: t('topicPage.linkCopied'),
-        copyFailed: t('growth.copyFailed'),
-      },
-      catalog: {
-        mediaAll: t('catalog.mediaAll'), mediaGame: t('catalog.mediaGame'), mediaFilm: t('catalog.mediaFilm'), mediaBook: t('catalog.mediaBook'), mediaAudio: t('catalog.mediaAudio'),
-        searchExternalBtn: t('catalog.searchExternalBtn'), searchingExternal: t('catalog.searchingExternal'), externalSectionTitle: t('catalog.externalSectionTitle'), localSectionTitle: t('catalog.localSectionTitle'),
-        addBtn: t('catalog.addBtn'), addingBtn: t('catalog.addingBtn'), addedBadge: t('catalog.addedBadge'), addedToast: t('catalog.addedToast'), openWorkCta: t('catalog.openWorkCta'),
-        externalEmpty: t('catalog.externalEmpty'), externalQueryRequired: t('catalog.externalQueryRequired'), externalFailed: t('catalog.externalFailed'), externalUnavailable: t('catalog.externalUnavailable'),
-        materializeFailed: t('catalog.materializeFailed'), partialDegraded: t('catalog.partialDegraded'), localEmpty: t('catalog.localEmpty'), modalExternalPrompt: t('catalog.modalExternalPrompt'),
-        byokStatusEmpty: t('catalog.byokStatusEmpty'), byokStatusActive: t('catalog.byokStatusActive'), byokSavedToast: t('catalog.byokSavedToast'), byokClearedToast: t('catalog.byokClearedToast'),
-        studioTitle: t('catalog.studioTitle'), tabSearch: t('catalog.tabSearch'), tabCreate: t('catalog.tabCreate'), backToLibrary: t('catalog.backToLibrary'),
-        linkExistingBtn: t('catalog.linkExistingBtn'), linkingBtn: t('catalog.linkingBtn'), linkedBadge: t('catalog.linkedBadge'), linkProposedBadge: t('catalog.linkProposedBadge'),
-        linkPopoverTitle: t('catalog.linkPopoverTitle'), linkInLibraryTag: t('catalog.linkInLibraryTag'), linkedToast: t('catalog.linkedToast'), linkProposedToast: t('catalog.linkProposedToast'), linkBlockedToast: t('catalog.linkBlockedToast'),
-        linkFailed: t('catalog.linkFailed'), linkSearchPlaceholder: t('catalog.linkSearchPlaceholder'), linkSearching: t('catalog.linkSearching'), linkNoDirectMatchHint: t('catalog.linkNoDirectMatchHint'),
-        linkMatchedGroup: t('catalog.linkMatchedGroup'), linkCurrentResultsGroup: t('catalog.linkCurrentResultsGroup'), linkOtherCurrentGroup: t('catalog.linkOtherCurrentGroup'), linkSearchPrompt: t('catalog.linkSearchPrompt'), manualCreateHint: t('catalog.manualCreateHint'),
-      },
-    },
-  });
+  }));
+  const appCssPath = getAppCssPath();
+  const appJsPath = getAppJsPath();
   const ogTags = renderOpenGraphHeadTags(options.og);
   const altLinkTags = (options.alternateLinks ?? [])
     .map(
@@ -358,7 +196,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       }
     } catch (error) { console.warn('[touched.page] Fallback:', error); }
   </script>
-  <style>${GLOBAL_STUDY_CSS}</style>
+  <link rel="stylesheet" href="${appCssPath}" />
   <script type="module" src="/widgets.js" defer></script>
 </head>
 <body>
@@ -484,10 +322,9 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       <a href="/guidelines" class="tp-site-footer-link" data-footer-guidelines-link>${escapeHtml(t('guardrails.footerLink'))}</a>
     </div>
   </footer>` : ''}
-  <div class="tp-web-scrollbar" data-web-scrollbar aria-hidden="true"><div class="tp-web-scrollbar-thumb" data-web-scrollbar-thumb></div></div>
-  <script>
-${clientScript}
-  </script>
+  <div id="tp-web-scrollbar" class="tp-web-scrollbar" data-web-scrollbar aria-hidden="true"><div id="tp-web-scrollbar-thumb" class="tp-web-scrollbar-thumb" data-web-scrollbar-thumb></div></div>
+  <script type="application/json" id="tp-client-config">${clientConfigJson}</script>
+  <script defer src="${appJsPath}"></script>
 </body>
 </html>`;
 }

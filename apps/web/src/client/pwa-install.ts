@@ -47,16 +47,16 @@ export function renderPwaInstallScript(): string {
 
       const syncPwaInstallUi = () => {
         const standalone = isStandaloneMode();
-        document.querySelectorAll('[data-pwa-install-section]').forEach((sec) => {
-          sec.hidden = standalone;
-        });
-        document.querySelectorAll('[data-pwa-install-menu-item]').forEach((item) => {
+        const headerScope = document.querySelector('header.site-header') || document;
+        const pwaSec = document.getElementById('pwa-install') || (location.pathname === '/settings' ? document.querySelector('[data-pwa-install-section]') : null);
+        if (pwaSec && pwaSec.hasAttribute('data-pwa-install-section')) pwaSec.hidden = standalone;
+        headerScope.querySelectorAll('[data-pwa-install-menu-item]').forEach((item) => {
           item.hidden = standalone || !deferredInstallPrompt;
         });
         const canSwitchServer = Boolean(
           isNativeShell() && typeof window.TouchedNative?.openServerSwitcher === 'function',
         );
-        document.querySelectorAll('[data-native-server-switcher]').forEach((item) => {
+        headerScope.querySelectorAll('[data-native-server-switcher]').forEach((item) => {
           item.hidden = !canSwitchServer;
         });
       };
@@ -121,7 +121,7 @@ export function renderPwaInstallScript(): string {
       });
 
       if (typeof window !== 'undefined') window.__tpSyncPwaInstallUi = syncPwaInstallUi;
-      syncPwaInstallUi();
+      if (typeof tpDeferInitToMount === 'undefined') syncPwaInstallUi();
     })();
 `;
 }

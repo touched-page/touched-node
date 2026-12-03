@@ -1,4 +1,5 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderCatalogByokScript(config: ClientScriptConfig): ClientScriptParts {
   const cat = config.i18nStrings.catalog;
@@ -11,7 +12,11 @@ export function renderCatalogByokScript(config: ClientScriptConfig): ClientScrip
 
   return {
     setup: `    const TP_CATALOG_BYOK_KEY = 'tp-catalog-byok-v1';
-    const TP_CATALOG_BYOK_STR = ${JSON.stringify(byokStrings)};
+    const TP_CATALOG_BYOK_STR = ${cfgJs(
+      config,
+      "{ get statusEmpty() { return TP_CFG.i18nStrings?.catalog?.byokStatusEmpty ?? 'Not configured'; }, get statusActive() { return TP_CFG.i18nStrings?.catalog?.byokStatusActive ?? 'Enabled locally: {providers}'; }, get savedToast() { return TP_CFG.i18nStrings?.catalog?.byokSavedToast ?? 'Saved to this browser'; }, get clearedToast() { return TP_CFG.i18nStrings?.catalog?.byokClearedToast ?? 'Cleared local catalog keys'; } }",
+      byokStrings,
+    )};
 
     const readCatalogByok = () => {
       const empty = { tmdbToken: '', omdbKey: '', googleBooksKey: '' };

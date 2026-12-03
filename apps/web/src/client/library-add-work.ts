@@ -1,7 +1,12 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderWave2ClientScript(config: ClientScriptConfig): ClientScriptParts {
   const w2 = config.i18nStrings.wave2;
+  const titleRequiredJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.titleRequired || ""', w2.titleRequired);
+  const addWorkFailedJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.addWorkFailed || ""', w2.addWorkFailed);
+  const addingJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.adding || ""', w2.adding);
+  const createSubmitBtnJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.createSubmitBtn || ""', w2.createSubmitBtn);
   return {
     setup: `    const getMobMoreMenu = (wrap) => (wrap && (wrap._tpMoreMenu || wrap.querySelector('[data-mob-more-menu]'))) || null;
     const closeMobMoreMenus = (exceptWrap, restoreFocus) => {
@@ -185,18 +190,18 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
           note: String(fd.get('note') || '').trim(),
         };
         if (!payload.title && !payload.sourceUrl) {
-          if (errEl) { errEl.textContent = ${JSON.stringify(w2.titleRequired)}; errEl.hidden = false; }
+          if (errEl) { errEl.textContent = ${titleRequiredJs}; errEl.hidden = false; }
           return;
         }
         const noteInput = addWorkForm.querySelector('[data-review-note-input]');
         if (noteInput && weightedReviewLength(payload.note) > (Number(noteInput.getAttribute('data-review-note-input')) || 2000)) {
           syncReviewNoteCounter(noteInput);
-          if (errEl) { errEl.textContent = noteInput.getAttribute('data-review-note-err') || ${JSON.stringify(w2.addWorkFailed)}; errEl.hidden = false; }
+          if (errEl) { errEl.textContent = noteInput.getAttribute('data-review-note-err') || ${addWorkFailedJs}; errEl.hidden = false; }
           noteInput.focus();
           return;
         }
         if (errEl) errEl.hidden = true;
-        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = ${JSON.stringify(w2.adding)}; }
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = ${addingJs}; }
         fetch('/works/create', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
@@ -207,17 +212,17 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
               console.warn('[touched.page] Invalid create-work JSON response:', error);
               return {};
             });
-            if (!r.ok || !data.ok) throw new Error(data.error || ${JSON.stringify(w2.addWorkFailed)});
+            if (!r.ok || !data.ok) throw new Error(data.error || ${addWorkFailedJs});
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             location.href = data.redirectUrl || location.href;
           })
           .catch((error) => {
             console.warn('[touched.page] Create-work failed:', error);
             if (errEl) {
-              errEl.textContent = (error && error.message) || ${JSON.stringify(w2.addWorkFailed)};
+              errEl.textContent = (error && error.message) || ${addWorkFailedJs};
               errEl.hidden = false;
             }
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${JSON.stringify(w2.createSubmitBtn)}; }
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${createSubmitBtnJs}; }
           });
         return;
       }

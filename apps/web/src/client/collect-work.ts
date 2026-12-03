@@ -1,4 +1,5 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderCollectWorkClickHandler(config: ClientScriptConfig): string {
   const soc = config.i18nStrings?.social;
@@ -61,19 +62,19 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
             el.dataset.busy = '1';
             const elSurface = el.getAttribute('data-collect-surface') || '';
             if (el.id === 'pn-stage-collect-btn') {
-              el.textContent = ${JSON.stringify(stageCollectedLabel)};
+              el.textContent = ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.stageCollectedLabel || 'In my library')", stageCollectedLabel)};
             } else if (elSurface === 'feed') {
-              el.textContent = ${JSON.stringify(feedCollectedLabel)};
+              el.textContent = ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.social?.feedInLibrary || 'In library')", feedCollectedLabel)};
               el.classList.remove('tp-feed-collect-btn');
               el.classList.add('tp-feed-collected-tag');
               if ('disabled' in el) el.disabled = true;
             } else if (elSurface === 'topic') {
-              el.textContent = ${JSON.stringify(feedCollectedLabel)};
+              el.textContent = ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.social?.feedInLibrary || 'In library')", feedCollectedLabel)};
               el.classList.remove('tp-btn-outline', 'tp-btn-xs', 'tp-track-collect-btn');
               el.classList.add('tp-track-collected-tag');
               if ('disabled' in el) el.disabled = true;
             } else {
-              el.textContent = ${JSON.stringify(mobCollectedLabel)};
+              el.textContent = ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.mobCollectedLabel || 'Saved')", mobCollectedLabel)};
               el.classList.remove('pn-mob-collect-btn');
               el.classList.add('pn-mob-collected-tag');
             }
@@ -97,7 +98,7 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
             if (snap.collected === null) snap.el.removeAttribute('data-collected');
             else snap.el.setAttribute('data-collected', snap.collected);
             snap.el.className = snap.cls;
-            snap.el.textContent = snap.text || (snap.el.id === 'pn-stage-collect-btn' ? ${JSON.stringify(stageUncollectedLabel)} : ${JSON.stringify(feedCollectLabel)});
+            snap.el.textContent = snap.text || (snap.el.id === 'pn-stage-collect-btn' ? ${cfgJs(config, "'+ ' + (TP_CFG.i18nStrings?.stageUncollectedLabel || 'Save to library')", stageUncollectedLabel)} : ${cfgJs(config, "TP_CFG.i18nStrings?.social?.feedCollect || '+ Save'", feedCollectLabel)});
             if ('disabled' in snap.el) snap.el.disabled = snap.disabled;
           });
           prevSidebarSnapshots.forEach((snap) => {
@@ -121,18 +122,18 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
           .then((res) => {
             if (res.status === 401) {
               rollbackCollectedUi();
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
               return null;
             }
             if (!res.ok) throw new Error('HTTP ' + res.status);
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             matchingBtns.forEach((el) => { delete el.dataset.busy; });
             if (typeof showToast === 'function') {
-              const tpl = surface === 'library' ? ${JSON.stringify(collectedToLibToastTpl)} : ${JSON.stringify(collectedToastTpl)};
-              const msg = workTitle ? tpl.replace('{title}', workTitle) : ${JSON.stringify(stageCollectedLabel)};
-              const handle = ${JSON.stringify(viewerHandle)};
+              const tpl = surface === 'library' ? ${cfgJs(config, `TP_CFG.i18nStrings?.social?.collectedToLibToast || 'Saved "{title}" to your library'`, collectedToLibToastTpl)} : ${cfgJs(config, `TP_CFG.i18nStrings?.social?.collectedToast || 'Saved "{title}"'`, collectedToastTpl)};
+              const msg = workTitle ? tpl.replace('{title}', workTitle) : ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.stageCollectedLabel || 'In my library')", stageCollectedLabel)};
+              const handle = ${cfgJs(config, "TP_CFG.currentUserHandle || ''", viewerHandle)};
               const editHref = handle ? ('/@' + encodeURIComponent(handle) + '/works/' + encodeURIComponent(targetWorkId) + '/edit') : ('/works/' + encodeURIComponent(targetWorkId) + '/edit');
-              showToast({ message: msg, actionLabel: ${JSON.stringify(goReviewCta)}, actionHref: editHref });
+              showToast({ message: msg, actionLabel: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.goReviewCta || 'Review →'", goReviewCta)}, actionHref: editHref });
             }
             return true;
           })
@@ -140,7 +141,7 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
             rollbackCollectedUi();
             console.warn('[touched.page] Collect work failed:', error);
             if (typeof showToast === 'function') {
-              showToast({ message: ${JSON.stringify(collectFailedMsg)}, tone: 'error' });
+              showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.collectFailed || TP_CFG.i18nStrings?.saveFailed || 'Save failed'", collectFailedMsg)}, tone: 'error' });
             }
           });
         return;

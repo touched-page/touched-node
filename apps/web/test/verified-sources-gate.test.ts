@@ -174,8 +174,8 @@ describe('Single-Source-of-Truth Verified Public Domains Registry & Declarative 
     expect(editZhHtml).toContain('data-source-unverified="true"');
     expect(editZhHtml).toContain('仅自己可见');
 
-    const editEnHtml = await (await app.request('/@lin/works/frieren/edit?tab=media&lang=en', {
-      headers: { cookie: 'tp_lang=en' },
+    const editEnHtml = await (await app.request('/@lin/works/frieren/edit?tab=media&hl=en', {
+      headers: { cookie: 'tp_hl=en' },
     })).text();
     expect(editEnHtml).toContain(unverifiedUrl);
     expect(editEnHtml).toContain('Personal link');

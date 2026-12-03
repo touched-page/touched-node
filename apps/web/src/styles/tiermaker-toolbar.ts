@@ -59,8 +59,20 @@ export const TIERMAKER_TOOLBAR_CSS = `
     outline-offset: -2px;
   }
   .tm-toolbar [data-tier-save-status][hidden],
-  .tm-toolbar [data-tm-expand-all][hidden] {
+  .tm-toolbar [data-tm-expand-all][hidden],
+  .tm-toolbar #tm-share-topic-btn[hidden] {
     display: none !important;
+  }
+  @media (max-width: 768px) {
+    .tm-workbench[data-is-owner="false"] {
+      padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+    .tm-workbench[data-is-owner="false"] > .tm-toolbar {
+      top: 0; margin: 0 0 0.75rem; padding: 0.25rem 0 0.65rem;
+    }
+    .tm-toolbar .tp-custom-select-tm {
+      width: clamp(84px, calc(100vw - 194px), 132px); min-width: 0;
+    }
   }
   .tm-expand-all-btn .tm-expand-all-icon {
     display: block;

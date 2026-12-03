@@ -62,6 +62,7 @@ export function buildServiceWorkerScript(): string {
 const CACHE_NAME = ${JSON.stringify(PWA_CACHE_NAME)};
 const PRECACHE_URLS = ${JSON.stringify([...PWA_PRECACHE_URLS])};
 const PRECACHE_SET = new Set(PRECACHE_URLS);
+const IMMUTABLE_ASSET_RE = /^\\/assets\\/app\\.[0-9a-f]{8,32}\\.(?:css|js)$/;
 const STATIC_ASSET_RE = /^\\/(?:favicon(?:\\.svg|-32\\.png|\\.ico)|pwa-icon-(?:192|512)(?:-maskable)?\\.png|apple-touch-icon\\.png|tiptap-editor\\.js|pwa-share-native\\.js|widgets\\.js)$/;
 const PRIVATE_OR_AUTH_RE = /^\\/(?:api(?:\\/|$)|login(?:\\/|$)|logout(?:\\/|$)|auth(?:\\/|$)|onboarding(?:\\/|$)|settings(?:\\/|$)|share(?:\\/|$)|write(?:\\/|$)|me(?:\\/|$))|\\/edit(?:\\/|$)/;
 
@@ -118,6 +119,29 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
   if (PRIVATE_OR_AUTH_RE.test(url.pathname)) return;
+
+  if (request.mode !== 'navigate' && IMMUTABLE_ASSET_RE.test(url.pathname) && !request.headers.has('authorization')) {
+    const cache = caches.open(CACHE_NAME);
+    const key = new Request(new URL(url.pathname, self.location.origin), { credentials: 'omit', redirect: 'error' });
+    event.respondWith(
+      cache.then(async (entry) => {
+        const hit = await entry.match(key);
+        if (hit) return hit;
+        const response = await fetch(key);
+        const type = response.headers.get('Content-Type') || '';
+        const policy = response.headers.get('Cache-Control') || '';
+        if (response.ok && response.type === 'basic' && /\\bimmutable\\b/i.test(policy) &&
+            /^(?:text\\/css|(?:application|text)\\/(?:javascript|x-javascript))(?:;|$)/i.test(type) &&
+            !/\\b(?:private|no-store)\\b/i.test(policy)) {
+          event.waitUntil(entry.put(key, response.clone()).catch((error) => {
+            console.warn('[touched.page sw] Immutable asset cache write failed:', error);
+          }));
+        }
+        return response;
+      }).catch(() => Response.error()),
+    );
+    return;
+  }
 
   if (request.mode !== 'navigate' && STATIC_ASSET_RE.test(url.pathname) && !request.headers.has('authorization')) {
     const cache = caches.open(CACHE_NAME);

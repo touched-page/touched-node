@@ -1,4 +1,5 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderDiscourseCopyClickHandler(config: ClientScriptConfig): string {
   const copiedLabel = config.i18nStrings.copiedDiscourseMd;
@@ -21,7 +22,7 @@ export function renderDiscourseCopyClickHandler(config: ClientScriptConfig): str
           const cleanHandle = String(payload.handle || '').replace(/^@+/, '');
           const globalLabels = payload.globalLabels || {};
           const topics = Array.isArray(payload.topics) ? payload.topics : [];
-          let heading = payload.defaultHeading || (payload.ownerName ? payload.ownerName + ' · ' + ${JSON.stringify(config.i18nStrings.tasteBoardSuffix)} : 'touched.page');
+          let heading = payload.defaultHeading || (payload.ownerName ? payload.ownerName + ' · ' + ${cfgJs(config, "TP_CFG.i18nStrings?.tasteBoardSuffix || ''", config.i18nStrings.tasteBoardSuffix)} : 'touched.page');
           let activeLabels = globalLabels;
           let selectedItems = [];
 
@@ -137,11 +138,11 @@ export function renderDiscourseCopyClickHandler(config: ClientScriptConfig): str
             if (ok) {
               copyMdBtn.classList.add('is-copied');
               copyMdBtn.setAttribute('data-copied', 'true');
-              copyMdBtn.setAttribute('data-copied-label', ${JSON.stringify(copiedLabel)});
-              copyMdBtn.setAttribute('title', ${JSON.stringify(copiedLabel)});
+              copyMdBtn.setAttribute('data-copied-label', ${cfgJs(config, "TP_CFG.i18nStrings?.copiedDiscourseMd || ''", copiedLabel)});
+              copyMdBtn.setAttribute('title', ${cfgJs(config, "TP_CFG.i18nStrings?.copiedDiscourseMd || ''", copiedLabel)});
               copyMdBtn.innerHTML = isMenuItem
-                ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>' + escapeClientHtml(${JSON.stringify(copiedLabel)}) + '</span>'
-                : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span class="sr-only">' + escapeClientHtml(${JSON.stringify(copiedLabel)}) + '</span>';
+                ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>' + escapeClientHtml(${cfgJs(config, "TP_CFG.i18nStrings?.copiedDiscourseMd || ''", copiedLabel)}) + '</span>'
+                : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span class="sr-only">' + escapeClientHtml(${cfgJs(config, "TP_CFG.i18nStrings?.copiedDiscourseMd || ''", copiedLabel)}) + '</span>';
               if (isMenuItem) {
                 clearTimeout(copyMdBtn._closeMenuTimer);
                 copyMdBtn._closeMenuTimer = setTimeout(() => {
@@ -151,7 +152,7 @@ export function renderDiscourseCopyClickHandler(config: ClientScriptConfig): str
             }
             const statusEl = copyMdBtn.closest('.section-title-row, .tp-poster-topbar, [data-library-view-panel], [data-poster-studio]')?.querySelector('[data-copy-md-status]');
             if (statusEl) {
-              statusEl.textContent = ok ? ${JSON.stringify(copiedLabel)} : ${JSON.stringify(copyFailedLabel)};
+              statusEl.textContent = ok ? ${cfgJs(config, "TP_CFG.i18nStrings?.copiedDiscourseMd || ''", copiedLabel)} : ${cfgJs(config, "TP_CFG.i18nStrings?.copyFailed || ''", copyFailedLabel)};
             }
             clearTimeout(copyMdBtn._copyResetTimer);
             copyMdBtn._copyResetTimer = setTimeout(() => {
@@ -160,7 +161,7 @@ export function renderDiscourseCopyClickHandler(config: ClientScriptConfig): str
               copyMdBtn.removeAttribute('data-copied-label');
               copyMdBtn.innerHTML = prevHtml;
               if (prevTitle) copyMdBtn.setAttribute('title', prevTitle);
-              if (statusEl && statusEl.textContent === (ok ? ${JSON.stringify(copiedLabel)} : ${JSON.stringify(copyFailedLabel)})) {
+              if (statusEl && statusEl.textContent === (ok ? ${cfgJs(config, "TP_CFG.i18nStrings?.copiedDiscourseMd || ''", copiedLabel)} : ${cfgJs(config, "TP_CFG.i18nStrings?.copyFailed || ''", copyFailedLabel)})) {
                 statusEl.textContent = '';
               }
             }, 2000);

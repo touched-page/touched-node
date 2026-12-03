@@ -37,7 +37,8 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-workbench {
       display: flex !important;
     }
-    .pn-workbench:has(~ .pn-history-workbench:not([style*="display:none"]):not([style*="display: none"])) {
+    .pn-workbench:has(~ .pn-history-workbench:not([style*="display:none"]):not([style*="display: none"])),
+    .pn-workbench:has(~ .tm-workbench[data-is-owner="false"]:not([style*="display:none"]):not([style*="display: none"])) {
       display: none !important;
     }
     .pn-edit-shell {

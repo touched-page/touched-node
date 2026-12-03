@@ -1,3 +1,4 @@
+import { createStaticRuntimeConfig } from './runtime-config.js';
 import { renderNavGlider } from './nav-glider.js';
 import { renderLibraryWorkbench } from './library-workbench.js';
 import { renderTiermakerBoard } from './tiermaker-board.js';
@@ -77,6 +78,10 @@ export interface ClientScriptConfig {
     checkedInTodayTpl: string;
     copiedDiscourseMd: string;
     copyFailed: string;
+    emptyHistory?: string;
+    replyTargetTpl?: string;
+    expandAllRepliesTpl?: string;
+    collapseAllRepliesTpl?: string;
     sourceNames: Record<
       'steam' | 'douban' | 'bangumi' | 'vndb' | 'erogamescape' | 'goodreads' | 'imdb' |
       'letterboxd' | 'mal' | 'howlongtobeat' | 'taptap' | 'igdb' |
@@ -284,4 +289,53 @@ ${clicks}
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
 ${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+}
+
+export function renderStaticClientScript(): string {
+  const body = renderClientScript(createStaticRuntimeConfig());
+  return `(() => {
+  if (typeof window !== 'undefined' && window.__TP_APP_BOOTED__) return;
+  if (typeof window !== 'undefined') window.__TP_APP_BOOTED__ = true;
+  const __tpReadClientConfig = () => {
+    const el = typeof document !== 'undefined' ? document.getElementById('tp-client-config') : null;
+    if (el && el.textContent) {
+      try {
+        return JSON.parse(el.textContent);
+      } catch (error) {
+        console.warn('[touched.page] Client config parse fallback:', error);
+      }
+    }
+    return (typeof window !== 'undefined' && window.__TP_CLIENT_CONFIG__) || {};
+  };
+  const TP_CFG = Object.assign({
+    locale: 'zh-CN',
+    darkLabel: 'Dark',
+    lightLabel: 'Light',
+    countSuffix: '',
+    loginPath: '/login',
+    currentUserHandle: '',
+    currentUserAvatarUrl: '',
+    tierNames: {},
+    i18nStrings: {},
+  }, __tpReadClientConfig());
+  if (typeof window !== 'undefined') {
+    window.__TP_CLIENT_CONFIG__ = TP_CFG;
+    window.__tpSyncClientConfig = (nextDoc) => {
+      const src = nextDoc && nextDoc.getElementById ? nextDoc.getElementById('tp-client-config') : null;
+      if (!src || !src.textContent) return;
+      try {
+        const parsed = JSON.parse(src.textContent);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(TP_CFG, parsed);
+          const cur = document.getElementById('tp-client-config');
+          if (cur) cur.textContent = src.textContent;
+        }
+      } catch (error) {
+        console.warn('[touched.page] Soft-nav client config sync fallback:', error);
+      }
+    };
+  }
+${body}
+})();
+`;
 }

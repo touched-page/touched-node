@@ -1,10 +1,11 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 import { ADULT_WORK_NAMESPACES } from '../utils/nsfw.js';
 import { renderWorkEditCoverPickerScript } from './work-edit-cover-picker.js';
 
 export function renderWorkEditSources(config: ClientScriptConfig): string {
+  const srcNamesJs = cfgJs(config, 'TP_CFG.i18nStrings?.sourceNames || {}', config.i18nStrings.sourceNames);
   return `    (() => {
-      const srcNames = ${JSON.stringify(config.i18nStrings.sourceNames)};
       const adultSourceNs = new Set(${JSON.stringify(ADULT_WORK_NAMESPACES)});
       const unlinkIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const aliasDelIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
@@ -44,6 +45,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
       };
 
       const buildSourceRowHtml = (section, sr, canUnlink, meta) => {
+        const srcNames = ${srcNamesJs};
         const ns = String(sr.namespace || '').toLowerCase();
         const pName = srcNames[ns] || sr.label || sr.namespace || '';
         const icon = typeof renderSourceBadgeSvgClient === 'function' ? renderSourceBadgeSvgClient(meta && meta.badge) : '';

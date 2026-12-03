@@ -1,14 +1,28 @@
 import type { ClientScriptConfig } from './index.js';
+import { isStaticRuntimeConfig } from './runtime-config.js';
 import { localeContext, t } from '../i18n.js';
 import { renderClientCommentMarkdownHelper } from '../utils/comment-markdown.js';
 
 export function renderCommentHelpersScript(config: ClientScriptConfig): string {
-  const expandTpl = JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.expandAllReplies')));
-  const collapseTpl = JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.collapseAllReplies')));
-  const errFallback = JSON.stringify(config.i18nStrings?.social?.commentSubmitFailed || config.i18nStrings?.saveFailed || 'Failed to post comment');
-  const errElig = JSON.stringify(config.i18nStrings?.social?.commentEligibilityRequired || localeContext.run(config.locale || 'zh-CN', () => t('social.commentEligibilityRequired')));
-  const errReviewOff = JSON.stringify(config.i18nStrings?.social?.commentReviewDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentReviewDisabled')));
-  const errAuthorOff = JSON.stringify(config.i18nStrings?.social?.commentAuthorDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentAuthorDisabled')));
+  const staticMode = isStaticRuntimeConfig(config);
+  const expandTpl = staticMode
+    ? "(TP_CFG.i18nStrings?.expandAllRepliesTpl || 'View {count} replies')"
+    : JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.expandAllReplies')));
+  const collapseTpl = staticMode
+    ? "(TP_CFG.i18nStrings?.collapseAllRepliesTpl || 'Hide {count} replies')"
+    : JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.collapseAllReplies')));
+  const errFallback = staticMode
+    ? "(TP_CFG.i18nStrings?.social?.commentSubmitFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to post comment')"
+    : JSON.stringify(config.i18nStrings?.social?.commentSubmitFailed || config.i18nStrings?.saveFailed || 'Failed to post comment');
+  const errElig = staticMode
+    ? "(TP_CFG.i18nStrings?.social?.commentEligibilityRequired || 'Replying requires public publishing eligibility. Unlock it in Settings.')"
+    : JSON.stringify(config.i18nStrings?.social?.commentEligibilityRequired || localeContext.run(config.locale || 'zh-CN', () => t('social.commentEligibilityRequired')));
+  const errReviewOff = staticMode
+    ? "(TP_CFG.i18nStrings?.social?.commentReviewDisabled || 'Comments are not available on reviews.')"
+    : JSON.stringify(config.i18nStrings?.social?.commentReviewDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentReviewDisabled')));
+  const errAuthorOff = staticMode
+    ? "(TP_CFG.i18nStrings?.social?.commentAuthorDisabled || 'The author has turned off replies.')"
+    : JSON.stringify(config.i18nStrings?.social?.commentAuthorDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentAuthorDisabled')));
   return String.raw`    const mapCommentSubmitError = (data) => {
       const code = String(data?.code || '').trim();
       const raw = String(data?.errmsg || data?.error || '').trim();

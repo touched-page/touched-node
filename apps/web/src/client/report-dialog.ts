@@ -1,35 +1,73 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
 
 export function renderReportDialogScript(config: ClientScriptConfig): ClientScriptParts {
   const rep = config.i18nStrings.guardrails;
   const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
+  const reasonNsfwJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonNsfw || ""', rep.reasonNsfw);
+  const reasonSpamJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonSpam || ""', rep.reasonSpam);
+  const reasonAbuseJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonAbuse || ""', rep.reasonAbuse);
+  const reasonOtherJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonOther || ""', rep.reasonOther);
+  const dialogTitleJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.dialogTitle || ""', rep.dialogTitle);
+  const cancelJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.cancel || ""', rep.cancel);
+  const reasonLabelJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonLabel || ""', rep.reasonLabel);
+  const detailLabelJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.detailLabel || ""', rep.detailLabel);
+  const detailPlaceholderJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.detailPlaceholder || ""', rep.detailPlaceholder);
+  const submitJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.submit || ""', rep.submit);
+  const submittingJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.submitting || ""', rep.submitting);
+  const loginReturnToBaseJs = cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase);
+  const rateLimitedJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.rateLimited || ""', rep.rateLimited);
+  const failedJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.failed || ""', rep.failed);
+  const submittedToastJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.submittedToast || ""', rep.submittedToast);
+  const refreshCachedDialog = isStaticRuntimeConfig(config)
+    ? `        const g = TP_CFG.i18nStrings?.guardrails || {};
+        const titleEl = dlg.querySelector('#tp-report-dialog-title');
+        if (titleEl) titleEl.textContent = g.dialogTitle || '';
+        const closeX = dlg.querySelector('.tp-report-head [data-report-close]');
+        if (closeX) closeX.setAttribute('aria-label', g.cancel || '');
+        const legendEl = dlg.querySelector('.tp-report-fieldset legend');
+        if (legendEl) legendEl.textContent = g.reasonLabel || '';
+        const reasonMap = { nsfw_unmarked: g.reasonNsfw || '', spam: g.reasonSpam || '', abuse: g.reasonAbuse || '', other: g.reasonOther || '' };
+        dlg.querySelectorAll('.tp-report-reason-pill input[name="reason"]').forEach((inp) => {
+          if (inp.nextElementSibling) inp.nextElementSibling.textContent = reasonMap[inp.value] || '';
+        });
+        const detailLblEl = dlg.querySelector('label[for="tp-report-detail-input"]');
+        if (detailLblEl) detailLblEl.textContent = g.detailLabel || '';
+        const taEl = dlg.querySelector('#tp-report-detail-input');
+        if (taEl) taEl.placeholder = g.detailPlaceholder || '';
+        const cancelEl = dlg.querySelector('.tp-report-actions [data-report-close]');
+        if (cancelEl) cancelEl.textContent = g.cancel || '';
+`
+    : '';
 
   return {
     setup: `    const tpReportState = { targetType: 'work', targetId: '', workId: '', label: '' };
     const ensureReportDialog = () => {
       let dlg = document.querySelector('[data-report-dialog]');
-      if (dlg) return dlg;
+      if (dlg) {
+${refreshCachedDialog}        return dlg;
+      }
       dlg = document.createElement('dialog');
       dlg.className = 'tp-report-dialog';
       dlg.setAttribute('data-report-dialog', '');
       dlg.setAttribute('aria-labelledby', 'tp-report-dialog-title');
       const reasons = [
-        ['nsfw_unmarked', ${JSON.stringify(rep.reasonNsfw)}],
-        ['spam', ${JSON.stringify(rep.reasonSpam)}],
-        ['abuse', ${JSON.stringify(rep.reasonAbuse)}],
-        ['other', ${JSON.stringify(rep.reasonOther)}],
+        ['nsfw_unmarked', ${reasonNsfwJs}],
+        ['spam', ${reasonSpamJs}],
+        ['abuse', ${reasonAbuseJs}],
+        ['other', ${reasonOtherJs}],
       ];
       const head = document.createElement('div');
       head.className = 'tp-report-head';
       const title = document.createElement('h2');
       title.id = 'tp-report-dialog-title';
       title.className = 'tp-report-title';
-      title.textContent = ${JSON.stringify(rep.dialogTitle)};
+      title.textContent = ${dialogTitleJs};
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'tp-close-btn tp-ctrl-xs';
       closeBtn.setAttribute('data-report-close', '');
-      closeBtn.setAttribute('aria-label', ${JSON.stringify(rep.cancel)});
+      closeBtn.setAttribute('aria-label', ${cancelJs});
       closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       head.append(title, closeBtn);
 
@@ -46,7 +84,7 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
       fieldset.className = 'tp-report-fieldset';
       const legend = document.createElement('legend');
       legend.className = 'tp-report-label';
-      legend.textContent = ${JSON.stringify(rep.reasonLabel)};
+      legend.textContent = ${reasonLabelJs};
       const reasonGrid = document.createElement('div');
       reasonGrid.className = 'tp-report-reasons';
       reasons.forEach(([value, label], idx) => {
@@ -71,7 +109,7 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
       const detailLbl = document.createElement('label');
       detailLbl.className = 'tp-report-label';
       detailLbl.htmlFor = 'tp-report-detail-input';
-      detailLbl.textContent = ${JSON.stringify(rep.detailLabel)};
+      detailLbl.textContent = ${detailLabelJs};
       const counter = document.createElement('span');
       counter.className = 'tp-report-counter';
       counter.setAttribute('data-report-counter', '');
@@ -84,7 +122,7 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
       textarea.className = 'tp-report-textarea';
       textarea.maxLength = 500;
       textarea.rows = 3;
-      textarea.placeholder = ${JSON.stringify(rep.detailPlaceholder)};
+      textarea.placeholder = ${detailPlaceholderJs};
       textarea.addEventListener('input', () => {
         counter.textContent = Array.from(textarea.value).length + ' / 500';
       });
@@ -102,12 +140,12 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
       cancelBtn.type = 'button';
       cancelBtn.className = 'tp-btn-outline';
       cancelBtn.setAttribute('data-report-close', '');
-      cancelBtn.textContent = ${JSON.stringify(rep.cancel)};
+      cancelBtn.textContent = ${cancelJs};
       const submitBtn = document.createElement('button');
       submitBtn.type = 'submit';
       submitBtn.className = 'pn-btn-primary';
       submitBtn.setAttribute('data-report-submit', '');
-      submitBtn.textContent = ${JSON.stringify(rep.submit)};
+      submitBtn.textContent = ${submitJs};
       actions.append(cancelBtn, submitBtn);
 
       form.append(fieldset, detailWrap, errEl, actions);
@@ -149,7 +187,7 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
         const errEl = dlg.querySelector('[data-report-error]');
         if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
         const submitBtn = dlg.querySelector('[data-report-submit]');
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${JSON.stringify(rep.submit)}; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${submitJs}; }
         const chip = dlg.querySelector('[data-report-target-chip]');
         if (chip) {
           if (label) { chip.textContent = label; chip.hidden = false; }
@@ -180,7 +218,7 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
           : tpReportState.targetId;
         if (!effectiveId) return;
         if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
-        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = ${JSON.stringify(rep.submitting)}; }
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = ${submittingJs}; }
         fetch('/api/reports', {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
@@ -188,11 +226,11 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
         })
           .then(async (res) => {
             if (res.status === 401) {
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${loginReturnToBaseJs} + encodeURIComponent(location.pathname + location.search);
               return;
             }
             if (res.status === 429) {
-              if (errEl) { errEl.textContent = ${JSON.stringify(rep.rateLimited)}; errEl.hidden = false; }
+              if (errEl) { errEl.textContent = ${rateLimitedJs}; errEl.hidden = false; }
               return;
             }
             const data = await res.json().catch((error) => {
@@ -200,20 +238,20 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
               return null;
             });
             if (!res.ok || !data || !data.ok) {
-              if (errEl) { errEl.textContent = ${JSON.stringify(rep.failed)}; errEl.hidden = false; }
+              if (errEl) { errEl.textContent = ${failedJs}; errEl.hidden = false; }
               return;
             }
             if (dlg && typeof dlg.close === 'function') dlg.close();
             if (typeof showToast === 'function') {
-              showToast({ message: ${JSON.stringify(rep.submittedToast)} });
+              showToast({ message: ${submittedToastJs} });
             }
           })
           .catch((error) => {
             console.warn('[touched.page] Report submit failed:', error);
-            if (errEl) { errEl.textContent = ${JSON.stringify(rep.failed)}; errEl.hidden = false; }
+            if (errEl) { errEl.textContent = ${failedJs}; errEl.hidden = false; }
           })
           .finally(() => {
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${JSON.stringify(rep.submit)}; }
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${submitJs}; }
           });
         return;
       }

@@ -1,5 +1,6 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import { renderExternalNodesCardBuilders } from './external-nodes-cards.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderExternalNodesFeedScript(config: ClientScriptConfig): ClientScriptParts {
   return {
@@ -30,25 +31,25 @@ export function renderExternalNodesFeedScript(config: ClientScriptConfig): Clien
       const directStateMap = new Map();
       let hasHydrated = false;
       let userToggledPanel = false;
-      const TODAY_LBL = ${JSON.stringify(config.i18nStrings?.social?.feedToday || '今天')};
-      const YESTERDAY_LBL = ${JSON.stringify(config.i18nStrings?.social?.feedYesterday || '昨天')};
-      const FEED_LOCALE = ${JSON.stringify(config.locale || 'zh-CN')};
       const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const formatClientFeedDayLabel = (dayKey) => {
         if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dayKey)) return dayKey;
+        const todayLbl = ${cfgJs(config, "TP_CFG.i18nStrings?.social?.feedToday || '今天'", config.i18nStrings?.social?.feedToday || '今天')};
+        const yestLbl = ${cfgJs(config, "TP_CFG.i18nStrings?.social?.feedYesterday || '昨天'", config.i18nStrings?.social?.feedYesterday || '昨天')};
+        const feedLocale = ${cfgJs(config, "TP_CFG.locale || 'zh-CN'", config.locale || 'zh-CN')};
         const now = new Date();
         const todayKey = now.toISOString().slice(0, 10);
         const yestKey = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
-        if (dayKey === todayKey) return TODAY_LBL;
-        if (dayKey === yestKey) return YESTERDAY_LBL;
+        if (dayKey === todayKey) return todayLbl;
+        if (dayKey === yestKey) return yestLbl;
         const parts = dayKey.split('-');
         const y = Number(parts[0]), m = Number(parts[1]), d = Number(parts[2]);
         const sameYear = y === now.getUTCFullYear();
-        if (FEED_LOCALE === 'en') {
+        if (feedLocale === 'en') {
           const mon = EN_MONTHS[m - 1] || parts[1];
           return sameYear ? (mon + ' ' + d) : (mon + ' ' + d + ', ' + y);
         }
-        if (FEED_LOCALE === 'ko') return sameYear ? (m + '월 ' + d + '일') : (y + '년 ' + m + '월 ' + d + '일');
+        if (feedLocale === 'ko') return sameYear ? (m + '월 ' + d + '일') : (y + '년 ' + m + '월 ' + d + '일');
         return sameYear ? (m + '月' + d + '日') : (y + '年' + m + '月' + d + '日');
       };
 ${renderExternalNodesCardBuilders(config)}

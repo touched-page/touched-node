@@ -1,42 +1,54 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
 import { renderCatalogClientProvidersScript } from './catalog-client-providers.js';
 import { renderCatalogRenderHelpersScript } from './catalog-render-helpers.js';
 import { renderCatalogLinkExistingScript } from './catalog-link-existing.js';
 import { renderCatalogEdgeClientScript } from './catalog-edge.js';
 
+const CATALOG_DEFAULTS = {
+  mediaAll: 'All', mediaGame: 'Games', mediaFilm: 'Film & TV', mediaBook: 'Books', mediaAudio: 'Audio',
+  searchExternalBtn: 'Web catalog', searchingExternal: 'Searching…',
+  externalSectionTitle: 'External catalog', localSectionTitle: 'In catalog',
+  addBtn: '+ Add', addingBtn: 'Adding…', addedBadge: '✓ Added', addedToast: 'Added to library', openWorkCta: 'Open work →',
+  externalEmpty: 'No matches in external catalogs', externalQueryRequired: 'Enter a keyword first',
+  externalFailed: 'External search failed. Try again.', externalUnavailable: 'External catalog search is unavailable in this mode',
+  materializeFailed: 'Could not add work. Try again.', partialDegraded: 'Some sources are temporarily unavailable',
+  localEmpty: 'No matching works found in catalog', modalExternalPrompt: 'Type a title, then click Web catalog or press Enter',
+  studioTitle: 'Add Work', tabSearch: 'Search catalog', tabCreate: 'Add manually', backToLibrary: 'Back to library',
+  linkExistingBtn: 'Link existing', linkingBtn: 'Linking…', linkedBadge: '✓ Linked',
+  linkProposedBadge: '✓ Link proposed', linkPopoverTitle: 'Link to an existing work',
+  linkInLibraryTag: 'In library', linkedToast: 'Linked to "{title}"',
+  linkProposedToast: 'Link suggestion recorded for community consensus',
+  linkBlockedToast: 'This work pair is marked do-not-merge',
+  linkFailed: 'Could not link source. Try again.',
+  linkSearchPlaceholder: 'Search catalog works…', linkSearching: 'Searching catalog…',
+  linkNoDirectMatchHint: 'No title match in current results. Search catalog above.',
+  linkMatchedGroup: 'Title matches', linkCurrentResultsGroup: 'Current catalog results',
+  linkOtherCurrentGroup: 'Other current results', linkSearchPrompt: 'Type a title to find an existing work',
+  manualCreateHint: 'Not found? Add manually',
+};
+
 export function renderCatalogSearchSharedScript(config: ClientScriptConfig): ClientScriptParts {
-  const cat = {
-    mediaAll: 'All', mediaGame: 'Games', mediaFilm: 'Film & TV', mediaBook: 'Books', mediaAudio: 'Audio',
-    searchExternalBtn: 'Web catalog', searchingExternal: 'Searching…',
-    externalSectionTitle: 'External catalog', localSectionTitle: 'In catalog',
-    addBtn: '+ Add', addingBtn: 'Adding…', addedBadge: '✓ Added', addedToast: 'Added to library', openWorkCta: 'Open work →',
-    externalEmpty: 'No matches in external catalogs', externalQueryRequired: 'Enter a keyword first',
-    externalFailed: 'External search failed. Try again.', externalUnavailable: 'External catalog search is unavailable in this mode',
-    materializeFailed: 'Could not add work. Try again.', partialDegraded: 'Some sources are temporarily unavailable',
-    localEmpty: 'No matching works found in catalog', modalExternalPrompt: 'Type a title, then click Web catalog or press Enter',
-    studioTitle: 'Add Work', tabSearch: 'Search catalog', tabCreate: 'Add manually', backToLibrary: 'Back to library',
-    linkExistingBtn: 'Link existing', linkingBtn: 'Linking…', linkedBadge: '✓ Linked',
-    linkProposedBadge: '✓ Link proposed', linkPopoverTitle: 'Link to an existing work',
-    linkInLibraryTag: 'In library', linkedToast: 'Linked to "{title}"',
-    linkProposedToast: 'Link suggestion recorded for community consensus',
-    linkBlockedToast: 'This work pair is marked do-not-merge',
-    linkFailed: 'Could not link source. Try again.',
-    linkSearchPlaceholder: 'Search catalog works…', linkSearching: 'Searching catalog…',
-    linkNoDirectMatchHint: 'No title match in current results. Search catalog above.',
-    linkMatchedGroup: 'Title matches', linkCurrentResultsGroup: 'Current catalog results',
-    linkOtherCurrentGroup: 'Other current results', linkSearchPrompt: 'Type a title to find an existing work',
-    manualCreateHint: 'Not found? Add manually',
-    ...(config.i18nStrings.catalog || {}),
-  };
+  const staticMode = isStaticRuntimeConfig(config);
+  const cat = { ...CATALOG_DEFAULTS, ...(config.i18nStrings.catalog || {}) };
   const nsfwStrings = config.i18nStrings.nsfw ?? { veilRevealAria: 'Reveal NSFW cover', veilHideAria: 'Blur NSFW cover' };
   const mediaLabels = { ...config.i18nStrings.wave2.mediaTypeLabels, film: cat.mediaFilm };
   const loginBase = (config.loginPath || '/login') + '?returnTo=';
-  const linkExisting = renderCatalogLinkExistingScript(loginBase);
+  const linkExisting = renderCatalogLinkExistingScript(loginBase, config);
+  const catalogStrExpr = staticMode
+    ? `new Proxy(${JSON.stringify(CATALOG_DEFAULTS)}, { get: (t, k) => { const c = TP_CFG.i18nStrings?.catalog; return c && c[k] !== undefined ? c[k] : t[k]; } })`
+    : JSON.stringify(cat);
+  const mediaLabelsExpr = staticMode
+    ? `new Proxy({}, { get: (_t, k) => (k === 'film' ? TP_CATALOG_STR.mediaFilm : TP_CFG.i18nStrings?.wave2?.mediaTypeLabels?.[k]) })`
+    : JSON.stringify(mediaLabels);
+  const nsfwStrExpr = staticMode
+    ? `{ get reveal() { return TP_CFG.i18nStrings?.nsfw?.veilRevealAria ?? 'Reveal NSFW cover'; }, get hide() { return TP_CFG.i18nStrings?.nsfw?.veilHideAria ?? 'Blur NSFW cover'; } }`
+    : JSON.stringify({ reveal: nsfwStrings.veilRevealAria, hide: nsfwStrings.veilHideAria });
 
   return {
-    setup: `    const TP_CATALOG_STR = ${JSON.stringify(cat)};
-    const TP_CATALOG_MEDIA_LABELS = ${JSON.stringify(mediaLabels)};
-    const TP_CATALOG_NSFW_STR = ${JSON.stringify({ reveal: nsfwStrings.veilRevealAria, hide: nsfwStrings.veilHideAria })};
+    setup: `    const TP_CATALOG_STR = ${catalogStrExpr};
+    const TP_CATALOG_MEDIA_LABELS = ${mediaLabelsExpr};
+    const TP_CATALOG_NSFW_STR = ${nsfwStrExpr};
     const TP_CATALOG_PROXY_RE = /^https?:\\/\\/[^/]*\\.(?:doubanio\\.com|pximg\\.net|hdslb\\.com)\\//i;
     const TP_CATALOG_EYE_OFF_SVG = '<svg class="tp-nsfw-eye-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 ${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
@@ -67,7 +79,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
       setCatalogTriggerLoading(triggerBtn, true);
 
       const signal = abortCtrl ? abortCtrl.signal : undefined;
-      const locale = document.documentElement.getAttribute('data-hl') || ${JSON.stringify(config.locale)};
+      const locale = document.documentElement.getAttribute('data-hl') || ${cfgJs(config, "TP_CFG.locale || 'zh-CN'", config.locale)};
       const byok = typeof readCatalogByok === 'function' ? readCatalogByok() : { tmdbToken: '', omdbKey: '', googleBooksKey: '' };
       const plan = planClientCatalogProviders(media || 'all', byok);
       const lists = [];
@@ -292,7 +304,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
           body: JSON.stringify(payload),
         })
           .then(async (res) => {
-            if (res.status === 401) { location.href = ${JSON.stringify(loginBase)} + encodeURIComponent(location.pathname + location.search); return; }
+            if (res.status === 401) { location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginBase)} + encodeURIComponent(location.pathname + location.search); return; }
             const data = await res.json().catch((error) => { console.warn('[touched.page] Catalog materialize JSON parse fallback:', error); return null; });
             if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || TP_CATALOG_STR.materializeFailed);
             const targetHref = data.canonicalPath || ('/works/' + encodeURIComponent(data.publicId || data.workId || ''));
@@ -363,7 +375,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
           body: JSON.stringify({ systemList: 'ready', rating: 'ready' }),
         })
           .then((res) => {
-            if (res.status === 401) { location.href = ${JSON.stringify(loginBase)} + encodeURIComponent(location.pathname + location.search); return; }
+            if (res.status === 401) { location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginBase)} + encodeURIComponent(location.pathname + location.search); return; }
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const targetHref = '/works/' + encodeURIComponent(workId);
             const localRow = wsLocalCollectBtn.closest('[data-ws-work-id]');

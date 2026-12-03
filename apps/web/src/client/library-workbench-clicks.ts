@@ -1,6 +1,10 @@
 import { t } from '../i18n.js';
-
-export function renderLibraryWorkbenchClicks(): Record<string, string> {
+import type { ClientScriptConfig } from './index.js';
+import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
+export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Record<string, string> {
+  const staticMode = isStaticRuntimeConfig(config);
+  const saveFailedJs = cfgJs(config, "TP_CFG.i18nStrings?.saveFailed || ''", staticMode ? '' : t('saveFailed'));
+  const emptyHistoryJs = cfgJs(config, "TP_CFG.i18nStrings?.emptyHistory || ''", staticMode ? '' : t('library.emptyHistory'));
   return {
     work: `      const resetFieldBtn = e.target.closest('[data-reset-field-btn]');
       if (resetFieldBtn) {
@@ -222,7 +226,7 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
                 toast.className = 'tp-settings-toast'; toast.setAttribute('role', 'status');
                 shell.prepend(toast);
               }
-              toast.textContent = message || ${JSON.stringify(t('saveFailed'))};
+              toast.textContent = message || ${saveFailedJs};
             };
             fetch(form.action, {
               method: 'POST',
@@ -417,7 +421,7 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
             if (!remaining && !inbox.querySelector('.pn-history-empty')) {
               const empty = document.createElement('div');
               empty.className = 'pn-history-empty';
-              empty.textContent = ${JSON.stringify(t('library.emptyHistory'))};
+              empty.textContent = ${emptyHistoryJs};
               inbox.querySelector('.pn-history-list')?.replaceWith(empty);
             }
           }
@@ -426,8 +430,8 @@ export function renderLibraryWorkbenchClicks(): Record<string, string> {
           }
         }).catch(() => {
           restoreBtn.disabled = false;
-          if (status) { status.textContent = ${JSON.stringify(t('saveFailed'))}; status.hidden = false; }
-          else flashPnFeedback(${JSON.stringify(t('saveFailed'))});
+          if (status) { status.textContent = ${saveFailedJs}; status.hidden = false; }
+          else flashPnFeedback(${saveFailedJs});
         });
         return;
       }

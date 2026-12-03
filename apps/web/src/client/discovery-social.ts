@@ -1,4 +1,5 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientScriptParts {
   const disc = config.i18nStrings.discovery;
@@ -60,8 +61,8 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
         const prevCount = Math.max(0, Number(reviewLikeBtn.getAttribute('data-like-count') || 0) || 0);
         const nextLiked = !prevLiked;
         const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
-        const likeLabelText = ${JSON.stringify(disc.likeReview)};
-        const unlikeLabelText = ${JSON.stringify(disc.unlikeReview)};
+        const likeLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.likeReview || ''", disc.likeReview)};
+        const unlikeLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.unlikeReview || ''", disc.unlikeReview)};
         const applyLikeState = (liked, count) => {
           const safeCount = Math.max(0, Math.floor(Number(count) || 0));
           const label = liked ? unlikeLabelText : likeLabelText;
@@ -84,7 +85,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           .then(async (res) => {
             if (res.status === 401) {
               applyLikeState(prevLiked, prevCount);
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
               return null;
             }
             const data = await res.json().catch((error) => {
@@ -101,7 +102,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           .catch((error) => {
             applyLikeState(prevLiked, prevCount);
             console.warn('[touched.page] Review like toggle failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(soc.likeFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.likeFailed || ''", soc.likeFailed)}, tone: 'error' });
           })
           .finally(() => {
             buttons.forEach((btn) => { delete btn.dataset.busy; });
@@ -121,8 +122,8 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
         const prevCount = Math.max(0, Number(articleLikeBtn.getAttribute('data-like-count') || 0) || 0);
         const nextLiked = !prevLiked;
         const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
-        const likePostLabel = ${JSON.stringify(disc.likePost)};
-        const unlikePostLabel = ${JSON.stringify(disc.unlikePost)};
+        const likePostLabel = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.likePost || ''", disc.likePost)};
+        const unlikePostLabel = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.unlikePost || ''", disc.unlikePost)};
         const applyArticleLikeState = (liked, count) => {
           const safeCount = Math.max(0, Math.floor(Number(count) || 0));
           const label = liked ? unlikePostLabel : likePostLabel;
@@ -145,7 +146,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           .then(async (res) => {
             if (res.status === 401) {
               applyArticleLikeState(prevLiked, prevCount);
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
               return null;
             }
             const data = await res.json().catch((error) => {
@@ -162,7 +163,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           .catch((error) => {
             applyArticleLikeState(prevLiked, prevCount);
             console.warn('[touched.page] Article like toggle failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(soc.likeFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.likeFailed || ''", soc.likeFailed)}, tone: 'error' });
           })
           .finally(() => {
             buttons.forEach((btn) => { delete btn.dataset.busy; });
@@ -199,11 +200,11 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
         const targetName = (followForm.getAttribute('data-target-name') || primaryBtn.getAttribute('data-target-name') || ('@' + targetHandle)).trim();
         const plusSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
         const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-        const subLabelText = ${JSON.stringify(disc.subscribe)};
-        const subbedLabelText = ${JSON.stringify(disc.subscribed)};
-        const followPillText = ${JSON.stringify(soc.follow)};
-        const followingPillText = ${JSON.stringify(soc.following)};
-        const followBackText = ${JSON.stringify(soc.followBack)};
+        const subLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.subscribe || ''", disc.subscribe)};
+        const subbedLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.subscribed || ''", disc.subscribed)};
+        const followPillText = ${cfgJs(config, "TP_CFG.i18nStrings?.social?.follow || ''", soc.follow)};
+        const followingPillText = ${cfgJs(config, "TP_CFG.i18nStrings?.social?.following || ''", soc.following)};
+        const followBackText = ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followBack || ''", soc.followBack)};
         const applyFollowUi = (isFollowing) => {
           inlineButtons.forEach((btn) => {
             btn.classList.toggle('is-subscribed', isFollowing);
@@ -250,7 +251,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
         })
           .then(async (res) => {
             if (res.status === 401) {
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
               return null;
             }
             const data = await res.json().catch((error) => {
@@ -265,7 +266,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
               adjustProfileCounts(isFollowing ? 1 : -1);
             }
             if (typeof showToast === 'function') {
-              const tpl = isFollowing ? ${JSON.stringify(soc.followedToast)} : ${JSON.stringify(soc.unfollowedToast)};
+              const tpl = isFollowing ? ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followedToast || ''", soc.followedToast)} : ${cfgJs(config, "TP_CFG.i18nStrings?.social?.unfollowedToast || ''", soc.unfollowedToast)};
               showToast({ message: tpl.replace('{name}', targetName) });
             }
             return data;
@@ -274,7 +275,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
             applyFollowUi(prevFollowing);
             console.warn('[touched.page] Follow toggle failed:', error);
             if (typeof showToast === 'function') {
-              showToast({ message: ${JSON.stringify(soc.followFailed)}, tone: 'error' });
+              showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followFailed || ''", soc.followFailed)}, tone: 'error' });
             }
           })
           .finally(() => {

@@ -1,4 +1,5 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderDiscoverInfiniteScript(config: ClientScriptConfig): ClientScriptParts {
   const inf = config.i18nStrings.infiniteFeed;
@@ -152,7 +153,7 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           .then(async (res) => {
             if (res.status === 401) {
               applyPrefUi(prev);
-              location.href = ${JSON.stringify(loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
+              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
               return;
             }
             const data = await res.json().catch((error) => {
@@ -168,14 +169,14 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
             }
             if (typeof showToast === 'function') {
               showToast({
-                message: persisted ? ${JSON.stringify(inf.prefEnabledToast)} : ${JSON.stringify(inf.prefDisabledToast)},
+                message: persisted ? ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefEnabledToast || ''", inf.prefEnabledToast)} : ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefDisabledToast || ''", inf.prefDisabledToast)},
               });
             }
           })
           .catch((error) => {
             applyPrefUi(prev);
             console.warn('[touched.page] Personalization preference toggle failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${JSON.stringify(inf.prefSaveFailed)}, tone: 'error' });
+            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefSaveFailed || ''", inf.prefSaveFailed)}, tone: 'error' });
           })
           .finally(() => { prefToggleBtn.disabled = false; });
         return;
@@ -232,7 +233,7 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
             tag.setAttribute('data-collect-surface', 'feed');
             tag.setAttribute('data-collect-title', item.title);
             tag.setAttribute('data-collected', 'true');
-            tag.textContent = '✓ ' + ${JSON.stringify(soc.feedInLibrary)};
+            tag.textContent = '✓ ' + ${cfgJs(config, "TP_CFG.i18nStrings?.social?.feedInLibrary || ''", soc.feedInLibrary)};
             actionsEl.appendChild(tag);
           } else if (collectWorkId) {
             const btn = document.createElement('button');
@@ -243,7 +244,7 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
             btn.setAttribute('data-collect-surface', 'feed');
             btn.setAttribute('data-collect-title', item.title);
             btn.setAttribute('data-collected', 'false');
-            btn.textContent = ${JSON.stringify(soc.feedCollect)};
+            btn.textContent = ${cfgJs(config, "TP_CFG.i18nStrings?.social?.feedCollect || ''", soc.feedCollect)};
             actionsEl.appendChild(btn);
           }
         }
@@ -252,7 +253,7 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           workMuteItem.setAttribute('data-mute-work-id', item.workId);
           workMuteItem.setAttribute('data-mute-label', item.title);
           const span = workMuteItem.querySelector('span');
-          if (span) span.textContent = ${JSON.stringify(inf.hideWorkTpl)}.replace('{title}', item.title);
+          if (span) span.textContent = ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.hideWorkTpl || ''", inf.hideWorkTpl)}.replace('{title}', item.title);
         }
         const reportItem = card.querySelector('[data-report-trigger]');
         if (reportItem) {

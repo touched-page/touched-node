@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Window } from 'happy-dom';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { createWebApp } from '../src/index.js';
+import { createWebApp, getAppCssPath, getAppJsPath } from '../src/index.js';
 import { renderArticleReaderPage } from '../src/views/article-reader.js';
 import { renderTopicEditPage } from '../src/views/topic-edit.view.js';
 import { renderWorkPageHtml } from '../src/views/work.view.js';
@@ -137,11 +137,15 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
         const firstTab = doc.querySelector('.header-space-tabs .np-tab-trigger:first-of-type');
         expect(firstTab?.textContent?.trim()).toBe('TA');
         expect(firstTab?.getAttribute('aria-label')).toBe('@ukiyo-dev');
-        expect(html).toContain('max-width: min(calc(100% - 96px), calc(100vw - 118px))');
-        expect(html).toContain('.header-space-tabs .np-tab-trigger:first-of-type');
-        expect(html).toContain('text-overflow: ellipsis; white-space: nowrap;');
-        expect(html).toContain('positionCustomSelectPopover');
-        expect(html).toContain('.tp-select-popover.is-portaled');
+        const appCss = await (await app.request(getAppCssPath())).text();
+        const appJs = await (await app.request(getAppJsPath())).text();
+        expect(html).toContain(`href="${getAppCssPath()}"`);
+        expect(html).toContain(`src="${getAppJsPath()}"`);
+        expect(appCss).toContain('max-width: min(calc(100% - 96px), calc(100vw - 118px))');
+        expect(appCss).toContain('.header-space-tabs .np-tab-trigger:first-of-type');
+        expect(appCss).toContain('text-overflow: ellipsis; white-space: nowrap;');
+        expect(appJs).toContain('positionCustomSelectPopover');
+        expect(appCss).toContain('.tp-select-popover.is-portaled');
       } finally {
         close();
       }

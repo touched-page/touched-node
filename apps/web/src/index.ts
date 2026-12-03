@@ -9,6 +9,7 @@ import { registerAuthSettingsRoutes } from './routes/auth-settings.routes.js';
 import { registerPwaRoutes } from './routes/pwa.routes.js';
 import { registerGuidelinesRoutes } from './routes/guidelines.routes.js';
 import { registerStandaloneDiscoverMutesRoutes } from './routes/discover-mutes.routes.js';
+import { registerAppAssetRoutes } from './assets.js';
 
 export {
   extractFromHtmlAndUrl,
@@ -26,6 +27,7 @@ export {
 } from '@touched/widgets';
 export * from './data.js';
 export * from './layout.js';
+export { getAppCss, getAppCssHash, getAppCssPath, getAppJs, getAppJsHash, getAppJsPath, getAppAssetsMeta, registerAppAssetRoutes, IMMUTABLE_ASSET_CACHE_CONTROL, type AppAssetsMeta } from './assets.js';
 export type { WorkMergeAction, WorkMergeContext, WorkMergeRepository, WorkMergeResult, WorkMergeReviewChoice } from './data/work-merge.js';
 export { renderArticleMarkdownHtml, renderCommentInlineHtml } from './views/cards.view.js';
 export { renderDiscoverFeedItemsHtml } from './views/discover-infinite-cards.js';
@@ -473,6 +475,7 @@ export function createWebApp(options: CreateWebAppOptions = {}) {
       return c.json(buildHealthzPayload(storage));
     });
   }
+  registerAppAssetRoutes(ctx.app);
   registerSpaceRoutes(ctx);
   registerWorksRoutes(ctx);
   registerBlogRoutes(ctx);

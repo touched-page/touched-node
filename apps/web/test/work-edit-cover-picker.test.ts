@@ -7,7 +7,7 @@ import {
   type HTMLInputElement as HappyInput,
   type HTMLSelectElement as HappySelect,
 } from 'happy-dom';
-import { createWebApp } from '../src/index.js';
+import { createWebApp, getAppJs } from '../src/index.js';
 import { GLOBAL_STUDY_CSS } from '../src/styles/index.js';
 import { withDisplayContext } from '../src/i18n.js';
 import type { RenderDisplayContext } from '../src/layout.js';
@@ -43,7 +43,10 @@ function mountEditPage(html: string, url: string) {
 function runInlineClientScript(win: Window, fetchImpl?: typeof fetch) {
   const doc = win.document;
   const scripts = doc.querySelectorAll('script');
-  const script = scripts[scripts.length - 1]?.textContent ?? '';
+  const lastScript = scripts[scripts.length - 1];
+  const script = lastScript?.getAttribute('src')?.startsWith('/assets/app.')
+    ? getAppJs()
+    : (lastScript?.textContent ?? '');
   new Function(
     'window', 'document', 'location', 'history', 'localStorage', 'sessionStorage', 'fetch',
     'requestAnimationFrame', 'getComputedStyle', 'Event', 'CustomEvent', 'URL', 'URLSearchParams', 'queueMicrotask',

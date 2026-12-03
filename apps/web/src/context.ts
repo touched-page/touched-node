@@ -217,19 +217,20 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
     }
     if (
       (c.req.method === 'GET' || c.req.method === 'HEAD') &&
-      [
-        '/favicon.svg',
-        '/apple-touch-icon.png',
-        '/favicon-32.png',
-        '/favicon.ico',
-        '/pwa-icon-192.png',
-        '/pwa-icon-512.png',
-        '/pwa-icon-192-maskable.png',
-        '/pwa-icon-512-maskable.png',
-        '/manifest.webmanifest',
-        '/sw.js',
-        '/offline',
-      ].includes(c.req.path)
+      (c.req.path.startsWith('/assets/') ||
+        [
+          '/favicon.svg',
+          '/apple-touch-icon.png',
+          '/favicon-32.png',
+          '/favicon.ico',
+          '/pwa-icon-192.png',
+          '/pwa-icon-512.png',
+          '/pwa-icon-192-maskable.png',
+          '/pwa-icon-512-maskable.png',
+          '/manifest.webmanifest',
+          '/sw.js',
+          '/offline',
+        ].includes(c.req.path))
     ) {
       return next();
     }

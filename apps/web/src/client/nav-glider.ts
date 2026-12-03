@@ -1,9 +1,13 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
+import { cfgJs } from './runtime-config.js';
 import { NAV_SWIPE_SCRIPT } from './nav-swipe.js';
 import { NAV_SCROLLBAR_SCRIPT } from './nav-scrollbar.js';
 import { NAV_PILL_SCRUB_SCRIPT } from './nav-pill-scrub.js';
 
 export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
+  const darkLabelJs = cfgJs(config, 'TP_CFG.darkLabel || ""', config.darkLabel);
+  const lightLabelJs = cfgJs(config, 'TP_CFG.lightLabel || ""', config.lightLabel);
+  const currentHandleJs = cfgJs(config, 'TP_CFG.currentUserHandle || ""', config.currentUserHandle || '');
   return {
     setup: `    const resolveThemeMode = (mode) => (mode === 'light' || mode === 'dark')
       ? mode
@@ -28,10 +32,10 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       });
       document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
         const label = btn.querySelector('[data-theme-label]');
-        if (label) label.textContent = currentTheme === 'dark' ? ${JSON.stringify(config.darkLabel)} : ${JSON.stringify(config.lightLabel)};
-        else btn.textContent = currentTheme === 'dark' ? ${JSON.stringify(config.darkLabel)} : ${JSON.stringify(config.lightLabel)};
+        if (label) label.textContent = currentTheme === 'dark' ? ${darkLabelJs} : ${lightLabelJs};
+        else btn.textContent = currentTheme === 'dark' ? ${darkLabelJs} : ${lightLabelJs};
       });
-      document.querySelectorAll('touched-work-card').forEach((el) => {
+      Array.from(document.getElementsByTagName('touched-work-card')).forEach((el) => {
         el.setAttribute('theme', currentTheme);
       });
       const themeColorMeta = document.getElementById('tp-theme-color-meta');
@@ -62,7 +66,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         }
       } catch (error) { console.warn('[touched.page] Fallback:', error); }
     };
-    syncThemeUi();
+    if (typeof tpDeferInitToMount === 'undefined') syncThemeUi();
     if (typeof window !== 'undefined') {
       if (window.matchMedia) {
         const mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -276,7 +280,7 @@ ${NAV_SCROLLBAR_SCRIPT}
       const p = (location.pathname || '/').replace(/\\/+$/, '') || '/';
       const sp = new URLSearchParams(location.search || '');
       const tab = (sp.get('tab') || '').toLowerCase();
-      const ownHandle = (${JSON.stringify(config.currentUserHandle || '')}).toLowerCase();
+      const ownHandle = (${currentHandleJs}).toLowerCase();
       let nextHref = '/settings';
       if (isPn) {
         if (p === '/discover') nextHref = '/settings?from=discover';

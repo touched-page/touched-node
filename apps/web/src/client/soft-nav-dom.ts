@@ -163,14 +163,17 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof initBlogWorkbenchMount === 'function') initBlogWorkbenchMount();
         if (typeof clearTocClickLock === 'function') clearTocClickLock();
         if (typeof syncEssayTocScrollSpy === 'function') syncEssayTocScrollSpy();
-        if (typeof window.__tpMountSettingsNav === 'function') window.__tpMountSettingsNav(signal);
-        if (typeof initCatalogByokSettingsMount === 'function') initCatalogByokSettingsMount();
-        if (typeof syncSettingsExternalNodesSummary === 'function') syncSettingsExternalNodesSummary();
-        if (typeof window.__tpReadSettingsFlashToast === 'function') window.__tpReadSettingsFlashToast();
+        const hasSettingsShell = Boolean(document.getElementById('settings-profile') || document.getElementById('settings-keys'));
+        if (hasSettingsShell) {
+          if (typeof window.__tpMountSettingsNav === 'function') window.__tpMountSettingsNav(signal);
+          if (typeof initCatalogByokSettingsMount === 'function') initCatalogByokSettingsMount();
+          if (typeof syncSettingsExternalNodesSummary === 'function') syncSettingsExternalNodesSummary();
+          if (typeof window.__tpReadSettingsFlashToast === 'function') window.__tpReadSettingsFlashToast();
+        }
         if (typeof initLibraryAddWorkMount === 'function') initLibraryAddWorkMount();
         if (typeof initWorksSearchMount === 'function') initWorksSearchMount();
         if (typeof initFollowDialogDeepLinkMount === 'function') initFollowDialogDeepLinkMount();
-        if (typeof syncReviewNoteCounter === 'function') {
+        if (typeof syncReviewNoteCounter === 'function' && document.getElementsByTagName('textarea').length > 0) {
           document.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
         }
         if (typeof window.__tpSyncPwaInstallUi === 'function') window.__tpSyncPwaInstallUi();
@@ -194,6 +197,7 @@ export function renderSoftNavDomHelpersScript(): string {
         teardownCurrentPage();
 
         if (nextDoc.title) document.title = nextDoc.title;
+        if (typeof window.__tpSyncClientConfig === 'function') window.__tpSyncClientConfig(nextDoc);
         const nextNsfw = nextDoc.documentElement && nextDoc.documentElement.getAttribute('data-nsfw-mode');
         if (nextNsfw) document.documentElement.setAttribute('data-nsfw-mode', nextNsfw);
 

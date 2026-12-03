@@ -1,10 +1,13 @@
 import type { ClientScriptConfig } from './index.js';
+import { cfgJs } from './runtime-config.js';
 import { proxyImageUrl } from '../i18n.js';
 import { renderSettingsProfileEvents } from './settings-profile.js';
 import { renderLibraryFilterPillsClicks } from './library-filter-pills.js';
 import { renderCollectWorkClickHandler } from './collect-work.js';
 
 export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string {
+  const savedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saved || ""', config.i18nStrings.saved);
+  const saveFailedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saveFailed || ""', config.i18nStrings.saveFailed);
   return `${renderSettingsProfileEvents()}    const proxyEditImageUrl = ${proxyImageUrl.toString()};
     const refreshWorkEditCoverPreview = (coverIn = document.querySelector('[data-edit-cover-input]')) => {
       const coverPreview = document.getElementById('pn-edit-cover-preview');
@@ -283,10 +286,10 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
             body: JSON.stringify({ workId, targetTier }),
           });
           if (res.ok && typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-          flashPnFeedback(res.ok ? ${JSON.stringify(config.i18nStrings.saved)} : ${JSON.stringify(config.i18nStrings.saveFailed)});
+          flashPnFeedback(res.ok ? ${savedJs} : ${saveFailedJs});
         } catch (error) {
           console.warn('[touched.page] Tier move failed:', error);
-          flashPnFeedback(${JSON.stringify(config.i18nStrings.saveFailed)});
+          flashPnFeedback(${saveFailedJs});
         }
       }
     });
@@ -294,6 +297,23 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
 }
 
 export function renderLibraryWorkbenchFilters(config: ClientScriptConfig): string {
+  const hangZhTw = { '5': '夯', '4': '頂級', '3': '人上人', '2': 'NPC', '1': '拉完了' };
+  const hangZhCn = { '5': '夯', '4': '顶级', '3': '人上人', '2': 'NPC', '1': '拉完了' };
+  const litZhTw = { '5': '此生難忘', '4': '強力推薦', '3': '推薦', '2': '打發時間', '1': '不推薦' };
+  const litJa = { '5': '忘れ難い', '4': '強く推す', '3': 'おすすめ', '2': '暇つぶし', '1': '推せない' };
+  const litKo = { '5': '인생작', '4': '강력 추천', '3': '추천', '2': '킬링타임', '1': '비추천' };
+  const litEn = { '5': 'Unforgettable', '4': 'Must-Try', '3': 'Recommend', '2': 'Time-Filler', '1': "Don't Rec" };
+  const litZhCn = { '5': '此生难忘', '4': '强力推荐', '3': '推荐', '2': '打发时间', '1': '不推荐' };
+  const hangPresetJs = cfgJs(
+    config,
+    `TP_CFG.locale === 'zh-TW' ? ${JSON.stringify(hangZhTw)} : ${JSON.stringify(hangZhCn)}`,
+    config.locale === 'zh-TW' ? hangZhTw : hangZhCn,
+  );
+  const literaryPresetJs = cfgJs(
+    config,
+    `TP_CFG.locale === 'zh-TW' ? ${JSON.stringify(litZhTw)} : TP_CFG.locale === 'ja' ? ${JSON.stringify(litJa)} : TP_CFG.locale === 'ko' ? ${JSON.stringify(litKo)} : TP_CFG.locale === 'en' ? ${JSON.stringify(litEn)} : ${JSON.stringify(litZhCn)}`,
+    config.locale === 'zh-TW' ? litZhTw : config.locale === 'ja' ? litJa : config.locale === 'ko' ? litKo : config.locale === 'en' ? litEn : litZhCn,
+  );
   return `      const customSelectTrigger = e.target.closest('.tp-select-trigger');
       if (customSelectTrigger) {
         e.preventDefault();
@@ -355,9 +375,9 @@ ${renderLibraryFilterPillsClicks()}      const searchClear = e.target.closest('[
         const preset = tierPresetBtn.getAttribute('data-tier-preset') || 'default';
         const form = tierPresetBtn.closest('[data-topic-edit-form]') || document;
         const presets = {
-          hang: ${JSON.stringify(config.locale === 'zh-TW' ? { '5': '夯', '4': '頂級', '3': '人上人', '2': 'NPC', '1': '拉完了' } : { '5': '夯', '4': '顶级', '3': '人上人', '2': 'NPC', '1': '拉完了' })},
+          hang: ${hangPresetJs},
           sd: { '5': 'S', '4': 'A', '3': 'B', '2': 'C', '1': 'D' },
-          literary: ${JSON.stringify(config.locale === 'zh-TW' ? { '5': '此生難忘', '4': '強力推薦', '3': '推薦', '2': '打發時間', '1': '不推薦' } : config.locale === 'ja' ? { '5': '忘れ難い', '4': '強く推す', '3': 'おすすめ', '2': '暇つぶし', '1': '推せない' } : config.locale === 'ko' ? { '5': '인생작', '4': '강력 추천', '3': '추천', '2': '킬링타임', '1': '비추천' } : config.locale === 'en' ? { '5': 'Unforgettable', '4': 'Must-Try', '3': 'Recommend', '2': 'Time-Filler', '1': "Don't Rec" } : { '5': '此生难忘', '4': '强力推荐', '3': '推荐', '2': '打发时间', '1': '不推荐' })},
+          literary: ${literaryPresetJs},
         };
         ['5', '4', '3', '2', '1'].forEach((k) => {
           const input = form.querySelector('[data-tier-label-input="' + k + '"]');

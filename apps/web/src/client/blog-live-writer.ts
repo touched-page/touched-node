@@ -1,5 +1,6 @@
 import type { ClientScriptConfig } from './index.js';
 import { renderBlogLiveSerializerScript } from './blog-live-serializer.js';
+import { cfgJs } from './runtime-config.js';
 
 export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
   return `${renderBlogLiveSerializerScript()}    const blogEditor = document.getElementById('blog-markdown-editor');
@@ -29,7 +30,7 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
             savedAt: Date.now(),
           }));
           if (previewStatus) previewStatus.textContent = '草稿已自动保存';
-        } catch (_) {}
+        } catch (error) { console.warn('[touched.page] Draft save skipped:', error); }
       };
       const scheduleDraftSave = () => {
         clearTimeout(draftTimer);
@@ -46,7 +47,7 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
             }
           }
         }
-      } catch (_) {}
+      } catch (error) { console.warn('[touched.page] Draft restore check skipped:', error); }
       const updateWriterMetrics = () => {
         if (!wordCountBadge) return;
         const raw = blogEditor.value || '';
@@ -118,7 +119,7 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
             if (previewStatus) previewStatus.textContent = '';
           }
         } catch (error) {
-          if (error.name !== 'AbortError' && sequence === previewSequence && previewStatus) previewStatus.textContent = ${JSON.stringify(config.i18nStrings.previewUnavailable)};
+          if (error.name !== 'AbortError' && sequence === previewSequence && previewStatus) previewStatus.textContent = ${cfgJs(config, "TP_CFG.i18nStrings?.previewUnavailable || ''", config.i18nStrings.previewUnavailable)};
         }
       };
       const applyBlockTransform = (targetBlock, cmd, restText) => {
@@ -315,7 +316,7 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
         filterWorkPickerItems();
         if (!workPickerDialog.hasAttribute('open')) {
           if (typeof workPickerDialog.showModal === 'function') {
-            try { workPickerDialog.showModal(); } catch (_) { workPickerDialog.setAttribute('open', ''); }
+            try { workPickerDialog.showModal(); } catch (error) { console.warn('[touched.page] Work picker showModal fallback:', error); workPickerDialog.setAttribute('open', ''); }
           } else {
             workPickerDialog.setAttribute('open', '');
           }
@@ -325,7 +326,7 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
       const closeWorkPickerModal = () => {
         if (!workPickerDialog) return;
         if (typeof workPickerDialog.close === 'function') {
-          try { workPickerDialog.close(); } catch (_) { workPickerDialog.removeAttribute('open'); }
+          try { workPickerDialog.close(); } catch (error) { console.warn('[touched.page] Work picker close fallback:', error); workPickerDialog.removeAttribute('open'); }
         } else {
           workPickerDialog.removeAttribute('open');
         }
@@ -398,7 +399,7 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
           const parsed = JSON.parse(rawSaved);
           if (parsed.title !== undefined && titleEditor) {
             titleEditor.value = parsed.title;
-            if (previewTitle) previewTitle.textContent = parsed.title || ${JSON.stringify(config.i18nStrings.untitledPost)};
+            if (previewTitle) previewTitle.textContent = parsed.title || ${cfgJs(config, "TP_CFG.i18nStrings?.untitledPost || ''", config.i18nStrings.untitledPost)};
           }
           if (parsed.contentMarkdown !== undefined) {
             blogEditor.value = parsed.contentMarkdown;
@@ -407,20 +408,20 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
           }
           if (draftRestoreBar) { draftRestoreBar.hidden = true; draftRestoreBar.setAttribute('hidden', ''); }
           if (previewStatus) previewStatus.textContent = '已恢复本地草稿';
-        } catch (_) {}
+        } catch (error) { console.warn('[touched.page] Draft restore failed:', error); }
       });
       document.querySelector('[data-discard-draft]')?.addEventListener('click', () => {
-        try { localStorage.removeItem(getDraftKey()); } catch (_) {}
+        try { localStorage.removeItem(getDraftKey()); } catch (error) { console.warn('[touched.page] Draft discard skipped:', error); }
         if (draftRestoreBar) { draftRestoreBar.hidden = true; draftRestoreBar.setAttribute('hidden', ''); }
       });
       publishForm?.addEventListener('submit', () => {
         if (preview && !writerShell?.classList.contains('is-source-mode') && !getActiveTiptap()) {
           blogEditor.value = serializeLiveCanvasToMarkdown(preview.querySelector('.ProseMirror') || preview);
         }
-        try { localStorage.removeItem(getDraftKey()); } catch (_) {}
+        try { localStorage.removeItem(getDraftKey()); } catch (error) { console.warn('[touched.page] Draft cleanup skipped:', error); }
       });
       titleEditor?.addEventListener('input', () => {
-        previewTitle.textContent = titleEditor.value || ${JSON.stringify(config.i18nStrings.untitledPost)};
+        previewTitle.textContent = titleEditor.value || ${cfgJs(config, "TP_CFG.i18nStrings?.untitledPost || ''", config.i18nStrings.untitledPost)};
         scheduleDraftSave();
       });
       blogEditor.addEventListener('input', () => {

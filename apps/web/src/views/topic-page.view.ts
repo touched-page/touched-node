@@ -236,7 +236,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
               row => `<div class="tm-row tp-topic-tier-row" data-tier="${row.tier}">
                 <div class="tm-label tm-label-${row.tier}">
                   <span class="tm-tier-name" data-tier-len="${tierLenBucket(row.label)}">${escapeHtml(row.label)}</span>
-                  <span class="tm-label-sub">${row.list.length} ${escapeHtml(t('items'))}</span>
+                  <span class="tm-label-sub">${row.list.length}</span>
                 </div>
                 <div class="tp-topic-tier-track">${row.list
                   .map(item => {

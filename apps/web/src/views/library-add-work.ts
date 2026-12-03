@@ -89,6 +89,7 @@ export function renderMobileLibraryMoreMenu(input: {
       ${isOwner ? `${renderEditActiveTopicMenuItem({ handle, scope: 'mobile', activeTopic })}
       ${renderManageTopicsMenuItem('mobile')}
       <div class="tp-mob-more-sep" role="separator"></div>` : ''}
+      ${!isOwner ? `<a href="/@${encodeURIComponent(handle)}?tab=library&view=tiermaker${activeTopic ? `&amp;topic=${encodeURIComponent(activeTopic.id)}` : ''}" class="tp-mob-more-item" role="menuitem">${posterSvg}<span class="tp-mob-more-label">${escapeHtml(t('library.rankShort'))}</span></a>` : ''}
       <a href="${escapeHtml(posterHref)}" class="tp-mob-more-item" role="menuitem" data-open-poster-page data-mob-more-poster>${posterSvg}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuPoster'))}</span></a>
       ${hasPublicExport ? `<button type="button" class="tp-mob-more-item tp-copy-md-btn" role="menuitem" data-copy-discourse-md="mobile" data-copy-md-menu-item="true">${copySvg}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuCopyMd'))}</span></button>` : ''}
       ${isOwner ? `<button type="button" class="tp-mob-more-item" role="menuitem" data-library-view-btn="inbox" data-mob-more-archive>${archiveSvg}<span class="tp-mob-more-label">${escapeHtml(t('wave2.mobMenuArchive'))}</span><span class="tp-mob-more-count">${archiveCount}</span></button>` : ''}

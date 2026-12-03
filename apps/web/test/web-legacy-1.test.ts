@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createWebStore } from '../src/persistence.js';
 import { Window } from 'happy-dom';
 import { parseWorkCardSnippets } from '@touched/widgets';
-import { createWebApp, DEMO_STUDY_LIN, DEMO_WORKS } from '../src/index.js';
+import { createWebApp, DEMO_STUDY_LIN, DEMO_WORKS, getAppCssPath } from '../src/index.js';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOCALE_DICTIONARIES, translate } from '../src/locales/index.js';
@@ -327,7 +327,8 @@ it('supports finalized personal space, life posts, source linking and ordered li
       expect(mePanel).not.toContain('ABOUT.md');
       expect(ownHtml).not.toContain('data-taste-overlap');
       expect(ownHtml).not.toContain('bundle.json');
-      expect(ownHtml).toContain('flex-direction: column;');
+      expect(ownHtml).toContain(`href="${getAppCssPath()}"`);
+      expect(await (await mvp.request(getAppCssPath())).text()).toContain('flex-direction: column;');
       expect(ownHtml).not.toContain('2026 书房主理人');
       expect(ownHtml).not.toContain('<touched-shelf');
       const showcase = ownHtml.match(/<section data-me-unforgettable>([\s\S]*?)<\/section>/)?.[1] || '';

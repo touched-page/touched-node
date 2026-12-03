@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Window, type HTMLButtonElement as HappyButton, type HTMLInputElement as HappyInput } from 'happy-dom';
-import { createWebApp } from '../src/index.js';
+import { createWebApp, getAppJsPath } from '../src/index.js';
 
 const EMOJI_PRES_RE = /\p{Emoji_Presentation}/u;
 const EXTENDED_PICT_RE = /\p{Extended_Pictographic}/u;
@@ -218,7 +218,9 @@ describe('@touched/web — work edit multi-platform sources management', () => {
       doc.documentElement.innerHTML = html;
 
       const scripts = doc.querySelectorAll('script');
-      const clientScript = scripts[scripts.length - 1]?.textContent ?? '';
+      const lastScript = scripts[scripts.length - 1];
+      expect(lastScript?.getAttribute('src')).toBe(getAppJsPath());
+      const clientScript = await (await app.request(getAppJsPath())).text();
       expect(clientScript).toContain('data-work-sources-section');
 
       const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
