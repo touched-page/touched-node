@@ -32,9 +32,9 @@ describe('Mobile Polish Wave — Commit 1 Surgical Fixes', () => {
     expect(mobContent).toContain('.tp-work-picker-search-wrap { flex: 1 1 100%; width: 100%; min-width: 0; }');
   });
 
-  it('keeps Topic Editor desktop TierMaker links intact while hiding dead mobile TierMaker actions and enforcing single-row mobile topbar', async () => {
+  it('keeps Topic Editor desktop TierMaker links intact while hiding dead mobile TierMaker actions and using pure-text header pill', async () => {
     const mobWorkbench = WORKBENCH_CSS.slice(WORKBENCH_CSS.indexOf('@media (max-width: 768px)'));
-    expect(mobWorkbench).toContain('.pn-edit-topbar {\n      flex-wrap: nowrap; align-items: center; justify-content: space-between;');
+    expect(mobWorkbench).toContain('.pn-edit-card-bar {\n      order: 1; flex-wrap: nowrap; align-items: center; justify-content: space-between;');
     expect(mobWorkbench).toContain('.pn-topic-studio-actions .pn-topic-save-rank-btn {\n      display: none !important;');
     expect(mobWorkbench).toContain('.pn-topic-studio-actions .pn-topic-save-only-btn {\n      order: 1;');
 
@@ -53,10 +53,13 @@ describe('Mobile Polish Wave — Commit 1 Surgical Fixes', () => {
       const win = new Window({ url: `http://localhost/@lin/topics/${topic.id}/edit` });
       try {
         win.document.write(html);
-        const topbar = win.document.querySelector('.pn-edit-topbar');
-        expect(topbar?.querySelector('.pn-topic-tiermaker-link')).not.toBeNull();
-        expect(topbar?.querySelector('[data-copy-topic-url]')).not.toBeNull();
-        expect(topbar?.querySelector(`a[href="/t/${topic.id}"]`)).not.toBeNull();
+        expect(win.document.querySelector('.pn-edit-topbar')).toBeNull();
+        const pillItems = Array.from(win.document.querySelectorAll('.header-space-tabs .np-tab-trigger')).map(el => el.textContent?.trim());
+        expect(pillItems).toEqual(['库', '主题']);
+        const actionsBar = win.document.querySelector('.pn-topic-picker-titles .pn-topic-edit-actions-bar');
+        expect(actionsBar?.querySelector('.pn-topic-tiermaker-link')).not.toBeNull();
+        expect(actionsBar?.querySelector('[data-copy-topic-url]')).not.toBeNull();
+        expect(actionsBar?.querySelector(`a[href="/t/${topic.id}"]`)).not.toBeNull();
         const submitBtns = Array.from(win.document.querySelectorAll('.pn-topic-studio-actions button[name="afterSave"]'));
         expect(submitBtns.map(b => b.getAttribute('value'))).toEqual(['library', 'tiermaker']);
         expect(submitBtns[0].classList.contains('pn-topic-save-only-btn')).toBe(true);

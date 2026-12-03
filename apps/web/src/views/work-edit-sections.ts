@@ -1,10 +1,17 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
-import { t } from '../i18n.js';
+import { t, workImageUrl } from '../i18n.js';
 import { LANGUAGE_OPTIONS } from '../locales/language-options.js';
 import { TOPIC_CONTEXT_NOTE_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
+import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import { renderSourceBadgeSvg } from '../utils/verified-sources.js';
 import { formatAliasLocaleBadge } from '../utils/work-titles.js';
 import type { WorkEditTab } from './work-edit.view.js';
+import {
+  collectWorkSourceCovers,
+  sanitizeSourceCoverUrl,
+  type SourceRefWithCover,
+} from './work-edit-sources.js';
 
 const CLOSE_ICON_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
@@ -204,4 +211,51 @@ export function renderWorkEditAliasField(options: RenderWorkEditAliasFieldOption
                 </div>
                 ${existingAliasesHtml}
               </div>`;
+}
+
+export interface RenderWorkEditCoverPickerOptions {
+  work: DemoWork;
+  customCoverUrl?: string | null;
+  defaultCoverUrl?: string | null;
+  effectiveNsfw?: boolean;
+  coverNoProxy?: boolean;
+  ownerUserId?: string | null;
+}
+
+export function renderWorkEditCoverPicker(options: RenderWorkEditCoverPickerOptions): string {
+  const { work, ownerUserId } = options;
+  const workNsfw = isWorkNsfw(work);
+  const effectiveNsfw = options.effectiveNsfw ?? workNsfw;
+  const baseNsfw = Boolean(options.coverNoProxy ?? (workNsfw || effectiveNsfw)) || workNsfw || effectiveNsfw;
+  const covers = collectWorkSourceCovers(work.sourceRefs as readonly SourceRefWithCover[], {
+    ...(ownerUserId !== undefined ? { ownerUserId } : {}),
+    includeNsfwSources: effectiveNsfw,
+  });
+  if (covers.length < 2) return '';
+
+  const blurWhenNsfw = shouldBlurNsfwCover();
+  const cleanCustom = sanitizeSourceCoverUrl(options.customCoverUrl);
+  const cleanDefault = sanitizeSourceCoverUrl(options.defaultCoverUrl ?? work.coverUrl);
+  const activeCoverUrl = cleanCustom || cleanDefault;
+  const pickerLabel = t('workEdit.sourceCoversLabel');
+  const ariaTpl = t('workEdit.useSourceCoverAria', { source: '{source}' });
+
+  const cardsHtml = covers
+    .map((item) => {
+      const cardNsfw = baseNsfw || item.isNsfwSource;
+      const cardBlurred = cardNsfw && blurWhenNsfw;
+      const imgSrc = workImageUrl(item.coverUrl, cardNsfw);
+      const isSelected = Boolean(activeCoverUrl && activeCoverUrl === item.coverUrl);
+      const isDefault = Boolean(cleanDefault && cleanDefault === item.coverUrl);
+      const ariaLabel = t('workEdit.useSourceCoverAria', { source: item.platformName });
+      const badgeSvg = renderSourceBadgeSvg(item.badge, { size: 16, className: 'pn-cover-pick-badge-svg' });
+      return `<button type="button" class="pn-cover-pick-card${isSelected ? ' is-selected' : ''}" aria-pressed="${isSelected ? 'true' : 'false'}" data-cover-picker-option data-cover-url="${escapeHtml(item.coverUrl)}" data-cover-source-id="${escapeHtml(item.sourceRefId)}" data-cover-source-ns="${escapeHtml(item.namespace)}" data-cover-source-name="${escapeHtml(item.platformName)}" data-cover-adult-ns="${item.isAdultSource ? 'true' : 'false'}" data-cover-source-nsfw="${item.isNsfwSource ? 'true' : 'false'}"${isDefault ? ' data-cover-default="true"' : ''} title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-cover-pick-thumb${cardBlurred ? ' is-nsfw-blurred' : ''}" data-cover-pick-thumb><img referrerpolicy="no-referrer" loading="lazy" src="${escapeHtml(imgSrc)}" alt=""${cardNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : ''} /></span><span class="pn-cover-pick-badge" aria-hidden="true">${badgeSvg}</span></button>`;
+    })
+    .join('');
+
+  return `
+                  <div class="pn-cover-picker" data-work-cover-picker data-cover-picker-label="${escapeHtml(pickerLabel)}" data-cover-picker-aria-tpl="${escapeHtml(ariaTpl)}" role="group" aria-labelledby="pn-cover-picker-label">
+                    <span id="pn-cover-picker-label" class="pn-cover-picker-label">${escapeHtml(pickerLabel)}</span>
+                    <div class="pn-cover-picker-row" data-cover-picker-row>${cardsHtml}</div>
+                  </div>`;
 }

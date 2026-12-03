@@ -106,19 +106,23 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
 
   const renderSettingsResponse = async (
     c: any, handle: string, message = '', rawKey = '', status: 200 | 400 = 200,
-    isError = status >= 400, initialSection: SettingsSectionId | '' = '', mobileSavedNotice = false,
+    isError = status >= 400, initialSection: SettingsSectionId | '' = '', mobileSavedNotice = false, fromOverride = '',
   ) => {
     const data = await repo.getSettingsPageData(handle);
     if (!data) return c.redirect(ctx.loginPath, 302);
     const display = await buildDisplayContext({ tierLabels: data.study.tierLabels, avatars: data.avatars });
+    const origin = publicOrigin(c);
     c.header('Cache-Control', 'no-store');
     return c.html(
       renderSettings({
         display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
         personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, mutes: data.mutes,
         providers: getConfiguredOAuthProviders(), message, isError, rawKey,
-        publicOrigin: publicOrigin(c), extraProtocolHtml: data.extraProtocolHtml,
+        publicOrigin: origin, extraProtocolHtml: data.extraProtocolHtml,
         initialSection, mobileSavedNotice,
+        from: fromOverride || String(c.req.query('from') || ''),
+        referer: c.req.header('referer') || '',
+        requestOrigin: origin,
       }),
       status,
     );
@@ -420,7 +424,8 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const nodePub = readBool('nodeUrlPublic', 'nodeUrlPublicPresent');
     if (nodePub !== undefined) input.nodeUrlPublic = nodePub;
     const result = await repo.updateProfileSettings(handle, input);
-    return renderSettingsResponse(c, handle, result.ok ? t('profileSaved') : result.error, '', result.ok ? 200 : 400, !result.ok, 'settings-profile');
+    const fromVal = typeof body.from === 'string' ? body.from : '';
+    return renderSettingsResponse(c, handle, result.ok ? t('profileSaved') : result.error, '', result.ok ? 200 : 400, !result.ok, 'settings-profile', false, fromVal);
   });
 
   app.post('/settings/verify-domain', async c => {
@@ -439,6 +444,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const handle = currentHandle();
     if (!handle) return rejectUnauthenticated(c);
     const body = await readMutationBody(c);
+    const fromVal = typeof body.from === 'string' ? body.from : '';
     try {
       const { rawKey } = await repo.generateApiKey(handle, String(body.name || t('browserExtension')), [
         'read:self',
@@ -448,13 +454,13 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         'topics:write',
         'articles:write',
       ]);
-      return renderSettingsResponse(c, handle, t('keyGenerated'), rawKey, 200, false, 'settings-keys');
+      return renderSettingsResponse(c, handle, t('keyGenerated'), rawKey, 200, false, 'settings-keys', false, fromVal);
     } catch (error) {
       const message = error instanceof Error ? error.message : t('limits.apiKeyLimitReached');
       if (c.req.header('accept')?.includes('application/json') || c.req.header('content-type')?.includes('application/json')) {
         return c.json({ error: message }, 400);
       }
-      return renderSettingsResponse(c, handle, message, '', 400, true, 'settings-keys');
+      return renderSettingsResponse(c, handle, message, '', 400, true, 'settings-keys', false, fromVal);
     }
   });
 
@@ -462,8 +468,9 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const handle = currentHandle();
     if (!handle) return rejectUnauthenticated(c);
     const body = await readMutationBody(c);
+    const fromVal = typeof body.from === 'string' ? body.from : '';
     await repo.revokeApiKey(handle, String(body.id ?? ''));
-    return renderSettingsResponse(c, handle, t('keyRevoked'), '', 200, false, 'settings-keys');
+    return renderSettingsResponse(c, handle, t('keyRevoked'), '', 200, false, 'settings-keys', false, fromVal);
   });
 
   app.get('/widgets.js', c => {

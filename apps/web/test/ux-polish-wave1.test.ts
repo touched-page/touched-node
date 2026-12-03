@@ -32,12 +32,13 @@ describe('UX Polish Wave 1 — 7 P0 Fixes + 3 Data-Correctness Fixes', () => {
       expect(getRes.status).toBe(200);
       const { doc, close } = parseDoc(await getRes.text());
       try {
-        const topbar = doc.querySelector('.pn-edit-topbar');
-        expect(topbar).not.toBeNull();
-        const saveBtn = topbar?.querySelector('button[type="submit"][data-work-edit-save-btn]');
+        const cardBar = doc.querySelector('.pn-edit-main .pn-edit-card-bar');
+        expect(cardBar).not.toBeNull();
+        expect(doc.querySelector('.pn-edit-topbar')).toBeNull();
+        const saveBtn = cardBar?.querySelector('button[type="submit"][data-work-edit-save-btn]');
         expect(saveBtn?.textContent?.trim()).toBe('保存');
         expect(saveBtn?.getAttribute('form')).toBe('pn-work-edit-form');
-        const dirtyHint = topbar?.querySelector('[data-work-edit-dirty-hint]');
+        const dirtyHint = cardBar?.querySelector('[data-work-edit-dirty-hint]');
         expect(dirtyHint).not.toBeNull();
         expect(dirtyHint?.hasAttribute('hidden')).toBe(true);
         const footer = doc.querySelector('[data-work-edit-footer]');

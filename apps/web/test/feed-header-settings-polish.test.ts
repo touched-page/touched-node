@@ -153,7 +153,7 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
     expect(NAV_CSS).toMatch(/\.header-actions\s*\{[^}]*grid-column:\s*3;\s*justify-self:\s*end/);
   });
 
-  it('renders /settings Plan A 4-section anchor nav across all 5 locales without header pill, handles smooth hash sync & #pwa-install mapping', async () => {
+  it('renders /settings Plan A 4-section anchor nav with pure-text header pill across all 5 locales, handles smooth hash sync & #pwa-install mapping', async () => {
     expect(GLOBAL_STUDY_CSS).toContain('max-width: 1020px');
     expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: 192px minmax(0, 1fr)');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-settings-nav');
@@ -161,21 +161,25 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const expectedLocales = {
-        'zh-CN': ['资料与评价', '扩展与密钥', '数据与协议', '应用与账号'],
-        'zh-TW': ['資料與評價', '擴充與金鑰', '資料與協議', '應用與帳號'],
-        en: ['Profile & Tiers', 'Extension & Keys', 'Data & Protocol', 'App & Account'],
-        ja: ['プロフィール・評価', '拡張機能・APIキー', 'データ・プロトコル', 'アプリ・アカウント'],
-        ko: ['프로필 및 평가', '확장 및 API 키', '데이터 및 프로토콜', '앱 및 계정'],
+        'zh-CN': { sections: ['资料与评价', '扩展与密钥', '数据与协议', '应用与账号'], pill: ['空间', '设置'] },
+        'zh-TW': { sections: ['資料與評價', '擴充與金鑰', '資料與協議', '應用與帳號'], pill: ['空間', '設定'] },
+        en: { sections: ['Profile & Tiers', 'Extension & Keys', 'Data & Protocol', 'App & Account'], pill: ['Space', 'Settings'] },
+        ja: { sections: ['プロフィール・評価', '拡張機能・APIキー', 'データ・プロトコル', 'アプリ・アカウント'], pill: ['スペース', '設定'] },
+        ko: { sections: ['프로필 및 평가', '확장 및 API 키', '데이터 및 프로토콜', '앱 및 계정'], pill: ['공간', '설정'] },
       } as const;
 
-      for (const [hl, labels] of Object.entries(expectedLocales)) {
+      for (const [hl, expected] of Object.entries(expectedLocales)) {
         const res = await app.request(`/settings?hl=${hl}`);
         expect(res.status).toBe(200);
         const html = await res.text();
         const parsed = parseDoc(html, `http://localhost/settings?hl=${hl}`);
         try {
-          // Focused header: NO .header-space-tabs pill in DOM
-          expect(parsed.doc.querySelector('.header-space-tabs')).toBeNull();
+          // Pure-text Liquid-Glass Pill ([ 空间  设置 ]) and zero redundant desktop banner row
+          const pillItems = Array.from(parsed.doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
+          expect(pillItems.map(a => a.textContent?.trim())).toEqual([...expected.pill]);
+          expect(pillItems[0].getAttribute('href')).toBe('/@lin');
+          expect(pillItems[1].classList.contains('is-active')).toBe(true);
+          expect(parsed.doc.querySelector('.tp-settings-header')).toBeNull();
           // 4 semantic anchor sections
           for (const id of ['settings-profile', 'settings-keys', 'settings-protocol', 'settings-account']) {
             expect(parsed.doc.getElementById(id), `Missing #${id} for ${hl}`).not.toBeNull();
@@ -192,7 +196,7 @@ describe('Feed Card Footer, Desktop Header Grid Centering & /settings Plan A Nav
             '#settings-protocol',
             '#settings-account',
           ]);
-          expect(links.map(a => a.textContent?.trim())).toEqual([...labels]);
+          expect(links.map(a => a.textContent?.trim())).toEqual([...expected.sections]);
           for (const link of links) {
             expect(link.querySelector('svg')).not.toBeNull();
             expect(link.textContent || '').not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);

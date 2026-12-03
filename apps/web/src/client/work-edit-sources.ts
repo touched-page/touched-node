@@ -1,8 +1,11 @@
 import type { ClientScriptConfig } from './index.js';
+import { ADULT_WORK_NAMESPACES } from '../utils/nsfw.js';
+import { renderWorkEditCoverPickerScript } from './work-edit-cover-picker.js';
 
 export function renderWorkEditSources(config: ClientScriptConfig): string {
   return `    (() => {
       const srcNames = ${JSON.stringify(config.i18nStrings.sourceNames)};
+      const adultSourceNs = new Set(${JSON.stringify(ADULT_WORK_NAMESPACES)});
       const unlinkIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const aliasDelIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const extArrowIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
@@ -53,8 +56,12 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const fullRef = (sr.namespace || '') + ':' + (sr.externalId || '');
         const tooltip = (sr.label || pName) + ' · ' + (sr.externalId || '');
         const href = safeHref(sr.canonicalUrl);
+        const rawCover = String(sr.extractedCoverUrl || '').trim();
+        const coverAttr = /^https:\\/\\//i.test(rawCover) ? ' data-source-cover-url="' + esc(rawCover) + '"' : '';
+        const adultNs = adultSourceNs.has(ns);
+        const sourceNsfw = adultNs || sr.isNsfw === true;
         const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
-        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '">' +
+        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
           '<div class="pn-edit-source-row-left">' +
             pillHtml +
             '<div class="pn-edit-source-meta">' +
@@ -95,6 +102,9 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
             if (addBtn) sidebarWrap.insertBefore(cloned, addBtn);
             else sidebarWrap.appendChild(cloned);
           });
+        }
+        if (typeof CustomEvent === 'function') {
+          document.dispatchEvent(new CustomEvent('tp:work-sources-changed', { detail: { section } }));
         }
       };
 
@@ -428,5 +438,5 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         }
       });
     })();
-`;
+${renderWorkEditCoverPickerScript()}`;
 }

@@ -1,6 +1,7 @@
 import { t } from '../i18n.js';
 import type { CatalogMediaFilter } from '../views/library-add-work.js';
 import type { WebAppContext } from '../context.js';
+import type { LinkWorkSourceInput } from '../data/repository.js';
 import { httpUrl } from '../data/memory-repository.js';
 import { matchesCatalogSourceIdentity } from '../utils/catalog-source-identity.js';
 import { codePointLength, truncateCodePoints, URL_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
@@ -21,7 +22,6 @@ export const CATALOG_MATERIALIZE_NAMESPACES = new Set([
 ]);
 
 const CATALOG_TITLE_LOCALES = new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
-const CATALOG_ALLOWED_MEDIA_INPUT = new Set(['game', 'film', 'book', 'audio', 'screen', 'music']);
 const MAX_OVERLAY_KEYS = 60;
 const MAX_TITLES_PER_LOCALE = 8;
 const MAX_CREATOR_CODE_POINTS = 200;
@@ -97,9 +97,11 @@ function parseCatalogMetadata(
       originalTitle?: string;
       localizedTitles?: Record<string, string[]>;
       coverUrl?: string;
+      backdropUrl?: string;
+      subtype?: string;
       creatorText?: string;
       releaseYear?: number;
-      category?: string;
+      category?: LinkWorkSourceInput['category'];
       isNsfw: boolean;
     }
   | { ok: false; error: string } {
@@ -119,6 +121,12 @@ function parseCatalogMetadata(
     return { ok: false, error: 'Cover URL exceeds maximum length' };
   }
   const coverUrl = rawCover ? sanitizeGlobalCoverUrl(httpUrl(rawCover)) : undefined;
+  const rawBackdrop = typeof body.backdropUrl === 'string' ? body.backdropUrl.trim() : '';
+  if (rawBackdrop.length > URL_MAX) {
+    return { ok: false, error: 'Backdrop URL exceeds maximum length' };
+  }
+  const backdropUrl = sanitizeGlobalCoverUrl(rawBackdrop);
+  const subtype = typeof body.subtype === 'string' ? body.subtype.trim().slice(0, 60) || undefined : undefined;
   const rawCreator =
     typeof body.creator === 'string'
       ? body.creator.trim()
@@ -129,13 +137,13 @@ function parseCatalogMetadata(
   const parsedYear = Number(body.releaseYear);
   const releaseYear =
     Number.isInteger(parsedYear) && parsedYear >= 1800 && parsedYear <= 2200 ? parsedYear : undefined;
-  let category: string | undefined;
+  let category: LinkWorkSourceInput['category'];
   if (body.mediaType !== undefined || body.category !== undefined) {
     const rawMedia = String(body.mediaType ?? body.category ?? 'game').trim().toLowerCase();
-    if (!CATALOG_ALLOWED_MEDIA_INPUT.has(rawMedia)) {
-      return { ok: false, error: 'Unsupported catalog mediaType' };
-    }
-    category = rawMedia === 'film' ? 'screen' : rawMedia === 'music' ? 'audio' : rawMedia;
+    if (rawMedia === 'film' || rawMedia === 'screen') category = 'screen';
+    else if (rawMedia === 'music' || rawMedia === 'audio') category = 'audio';
+    else if (rawMedia === 'game' || rawMedia === 'book') category = rawMedia;
+    else return { ok: false, error: 'Unsupported catalog mediaType' };
   }
   const localizedTitles = sanitizeCatalogLocalizedTitles(body.localizedTitles ?? body.altTitles);
   return {
@@ -144,6 +152,8 @@ function parseCatalogMetadata(
     originalTitle: rawOriginal || undefined,
     localizedTitles,
     coverUrl,
+    backdropUrl,
+    subtype,
     creatorText,
     releaseYear,
     category,
@@ -324,6 +334,11 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
       originalTitle: meta.originalTitle,
       localizedTitles: meta.localizedTitles,
       coverUrl: meta.coverUrl,
+      backdropUrl: meta.backdropUrl,
+      category: meta.category,
+      subtype: meta.subtype,
+      creatorText: meta.creatorText,
+      releaseYear: meta.releaseYear,
       isNsfw: meta.isNsfw,
     });
     c.header('Cache-Control', 'private, no-store');

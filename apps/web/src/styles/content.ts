@@ -112,6 +112,12 @@ export const DISCOVER_CSS = `
     .header-space-tabs .np-tab-trigger:first-of-type {
       flex: 0 1 auto; max-width: 128px !important;
     }
+    .header-space-tabs:has(.np-tab-trigger:nth-of-type(4)) .np-tab-trigger {
+      padding: 0 0.5rem !important; font-size: 0.75rem !important; flex: 0 1 auto; max-width: 88px !important;
+    }
+    .header-space-tabs:has(.np-tab-trigger:nth-of-type(4)) .np-tab-trigger:first-of-type {
+      max-width: 84px !important;
+    }
     .np-avatar-ring { width: 48px; height: 48px; }
     .np-search-input-wrap { width: 100%; flex: 1 1 100%; }
     .pn-workbench { display: flex; flex-direction: column; gap: 0.65rem; align-items: stretch; }

@@ -40,7 +40,7 @@ describe('Wave 5 editor merge UI', () => {
       .toEqual(['duplicate', 'other-category', 'edge', 'unknown-year']);
   });
 
-  it('renders private duplicate data only for the owner on media; respects dismissed/locked IDs', async () => {
+  it('keeps actor-dismissed works in owner-only manual search and excludes hard locks', async () => {
     const study = { handle: 'lin', states: libraryStates, topics: [] } as unknown as DemoUserStudy;
     const vm = {
       display: { locale: 'en', viewer: { handle: 'lin', displayName: 'Lin' }, avatars: {} },

@@ -1,11 +1,12 @@
 import { renderSoftNavRouteMatcherScript } from './soft-nav-routes.js';
 import { renderSoftNavSkeletonScript } from './soft-nav-skeletons.js';
+import { renderSoftNavPillMorphScript } from './soft-nav-pill-morph.js';
 import { renderSoftNavDomHelpersScript } from './soft-nav-dom.js';
 
 export function renderSoftNavScript(): string {
   return `    (() => {
       if (typeof window === 'undefined' || typeof document === 'undefined') return;
-${renderSoftNavRouteMatcherScript()}${renderSoftNavSkeletonScript()}
+${renderSoftNavRouteMatcherScript()}${renderSoftNavSkeletonScript()}${renderSoftNavPillMorphScript()}
       const PREFETCH_MAX = 8;
       const PREFETCH_TTL_MS = 6000;
       const SKELETON_DELAY_MS = 45;
@@ -332,10 +333,13 @@ ${renderSoftNavDomHelpersScript()}
       window.__tpSoftNav = {
         classifyRoute: classifySoftNavRoute,
         renderSkeleton: renderSoftNavSkeleton,
+        computePillMorphGeometry,
         getCacheSize: () => prefetchCache.size,
         clearCache: clearSoftNavCache,
         getMountCount: () => mountCount,
         isNavigating: () => Boolean(activeNavAbort),
+        isPillMorphing: () => isPillMorphActive(),
+        getLastPillMorph: () => lastPillMorphMeta,
       };
 
       mountPage();

@@ -36,6 +36,9 @@ export const DISCOVERY_MESSAGES = {
     'workEdit.pillMedia': '媒体',
     'reader.pillPost': '正文',
     'reader.pillReplies': '回复',
+    'nav.pillSpace': '空间',
+    'nav.pillTopic': '主题',
+    'nav.pillEdit': '编辑',
   },
   'zh-TW': {
     'discover.tabFollowing': '我關注的人',
@@ -74,6 +77,9 @@ export const DISCOVERY_MESSAGES = {
     'workEdit.pillMedia': '媒體',
     'reader.pillPost': '正文',
     'reader.pillReplies': '回覆',
+    'nav.pillSpace': '空間',
+    'nav.pillTopic': '主題',
+    'nav.pillEdit': '編輯',
   },
   ja: {
     'discover.tabFollowing': 'フォロー中',
@@ -112,6 +118,9 @@ export const DISCOVERY_MESSAGES = {
     'workEdit.pillMedia': 'メディア',
     'reader.pillPost': '本文',
     'reader.pillReplies': '返信',
+    'nav.pillSpace': 'スペース',
+    'nav.pillTopic': 'テーマ',
+    'nav.pillEdit': '編集',
   },
   ko: {
     'discover.tabFollowing': '팔로잉',
@@ -150,6 +159,9 @@ export const DISCOVERY_MESSAGES = {
     'workEdit.pillMedia': '미디어',
     'reader.pillPost': '본문',
     'reader.pillReplies': '답글',
+    'nav.pillSpace': '공간',
+    'nav.pillTopic': '테마',
+    'nav.pillEdit': '편집',
   },
   en: {
     'discover.tabFollowing': 'Following',
@@ -188,5 +200,8 @@ export const DISCOVERY_MESSAGES = {
     'workEdit.pillMedia': 'Media',
     'reader.pillPost': 'Post',
     'reader.pillReplies': 'Replies',
+    'nav.pillSpace': 'Space',
+    'nav.pillTopic': 'Topic',
+    'nav.pillEdit': 'Edit',
   },
 } as const;

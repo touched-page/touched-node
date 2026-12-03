@@ -112,7 +112,7 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
     padding-bottom: 0.9rem; border-bottom: 1px solid var(--tp-border);
   }
   .pn-topic-picker-titles {
-    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem;
   }
   .pn-topic-picker-title {
     font-size: 1.02rem; font-weight: 700; color: var(--tp-ink); margin: 0;

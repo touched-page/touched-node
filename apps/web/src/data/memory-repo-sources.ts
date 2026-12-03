@@ -299,7 +299,7 @@ export function createMemoryWorkSourcesMethods(
       );
       if (otherWork) {
         if (input.attachOnly) return { ok: false, status: 409, error: 'source_conflict' };
-        if (isMemorySplitPairBlocked(store, targetWork, otherWork)) return { ok: false, status: 409, error: 'work_merge_blocked' };
+        if (isMemorySplitPairBlocked(store, handle, targetWork, otherWork)) return { ok: false, status: 409, error: 'work_merge_blocked' };
         const referencedByOtherUser = Object.entries(studies).some(([studyHandle, study]) => {
           if (studyHandle === handle) return false;
           return (

@@ -16,20 +16,35 @@ type PairAction = Extract<WorkMergeAction, { kind: 'merge' }>;
 const fail = (status: ErrorStatus, error: string): WorkMergeResult => ({ ok: false, status, error });
 const emptyContext = (): WorkMergeContext => ({ duplicateDismissedWorkIds: [], lockedWorkIds: [], hasMergeSnapshot: false });
 const activeWork = (tx: QueryRunner, id: string) => tx.queryOne<WorkRow>(`SELECT * FROM works WHERE public_id = $1`, [id]);
+const sourcePairJoins = `source_refs a, source_refs b`;
+const sourcePairMatch = `a.id = p.source_a_id AND b.id = p.source_b_id`;
 const sourceOppositionSql = `
   SELECT CASE WHEN a.work_id = $1 THEN b.work_id ELSE a.work_id END AS other_id
-    FROM work_source_merge_blocks p
-    JOIN source_refs a ON a.id = p.source_a_id
-    JOIN source_refs b ON b.id = p.source_b_id
-   WHERE a.work_id <> b.work_id AND $1 IN (a.work_id, b.work_id)`;
+    FROM work_source_merge_blocks p, ${sourcePairJoins}
+   WHERE ${sourcePairMatch} AND a.work_id <> b.work_id AND $1 IN (a.work_id, b.work_id)`;
+const exactPairSql = `p.work_a_id = LEAST($1::text,$2::text) AND p.work_b_id = GREATEST($1::text,$2::text)`;
+// Old splits wrote a hard pair row AND source blocks. Match that signature
+// against the current owner's exact split revision before bypassing either lock.
+const legacySplitSql = `EXISTS (
+  SELECT 1 FROM work_revisions rev
+   WHERE rev.action = 'split' AND rev.actor_handle = $3 AND rev.reverted_at IS NULL
+     AND LEAST(rev.primary_work_id, rev.secondary_work_id) = p.work_a_id
+     AND GREATEST(rev.primary_work_id, rev.secondary_work_id) = p.work_b_id
+     AND EXISTS (
+       SELECT 1 FROM work_source_merge_blocks block,
+         jsonb_array_elements(rev.after_json->'source_refs') AS a(ref),
+         jsonb_array_elements(rev.after_json->'source_refs') AS b(ref)
+       WHERE a.ref->>'id' = block.source_a_id AND b.ref->>'id' = block.source_b_id
+         AND a.ref->>'work_id' <> b.ref->>'work_id'
+     )
+)`;
 
-async function decidePair(tx: QueryRunner, left: string, right: string, decision: 'dismissed' | 'do_not_merge') {
+async function dismissPair(tx: QueryRunner, left: string, right: string) {
   await tx.query(
     `INSERT INTO work_merge_pairs (work_a_id, work_b_id, decision)
-     VALUES (LEAST($1::text,$2::text), GREATEST($1::text,$2::text), $3)
-     ON CONFLICT (work_a_id, work_b_id) DO UPDATE SET decision = $3
-     WHERE work_merge_pairs.decision <> 'do_not_merge'`,
-    [left, right, decision],
+     VALUES (LEAST($1::text,$2::text), GREATEST($1::text,$2::text), 'dismissed')
+     ON CONFLICT DO NOTHING`,
+    [left, right],
   );
 }
 
@@ -40,9 +55,8 @@ async function mergePair(tx: QueryRunner, handle: string, requestId: string, pri
   const s = before.work_states.find(st => st.work_id === secondary.id);
   if (!p || !s) return fail(403, 'work_merge_requires_ownership');
   const blocked = await tx.queryOne(
-    `SELECT 1 FROM work_merge_pairs WHERE work_a_id = LEAST($1::text,$2::text)
-     AND work_b_id = GREATEST($1::text,$2::text) AND decision = 'do_not_merge'
-     UNION ALL SELECT 1 FROM (${sourceOppositionSql}) source_blocks WHERE other_id = $2 LIMIT 1`, ids,
+    `SELECT 1 FROM work_merge_pairs p WHERE ${exactPairSql}
+       AND decision = 'do_not_merge' AND NOT ${legacySplitSql}`, [...ids, handle],
   );
   if (blocked) return fail(409, 'work_merge_blocked');
 
@@ -85,6 +99,11 @@ async function mergePair(tx: QueryRunner, handle: string, requestId: string, pri
   const isNsfw = primary.is_nsfw || secondary.is_nsfw || before.source_refs.some(ref => isAdultNamespace(ref.namespace));
   await tx.query(`UPDATE works SET titles_i18n_json = $2, is_nsfw = $3, updated_at = $4 WHERE id = $1`,
     [primary.id, JSON.stringify(titles), isNsfw, now]);
+  // The transaction established that this exact row is soft or a legacy split.
+  await tx.query(`DELETE FROM work_merge_pairs p WHERE ${exactPairSql}`, ids);
+  await tx.query(`DELETE FROM work_source_merge_blocks p USING ${sourcePairJoins}
+    WHERE ${sourcePairMatch}
+      AND ((a.work_id = $1 AND b.work_id = $2) OR (a.work_id = $2 AND b.work_id = $1))`, ids);
   await tx.query(`UPDATE source_refs SET work_id = $1 WHERE work_id = $2`, ids);
   await tx.query(`UPDATE work_states SET summary_note = $2, visibility = $3, tags_json = $4, updated_at = $5 WHERE id = $1`,
     [p.id, summary, retainsHiddenReview || retainsHiddenTag || hiddenContext ? 'private' : p.visibility, JSON.stringify(tags), now]);
@@ -169,12 +188,7 @@ async function splitSource(tx: QueryRunner, owner: OwnerConfig, work: WorkRow, s
       defaultVisibility: owner.defaultWorkVisibility, language: owner.preferredLanguage, updatedAt: now,
     });
   }
-  await decidePair(tx, work.id, id, 'do_not_merge');
-  await tx.query(
-    `INSERT INTO work_source_merge_blocks (source_a_id, source_b_id)
-     SELECT LEAST($1::text, id), GREATEST($1::text, id) FROM source_refs WHERE work_id = $2
-     ON CONFLICT DO NOTHING`, [ref.id, work.id],
-  );
+  await dismissPair(tx, work.id, id);
   await recordMergeRevision(tx, owner.handle, work.public_id, [work.id, id], 'split', before);
   return { ok: true, workId: id, stateMoved: false };
 }
@@ -187,11 +201,13 @@ export function createWorkMergeOperations(db: PersonalNodeDb): WorkMergeReposito
       const work = await activeWork(db, workId);
       if (!work) return out;
       const rows = candidates.length ? await db.queryAll<{ public_id: string; decision: string }>(
-        `SELECT w.public_id, p.decision FROM work_merge_pairs p JOIN works w
+        `SELECT w.public_id, CASE WHEN p.decision = 'do_not_merge' AND ${legacySplitSql}
+            THEN 'dismissed' ELSE p.decision END AS decision
+           FROM work_merge_pairs p JOIN works w
           ON (p.work_a_id = $1 AND p.work_b_id = w.id) OR (p.work_b_id = $1 AND p.work_a_id = w.id)
          WHERE w.public_id = ANY($2::text[])
-         UNION SELECT w.public_id, 'do_not_merge' FROM (${sourceOppositionSql}) source_blocks
-          JOIN works w ON w.id = source_blocks.other_id WHERE w.public_id = ANY($2::text[])`, [work.id, candidates],
+         UNION SELECT w.public_id, 'dismissed' FROM (${sourceOppositionSql}) source_blocks
+          JOIN works w ON w.id = source_blocks.other_id WHERE w.public_id = ANY($2::text[])`, [work.id, candidates, handle],
       ) : [];
       out.duplicateDismissedWorkIds = rows.filter(r => r.decision === 'dismissed').map(r => r.public_id);
       out.lockedWorkIds = rows.filter(r => r.decision === 'do_not_merge').map(r => r.public_id);
@@ -219,7 +235,7 @@ export function createWorkMergeOperations(db: PersonalNodeDb): WorkMergeReposito
         if (action.kind === 'dismiss') {
           const owned = await tx.queryAll(`SELECT id FROM work_states WHERE work_id = ANY($1::text[])`, [[work.id, other.id]]);
           if (owned.length !== 2) return fail(403, 'work_merge_requires_ownership');
-          await decidePair(tx, work.id, other.id, 'dismissed');
+          await dismissPair(tx, work.id, other.id);
           return { ok: true, workId };
         }
         if (action.primaryWorkId !== workId && action.primaryWorkId !== other.public_id) return fail(400, 'work_merge_invalid_primary');

@@ -114,6 +114,8 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           loginPath: ctx.loginPath,
           tab,
           from,
+          referer: c.req.header('referer') || '',
+          requestOrigin: ctx.publicOrigin(c),
           viewerHandle: viewer,
           catalogEdgeUrl: ctx.catalogEdgeUrl,
           tierLabels: viewerSummary?.tierLabels ?? display.tierLabels,

@@ -193,19 +193,11 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
     const display = await buildDisplayContext({ tierLabels: data.tierLabels, avatars: data.avatars });
     return c.html(
       renderWorkEditPage({
-        display,
-        handle: data.handle,
-        study: data.study,
-        work: data.work,
-        activeTab,
-        fromPage: c.req.query('from') || 'library',
-        saved: c.req.query('saved') === '1',
-        sourceFeedback,
-        workEditGuard: data.workEditGuard,
-        workMergeEnabled: Boolean(repo.mutateWorkMerge),
-        mergeLibraryWorks: merge ? data.mergeLibraryWorks : undefined,
-        duplicateDismissedWorkIds: merge?.duplicateDismissedWorkIds,
-        mergeBlockedWorkIds: merge?.lockedWorkIds,
+        display, handle: data.handle, study: data.study, work: data.work, activeTab,
+        fromPage: c.req.query('from') || '', referer: c.req.header('referer') || '', requestOrigin: publicOrigin(c),
+        saved: c.req.query('saved') === '1', sourceFeedback, workEditGuard: data.workEditGuard,
+        workMergeEnabled: Boolean(repo.mutateWorkMerge), mergeLibraryWorks: merge ? data.mergeLibraryWorks : undefined,
+        duplicateDismissedWorkIds: merge?.duplicateDismissedWorkIds, mergeBlockedWorkIds: merge?.lockedWorkIds,
         hasMergeSnapshot: merge?.hasMergeSnapshot,
       }),
     );

@@ -17,6 +17,9 @@ export const SOFT_NAV_CSS = `
 
   @keyframes tpSoftSkelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
   @keyframes tpSoftNavEnter { from { opacity: 0.42; } to { opacity: 1; } }
+  @keyframes tpPillItemCrossFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes tpPillGhostFadeOut { from { opacity: 0.9; } to { opacity: 0; } }
+  @keyframes tpPillEnterFade { from { opacity: 0; } to { opacity: 1; } }
 
   main.page-container.tp-soft-nav-entering {
     animation: tpSoftNavEnter 130ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -25,6 +28,60 @@ export const SOFT_NAV_CSS = `
     opacity: 0.46;
     transition: opacity 120ms ease;
   }
+  .site-nav.header-space-tabs.is-pill-morphing {
+    overflow: hidden;
+    justify-content: center;
+    flex-shrink: 0;
+    will-change: width;
+  }
+  .site-nav.header-space-tabs.is-pill-morphing .np-tab-trigger {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .site-nav.header-space-tabs.is-pill-items-fading .np-tab-trigger {
+    animation: tpPillItemCrossFade 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .site-nav.header-space-tabs.is-pill-entering {
+    animation: tpPillEnterFade 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .header-space-tabs .tp-pill-ghost-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .header-space-tabs .tp-pill-ghost-item {
+    position: absolute;
+    top: 50%;
+    height: 30px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--tp-ink-secondary);
+    pointer-events: none;
+  }
+  .header-space-tabs .tp-pill-ghost-item.is-active {
+    color: #F4F4F5;
+    font-weight: 700;
+  }
+  html[data-theme="light"] .header-space-tabs .tp-pill-ghost-item.is-active {
+    color: var(--tp-accent);
+  }
+  .header-space-tabs.is-pill-items-fading .tp-pill-ghost-layer {
+    animation: tpPillGhostFadeOut 90ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .header-space-tabs .liquid-nav-glider.is-pill-morph-glider {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+  }
   .tp-skel-shimmer {
     display: block;
     background: linear-gradient(90deg, var(--tp-skel-base) 25%, var(--tp-skel-highlight) 50%, var(--tp-skel-base) 75%);
@@ -32,9 +89,27 @@ export const SOFT_NAV_CSS = `
     animation: tpSoftSkelShimmer 1.45s ease-in-out infinite;
     border-radius: 7px;
   }
+  @media (max-width: 768px) {
+    .header-space-tabs .tp-pill-ghost-item {
+      height: 36px;
+      font-size: 0.8rem;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .tp-skel-shimmer { animation: none !important; background: var(--tp-skel-base); }
     main.page-container.tp-soft-nav-entering { animation: none !important; }
+    .site-nav.header-space-tabs.is-pill-morphing,
+    .site-nav.header-space-tabs.is-pill-morphing .np-tab-trigger,
+    .site-nav.header-space-tabs.is-pill-items-fading .np-tab-trigger,
+    .site-nav.header-space-tabs.is-pill-entering,
+    .header-space-tabs .liquid-nav-glider.is-pill-morph-glider {
+      animation: none !important;
+      transition: none !important;
+    }
+    .header-space-tabs .tp-pill-ghost-layer {
+      display: none !important;
+      animation: none !important;
+    }
   }
 
   .tp-skel-shell { width: 100%; max-width: 1080px; margin: 0 auto; min-width: 0; overflow-x: hidden; }

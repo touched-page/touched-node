@@ -183,6 +183,11 @@ export interface LinkWorkSourceInput {
   originalTitle?: string;
   localizedTitles?: Record<string, string[]>;
   coverUrl?: string;
+  backdropUrl?: string;
+  category?: DemoWork['category'];
+  subtype?: string;
+  creatorText?: string;
+  releaseYear?: number;
   isNsfw?: boolean;
 }
 

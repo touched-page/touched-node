@@ -156,7 +156,6 @@ export const WAVE_D_CATALOG_CSS = `
   }
   .tp-ws-panel { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
   .tp-ws-head { display: flex; align-items: center; gap: 0.72rem; min-width: 0; }
-  .tp-ws-back-btn { height: var(--tp-ctrl-sm, 32px); padding: 0 0.72rem; font-size: 0.78rem; flex-shrink: 0; }
   .tp-ws-title { margin: 0; font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; color: var(--tp-ink); }
   .tp-ws-search-form { display: flex; flex-direction: column; gap: 0; }
   .tp-ws-search-box {

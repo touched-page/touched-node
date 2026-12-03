@@ -307,7 +307,6 @@ export const NAV_CSS = `
       order: 3; margin-left: 0.45rem !important; min-width: 0; flex: 0 1 auto;
       max-width: min(calc(100% - 96px), calc(100vw - 118px)); overflow: hidden;
     }
-    body:has(.pn-topic-studio-layout) .site-header,
     body:has(#blog-markdown-editor) .site-header {
       display: none !important;
     }

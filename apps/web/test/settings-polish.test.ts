@@ -83,16 +83,16 @@ it('confirms key revocation, guards unsaved profile navigation, and supports key
       expect(event.defaultPrevented).toBe(true);
     }
     expect(requestSubmit).toHaveBeenCalledTimes(2);
-    (doc.querySelector('.tp-settings-header a') as HappyButton).click();
+    (doc.querySelector('.header-space-tabs [data-pill-return-link="settings"]') as HappyButton).click();
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(location.href).toBe('/settings');
     confirm.click();
     await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
     expect(fetcher).toHaveBeenCalledWith(form.action, expect.objectContaining({ method: 'POST', body: expect.any(window.FormData) }));
-    await vi.waitFor(() => expect(location.href).toBe('/login'));
+    await vi.waitFor(() => expect(location.href).toBe('/@lin'));
     expect(form.hasAttribute('data-form-dirty')).toBe(false);
     input.dispatchEvent(new window.Event('change', { bubbles: true }));
-    (doc.querySelector('.tp-settings-header a') as HappyButton).click();
+    (doc.querySelector('.header-space-tabs [data-pill-return-link="settings"]') as HappyButton).click();
     (doc.querySelector('[data-confirm-discard]') as HappyButton).click();
     expect(form.hasAttribute('data-form-dirty')).toBe(false);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -169,7 +169,7 @@ it.each(['validation', 'network'])('preserves unsaved settings when saving befor
     nickname.value = 'Unsaved nickname';
     bio.value = overlongBio;
     bio.dispatchEvent(new window.Event('input', { bubbles: true }));
-    (doc.querySelector('.tp-settings-header a') as HappyButton).click();
+    (doc.querySelector('.header-space-tabs [data-pill-return-link="settings"]') as HappyButton).click();
     (doc.querySelector('[data-confirm-primary]') as HappyButton).click();
     await vi.waitFor(() => expect(doc.querySelector('.tp-settings-shell .tp-settings-toast')?.textContent)
       .toContain(failure === 'validation' ? '240' : '保存失败'));

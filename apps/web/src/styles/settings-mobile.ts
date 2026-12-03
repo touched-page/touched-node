@@ -25,20 +25,19 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell .tp-settings-content {
       gap: 0;
     }
-    .tp-settings-shell .tp-settings-header-acct-link,
-    .tp-settings-shell .tp-settings-header-sep {
-      display: none;
-    }
 
     /* Overview mode (default when no section hash) */
-    .tp-settings-shell[data-mobile-view="home"] .tp-settings-header {
+    .tp-settings-mob-home-head {
       display: flex;
-      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding-bottom: 0.1rem;
-      border-bottom: none;
+      padding: 0 0.1rem 0.1rem;
+    }
+    .tp-settings-mob-home-title {
+      font-size: 1.45rem;
+      margin: 0;
+      line-height: 1.25;
     }
     .tp-settings-shell[data-mobile-view="home"] .tp-settings-mob-home {
       display: flex;
@@ -197,7 +196,6 @@ export const SETTINGS_MOBILE_CSS = `
     }
 
     /* Drilled-in sub-page mode */
-    .tp-settings-shell[data-mobile-view="section"] .tp-settings-header,
     .tp-settings-shell[data-mobile-view="section"] .tp-settings-mob-home {
       display: none !important;
     }

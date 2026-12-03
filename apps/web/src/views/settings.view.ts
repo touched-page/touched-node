@@ -3,8 +3,9 @@ import type { DemoUserStudy, UserMutesResult } from '../data.js';
 import { renderSettingsFeedPrefsSection } from './settings-feed-prefs.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
 import { cleanPersonName, getRatingSemanticLabel, renderUserAvatarHtml, resolveUserAvatarUrl, t, withDisplayContext } from '../i18n.js';
-import { renderPageLayout, resolveLoginPath, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
+import { resolveSettingsReturnContext } from '../utils/return-context.js';
 import { renderSettingsSessionSection } from './settings-session.js';
 import type { OAuthProviderAvailability, WebUserProfile } from '../persistence.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
@@ -77,6 +78,9 @@ export interface SettingsViewModel {
   extraProtocolHtml?: string;
   initialSection?: SettingsSectionId | '';
   mobileSavedNotice?: boolean;
+  from?: string;
+  referer?: string;
+  requestOrigin?: string;
 }
 export interface LoginViewModel {
   display: RenderDisplayContext;
@@ -141,16 +145,32 @@ export function renderSettings(vm: SettingsViewModel): string {
     const pnState = currentPersonalNodeState();
     const isPersonalNode = Boolean(pnState);
     const resolvedInitialSection: SettingsSectionId | '' = vm.initialSection || (rawKey ? 'settings-keys' : '');
+    const returnCtx = resolveSettingsReturnContext({
+      from: vm.from,
+      referer: vm.referer,
+      requestOrigin: vm.requestOrigin,
+      viewerHandle: study.handle,
+      isPersonalNode,
+    });
+    const fromHiddenInput = `<input type="hidden" name="from" value="${escapeHtml(returnCtx.kind)}" />`;
+    const customSpaceTabs: CustomSpaceTabItem[] = [
+      {
+        id: 'return',
+        label: returnCtx.label,
+        href: returnCtx.href,
+        active: false,
+        attrs: `data-pill-return-link="settings" data-return-kind="${escapeHtml(returnCtx.kind)}"`,
+      },
+      {
+        id: 'settings',
+        label: t('settings'),
+        active: true,
+        attrs: 'aria-current="page" data-settings-pill-current',
+      },
+    ];
     const bodyHtml = `
     <div class="tp-settings-shell" data-settings-shell data-mobile-view="${resolvedInitialSection ? 'section' : 'home'}"${resolvedInitialSection ? ` data-mobile-section="${resolvedInitialSection}"` : ''}>
-      <div class="tp-settings-header">
-        <h1 class="serif-heading" style="font-size:1.45rem;margin:0;">${t('settings')}</h1>
-        <div class="tp-settings-header-links">
-          <a href="${isPersonalNode ? '/cloud' : resolveLoginPath()}" class="tp-link-muted tp-settings-header-acct-link">${isPersonalNode ? (display.locale === 'en' ? 'Cloud Sync' : '云端桥接') : t('accountManagement')}</a>
-          <span class="tp-sep tp-settings-header-sep">·</span>
-          <a href="${isPersonalNode ? '/' : `/@${escapeHtml(study.handle)}`}" class="tp-link-muted tp-settings-header-space-link">${t('backToStudy')}</a>
-        </div>
-      </div>
+      <h1 class="sr-only">${t('settings')}</h1>
       ${renderSettingsMobileSubbar(resolvedInitialSection)}
       ${message ? `<p role="${isError ? 'alert' : 'status'}" class="tp-settings-toast${isError ? ' is-error' : ''}" data-settings-toast${vm.mobileSavedNotice ? ' data-settings-saved-query' : ''}>${escapeHtml(message)}</p>` : ''}
       ${renderSettingsMobileOverview({ handle: study.handle, displayName: study.displayName, avatarUrl: study.avatarUrl, checkinCount, eligible, isPersonalNode, cloudLinked: pnState?.cloudLinked })}
@@ -159,6 +179,7 @@ export function renderSettings(vm: SettingsViewModel): string {
         <div class="tp-settings-content">
           <div id="settings-profile" class="tp-settings-anchor" data-settings-section="settings-profile">
       <form id="tp-settings-profile-form" method="POST" action="/settings/profile" class="tp-settings-group" data-settings-profile-form>
+        ${fromHiddenInput}
         <div class="tp-sec-bar">
           <div><h2 class="tp-sec-title">${t('profile')}</h2></div>
           <button type="submit" class="tp-btn-solid">${t('saveProfile')}</button>
@@ -247,6 +268,7 @@ export function renderSettings(vm: SettingsViewModel): string {
           <div class="tp-setting-label">${t('keyName')}</div>
           <div class="tp-setting-control">
             <form method="POST" action="/settings/api-keys" class="tp-inline-input-group">
+              ${fromHiddenInput}
               <input name="name" type="text" maxlength="${API_KEY_NAME_MAX}" value="${escapeHtml(t('extensionName'))}" aria-label="${t('keyName')}" class="tp-input" />
               <button type="submit" class="tp-btn-solid">${t('generateKey')}</button>
             </form>
@@ -265,7 +287,7 @@ export function renderSettings(vm: SettingsViewModel): string {
                   <span class="tp-key-scopes">${Array.from(new Set(key.scopes.map(formatApiKeyScope))).join(' · ')}</span>
                   <span class="tp-key-date">${escapeHtml(formatEditorialDate(key.createdAt))}</span>
                 </div>
-                <form method="POST" action="/settings/api-keys/revoke" style="margin:0;"><input type="hidden" name="id" value="${escapeHtml(key.id)}" /><button type="submit" class="tp-btn-outline tp-btn-danger tp-btn-sm" data-revoke-key-btn>${t('revoke')}</button></form>
+                <form method="POST" action="/settings/api-keys/revoke" style="margin:0;">${fromHiddenInput}<input type="hidden" name="id" value="${escapeHtml(key.id)}" /><button type="submit" class="tp-btn-outline tp-btn-danger tp-btn-sm" data-revoke-key-btn>${t('revoke')}</button></form>
               </div>`).join('')}
             </div>` : `<div class="tp-key-empty-hint" data-api-keys-empty>
               <strong class="tp-key-empty-title">${escapeHtml(t('wave2.apiKeysEmptyTitle'))}</strong>
@@ -328,7 +350,8 @@ export function renderSettings(vm: SettingsViewModel): string {
     return renderPageLayout({
       title: t('settingsTitle'),
       activeNav: 'settings',
-      customSpaceTabs: [],
+      customSpaceTabs,
+      customSpaceTabsLabel: t('settings'),
       bodyHtml,
       locale: display.locale,
       currentUser: display.viewer,

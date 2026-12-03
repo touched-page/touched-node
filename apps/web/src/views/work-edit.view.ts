@@ -19,7 +19,9 @@ import {
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
+import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
+import { resolveWorkEditLibraryTarget } from '../utils/return-context.js';
 import {
   formatReviewCounter,
   REVIEW_NOTE_MAX_WEIGHT,
@@ -29,7 +31,7 @@ import {
   URL_MAX,
 } from '../utils/limits.js';
 import { renderSourcePillHtml } from './space-library.view.js';
-import { renderWorkEditAliasField, renderWorkEditCurationPanel } from './work-edit-sections.js';
+import { renderWorkEditAliasField, renderWorkEditCoverPicker, renderWorkEditCurationPanel } from './work-edit-sections.js';
 import { renderWorkEditSourcesSection, type WorkEditSourceFeedback } from './work-edit-sources.js';
 import { renderWorkEditMergeDialog, renderWorkEditMergeRegion } from './work-edit-merge.js';
 
@@ -76,6 +78,8 @@ export interface WorkEditViewModel {
   work: DemoWork;
   activeTab?: string;
   fromPage?: string;
+  referer?: string;
+  requestOrigin?: string;
   saved?: boolean;
   sourceFeedback?: WorkEditSourceFeedback;
   duplicateDismissedWorkIds?: string[];
@@ -92,7 +96,7 @@ export interface WorkEditViewModel {
 
 export function renderWorkEditPage(vm: WorkEditViewModel): string {
   return withDisplayContext(vm.display, () => {
-    const { handle, study, work, activeTab = 'general', fromPage = 'library', saved = false } = vm;
+    const { handle, study, work, activeTab = 'general', fromPage = '', saved = false } = vm;
     const canManageGlobalMeta = vm.workEditGuard?.canManageGlobalMeta ?? true;
     const isSharedWork = Boolean(vm.workEditGuard?.isSharedWork);
     const workNsfw = isWorkNsfw(work);
@@ -120,10 +124,13 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
     updatedAt: '2026-11-06',
   };
 
-  const backHref =
-    fromPage === 'work'
-      ? `/works/${encodeURIComponent(work.id)}`
-      : `/@${encodeURIComponent(handle)}?tab=library&work=${encodeURIComponent(work.id)}`;
+  const libraryTarget = resolveWorkEditLibraryTarget({
+    handle,
+    workId: work.id,
+    isPersonalNode: Boolean(currentPersonalNodeState()),
+  });
+  const backHref = fromPage === 'work' ? `/works/${encodeURIComponent(work.id)}` : libraryTarget.href;
+  const resolvedFrom = fromPage || 'library';
 
   const fullTitle = localizedWorkTitle(work) || work.primaryTitle;
   const cleanTitle = cleanWorkTitle(fullTitle);
@@ -193,8 +200,15 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
   const isEditorOwner = vm.display.viewer?.handle === handle;
   const mergeEnabled = isEditorOwner && vm.workMergeEnabled !== false;
   const canMerge = Boolean(existingState && mergeEnabled);
-  const fromQs = fromPage && fromPage !== 'library' ? `&from=${encodeURIComponent(fromPage)}` : '';
+  const fromQs = resolvedFrom && resolvedFrom !== 'library' ? `&from=${encodeURIComponent(resolvedFrom)}` : '';
   const customSpaceTabs: CustomSpaceTabItem[] = [
+    {
+      id: 'return',
+      label: libraryTarget.label,
+      href: libraryTarget.href,
+      active: false,
+      attrs: 'data-pill-return-link="work-edit" data-return-kind="library" data-work-edit-leave-link',
+    },
     {
       id: 'general',
       label: t('workEdit.pillReview'),
@@ -238,20 +252,9 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
 
   const bodyHtml = `
     <div class="pn-edit-shell">
-      <header class="pn-edit-topbar">
-        <div class="pn-edit-topbar-left">
-          ${saved ? `<span class="pn-edit-saved-toast" role="status" data-work-edit-saved>✓ ${t('workEdit.savedToast')}</span>` : ''}
-        </div>
-        <div class="pn-edit-topbar-right">
-          <span class="pn-edit-dirty-hint" role="status" data-work-edit-dirty-hint hidden>${t('workEdit.unsavedHint')}</span>
-          <a href="${escapeHtml(backHref)}" class="tp-btn-outline tp-icon-btn tp-btn-sm pn-work-edit-back" data-work-edit-leave-link title="${escapeHtml(t('workEdit.back'))}" aria-label="${escapeHtml(t('workEdit.back'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span class="sr-only">${escapeHtml(t('workEdit.back'))}</span></a>
-          <button type="submit" form="pn-work-edit-form" class="tp-btn-solid tp-btn-sm pn-edit-save-btn" data-work-edit-save-btn><span class="pn-save-dirty-dot" data-work-edit-dirty-dot aria-hidden="true" hidden></span><span>${t('save')}</span></button>
-        </div>
-      </header>
-
       <form id="pn-work-edit-form" method="POST" action="/@${escapeHtml(handle)}/works/${escapeHtml(work.id)}/edit" class="pn-edit-layout" data-work-edit-form data-work-is-nsfw="${workNsfw}">
         <input type="hidden" name="returnTo" value="${escapeHtml(backHref)}" />
-        <input type="hidden" name="from" value="${escapeHtml(fromPage)}" />
+        <input type="hidden" name="from" value="${escapeHtml(resolvedFrom)}" />
         <input type="hidden" name="activeTab" value="${escapeHtml(normalizedTab)}" data-work-edit-active-tab />
         <input type="hidden" name="switchToTab" value="" data-work-edit-switch-tab />
 
@@ -275,6 +278,20 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
         </aside>
 
         <div class="pn-edit-main">
+          <header class="pn-edit-card-bar" data-work-edit-bar>
+            <div class="pn-edit-card-bar-left">
+              <h1 class="pn-edit-card-title" data-work-edit-panel-title>
+                <span data-work-edit-title-for="general"${normalizedTab === 'general' ? '' : ' hidden'}>${t('workEdit.pillReview')}</span>
+                <span data-work-edit-title-for="curation"${normalizedTab === 'curation' ? '' : ' hidden'}>${t('workEdit.pillThemes')}</span>
+                <span data-work-edit-title-for="media"${normalizedTab === 'media' ? '' : ' hidden'}>${t('workEdit.pillMedia')}</span>
+              </h1>
+              ${saved ? `<span class="pn-edit-saved-toast" role="status" data-work-edit-saved>✓ ${t('workEdit.savedToast')}</span>` : ''}
+            </div>
+            <div class="pn-edit-card-bar-right">
+              <span class="pn-edit-dirty-hint" role="status" data-work-edit-dirty-hint hidden>${t('workEdit.unsavedHint')}</span>
+              <button type="submit" form="pn-work-edit-form" class="tp-btn-solid tp-btn-sm pn-edit-save-btn" data-work-edit-save-btn><span class="pn-save-dirty-dot" data-work-edit-dirty-dot aria-hidden="true" hidden></span><span>${t('save')}</span></button>
+            </div>
+          </header>
           <section class="pn-edit-panel" data-work-edit-panel="general"${normalizedTab === 'general' ? '' : ' hidden'}>
             <div class="pn-edit-meta-cluster">
               <div class="pn-edit-field">
@@ -365,6 +382,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
                     <input id="pn-edit-custom-cover" type="url" name="customCoverUrl" maxlength="${URL_MAX}" value="${escapeHtml(customCoverUrl)}" data-default-value="${escapeHtml(defaultCoverUrl)}" data-preview-fallback="${escapeHtml(previewFallbackUrl)}" placeholder="${escapeHtml(coverPlaceholder)}" class="pn-edit-input" data-edit-cover-input />
                     <button type="button" class="pn-input-reset-btn" data-reset-field-btn title="${escapeHtml(t('library.reset'))}" aria-label="${escapeHtml(t('library.reset'))}">${resetIconSvg}</button>
                   </div>
+                  ${renderWorkEditCoverPicker({ work, customCoverUrl, defaultCoverUrl, effectiveNsfw, coverNoProxy })}
                 </div>
 
                 <div class="pn-edit-field">

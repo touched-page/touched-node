@@ -140,6 +140,8 @@ export interface DemoSourceRef {
   externalId: string;
   canonicalUrl: string;
   extractedTitle: string;
+  extractedCoverUrl?: string;
+  isNsfw?: boolean;
   partContext?: string;
   relationType?: 'EQUIVALENT' | 'EDITION' | 'PART_OF';
 }

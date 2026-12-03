@@ -1,8 +1,81 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoSourceRef, DemoWork } from '../data.js';
 import { t } from '../i18n.js';
-import { isVerifiedSourceRef } from '../utils/verified-sources.js';
+import { URL_MAX } from '../utils/limits.js';
+import { isAdultNamespace } from '../utils/nsfw.js';
+import {
+  filterOwnerVisibleSourceRefs,
+  isVerifiedSourceRef,
+  resolveSourceBadge,
+  type ResolvedSourceBadge,
+} from '../utils/verified-sources.js';
 import { getSourcePlatformName, renderSourcePillHtml } from './space-library.view.js';
+
+export type SourceRefWithCover = DemoSourceRef & {
+  extractedCoverUrl?: string | null;
+  isNsfw?: boolean | null;
+  createdByUserId?: string | null;
+};
+
+export interface WorkSourceCoverOption {
+  sourceRefId: string;
+  namespace: string;
+  platformName: string;
+  coverUrl: string;
+  badge: ResolvedSourceBadge['badge'];
+  verified: boolean;
+  isAdultSource: boolean;
+  isNsfwSource: boolean;
+}
+
+export function sanitizeSourceCoverUrl(raw?: string | null): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed || trimmed.length > URL_MAX || /^data:image\//i.test(trimmed)) return '';
+  if (!URL.canParse(trimmed)) return '';
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return '';
+  return trimmed;
+}
+
+export function collectWorkSourceCovers(
+  sourceRefs: readonly SourceRefWithCover[],
+  options: { ownerUserId?: string | null; includeNsfwSources?: boolean } = {},
+): WorkSourceCoverOption[] {
+  const visibleRefs =
+    options.ownerUserId !== undefined
+      ? filterOwnerVisibleSourceRefs(sourceRefs, options.ownerUserId)
+      : sourceRefs;
+  const byCoverUrl = new Map<string, WorkSourceCoverOption>();
+
+  for (const sr of visibleRefs) {
+    const coverUrl = sanitizeSourceCoverUrl(sr.extractedCoverUrl);
+    if (!coverUrl) continue;
+    const ns = (sr.namespace || '').trim().toLowerCase();
+    const isAdultSource = isAdultNamespace(ns);
+    const isNsfwSource = isAdultSource || sr.isNsfw === true;
+    const existing = byCoverUrl.get(coverUrl);
+    if (existing) {
+      if (isAdultSource) existing.isAdultSource = true;
+      if (isNsfwSource) existing.isNsfwSource = true;
+      continue;
+    }
+    const resolved = resolveSourceBadge(sr);
+    const platformName = getSourcePlatformName(ns, sr.canonicalUrl) || resolved.displayName || sr.label || sr.namespace;
+    byCoverUrl.set(coverUrl, {
+      sourceRefId: sr.id,
+      namespace: ns || 'web',
+      platformName,
+      coverUrl,
+      badge: resolved.badge,
+      verified: resolved.verified,
+      isAdultSource,
+      isNsfwSource,
+    });
+  }
+
+  const all = [...byCoverUrl.values()];
+  return options.includeNsfwSources === false ? all.filter((item) => !item.isNsfwSource) : all;
+}
 
 export interface WorkEditSourceFeedback {
   status: string;
@@ -31,17 +104,20 @@ function resolveFeedbackTone(status: string): 'success' | 'info' | 'error' {
   return 'error';
 }
 
-function renderSourceRow(handle: string, workId: string, sr: DemoSourceRef, canUnlink: boolean, canSplit: boolean): string {
+function renderSourceRow(handle: string, workId: string, sr: SourceRefWithCover, canUnlink: boolean, canSplit: boolean): string {
   const ns = sr.namespace.toLowerCase();
   const pName = getSourcePlatformName(ns, sr.canonicalUrl) || sr.label || sr.namespace;
   const verified = isVerifiedSourceRef(sr);
+  const safeCover = sanitizeSourceCoverUrl(sr.extractedCoverUrl);
+  const adultNs = isAdultNamespace(ns);
+  const sourceNsfw = adultNs || sr.isNsfw === true;
   const unlinkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(workId)}/sources/${encodeURIComponent(sr.id)}/delete`;
   const unlinkLabel = t('sources.unlinkBtn');
   const personalBadgeHtml = verified
     ? ''
     : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
   return `
-    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}">
+    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-ns="${escapeHtml(ns)}" data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
       <div class="pn-edit-source-row-left">
         ${renderSourcePillHtml(sr)}
         <div class="pn-edit-source-meta">
@@ -83,13 +159,15 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-empty-msg="${escapeHtml(t('sources.emptyInput'))}"
       data-error-msg="${escapeHtml(t('sources.requestFailed'))}"
       data-personal-link-badge="${escapeHtml(t('sources.personalLinkBadge'))}"
-      data-personal-link-hint="${escapeHtml(t('sources.personalLinkHint'))}">
+      data-personal-link-hint="${escapeHtml(t('sources.personalLinkHint'))}"
+      data-cover-picker-label="${escapeHtml(t('workEdit.sourceCoversLabel'))}"
+      data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}">
       <div class="pn-edit-sec-head pn-edit-sources-head">
         <span class="pn-edit-label">${t('sources.sectionTitle')}</span>
         <span class="badge-mono pn-sources-count" data-sources-count>${work.sourceRefs.length}</span>
       </div>
       <div class="pn-edit-sources-list" data-work-sources-list>
-        ${work.sourceRefs.map((sr) => renderSourceRow(handle, work.id, sr, canUnlink, Boolean(canMerge))).join('')}
+        ${(work.sourceRefs as readonly SourceRefWithCover[]).map((sr) => renderSourceRow(handle, work.id, sr, canUnlink, Boolean(canMerge))).join('')}
       </div>
       <div class="pn-source-link-composer">
         <input type="text" name="sourceInput" class="pn-edit-input" data-source-link-input autocomplete="off" placeholder="${escapeHtml(t('sources.inputPlaceholder'))}" aria-label="${escapeHtml(t('sources.sectionTitle'))}" />

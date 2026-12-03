@@ -27,28 +27,25 @@ function parseDoc(html: string, url = 'http://localhost/') {
 }
 
 describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
-  it('1. Work Editor topbar pairs icon-only Back with 32px Save, preserves the hero link, and keeps the mobile footer in flow', async () => {
+  it('1. Work Editor puts return destination in centered pill and Save in right card header without redundant topbar', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const html = await (await app.request('/@lin/works/disco-elysium/edit?from=work')).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit?from=work');
       try {
-        const topbar = doc.querySelector('.pn-edit-topbar')!;
-        expect(topbar).not.toBeNull();
-        const backLinks = Array.from(topbar.querySelectorAll('a[data-work-edit-leave-link]'));
-        expect(backLinks).toHaveLength(1);
-        expect(backLinks[0].getAttribute('aria-label')).toBe('返回');
-        expect(backLinks[0].getAttribute('title')).toBe('返回');
-        expect(backLinks[0].querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-        expect(backLinks[0].querySelector('.sr-only')?.textContent).toBe('返回');
-        expect(backLinks[0].classList.contains('tp-icon-btn')).toBe(true);
-        expect(backLinks[0].getAttribute('href')).toBe('/works/disco-elysium');
+        expect(doc.querySelector('.pn-edit-topbar')).toBeNull();
+        const returnPill = doc.querySelector('.header-space-tabs a[data-pill-return-link="work-edit"][data-work-edit-leave-link]');
+        expect(returnPill).not.toBeNull();
+        expect(returnPill?.textContent?.trim()).toBe('库');
+        expect(returnPill?.getAttribute('href')).toBe('/@lin?tab=library&work=disco-elysium');
 
-        const saveBtn = topbar.querySelector('button[type="submit"][data-work-edit-save-btn]') as unknown as HappyButton;
+        const cardBar = doc.querySelector('.pn-edit-main .pn-edit-card-bar')!;
+        expect(cardBar).not.toBeNull();
+        expect(cardBar.querySelector('a[data-work-edit-leave-link]')).toBeNull();
+        const saveBtn = cardBar.querySelector('button[type="submit"][data-work-edit-save-btn]') as unknown as HappyButton;
         expect(saveBtn).not.toBeNull();
         expect(saveBtn.textContent?.trim()).toBe('保存');
         expect(saveBtn.getAttribute('form')).toBe('pn-work-edit-form');
-        expect(backLinks[0].nextElementSibling).toBe(saveBtn);
         const dirtyDot = saveBtn.querySelector('[data-work-edit-dirty-dot]')!;
         expect(dirtyDot).not.toBeNull();
         expect(dirtyDot.hasAttribute('hidden')).toBe(true);

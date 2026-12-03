@@ -33,20 +33,22 @@ type MemoryMergeState = {
   mergedAliases: Map<string, string>;
   revisions: Map<string, Revision>;
   dismissed: Set<string>;
-  blockedWorks: Set<string>;
-  blockedSources: Set<string>;
+  splitSources: Set<string>;
   proposals: Map<string, Map<string, { primaryId: string; eligible: boolean }>>;
 };
 
 const byStore = new WeakMap<WebStoreInstance, MemoryMergeState>();
 const pairKey = (a: string, b: string) => JSON.stringify([a, b].sort());
+const actorPairKey = (actor: string, a: string, b: string) => JSON.stringify([actor, pairKey(a, b)]);
 const sourceKey = (ref: DemoSourceRef) => JSON.stringify([ref.namespace.toLowerCase(), ref.externalId]);
+const sourcePairs = (actor: string, a: DemoWork, b: DemoWork) =>
+  a.sourceRefs.flatMap(left => b.sourceRefs.map(right => actorPairKey(actor, sourceKey(left), sourceKey(right))));
 const fail = (status: Extract<WorkMergeResult, { ok: false }>['status'], error: string): WorkMergeResult => ({ ok: false, status, error });
 
 export function memoryMergedAliases(store: WebStoreInstance) {
   let data = byStore.get(store);
   if (!data) {
-    data = { mergedAliases: new Map(), revisions: new Map(), dismissed: new Set(), blockedWorks: new Set(), blockedSources: new Set(), proposals: new Map() };
+    data = { mergedAliases: new Map(), revisions: new Map(), dismissed: new Set(), splitSources: new Set(), proposals: new Map() };
     byStore.set(store, data);
   }
   return data.mergedAliases;
@@ -59,10 +61,10 @@ export function hasMemoryMergeAnchor(store: WebStoreInstance, workId: string) {
     [...data.revisions.values()].some(r => r.primaryId === workId || r.secondaryId === workId);
 }
 
-export function isMemorySplitPairBlocked(store: WebStoreInstance, a: DemoWork, b: DemoWork) {
+// Guard the implicit merge on source linking, not the explicit owner merge.
+export function isMemorySplitPairBlocked(store: WebStoreInstance, handle: string, a: DemoWork, b: DemoWork) {
   const data = byStore.get(store);
-  return Boolean(data && (data.blockedWorks.has(pairKey(a.id, b.id)) ||
-    a.sourceRefs.some(left => b.sourceRefs.some(right => data.blockedSources.has(pairKey(sourceKey(left), sourceKey(right)))))));
+  return Boolean(data && sourcePairs(handle, a, b).some(key => data.splitSources.has(key)));
 }
 
 function pairFingerprint(store: WebStoreInstance, ids: Set<string>) {
@@ -108,7 +110,8 @@ function recordMemoryProposal(
   }
   for (const [otherHandle, otherStudy] of Object.entries(studies)) {
     if (votes.has(otherHandle) || !isEligibleMemoryVoter(otherStudy)) continue;
-    if (data.dismissed.has(JSON.stringify([otherHandle, pair]))) {
+    if (data.dismissed.has(actorPairKey(otherHandle, primary.id, secondary.id)) ||
+        isMemorySplitPairBlocked(store, otherHandle, primary, secondary)) {
       noCount += 1;
       continue;
     }
@@ -190,8 +193,8 @@ function splitMemorySource(
   work.sourceRefs = remaining;
   work.impressions = work.impressions.filter(fp => !matchesSource(fp));
   works[id] = independent;
-  data.blockedWorks.add(pairKey(work.id, id));
-  for (const other of remaining) data.blockedSources.add(pairKey(sourceKey(ref), sourceKey(other)));
+  data.dismissed.add(actorPairKey(handle, work.id, id));
+  for (const key of sourcePairs(handle, work, independent)) data.splitSources.add(key);
   store.save();
   if (previous) splitSnapshot?.states.delete(study);
   return { ok: true, workId: id, stateMoved: false };
@@ -201,7 +204,6 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
   const mergedAliases = memoryMergedAliases(store);
   const data = byStore.get(store)!;
   const { works, studiesByHandle: studies } = store.state;
-  const blocked = (a: DemoWork, b: DemoWork) => isMemorySplitPairBlocked(store, a, b);
   const isShared = (handle: string, ids: string[]) =>
     Object.entries(studies).some(([owner, study]) => owner !== handle && ids.some(id => hasWorkReference(study, id))) ||
     ids.some(id => works[id].articles.some(a => a.userHandle !== handle) || works[id].impressions.some(fp => fp.userHandle !== handle) ||
@@ -235,8 +237,10 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
       if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) return out;
       for (const candidate of candidates) {
         if (!Object.hasOwn(works, candidate) || candidate === workId) continue;
-        if (data.dismissed.has(JSON.stringify([handle, pairKey(workId, candidate)]))) out.duplicateDismissedWorkIds.push(candidate);
-        if (blocked(works[workId], works[candidate])) out.lockedWorkIds.push(candidate);
+        if (data.dismissed.has(actorPairKey(handle, workId, candidate)) ||
+            isMemorySplitPairBlocked(store, handle, works[workId], works[candidate])) {
+          out.duplicateDismissedWorkIds.push(candidate);
+        }
       }
       return out;
     },
@@ -270,11 +274,10 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
       const otherState = study.states.find(st => st.workId === otherId);
       if (!otherState) return fail(403, 'work_merge_requires_ownership');
       if (action.kind === 'dismiss') {
-        data.dismissed.add(JSON.stringify([handle, pairKey(workId, otherId)]));
+        data.dismissed.add(actorPairKey(handle, workId, otherId));
         return { ok: true, workId };
       }
       if (action.primaryWorkId !== workId && action.primaryWorkId !== otherId) return fail(400, 'work_merge_invalid_primary');
-      if (blocked(work, other)) return fail(409, 'work_merge_blocked');
       const [primary, secondary, p, s] = action.primaryWorkId === workId
         ? [work, other, current, otherState] : [other, work, otherState, current];
       const conflict = reviewConflicts(p, s);
@@ -288,6 +291,7 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
       const vote = shared ? recordMemoryProposal(store, data, handle, primary, secondary) : { consensus: false, undoVote: () => {} };
       const global = !shared || vote.consensus;
       const merge = planMemoryMerge(store, handle, primary, secondary, global, note);
+      const splitKeys = sourcePairs(handle, primary, secondary);
       const splitSnapshot = global ? {
         sourceIds: new Set(secondary.sourceRefs
           .filter(ref => !primary.sourceRefs.some(existing => sourceKey(existing) === sourceKey(ref)))
@@ -298,6 +302,8 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
         })),
       } : undefined;
       merge.plan.apply();
+      data.dismissed.delete(actorPairKey(handle, primary.id, secondary.id));
+      for (const key of splitKeys) data.splitSources.delete(key);
       if (global) mergedAliases.set(secondary.id, primary.id);
       const revisionId = remember(handle, workId, primary, secondary, merge.plan, merge.owners, merge.passive, global, vote.undoVote, splitSnapshot);
       store.save();

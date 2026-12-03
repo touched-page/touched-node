@@ -1,3 +1,5 @@
+import { WORK_EDIT_COVER_PICKER_CSS } from './work-edit-cover-picker.js';
+
 export const WORK_OVERLAY_TAGS_CSS = `  /* Community Consensus #tag Pills on /works/:id */
   .emby-meta-ribbon:has(+ .tp-work-community-tags) {
     margin-bottom: 0.52rem;
@@ -97,4 +99,4 @@ export const WORK_OVERLAY_TAGS_CSS = `  /* Community Consensus #tag Pills on /wo
       gap: 0.3rem; margin-bottom: 0.7rem;
     }
   }
-`;
+${WORK_EDIT_COVER_PICKER_CSS}`;

@@ -50,6 +50,9 @@ export function registerSpaceTopicPageRoutes(ctx: WebAppContext) {
         study: data.study,
         works: data.works,
         preselectWorkId: c.req.query('workId') || '',
+        from: c.req.query('from') || '',
+        referer: c.req.header('referer') || '',
+        requestOrigin: ctx.publicOrigin(c),
       }),
     );
   };
@@ -73,6 +76,9 @@ export function registerSpaceTopicPageRoutes(ctx: WebAppContext) {
         works: data.works,
         topic: data.topic,
         preselectWorkId: '',
+        from: c.req.query('from') || '',
+        referer: c.req.header('referer') || '',
+        requestOrigin: ctx.publicOrigin(c),
       }),
     );
   };
@@ -165,7 +171,10 @@ export function registerSpaceTopicMutationRoutes(ctx: WebAppContext) {
       if (body.afterSave === 'tiermaker') {
         return c.redirect(`/@${encodeURIComponent(handle)}?tab=library&view=tiermaker`, 303);
       }
-      return c.redirect(`/@${encodeURIComponent(handle)}?tab=library`, 303);
+      const rawReturnTo = String(body.returnTo ?? '').trim();
+      const safeReturnTo =
+        rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//') ? rawReturnTo : `/@${encodeURIComponent(handle)}?tab=library`;
+      return c.redirect(safeReturnTo, 303);
     }
 
     if (wantsJson) return c.json({ ok: true, topic: result.topic });

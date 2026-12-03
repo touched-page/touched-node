@@ -9,7 +9,9 @@ import {
   workImageUrl,
 } from '../i18n.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
+import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { resolveWorksSearchReturnContext } from '../utils/return-context.js';
 import { filterPublicSourceRefs, renderSourceBadgeSvg, resolveSourceBadge } from '../utils/verified-sources.js';
 import {
   CATALOG_GLOBE_ICON,
@@ -30,6 +32,8 @@ export interface WorksSearchPageInput {
   loginPath: string;
   tab?: WorksSearchStudioTab;
   from?: string;
+  referer?: string;
+  requestOrigin?: string;
   viewerHandle?: string | null;
   catalogEdgeUrl?: string;
   tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>;
@@ -111,27 +115,45 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
   const activeTab: WorksSearchStudioTab = isSignedIn && input.tab === 'create' ? 'create' : 'search';
   const from = (input.from || '').trim();
   const viewerHandle = input.viewerHandle || display.viewer?.handle || '';
+  const isPersonalNode = Boolean(currentPersonalNodeState());
   const effectiveTierLabels = input.tierLabels ?? display.tierLabels;
-
-  const buildTabHref = (targetTab: WorksSearchStudioTab): string => {
-    const p = new URLSearchParams();
-    p.set('tab', targetTab);
-    if (from) p.set('from', from);
-    if (query) p.set('q', query);
-    if (media && media !== 'all') p.set('media', media);
-    return `/works/search?${p.toString()}`;
-  };
 
   let customSpaceTabs: CustomSpaceTabItem[] = [];
   let pageTitle = '';
   let customSpaceTabsLabel: string | undefined;
 
   const bodyHtml = withDisplayContext(display, () => {
-    const headingText = from === 'library' ? t('catalog.studioTitle') : t('catalog.pageTitle');
+    const returnCtx = isSignedIn
+      ? resolveWorksSearchReturnContext({
+          from,
+          referer: input.referer,
+          requestOrigin: input.requestOrigin,
+          viewerHandle,
+          isPersonalNode,
+        })
+      : null;
+    const effectiveFrom = returnCtx?.kind || from;
+    const buildTabHref = (targetTab: WorksSearchStudioTab): string => {
+      const p = new URLSearchParams();
+      p.set('tab', targetTab);
+      if (effectiveFrom) p.set('from', effectiveFrom);
+      if (query) p.set('q', query);
+      if (media && media !== 'all') p.set('media', media);
+      return `/works/search?${p.toString()}`;
+    };
+
+    const headingText = isSignedIn ? t('catalog.studioTitle') : t('catalog.pageTitle');
     pageTitle = headingText;
-    if (isSignedIn) {
+    if (isSignedIn && returnCtx) {
       customSpaceTabsLabel = t('catalog.studioTitle');
       customSpaceTabs = [
+        {
+          id: 'return',
+          label: returnCtx.label,
+          href: returnCtx.href,
+          active: false,
+          attrs: `data-pill-return-link="works-search" data-return-kind="${escapeHtml(returnCtx.kind)}"`,
+        },
         {
           id: 'search',
           label: t('catalog.tabSearch'),
@@ -154,7 +176,6 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
     }
 
     const loginHref = `${loginPath}?returnTo=/works/search`;
-    const backHref = viewerHandle ? `/@${encodeURIComponent(viewerHandle)}?tab=library` : '';
     const rowsHtml = works.map(w => renderLocalWorkRow(w, inLibraryIds.has(w.id), isSignedIn)).join('');
     const submitBtnHtml = isSignedIn
       ? `<button type="submit" class="tp-btn-solid tp-catalog-search-btn tp-ws-submit-btn" data-ws-external-btn>${CATALOG_GLOBE_ICON}<span data-catalog-btn-label>${escapeHtml(t('catalog.searchExternalBtn'))}</span></button>`
@@ -162,6 +183,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
 
     const searchPanelHtml = `<div class="tp-ws-panel tp-ws-search-panel" data-ws-panel="search"${activeTab === 'create' ? ' hidden' : ''}>
       <form class="tp-ws-search-form" method="GET" action="/works/search" data-works-search-form>
+        ${isSignedIn && effectiveFrom ? `<input type="hidden" name="from" value="${escapeHtml(effectiveFrom)}" />` : ''}
         <input type="hidden" name="media" value="${escapeHtml(media)}" data-ws-media-input />
         <div class="tp-catalog-search-row tp-ws-search-row">
           <div class="pn-search-box tp-ws-search-box">
@@ -220,11 +242,11 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
       : '';
 
     const edgeAttr = isSignedIn && input.catalogEdgeUrl ? ` data-catalog-edge-url="${escapeHtml(input.catalogEdgeUrl)}"` : '';
+    const headingHtml = isSignedIn
+      ? `<h1 class="sr-only">${escapeHtml(headingText)}</h1>`
+      : `<header class="tp-ws-head"><h1 class="serif-heading tp-ws-title">${escapeHtml(headingText)}</h1></header>`;
     return `<section class="tp-works-search-page" data-works-search-page data-ws-signed-in="${isSignedIn ? 'true' : 'false'}" data-ws-active-tab="${escapeHtml(activeTab)}" data-ws-media="${escapeHtml(media)}" data-ws-ext-active="0"${edgeAttr}>
-      <header class="tp-ws-head">
-        ${isSignedIn && backHref ? `<a href="${escapeHtml(backHref)}" class="pill pn-edit-back tp-ws-back-btn" data-ws-back-library>← ${escapeHtml(t('catalog.backToLibrary'))}</a>` : ''}
-        <h1 class="serif-heading tp-ws-title">${escapeHtml(headingText)}</h1>
-      </header>
+      ${headingHtml}
       ${searchPanelHtml}
       ${createPanelHtml}
     </section>`;

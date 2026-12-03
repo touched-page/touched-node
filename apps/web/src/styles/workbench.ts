@@ -43,27 +43,23 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-edit-shell {
       gap: 0.45rem; padding: 0 0 1.25rem;
     }
-    .pn-edit-topbar {
-      flex-wrap: nowrap; align-items: center; justify-content: space-between;
-      padding-bottom: 0.15rem; gap: 0.45rem; border-bottom: none;
+    .pn-edit-card-bar {
+      order: 1; flex-wrap: nowrap; align-items: center; justify-content: space-between;
+      box-sizing: border-box; width: auto; align-self: stretch; gap: 0.45rem;
     }
-    .pn-edit-topbar-left {
+    .pn-edit-card-bar-left {
       flex-wrap: nowrap; align-items: center; gap: 0.45rem; min-width: 0; flex: 1 1 auto;
     }
-    .pn-edit-topbar .pn-edit-back {
-      height: var(--tp-ctrl-sm, 32px); padding: 0 0.68rem; font-size: 0.78rem; flex-shrink: 0;
-    }
-    .pn-edit-topbar .pn-edit-heading {
-      font-size: 1.02rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .pn-edit-topbar .pn-edit-dirty-hint {
+    .pn-edit-card-bar .pn-edit-dirty-hint {
       display: none;
     }
     .pn-edit-layout {
-      grid-template-columns: minmax(0, 1fr); gap: 0.25rem;
+      display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;
+      width: 100%; min-width: 0;
     }
     .pn-edit-sidebar {
-      position: static; flex-direction: row; align-items: center; gap: 0.75rem;
+      order: 2; position: static; flex-direction: row; align-items: center; gap: 0.75rem;
+      width: 100%; max-width: 100%; box-sizing: border-box;
       padding: 0.1rem 0 0.55rem; border: none;
       border-radius: 0; background: transparent; box-shadow: none; min-width: 0;
     }
@@ -71,13 +67,13 @@ const WORKBENCH_RESPONSIVE_CSS = `
       width: 56px; height: 84px; flex-shrink: 0; border-radius: 7px;
     }
     .pn-edit-sidebar-info {
-      gap: 0.25rem; flex: 1; min-width: 0;
+      gap: 0.25rem; flex: 1 1 0; min-width: 0; max-width: 100%;
     }
     .pn-edit-work-title {
-      font-size: 1rem; line-height: 1.3;
+      font-size: 1rem; line-height: 1.3; max-width: 100%;
     }
     .pn-edit-work-sub {
-      font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 0.74rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .pn-edit-sidebar-sources {
       display: none;
@@ -87,9 +83,10 @@ const WORKBENCH_RESPONSIVE_CSS = `
       overflow-x: clip !important;
     }
     .pn-edit-main {
-      border: none; border-radius: 0; background: transparent; box-shadow: none;
+      display: contents; border: none; border-radius: 0; background: transparent; box-shadow: none;
     }
     .pn-edit-panel {
+      order: 3; width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0;
       padding: 0.65rem 0 1.1rem;
     }
     .pn-edit-field {
@@ -142,7 +139,8 @@ const WORKBENCH_RESPONSIVE_CSS = `
       grid-template-columns: minmax(0, 1fr) 142px; gap: 0.48rem;
     }
     .pn-edit-footer {
-      position: static; bottom: auto; z-index: auto;
+      order: 4; position: static; bottom: auto; z-index: auto;
+      width: 100%; max-width: 100%; box-sizing: border-box;
       display: flex; align-items: center; justify-content: flex-end;
       margin: 0.25rem 0 0; padding: 1rem 0 0.5rem;
       background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;

@@ -75,12 +75,15 @@ export function renderWorkEditMergeRegion(opts: WorkEditMergeOptions): string {
     return `<div data-work-merge data-base="${escapeHtml(base)}" data-merge-unloaded hidden></div>`;
   }
   const states = new Map(opts.libraryStates.map((state) => [state.workId, state]));
-  const blocked = new Set(opts.blocked);
-  const library = (opts.libraryWorks ?? []).filter((candidate) => candidate.id !== opts.work.id && !blocked.has(candidate.id) && states.has(candidate.id));
-  const duplicates = new Set(findWorkDuplicates(opts.work, library, new Set(opts.dismissed)).map((candidate) => candidate.id));
+  const hardLocks = new Set(opts.blocked);
+  // Actor dismissals (including their splits) hide suggestions, not manual entries.
+  const manualCandidates = (opts.libraryWorks ?? []).filter(
+    (candidate) => candidate.id !== opts.work.id && states.has(candidate.id) && !hardLocks.has(candidate.id),
+  );
+  const duplicates = new Set(findWorkDuplicates(opts.work, manualCandidates, new Set(opts.dismissed)).map((candidate) => candidate.id));
   const tierLabel = opts.tierLabel ?? ((rating) => getRatingSemanticLabel(rating) ?? String(rating));
   const current = entryFor(opts.work, opts.state, tierLabel);
-  const entries = library.map((candidate) => entryFor(candidate, states.get(candidate.id)!, tierLabel));
+  const entries = manualCandidates.map((candidate) => entryFor(candidate, states.get(candidate.id)!, tierLabel));
   const rows = entries.filter((entry) => duplicates.has(entry.id)).map((entry) => `
     <div class="pn-merge-row" data-merge-suggestion="${escapeHtml(entry.id)}">
       <div class="pn-merge-entry">

@@ -295,7 +295,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
               ${
                 isOwner
                   ? `<a href="/@${encodedHandle}/poster?topic=${encodeURIComponent(topic.id)}" class="tp-btn-outline tp-icon-btn" title="${escapeHtml(t('topicPage.generatePoster'))}" aria-label="${escapeHtml(t('topicPage.generatePoster'))}">${POSTER_ICON_SVG}<span class="sr-only">${escapeHtml(t('topicPage.generatePoster'))}</span></a>
-                     <a href="/@${encodedHandle}/topics/${encodeURIComponent(topic.id)}/edit" class="tp-btn-outline tp-icon-btn" title="${escapeHtml(t('topicPage.editTopic'))}" aria-label="${escapeHtml(t('topicPage.editTopic'))}">${EDIT_ICON_SVG}<span class="sr-only">${escapeHtml(t('topicPage.editTopic'))}</span></a>`
+                     <a href="/@${encodedHandle}/topics/${encodeURIComponent(topic.id)}/edit?from=topic" class="tp-btn-outline tp-icon-btn" title="${escapeHtml(t('topicPage.editTopic'))}" aria-label="${escapeHtml(t('topicPage.editTopic'))}">${EDIT_ICON_SVG}<span class="sr-only">${escapeHtml(t('topicPage.editTopic'))}</span></a>`
                   : `<a href="${escapeHtml(visitorLibHref)}" class="tp-btn-outline tp-btn-sm tp-topic-lib-link">${escapeHtml(t('topicPage.viewInLibrary'))}</a>`
               }
             </div>

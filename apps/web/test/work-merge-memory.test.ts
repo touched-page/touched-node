@@ -1,4 +1,6 @@
+import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWorkEditMergeScript } from '../src/client/work-edit-merge.js';
 import { createMemoryWebRepository } from '../src/data/memory-repository.js';
 import { createWebApp } from '../src/index.js';
 import { createWebStore } from '../src/persistence.js';
@@ -165,13 +167,57 @@ describe('memory duplicate work operations', () => {
     expect(await repo.resolveWorkKey('steam:123')).toEqual({ matchedVia: 'alias', canonicalKey: newId });
     expect(await repo.resolveWorkKey('bangumi:456')).toEqual({ matchedVia: 'alias', canonicalKey: a.id });
     expect((await repo.findWorkBySourceUrl(detachedSource.canonicalUrl))?.id).toBe(newId);
-    expect(await context('alice', a.id, [newId])).toMatchObject({ lockedWorkIds: [newId] });
+    expect(await context('alice', a.id, [newId])).toMatchObject({ duplicateDismissedWorkIds: [newId], lockedWorkIds: [] });
+    expect(await context('bob', a.id, [newId])).toMatchObject({ duplicateDismissedWorkIds: [], lockedWorkIds: [] });
     const app = createWebApp({ repo, defaultUserHandle: 'alice', allowLiveFetch: false });
     const post = (route: string, input: unknown) => app.request(`/@alice/works/${a.id}/${route}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(input),
     });
-    expect((await post('merge', { otherWorkId: newId, primaryWorkId: a.id })).status).toBe(409);
     expect((await post('sources', { sourceInput: 'steam:123' })).status).toBe(409);
+  });
+
+  it('finds a split work through manual editor search and allows an explicit re-merge', async () => {
+    const { repo, a, b, mutate, context, mark } = await setup();
+    await mark('alice', a, 5);
+    await mark('alice', b, 2);
+    const ref = b.sourceRefs[0];
+    await mutate('alice', a.id, { kind: 'merge', otherWorkId: b.id, primaryWorkId: a.id });
+    const split = await mutate('alice', a.id, { kind: 'split', sourceRefId: ref.id });
+    if (!split.ok || !split.workId) throw new Error('Expected split');
+    const id = split.workId;
+    expect(await context('alice', a.id, [id])).toMatchObject({ duplicateDismissedWorkIds: [id], lockedWorkIds: [] });
+
+    const app = createWebApp({ repo, defaultUserHandle: 'alice', allowLiveFetch: false });
+    const base = `/@alice/works/${a.id}`;
+    const editor = await app.request(`${base}/edit?tab=media`);
+    expect(editor.status).toBe(200);
+    const win = new Window({ url: `https://touched.page${base}/edit?tab=media`, settings: { disableJavaScriptEvaluation: true, disableCSSFileLoading: true } });
+    try {
+      win.document.write(await editor.text());
+      new Function('window', 'document', 'location', 'fetch', 'showToast', renderWorkEditMergeScript())(
+        win, win.document, win.location, vi.fn(), vi.fn(),
+      );
+      expect(win.document.querySelector(`[data-merge-suggestion="${id}"]`)).toBeNull();
+      win.document.querySelector<import('happy-dom').HTMLElement>('[data-merge-search]')!.click();
+      const input = win.document.querySelector<import('happy-dom').HTMLInputElement>('[data-merge-search-input]')!;
+      await vi.waitFor(() => expect(win.document.activeElement).toBe(input));
+      input.value = ref.extractedTitle!;
+      input.dispatchEvent(new win.Event('input', { bubbles: true }));
+      const found = win.document.querySelector(`[data-merge-results] [data-merge-pick="${id}"]`);
+      expect(found).not.toBeNull();
+      const response = await app.request(`${base}/merge`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ otherWorkId: found!.getAttribute('data-merge-pick'), primaryWorkId: a.id }),
+      });
+      expect(response.status).toBe(200);
+      const result = await response.json() as { revisionId: string; mergedWorkId: string };
+      expect(result.mergedWorkId).toBe(a.id);
+      expect(await repo.resolveWorkKey(id)).toEqual({ matchedVia: 'merged', canonicalKey: a.id });
+      expect(await mutate('alice', a.id, { kind: 'undo', revisionId: result.revisionId })).toMatchObject({ ok: true });
+      expect(await context('alice', a.id, [id])).toMatchObject({ duplicateDismissedWorkIds: [], lockedWorkIds: [] });
+    } finally {
+      await win.happyDOM.close();
+    }
   });
 
   it('restores the pre-merge secondary metadata once without changing the current primary state', async () => {

@@ -322,6 +322,11 @@ ${renderCatalogLinkRankingScript()}
             altTitles: candidate.altTitles,
             localizedTitles: candidate.localizedTitles || candidate.altTitles,
             coverUrl,
+            backdropUrl: candidate.backdropUrl,
+            mediaType: candidate.mediaType,
+            subtype: candidate.subtype,
+            creator: candidate.creator,
+            releaseYear: candidate.releaseYear,
             isNsfw: isCatalogCandidateNsfw(candidate),
           }),
         })

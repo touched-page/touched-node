@@ -31,6 +31,11 @@ export function renderSoftNavDomHelpersScript(): string {
         if (backdrop) backdrop.hidden = true;
       };
 
+      const normalizeSoftNavPath = (p) => {
+        const raw = String(p || '/');
+        return raw.length > 1 ? raw.replace(/\\/+$/, '') : '/';
+      };
+
       const applyOptimisticHeaderState = (anchorEl, targetUrl, routeKind) => {
         const brand = document.querySelector('.site-header .brand-logo');
         const nav = document.querySelector('.header-space-tabs');
@@ -38,27 +43,53 @@ export function renderSoftNavDomHelpersScript(): string {
         const prevActive = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
         const fromX = prevActive && typeof measureGliderTarget === 'function' ? measureGliderTarget(nav, prevActive).x : null;
 
-        if (routeKind === 'discover' && targetUrl.pathname === '/') {
+        const curPath = normalizeSoftNavPath(location.pathname);
+        const targetPath = normalizeSoftNavPath(targetUrl.pathname);
+        const isSameRoutePath = curPath === targetPath;
+
+        if (routeKind === 'discover' && targetPath === '/') {
           if (brand) brand.classList.add('is-active');
-          if (nav && triggers.length && !triggers.some((t) => t.hasAttribute('data-discover-tab-switch'))) {
-            nav.classList.add('is-soft-nav-pending');
-            triggers.forEach((t) => t.classList.remove('is-active'));
-            if (typeof syncLiquidGlider === 'function') syncLiquidGlider(null);
+          if (!isSameRoutePath) {
+            // Retain origin pill active indicator untouched until swap for a single continuous FLIP morph.
+            return;
           }
+        } else if (brand) {
+          brand.classList.remove('is-active');
+        }
+
+        if (!isSameRoutePath || !nav || nav.classList.contains('is-global-page') || !triggers.length) {
+          // Cross-route or return-link navigation: keep origin active glyph & glider intact until swap.
           return;
         }
 
         let matchedTab = null;
-        if (anchorEl && nav && nav.contains(anchorEl) && anchorEl.classList.contains('np-tab-trigger')) {
-          matchedTab = anchorEl;
-        } else if (triggers.length) {
+        if (
+          anchorEl &&
+          nav.contains(anchorEl) &&
+          anchorEl.classList.contains('np-tab-trigger') &&
+          !anchorEl.hasAttribute('data-pill-return-link')
+        ) {
+          const anchorHref = anchorEl.getAttribute('href') || '';
+          let anchorSamePath = true;
+          if (anchorHref) {
+            try {
+              anchorSamePath = normalizeSoftNavPath(new URL(anchorHref, location.href).pathname) === curPath;
+            } catch (error) {
+              console.warn('[touched.page] Optimistic header anchor URL check skipped:', error);
+              anchorSamePath = false;
+            }
+          }
+          if (anchorSamePath) matchedTab = anchorEl;
+        } else {
           const targetRel = targetUrl.pathname + targetUrl.search;
           const meAltRel = routeKind === 'space-profile' ? targetUrl.pathname + '?tab=me' : '';
           matchedTab = triggers.find((btn) => {
+            if (btn.hasAttribute('data-pill-return-link')) return false;
             const href = btn.getAttribute('href');
             if (!href) return false;
             try {
               const u = new URL(href, location.href);
+              if (normalizeSoftNavPath(u.pathname) !== curPath) return false;
               const rel = u.pathname + u.search;
               return rel === targetRel || (meAltRel && rel === meAltRel);
             } catch (error) {
@@ -68,19 +99,14 @@ export function renderSoftNavDomHelpersScript(): string {
           }) || null;
         }
 
-        if (brand) brand.classList.remove('is-active');
         if (matchedTab) {
-          if (nav) nav.classList.remove('is-soft-nav-pending');
+          nav.classList.remove('is-soft-nav-pending');
           triggers.forEach((btn) => {
             const active = btn === matchedTab;
             btn.classList.toggle('is-active', active);
             if (btn.getAttribute('role') === 'tab') btn.setAttribute('aria-selected', String(active));
           });
           if (typeof syncLiquidGlider === 'function') syncLiquidGlider(fromX);
-        } else if (triggers.length) {
-          if (nav) nav.classList.add('is-soft-nav-pending');
-          triggers.forEach((btn) => btn.classList.remove('is-active'));
-          if (typeof syncLiquidGlider === 'function') syncLiquidGlider(null);
         }
       };
 
@@ -105,6 +131,7 @@ export function renderSoftNavDomHelpersScript(): string {
           try { pageMountAbort.abort(); } catch (error) { console.warn('[touched.page] Page mount abort fallback:', error); }
           pageMountAbort = null;
         }
+        if (typeof cancelActivePillMorph === 'function') cancelActivePillMorph();
         if (typeof teardownNavGliderObservers === 'function') teardownNavGliderObservers();
         if (typeof teardownDiscoverInfiniteObserver === 'function') teardownDiscoverInfiniteObserver();
       };
@@ -118,6 +145,11 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof syncThemeUi === 'function') syncThemeUi();
         if (typeof initCustomSelects === 'function') initCustomSelects();
         if (typeof initNavGliderMount === 'function') initNavGliderMount(signal);
+        if (pendingPillMorphSnapshot !== undefined) {
+          const morphSnap = pendingPillMorphSnapshot;
+          pendingPillMorphSnapshot = undefined;
+          if (typeof playPillMorph === 'function') playPillMorph(morphSnap);
+        }
         if (typeof window.__tpMountMobileSticky === 'function') window.__tpMountMobileSticky();
         if (typeof initViewerMutesMount === 'function') initViewerMutesMount();
         if (typeof initDiscoverInfiniteMount === 'function') initDiscoverInfiniteMount();
@@ -154,6 +186,10 @@ export function renderSoftNavDomHelpersScript(): string {
         const curMain = document.querySelector('main.page-container');
         if (!nextMain || !curMain) return false;
 
+        const beforePillSnapshot = typeof capturePillMorphSnapshot === 'function'
+          ? capturePillMorphSnapshot()
+          : null;
+
         cleanupTransientOverlays();
         teardownCurrentPage();
 
@@ -173,6 +209,7 @@ export function renderSoftNavDomHelpersScript(): string {
           syncElementDataAttrs(curHeader, nextHeader);
           curHeader.innerHTML = nextHeader.innerHTML;
         }
+        pendingPillMorphSnapshot = beforePillSnapshot;
 
         curMain.removeAttribute('aria-busy');
         curMain.className = nextMain.className;

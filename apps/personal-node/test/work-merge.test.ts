@@ -7,7 +7,7 @@ const ownerKey = 'tp_live_test_owner_merge_case';
 const origin = 'http://127.0.0.1:4411';
 
 describe('personal node duplicate work operations', () => {
-  it('persists dismissal, redirects and lossless guarded undo across reopen', async () => {
+  it('clears dismissal and persists redirects and lossless guarded undo across reopen', async () => {
     const dataDir = mkdtempSync('/tmp/opencode/pn-merge-');
     let node: Awaited<ReturnType<typeof createPersonalNode>> | undefined;
     try {
@@ -36,6 +36,7 @@ describe('personal node duplicate work operations', () => {
       expect(await node.repo.mutateWorkMerge('owner', primary, { kind: 'dismiss', otherWorkId: secondary })).toMatchObject({ ok: true });
       expect(await node.repo.mutateWorkMerge('other', primary, action)).toMatchObject({ ok: false, status: 403 });
       expect(await node.repo.mutateWorkMerge('owner', primary, action)).toMatchObject({ ok: false, status: 422 });
+      expect(await node.repo.getWorkMergeContext('owner', secondary, [primary])).toMatchObject({ duplicateDismissedWorkIds: [primary] });
       const merged = await node.repo.mutateWorkMerge('owner', primary, { ...action, reviewChoice: 'concat' });
       expect(merged).toMatchObject({ ok: true, mergedWorkId: primary, revisionId: expect.any(String) });
       if (!merged.ok || !merged.revisionId) throw new Error('Expected revision');
@@ -55,7 +56,7 @@ describe('personal node duplicate work operations', () => {
       expect(redirect.status).toBe(301);
       expect(redirect.headers.get('location')).toBe(`/works/${primary}?tab=reviews`);
       expect(await node.repo.mutateWorkMerge('owner', primary, { kind: 'undo', revisionId: merged.revisionId })).toMatchObject({ ok: true, workId: primary });
-      expect(await node.repo.getWorkMergeContext('owner', secondary, [primary])).toMatchObject({ duplicateDismissedWorkIds: [primary] });
+      expect(await node.repo.getWorkMergeContext('owner', secondary, [primary])).toMatchObject({ duplicateDismissedWorkIds: [] });
       const restored = await node.repo.exportBackup();
       expect(restored.states).toEqual(before.states);
       expect(restored.works).toEqual(before.works);
@@ -117,10 +118,12 @@ describe('personal node duplicate work operations', () => {
       });
       expect((await node.repo.searchWorks('', { viewerHandle: 'owner' })).map(work => work.id).sort()).toEqual([a.work.id, id].sort());
       expect((await node.repo.getTopicPageData(topic.topic.id, null))?.items).toEqual([]);
-      expect(await node.repo.getWorkMergeContext('owner', a.work.id, [id])).toMatchObject({ lockedWorkIds: [id] });
-      expect((await post('merge', { otherWorkId: id, primaryWorkId: a.work.id })).status).toBe(409);
+      expect(await node.repo.getWorkMergeContext('owner', a.work.id, [id])).toMatchObject({
+        duplicateDismissedWorkIds: [id], lockedWorkIds: [],
+      });
       expect((await post('sources', { sourceInput: 'steam:123' })).status).toBe(409);
       expect(await node.repo.mutateWorkMerge('owner', id, { kind: 'split', sourceRefId: a.sourceRef.id })).toMatchObject({ ok: false, status: 400 });
+      expect((await post('merge', { otherWorkId: id, primaryWorkId: a.work.id })).status).toBe(200);
     } finally {
       await node.close();
     }
@@ -183,7 +186,7 @@ describe('personal node duplicate work operations', () => {
         summary_note: '', custom_title: null, visibility: 'private',
       });
 
-      // Simulate reattachment retaining the same source ID, bypassing the intentional merge block.
+      // Simulate reattachment retaining the same source ID, without a new merge revision.
       await node.db.query(`UPDATE source_refs SET work_id = $1 WHERE id = $2`, [primary, linked.sourceRef.id]);
       await node.db.query(`DELETE FROM works WHERE id = $1`, [id]);
       const resplit = await split();
@@ -192,6 +195,44 @@ describe('personal node duplicate work operations', () => {
         primary_source_ref_id: linked.sourceRef.id, system_list: 'ready', rating: null,
         summary_note: '', custom_title: null, visibility: 'private',
       });
+    } finally {
+      await node.close();
+    }
+  }, 30_000);
+
+  it('keeps genuine hard locks but clears a historical owner split lock on manual re-merge', async () => {
+    const node = await createPersonalNode({ dataDir: ':memory:', ownerKey });
+    try {
+      const a = await node.repo.captureWork({ namespace: 'steam', externalId: '123', title: 'Same Title' });
+      const b = await node.repo.captureWork({ namespace: 'bangumi', externalId: '456', title: 'Same Title' });
+      if (!a.ok || !b.ok) throw new Error('Expected works');
+      const primary = a.work.id;
+      const merge = (otherWorkId: string) => node.repo.mutateWorkMerge('owner', primary, {
+        kind: 'merge', otherWorkId, primaryWorkId: primary,
+      });
+      expect(await merge(b.work.id)).toMatchObject({ ok: true });
+      const split = await node.repo.mutateWorkMerge('owner', primary, { kind: 'split', sourceRefId: b.sourceRef.id });
+      if (!split.ok || !split.workId) throw new Error('Expected split');
+      const detached = split.workId;
+      expect(await node.db.queryAll('SELECT decision FROM work_merge_pairs')).toEqual([{ decision: 'dismissed' }]);
+      expect(await node.db.queryAll('SELECT * FROM work_source_merge_blocks')).toEqual([]);
+
+      await node.db.query(`UPDATE work_merge_pairs SET decision = 'do_not_merge'`);
+      expect(await node.repo.getWorkMergeContext('owner', primary, [detached])).toMatchObject({ lockedWorkIds: [detached] });
+      expect(await merge(detached)).toMatchObject({ ok: false, status: 409, error: 'work_merge_blocked' });
+
+      // Previous releases wrote both the hard pair and source-pair rows at split time.
+      await node.db.query(
+        `INSERT INTO work_source_merge_blocks (source_a_id, source_b_id)
+         VALUES (LEAST($1::text,$2::text), GREATEST($1::text,$2::text))`, [a.sourceRef.id, b.sourceRef.id],
+      );
+      expect(await node.repo.getWorkMergeContext('owner', primary, [detached])).toMatchObject({
+        duplicateDismissedWorkIds: [detached], lockedWorkIds: [],
+      });
+      expect(await merge(detached)).toMatchObject({ ok: true, mergedWorkId: primary });
+      expect(await node.repo.resolveWorkKey(detached)).toEqual({ canonicalKey: primary, matchedVia: 'merged' });
+      expect(await node.db.queryAll('SELECT * FROM work_merge_pairs')).toEqual([]);
+      expect(await node.db.queryAll('SELECT * FROM work_source_merge_blocks')).toEqual([]);
     } finally {
       await node.close();
     }

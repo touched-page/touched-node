@@ -2,12 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Window, type HTMLElement as HappyElement, type HTMLInputElement as HappyInput } from 'happy-dom';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  createWebApp,
-  GLOBAL_STUDY_CSS,
-  type CreateWebAppOptions,
-  type DemoWork,
-} from '../src/index.js';
+import { createWebApp, GLOBAL_STUDY_CSS, type CreateWebAppOptions, type DemoWork } from '../src/index.js';
 import { renderTopicPage } from '../src/views/topic-page.view.js';
 import { renderWorkPageHtml } from '../src/views/work.view.js';
 import { renderLibraryWorkbenchClicks } from '../src/client/library-workbench-clicks.js';
@@ -15,13 +10,7 @@ import { renderLibraryWorkbenchEvents } from '../src/client/library-workbench-ev
 
 function createIsolatedApp(opts: Partial<CreateWebAppOptions> = {}) {
   const dir = mkdtempSync('/tmp/opencode/wave4-studio-overlay-');
-  const app = createWebApp({
-    persistFilePath: join(dir, 'state.json'),
-    defaultUserHandle: 'lin',
-    enableDemoAuth: true,
-    allowLiveFetch: false,
-    ...opts,
-  });
+  const app = createWebApp({ persistFilePath: join(dir, 'state.json'), defaultUserHandle: 'lin', enableDemoAuth: true, allowLiveFetch: false, ...opts });
   return { app, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
@@ -46,45 +35,37 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
       try {
         expect(libParsed.doc.getElementById('pn-add-work-dialog')).toBeNull();
         expect(libParsed.doc.querySelector('.pn-sidebar-toprow [data-add-work-link]')?.getAttribute('href')).toBe('/works/search?from=library');
-      } finally {
-        await libParsed.close();
-      }
+      } finally { await libParsed.close(); }
 
       const studioHtml = await (await signed.app.request('/works/search?from=library', { headers: { accept: 'text/html' } })).text();
       const { doc, close } = parseDoc(studioHtml, 'http://localhost/works/search?from=library');
       try {
+        const pillItems = Array.from(doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
+        expect(pillItems.map(el => el.textContent?.trim())).toEqual(['库', '搜索', '新建']);
+        expect(pillItems[0].getAttribute('href')).toBe('/@lin?tab=library');
+        expect(pillItems[0].getAttribute('data-pill-return-link')).toBe('works-search');
         const pillTabs = Array.from(doc.querySelectorAll('.header-space-tabs [data-ws-studio-tab]'));
         expect(pillTabs.map(el => el.getAttribute('data-ws-studio-tab'))).toEqual(['search', 'create']);
-        expect(pillTabs.map(el => el.textContent?.trim())).toEqual(['搜索目录', '手动新建']);
+        expect(pillTabs.map(el => el.textContent?.trim())).toEqual(['搜索', '新建']);
         expect(pillTabs[0].getAttribute('aria-selected')).toBe('true');
         expect(pillTabs[1].getAttribute('aria-selected')).toBe('false');
-
-        const backBtn = doc.querySelector('a[data-ws-back-library]');
-        expect(backBtn?.getAttribute('href')).toBe('/@lin?tab=library');
-        expect(backBtn?.textContent?.trim()).toBe('← 返回库');
+        expect(doc.querySelector('.tp-ws-head')).toBeNull();
+        expect(doc.querySelector('a[data-ws-back-library]')).toBeNull();
 
         const searchPanel = doc.querySelector('[data-ws-panel="search"]') as HappyElement;
         const createPanel = doc.querySelector('[data-ws-panel="create"]') as HappyElement;
         expect(searchPanel.hidden).toBe(false);
         expect(createPanel.hidden).toBe(true);
-
         const createSelects = Array.from(createPanel.querySelectorAll('select'));
         expect(createSelects.length).toBeGreaterThanOrEqual(2);
-        for (const sel of createSelects) {
-          expect(sel.hasAttribute('data-tp-select')).toBe(true);
-        }
+        for (const sel of createSelects) expect(sel.hasAttribute('data-tp-select')).toBe(true);
 
-        // Interactive tab click toggles Search | Create studio panels cleanly
         (pillTabs[1] as unknown as HappyElement).click();
         expect(searchPanel.hidden).toBe(true);
         expect(createPanel.hidden).toBe(false);
         expect(pillTabs[1].getAttribute('aria-selected')).toBe('true');
-      } finally {
-        await close();
-      }
-    } finally {
-      signed.cleanup();
-    }
+      } finally { await close(); }
+    } finally { signed.cleanup(); }
 
     const guest = createIsolatedApp({ defaultUserHandle: null });
     try {
@@ -95,12 +76,8 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
         expect(doc.querySelector('[data-ws-panel="create"]')).toBeNull();
         expect(doc.querySelector('[data-ws-back-library]')).toBeNull();
         expect(doc.querySelector('[data-ws-guest-hint] a[href="/login?returnTo=/works/search"]')).not.toBeNull();
-      } finally {
-        await close();
-      }
-    } finally {
-      guest.cleanup();
-    }
+      } finally { await close(); }
+    } finally { guest.cleanup(); }
   });
 
   it('2. 1-Click 关联已有 interactive flow (HappyDOM): opens .tp-ws-link-popover, calls POST /works/:id/link-source, updates linked/proposed badge, clears cache & fires Toast', async () => {
@@ -472,35 +449,19 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
         expect(pills).toContain('#侦探');
         expect(pills).toContain('#哲学');
         expect(pills).not.toContain('#冷门个人标签');
-      } finally {
-        await over3Doc.close();
-      }
+      } finally { await over3Doc.close(); }
 
-      // Direct renderWorkPageHtml check when communityTags prop is provided
       const workObj: DemoWork = app.store.state.works['disco-elysium'];
-      const directWorkDoc = parseDoc(
-        renderWorkPageHtml({
-          display: { locale: 'zh-CN', viewer: null, avatars: {} },
-          work: workObj,
-          relatedWorks: [],
-          impressions: [],
-          articles: [],
-          alsoLikedStates: [],
-          communityTags: [{ tag: '神作叙事', count: 4 }, { tag: '意识流', count: 3 }],
-          worksMap: { [workObj.id]: workObj },
-          viewerWorkState: null,
-          langParam: 'all',
-          sort: 'top',
-        }),
-      );
+      const directWorkDoc = parseDoc(renderWorkPageHtml({
+        display: { locale: 'zh-CN', viewer: null, avatars: {} }, work: workObj, relatedWorks: [],
+        impressions: [], articles: [], alsoLikedStates: [],
+        communityTags: [{ tag: '神作叙事', count: 4 }, { tag: '意识流', count: 3 }],
+        worksMap: { [workObj.id]: workObj }, viewerWorkState: null, langParam: 'all', sort: 'top',
+      }));
       try {
         const pills = Array.from(directWorkDoc.doc.querySelectorAll('.tp-work-community-tag')).map(el => el.textContent?.trim());
         expect(pills).toEqual(['#神作叙事', '#意识流']);
-      } finally {
-        await directWorkDoc.close();
-      }
-    } finally {
-      cleanup();
-    }
+      } finally { await directWorkDoc.close(); }
+    } finally { cleanup(); }
   });
 });

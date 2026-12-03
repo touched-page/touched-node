@@ -80,6 +80,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
     let gliderAnimatingUntil = 0;
     let gliderAnimTimer = 0;
     let gliderDeferredTimer = 0;
+    let gliderMorphLocked = false;
     let lastGliderActiveBtn = null;
     const measureGliderTarget = (nav, btn) => {
       const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
@@ -91,10 +92,32 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       };
     };
     const isGliderAnimating = (glider) => Boolean(
-      (glider && (glider.classList.contains('is-stretching') || glider.classList.contains('is-animating')) && Date.now() < gliderAnimatingUntil)
+      gliderMorphLocked
+      || (glider && (glider.classList.contains('is-stretching') || glider.classList.contains('is-animating')) && Date.now() < gliderAnimatingUntil)
       || Date.now() < gliderAnimatingUntil
     );
+    const lockLiquidGliderForMorph = (durationMs) => {
+      gliderMorphLocked = true;
+      gliderAnimatingUntil = Math.max(gliderAnimatingUntil, Date.now() + Math.max(80, Number(durationMs || 0) || 320));
+      if (gliderDeferredTimer) { clearTimeout(gliderDeferredTimer); gliderDeferredTimer = 0; }
+    };
+    const releaseLiquidGliderAfterMorph = (resync = true) => {
+      gliderMorphLocked = false;
+      gliderAnimatingUntil = 0;
+      if (gliderDeferredTimer) { clearTimeout(gliderDeferredTimer); gliderDeferredTimer = 0; }
+      if (resync) syncLiquidGliderPassive();
+    };
+    const syncWorkEditCardTitle = () => {
+      const activeBtn = document.querySelector('.header-space-tabs [data-work-edit-tab].is-active');
+      const activeTab = activeBtn ? activeBtn.getAttribute('data-work-edit-tab') : '';
+      if (!activeTab) return;
+      document.querySelectorAll('[data-work-edit-title-for]').forEach((el) => { el.hidden = el.getAttribute('data-work-edit-title-for') !== activeTab; });
+    };
     const syncLiquidGlider = (fromX = null) => {
+      syncWorkEditCardTitle();
+      if (fromX !== null && typeof window.__tpCancelPillMorph === 'function') {
+        window.__tpCancelPillMorph();
+      }
       const nav = document.querySelector('.header-space-tabs');
       const glider = nav ? nav.querySelector('[data-liquid-glider]') : null;
       const activeBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
@@ -186,6 +209,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       if (gliderSyncRaf) { cancelAnimationFrame(gliderSyncRaf); gliderSyncRaf = 0; }
       if (gliderAnimTimer) { clearTimeout(gliderAnimTimer); gliderAnimTimer = 0; }
       if (gliderDeferredTimer) { clearTimeout(gliderDeferredTimer); gliderDeferredTimer = 0; }
+      gliderMorphLocked = false;
       gliderAnimatingUntil = 0;
     };
     window.addEventListener('load', () => syncLiquidGliderPassive());
@@ -197,6 +221,9 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
     const switchSpaceTab = (target) => {
       const panels = document.querySelectorAll('[data-np-tab-panel]');
       if (!panels.length) return false;
+      const hasTargetPanel = Array.from(panels).some((p) => p.getAttribute('data-np-tab-panel') === target);
+      if (!hasTargetPanel) return false;
+      if (typeof window.__tpCancelPillMorph === 'function') window.__tpCancelPillMorph();
       const nav = document.querySelector('.header-space-tabs');
       const prevBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
       const prevTab = prevBtn ? prevBtn.getAttribute('data-np-tab-btn') : 'me';
@@ -225,6 +252,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         history.replaceState(history.state, '', nextUrl.href);
         if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
       } catch (error) { console.warn('[touched.page] Fallback:', error); }
+      syncHeaderSettingsHref();
       if (typeof syncExternalNodesPanelVisibility === 'function') syncExternalNodesPanelVisibility(target);
       if (typeof applyDiscoverFilters === 'function') applyDiscoverFilters();
       requestAnimationFrame(syncWebScrollbar);
@@ -232,18 +260,36 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       return true;
     };
 ${NAV_SCROLLBAR_SCRIPT}
+    const syncHeaderSettingsHref = () => {
+      const link = document.querySelector('[data-header-settings-link]');
+      if (!link || typeof location === 'undefined') return;
+      const isPn = Boolean(document.querySelector('[data-header-cloud-link], [data-header-lock-btn]'));
+      const p = (location.pathname || '/').replace(/\\/+$/, '') || '/';
+      const sp = new URLSearchParams(location.search || '');
+      const tab = (sp.get('tab') || '').toLowerCase();
+      const ownHandle = (${JSON.stringify(config.currentUserHandle || '')}).toLowerCase();
+      let nextHref = '/settings';
+      if (isPn) {
+        if (p === '/discover') nextHref = '/settings?from=discover';
+        else if (p === '/' && tab === 'library') nextHref = '/settings?from=library';
+      } else {
+        if (p === '/' || p === '/discover') nextHref = '/settings?from=discover';
+        else if (ownHandle && p.toLowerCase() === '/@' + encodeURIComponent(ownHandle).toLowerCase() && tab === 'library') nextHref = '/settings?from=library';
+      }
+      if (link.getAttribute('href') !== nextHref) link.setAttribute('href', nextHref);
+    };
     const getVisiblePillTabs = () => {
       const nav = document.querySelector('.header-space-tabs');
       if (!nav || getComputedStyle(nav).display === 'none') return [];
       return Array.from(nav.querySelectorAll('.np-tab-trigger'));
     };
     const activatePillTabByElement = (targetBtn) => {
-      if (!targetBtn) return false;
+      if (!targetBtn || targetBtn.hasAttribute('data-pill-return-link')) return false;
       const npTarget = targetBtn.getAttribute('data-np-tab-btn');
       if (npTarget && document.querySelectorAll('[data-np-tab-panel]').length > 0) {
         return switchSpaceTab(npTarget);
       }
-      if (targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-discover-tab-switch')) {
+      if (targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-discover-tab-switch') || targetBtn.hasAttribute('data-ws-studio-tab')) {
         targetBtn.click();
         return true;
       }
@@ -252,6 +298,8 @@ ${NAV_SCROLLBAR_SCRIPT}
 
     const initNavGliderMount = (signal) => {
       teardownNavGliderObservers();
+      syncHeaderSettingsHref();
+      syncWorkEditCardTitle();
       syncLiquidGlider(null);
       requestAnimationFrame(syncLiquidGliderPassive);
       const observedGliderNav = document.querySelector('.header-space-tabs');
@@ -263,8 +311,10 @@ ${NAV_SCROLLBAR_SCRIPT}
         }
         if (typeof MutationObserver !== 'undefined') {
           gliderMo = new MutationObserver((records) => {
+            syncWorkEditCardTitle();
             const needsResync = records.some((rec) => {
-              if (rec.target === observedGliderNav || (rec.target && rec.target.hasAttribute && rec.target.hasAttribute('data-liquid-glider'))) return false;
+              if (rec.target === observedGliderNav || (rec.target && rec.target.hasAttribute && (rec.target.hasAttribute('data-liquid-glider') || rec.target.hasAttribute('data-tp-pill-ghost')))) return false;
+              if (rec.target && rec.target.closest && rec.target.closest('[data-tp-pill-ghost]')) return false;
               if (rec.type === 'attributes' && rec.attributeName === 'class') {
                 const prevCls = String(rec.oldValue || '').split(/\\s+/).filter(Boolean);
                 const nextCls = Array.from(rec.target.classList || []);
@@ -316,8 +366,12 @@ ${NAV_SCROLLBAR_SCRIPT}
             suppressNextPillClick = true;
             setTimeout(() => { suppressNextPillClick = false; }, 120);
             if (!targetBtn.classList.contains('is-active')) {
-              activatePillTabByElement(targetBtn);
-              if (!targetBtn.classList.contains('is-active')) syncLiquidGlider(lastX);
+              if (targetBtn.hasAttribute('data-pill-return-link')) {
+                targetBtn.click();
+              } else {
+                activatePillTabByElement(targetBtn);
+                if (!targetBtn.classList.contains('is-active')) syncLiquidGlider(lastX);
+              }
             } else {
               syncLiquidGlider(lastX);
             }
@@ -350,6 +404,7 @@ ${NAV_SCROLLBAR_SCRIPT}
           if (!isPillDragging) {
             if (Math.abs(ev.clientX - dragStartX) <= 6) return;
             isPillDragging = true;
+            if (typeof window.__tpCancelPillMorph === 'function') window.__tpCancelPillMorph();
             if (observedGliderNav.setPointerCapture) {
               try { observedGliderNav.setPointerCapture(ev.pointerId); hasPointerCapture = true; } catch (error) { console.warn('[touched.page] Fallback:', error); }
             }

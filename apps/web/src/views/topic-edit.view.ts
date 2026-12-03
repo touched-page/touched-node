@@ -25,8 +25,10 @@ import {
   resolvePersonalNsfw,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
-import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
+import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
+import { resolveTopicEditReturnContext } from '../utils/return-context.js';
 import {
   REVIEW_NOTE_MAX_WEIGHT,
   TIER_LABEL_MAX_WEIGHT,
@@ -44,6 +46,9 @@ export interface TopicEditViewModel {
   works: Record<string, DemoWork>;
   topic?: DemoTopic;
   preselectWorkId?: string;
+  from?: string;
+  referer?: string;
+  requestOrigin?: string;
 }
 
 export function renderTopicEditPage(vm: TopicEditViewModel): string {
@@ -56,7 +61,31 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     const mainLibStates = isGlobalTopic
       ? (study?.states ?? [])
       : (study?.states ?? []).filter((st) => getSystemList(st) !== 'archive');
-    const backHref = `/@${encodeURIComponent(handle)}?tab=library`;
+    const returnCtx = resolveTopicEditReturnContext({
+      from: vm.from,
+      referer: vm.referer,
+      requestOrigin: vm.requestOrigin,
+      handle,
+      topicId: topic?.id,
+      isGlobalTopic,
+      isPersonalNode: Boolean(currentPersonalNodeState()),
+    });
+    const backHref = returnCtx.href;
+    const customSpaceTabs: CustomSpaceTabItem[] = [
+      {
+        id: 'return',
+        label: returnCtx.label,
+        href: returnCtx.href,
+        active: false,
+        attrs: `data-pill-return-link="topic-edit" data-return-kind="${escapeHtml(returnCtx.kind)}"`,
+      },
+      {
+        id: returnCtx.kind === 'topic' ? 'edit' : 'topic',
+        label: returnCtx.activeLabel,
+        active: true,
+        attrs: 'aria-current="page" data-topic-edit-pill-current',
+      },
+    ];
     const formAction = topic
       ? `/@${escapeHtml(handle)}/topics/${escapeHtml(topic.id)}/edit`
       : `/@${escapeHtml(handle)}/topics`;
@@ -121,16 +150,8 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     ['audio', t('audio')],
   ];
 
-  const bodyHtml = `
-    <div class="pn-edit-shell">
-      <header class="pn-edit-topbar">
-        <div class="pn-edit-topbar-left">
-          <a href="${escapeHtml(backHref)}" class="pill pn-edit-back" title="${escapeHtml(t('library.backToLibrary'))}" aria-label="${escapeHtml(t('library.backToLibrary'))}">← ${t('workEdit.back')}</a>
-          <h1 class="serif-heading pn-edit-heading">${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}</h1>
-        </div>
-        ${
-          topic
-            ? `<div class="pn-topic-edit-actions-bar">
+  const topicActionsHtml = topic
+    ? `<div class="pn-topic-edit-actions-bar">
                 ${
                   !isGlobalTopic
                     ? `<button type="button" class="pill tp-icon-pill tp-icon-btn" data-copy-topic-url="/t/${escapeHtml(topic.id)}" title="${escapeHtml(t('topicPage.shareTopic'))}" aria-label="${escapeHtml(t('topicPage.shareTopic'))}">${shareLinkSvg}<span class="sr-only">${escapeHtml(t('topicPage.shareTopic'))}</span></button>
@@ -139,9 +160,11 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
                 }
                 <a href="/@${escapeHtml(handle)}?tab=library&view=tiermaker&topic=${escapeHtml(topic.id)}" class="pill pn-topic-tiermaker-link" data-topic-tiermaker-link>${t('library.tiermakerRankings')}</a>
               </div>`
-            : ''
-        }
-      </header>
+    : '';
+
+  const bodyHtml = `
+    <div class="pn-edit-shell">
+      <h1 class="sr-only">${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}</h1>
 
       <form method="POST" action="${formAction}" class="pn-topic-studio-layout" data-topic-edit-form>
         <input type="hidden" name="returnTo" value="${escapeHtml(backHref)}" />
@@ -229,6 +252,7 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
           <div class="pn-topic-picker-head">
             <div class="pn-topic-picker-titles">
               <h2 class="pn-topic-picker-title">${t('topicEdit.worksLabel')}</h2>
+              ${topicActionsHtml}
             </div>
             <div class="pn-topic-picker-controls">
               <input type="search" class="pn-edit-input pn-topic-search-input" data-topic-work-search placeholder="${t('library.searchByTitleOrTag')}" aria-label="${t('library.searchByTitleOrTag')}" />
@@ -295,6 +319,8 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     return renderPageLayout({
       title: `${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}${topic ? ` · ${topic.title}` : ''}`,
       activeNav: 'work',
+      customSpaceTabs,
+      customSpaceTabsLabel: topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle'),
       bodyHtml,
       locale: vm.display.locale,
       currentUser: vm.display.viewer,

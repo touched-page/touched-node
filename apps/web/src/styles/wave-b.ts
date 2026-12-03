@@ -135,14 +135,14 @@ export const WAVE_B_CSS = `
     .pn-edit-shell {
       padding: 0 0 calc(124px + env(safe-area-inset-bottom, 0px));
     }
-    .pn-edit-topbar {
-      position: sticky; top: 0; z-index: 45;
-      margin: 0 -0.75rem 0.25rem; padding: 0.55rem 0.75rem;
+    .pn-edit-card-bar {
+      position: sticky; top: 0; z-index: 45; box-sizing: border-box; width: auto; align-self: stretch;
+      margin: -0.85rem -0.75rem 0.35rem; padding: 0.52rem 0.75rem;
       background: color-mix(in srgb, var(--tp-bg-solid) 95%, transparent);
       backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--tp-border);
     }
-    html[data-theme="light"] .pn-edit-topbar {
+    html[data-theme="light"] .pn-edit-card-bar {
       background: rgba(244, 245, 248, 0.96);
     }
     .pn-edit-footer {

@@ -38,7 +38,7 @@ export interface CustomSpaceTabItem {
   id: string;
   label: string;
   badge?: string | number;
-  href: string;
+  href?: string;
   active?: boolean;
   role?: string;
   ariaSelected?: boolean;
@@ -105,6 +105,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const navHandle = options.studyHandle || currentUser?.handle || pnState?.ownerHandle || null;
   const activeProfileTab = options.activeProfileTab || 'me';
   const isVisitingOther = Boolean(!pnState && options.studyHandle && options.studyHandle !== currentUser?.handle);
+  const settingsHref = activeNav === 'discover' && !pnState ? '/settings?from=discover' : '/settings';
   const firstTabLabel = isVisitingOther ? escapeHtml(t('space.visitorTab')) : meLabel;
   const firstTabAriaAttrs = isVisitingOther
     ? ` aria-label="@${escapeHtml(options.studyHandle!)}" title="@${escapeHtml(options.studyHandle!)}"`
@@ -373,8 +374,9 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
           const selectedAttr = typeof tab.ariaSelected === 'boolean' ? ` aria-selected="${tab.ariaSelected ? 'true' : 'false'}"` : '';
           const discoverAttr = tab.discoverTab ? ` data-discover-tab-switch="${escapeHtml(tab.discoverTab)}"` : '';
           const extraAttrs = tab.attrs ? ` ${tab.attrs.trim()}` : '';
+          const hrefAttr = tab.href ? ` href="${escapeHtml(tab.href)}"` : '';
           const badgeHtml = tab.badge !== undefined && String(tab.badge) !== '' ? `<span class="np-tab-count">${escapeHtml(String(tab.badge))}</span>` : '';
-          return `<a href="${escapeHtml(tab.href)}" class="nav-link np-tab-trigger ${tab.active ? 'is-active' : ''}" data-np-tab-btn="${escapeHtml(tab.id)}"${roleAttr}${selectedAttr}${discoverAttr}${extraAttrs}>${escapeHtml(tab.label)}${badgeHtml}</a>`;
+          return `<a${hrefAttr} class="nav-link np-tab-trigger ${tab.active ? 'is-active' : ''}" data-np-tab-btn="${escapeHtml(tab.id)}"${roleAttr}${selectedAttr}${discoverAttr}${extraAttrs}>${escapeHtml(tab.label)}${badgeHtml}</a>`;
         }).join('\n        ')}
       </nav>` : '') : navHandle ? `<nav class="site-nav header-space-tabs ${activeNav === 'study' ? 'is-study-space' : 'is-global-page'}" aria-label="${t('personalSpace')}">
         <span class="liquid-nav-glider" data-liquid-glider aria-hidden="true"></span>
@@ -398,7 +400,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
                   <span class="dropdown-user-handle">${currentUser ? `@${escapeHtml(currentUser.handle)}` : (pnState ? unlockLabel : signIn)}</span>
                 </div>
               </a>
-              ${currentUser ? `<a href="/settings" class="dropdown-menu-item" data-header-settings-link>
+              ${currentUser ? `<a href="${settingsHref}" class="dropdown-menu-item" data-header-settings-link>
                 <span class="dropdown-item-left">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                   <span>${settings}</span>

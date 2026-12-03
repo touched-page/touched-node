@@ -71,6 +71,8 @@ export const PROFILE_CSS = `
   .header-space-tabs .np-tab-trigger:active {
     transform: scale(0.94);
   }
+  .header-space-tabs .np-tab-trigger[aria-current="page"] { cursor: default; }
+  .header-space-tabs .np-tab-trigger[aria-current="page"]:active { transform: none; }
   .header-space-tabs .np-tab-trigger.is-active {
     background: var(--tp-accent-soft); color: #F4F4F5; border-color: var(--tp-accent-border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     font-weight: 700;
