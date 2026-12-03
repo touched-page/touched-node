@@ -33,6 +33,8 @@ describe('Personal Node — Offline Catalog Overlay & Multi-Source Materialize (
     const auth = { authorization: 'Bearer test-node-owner', accept: 'text/html' };
     const page = await node.app.request('/works/search', { headers: auth });
     expect(await page.text()).toContain('data-catalog-edge-url="https://node-edge.example"');
+    const sharePage = await node.app.request('/share?url=https%3A%2F%2Franobedb.org%2Fseries%2F3336', { headers: auth });
+    expect(await sharePage.text()).toContain('data-catalog-edge-url="https://node-edge.example"');
     const legacy = await node.app.request('/works/catalog-search?q=test&providers=steam,bangumi', { headers: auth });
     expect(legacy.status).toBe(410);
     expect(await legacy.json()).toMatchObject({ error: 'catalog_search_removed' });
@@ -154,7 +156,30 @@ describe('Personal Node — Offline Catalog Overlay & Multi-Source Materialize (
     });
     expect(overlayJson.overlay['tmdb:movie/999']).toBeUndefined();
 
-    // 5. Settings page renders local-only BYOK card inside #settings-keys on Personal Node too
+    // 5. Materialize expanded Wave 10 verified sources (ranobedb, fanqie, 2dfan, ao3) offline
+    for (const payload of [
+      {
+        namespace: 'ranobedb', externalId: '3336', canonicalUrl: 'https://ranobedb.org/series/3336',
+        title: 'Mushoku Tensei', mediaType: 'book', subtype: 'light_novel', releaseYear: 2014,
+        coverUrl: 'https://images.ranobedb.org/pvwmfdMtLZn4dXkU.jpg', isNsfw: false,
+      },
+      {
+        namespace: 'fanqie', externalId: '7143038691944959011', canonicalUrl: 'https://fanqienovel.com/page/7143038691944959011',
+        title: '十日终焉', mediaType: 'book', subtype: 'web_novel', creator: '杀虫队队员', isNsfw: false,
+      },
+      {
+        namespace: '2dfan', externalId: '1', canonicalUrl: 'https://2dfan.com/subjects/1',
+        title: '白色相簿2', mediaType: 'game', subtype: 'visual_novel', isNsfw: true,
+      },
+    ]) {
+      const mat = await node.app.request('/works/catalog-materialize', jsonPost(payload, authHeaders));
+      expect(mat.status, await mat.clone().text()).toBe(200);
+      const body = (await mat.json()) as { ok: boolean; isNsfw: boolean };
+      expect(body.ok).toBe(true);
+      expect(body.isNsfw).toBe(payload.isNsfw);
+    }
+
+    // 6. Settings page renders local-only BYOK card inside #settings-keys on Personal Node too
     const settingsHtml = await (await node.app.request('/settings', { headers: authHeaders })).text();
     expect(settingsHtml).toContain('data-settings-catalog-byok');
     expect(settingsHtml).toContain('外部目录密钥');

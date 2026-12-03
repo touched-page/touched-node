@@ -78,7 +78,29 @@ export function renderCatalogRenderHelpersScript(): string {
     const resolveCatalogCoverSrc = (url, isNsfw) => {
       const raw = String(url || '').trim();
       if (!raw) return '';
-      return isNsfw ? raw : (TP_CATALOG_PROXY_RE.test(raw) ? '/api/proxy/image?url=' + encodeURIComponent(raw) : raw);
+      if (isNsfw) {
+        const m = /^\\/api\\/(?:proxy\\/image|image-proxy)\\?url=([^&]+)/i.exec(raw);
+        if (m && m[1]) {
+          try { return decodeURIComponent(m[1]); } catch (err) { console.warn('[touched.page] Proxy URL decode fallback:', err); return raw; }
+        }
+        return raw;
+      }
+      return TP_CATALOG_PROXY_RE.test(raw) ? '/api/proxy/image?url=' + encodeURIComponent(raw) : raw;
+    };
+    const TP_CATALOG_SUBTYPE_FALLBACKS = {
+      light_novel: 'Light Novel', web_novel: 'Web Novel', visual_novel: 'Visual Novel', podcast: 'Podcast', comic: 'Comic',
+    };
+    const pickDistinctAltTitle = (c, displayTitle) => {
+      const norm = String(displayTitle || '').trim().toLowerCase();
+      const pool = [];
+      if (typeof c.originalTitle === 'string' && c.originalTitle.trim()) pool.push(c.originalTitle.trim());
+      if (c.altTitles && typeof c.altTitles === 'object') {
+        Object.values(c.altTitles).forEach((arr) => {
+          if (Array.isArray(arr)) arr.forEach((v) => { if (typeof v === 'string' && v.trim()) pool.push(v.trim()); });
+        });
+      }
+      for (const item of pool) { if (item.toLowerCase() !== norm) return item; }
+      return '';
     };
     const estEditorialCharW = (ch) => {
       const cp = ch.codePointAt(0) || 0;
@@ -258,12 +280,19 @@ export function renderCatalogRenderHelpersScript(): string {
         const existingId = String(c.existingPublicId || c.existingWorkId || '').trim();
         const existingHref = existingId ? ('/works/' + encodeURIComponent(existingId)) : '';
         const ns = String(c.namespace || '').trim().toLowerCase();
+        const isPersonalSource = c.sourceVerified === false || ns === 'web' || ns === 'podcast_rss';
         const sourceMeta = TP_CATALOG_SOURCE_META[ns];
         const sourceName = String(c.sourceName || sourceMeta?.name || ns || '').trim();
         const badgeHtml = '<span class="tp-catalog-source-badge" aria-hidden="true">' + renderSourceBadgeSvgClient(c.badge || sourceMeta?.badge || null) + '</span>';
-        const mediaText = TP_CATALOG_MEDIA_LABELS[c.mediaType] || TP_CATALOG_MEDIA_LABELS[c.category] || c.mediaType || '';
+        const personalTagHtml = isPersonalSource ? '<span class="tp-catalog-personal-tag">' + escapeClientHtml(TP_CATALOG_STR.personalLinkTag) + '</span>' : '';
+        const subKey = String(c.subtype || '').trim().toLowerCase();
+        const mediaText = (subKey && (TP_CATALOG_MEDIA_LABELS[subKey] || TP_CATALOG_SUBTYPE_FALLBACKS[subKey]))
+          || TP_CATALOG_MEDIA_LABELS[c.mediaType] || TP_CATALOG_MEDIA_LABELS[c.category]
+          || (subKey ? subKey.replace(/_/g, ' ') : '') || c.mediaType || '';
         const isSquareArtwork = c.mediaType === 'audio' || c.category === 'audio';
         const subParts = [sourceName, String(c.creator || c.creatorText || '').trim(), Number(c.releaseYear) > 0 ? String(c.releaseYear) : '', mediaText].filter(Boolean);
+        const altTitle = c._fromUrlExtract ? pickDistinctAltTitle(c, title) : '';
+        const altTitleHtml = altTitle ? '<div class="tp-catalog-alt-title">' + escapeClientHtml(altTitle) + '</div>' : '';
         const coverHtml = buildCatalogCoverWrapHtml({ wrapClass, imgClass, coverUrl: c.coverUrl || '', coverFallbackUrl: c.coverFallbackUrl || c.fallbackCoverUrl || '', isNsfw, isSquareArtwork, title, subLabel: mediaText, href: existingHref });
         const titleEl = existingHref
           ? '<a href="' + escapeClientHtml(existingHref) + '" class="tp-catalog-item-title-link" data-catalog-title-slot>' + escapeClientHtml(title) + '</a>'
@@ -274,7 +303,7 @@ export function renderCatalogRenderHelpersScript(): string {
             ? '<a href="' + escapeClientHtml(existingHref) + '" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</a>'
             : '<span class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</span>') + '</div>';
         } else {
-          const linkBtnHtml = !existingId
+          const linkBtnHtml = !existingId && !isPersonalSource
             ? '<button type="button" class="tp-btn-outline tp-btn-sm tp-catalog-link-existing-btn" data-catalog-link-existing="' + escapeClientHtml(key) + '" aria-haspopup="dialog" aria-expanded="false">' + escapeClientHtml(TP_CATALOG_STR.linkExistingBtn) + '</button>'
             : '';
           const addBtnHtml = '<button type="button" class="tp-btn-solid tp-btn-sm tp-catalog-materialize-btn" data-catalog-materialize="' + escapeClientHtml(key) + '">' + escapeClientHtml(TP_CATALOG_STR.addBtn) + '</button>';
@@ -283,7 +312,8 @@ export function renderCatalogRenderHelpersScript(): string {
         const existingAttr = existingId ? ' data-catalog-existing-id="' + escapeClientHtml(existingId) + '"' : '';
         return '<div class="tp-catalog-row" role="listitem" data-catalog-namespace="' + escapeClientHtml(ns) + '" data-catalog-source-name="' + escapeClientHtml(sourceName) + '"' + existingAttr + '>'
           + coverHtml + '<div class="tp-catalog-meta"><div class="tp-catalog-item-title-row">' + titleEl + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
-          + '<div class="tp-catalog-item-sub">' + badgeHtml + (subParts.length ? '<span class="tp-catalog-sub-text">' + escapeClientHtml(subParts.join(' · ')) + '</span>' : '') + '</div></div>'
+          + altTitleHtml
+          + '<div class="tp-catalog-item-sub">' + badgeHtml + personalTagHtml + (subParts.length ? '<span class="tp-catalog-sub-text">' + escapeClientHtml(subParts.join(' · ')) + '</span>' : '') + '</div></div>'
           + actionHtml + '</div>';
       }).join('');
     };

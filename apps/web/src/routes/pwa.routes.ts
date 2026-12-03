@@ -145,6 +145,7 @@ export function registerPwaRoutes(ctx: WebAppContext) {
         existingState,
         candidates,
         selectedViaCandidate,
+        catalogEdgeUrl: ctx.catalogEdgeUrl,
       }),
     );
   });
@@ -250,6 +251,7 @@ export function registerPwaRoutes(ctx: WebAppContext) {
           existingState: null,
           candidates: [],
           errorMessage: result.error,
+          catalogEdgeUrl: ctx.catalogEdgeUrl,
         }),
         400,
       );

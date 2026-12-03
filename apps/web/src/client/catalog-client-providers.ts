@@ -1,16 +1,21 @@
+import { VERIFIED_SOURCE_REGISTRY } from '../utils/verified-sources.js';
+import { renderCatalogClientExtraProvidersScript } from './catalog-client-extra.js';
+
+const COMPACT_SOURCE_META: Record<string, { name: string; badge: unknown }> = {};
+for (const def of VERIFIED_SOURCE_REGISTRY) {
+  const entry = { name: def.displayName, badge: def.badge };
+  COMPACT_SOURCE_META[def.namespace.toLowerCase()] = entry;
+  for (const alias of def.aliases ?? []) {
+    const key = alias.toLowerCase();
+    if (!COMPACT_SOURCE_META[key]) COMPACT_SOURCE_META[key] = entry;
+  }
+}
+const SOURCE_META_JSON = JSON.stringify(COMPACT_SOURCE_META).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+
 export function renderCatalogClientProvidersScript(): string {
   return `    const TP_CLIENT_DIRECT_TIMEOUT_MS = 2500;
     const TP_CLIENT_BYOK_TIMEOUT_MS = 4500;
-    const TP_CATALOG_SOURCE_META = {
-      bangumi: { name: 'Bangumi', badge: { label: 'BG', bg: '#F09199', fg: '#FFFFFF', icon: 'bangumi' } },
-      steam: { name: 'Steam', badge: { label: 'ST', bg: '#132E53', fg: '#FFFFFF', icon: 'steam' } },
-      vndb: { name: 'VNDB', badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' } },
-      applemusic: { name: 'Apple Music', badge: { label: 'AM', bg: '#D9264E', fg: '#FFFFFF', icon: 'music' } },
-      googlebooks: { name: 'Google Books', badge: { label: 'GB', bg: '#1A73E8', fg: '#FFFFFF', icon: 'book' } },
-      tmdb: { name: 'TMDB', badge: { label: 'TM', bg: '#032541', fg: '#90CEA1', icon: 'tmdb' } },
-      imdb: { name: 'IMDb', badge: { label: 'IM', bg: '#F5C518', fg: '#111827', icon: 'film' } },
-      igdb: { name: 'IGDB', badge: { label: 'IG', bg: '#6441A5', fg: '#FFFFFF', icon: 'game' } },
-    };
+    const TP_CATALOG_SOURCE_META = ${SOURCE_META_JSON};
 
     const normalizeClientHttps = (raw) => {
       if (typeof raw !== 'string') return '';
@@ -360,6 +365,7 @@ export function renderCatalogClientProvidersScript(): string {
       return out;
     };
 
+${renderCatalogClientExtraProvidersScript()}
     const planClientCatalogProviders = (media, byok) => {
       const m = media || 'all';
       const hasTmdb = Boolean(byok && byok.tmdbToken);
@@ -367,17 +373,24 @@ export function renderCatalogClientProvidersScript(): string {
       const byokList = [];
       if ((m === 'all' || m === 'film') && hasTmdb) byokList.push('tmdb');
       if ((m === 'all' || m === 'film') && hasOmdb) byokList.push('omdb');
-      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'] };
-      if (m === 'film') return { directFree: ['bangumi'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'] };
-      if (m === 'book') return { directFree: ['bangumi', 'googlebooks'], directByok: [], edgeProviders: [] };
-      if (m === 'audio') return { directFree: ['itunes', 'bangumi'], directByok: [], edgeProviders: [] };
-      return { directFree: ['bangumi', 'vndb', 'itunes', 'googlebooks'], directByok: byokList, edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'] };
+      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: ['gog'] };
+      if (m === 'film') return { directFree: ['bangumi', 'anilist'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'], keylessEdgeProviders: ['imdb'] };
+      if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['ranobedb', 'openlibrary'] };
+      if (m === 'audio') return { directFree: ['itunes', 'applepodcasts', 'bangumi'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['musicbrainz'] };
+      return {
+        directFree: ['bangumi', 'vndb', 'itunes', 'applepodcasts', 'googlebooks', 'anilist'],
+        directByok: byokList,
+        edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'],
+        keylessEdgeProviders: ['ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz'],
+      };
     };
 
     const runSingleClientProvider = (providerId, query, media, locale, outerSignal, byok) => {
       if (providerId === 'bangumi') return clientSearchBangumi(query, media, locale, outerSignal);
       if (providerId === 'vndb') return clientSearchVndb(query, media, locale, outerSignal);
       if (providerId === 'itunes') return clientSearchItunes(query, media, locale, outerSignal);
+      if (providerId === 'applepodcasts') return clientSearchApplePodcasts(query, media, locale, outerSignal);
+      if (providerId === 'anilist') return clientSearchAnilist(query, media, locale, outerSignal);
       if (providerId === 'googlebooks') return clientSearchGoogleBooks(query, media, locale, outerSignal, byok?.googleBooksKey || '');
       if (providerId === 'tmdb') return clientSearchTmdbByok(query, media, locale, outerSignal, byok?.tmdbToken || '');
       if (providerId === 'omdb') return clientSearchOmdbByok(query, media, locale, outerSignal, byok?.omdbKey || '');

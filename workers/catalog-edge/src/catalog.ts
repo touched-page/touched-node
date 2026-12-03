@@ -1,10 +1,16 @@
 export const LOCALES = ['zh-CN', 'zh-TW', 'ja', 'ko', 'en'] as const;
 export const MEDIA = ['all', 'game', 'film', 'book', 'audio'] as const;
 export const FALLBACK_PROVIDERS = ['bangumi', 'vndb', 'itunes', 'googlebooks'] as const;
+export const KEYLESS_PROVIDERS = [
+  'ranobedb', 'syosetsu', 'openlibrary', 'mangaupdates', 'anilist',
+  'imdb', 'mal', 'gog', 'applepodcasts', 'musicbrainz',
+] as const;
 
 export type Locale = (typeof LOCALES)[number];
 export type Media = (typeof MEDIA)[number];
-export type Provider = (typeof FALLBACK_PROVIDERS)[number] | 'steam' | 'tmdb' | 'igdb';
+export type KeylessProvider = (typeof KEYLESS_PROVIDERS)[number];
+export type Provider = (typeof FALLBACK_PROVIDERS)[number] | KeylessProvider | 'steam' | 'tmdb' | 'igdb';
+
 export interface Env {
   ALLOWED_ORIGINS?: string;
   CATALOG_EDGE_HMAC_SECRET?: string;
@@ -14,19 +20,16 @@ export interface Env {
   GOOGLE_BOOKS_API_KEY?: string;
 }
 
-interface SearchInput {
+export interface ProviderInput {
   query: string;
   media: Media;
   locale: Locale;
-}
-
-export interface ProviderInput extends SearchInput {
   env: Env;
   signal: AbortSignal;
 }
 
 export interface Candidate {
-  namespace: Exclude<Provider, 'itunes'> | 'applemusic';
+  namespace: string;
   externalId: string;
   title: string;
   altTitles?: Record<string, string[]>;
@@ -40,24 +43,68 @@ export interface Candidate {
   isNsfw: boolean;
 }
 
+export interface SignedCandidate extends Candidate {
+  catalogSig: string;
+}
+
+export interface ExtractSourceMeta {
+  namespace: string;
+  externalId: string;
+  url: string;
+  canonicalUrl: string;
+  verified: boolean;
+  mediaTypeHint?: Candidate['mediaType'];
+  subtypeHint?: string;
+  isAdultNamespace?: boolean;
+  defaultCharset?: string;
+}
+
+export type ExtractResponse =
+  | { ok: true; status: 'ok'; candidate: Candidate | SignedCandidate; source: ExtractSourceMeta; tier: 1 | 2 | 3; cached: boolean }
+  | { ok: false; status: 'challenge_blocked' | 'not_found' | 'unsupported' | 'error'; source?: ExtractSourceMeta; reason: string; cached: boolean };
+
 const encoder = new TextEncoder();
 export const CATALOG_SIG_TTL_SEC = 600;
+export const RESULTS_PER_PROVIDER = 8;
 
-export async function signCandidates(candidates: Candidate[], secret: string, now = Date.now()) {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+async function importHmacKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+
+export async function signCandidate(
+  candidate: Candidate,
+  secret: string,
+  now = Date.now(),
+  key?: CryptoKey,
+): Promise<SignedCandidate> {
+  const hmacKey = key ?? await importHmacKey(secret);
   const expiry = Math.floor(now / 1000) + CATALOG_SIG_TTL_SEC;
-  return Promise.all(candidates.map(async candidate => {
-    // Matches the production verifier's catalogSig wire format.
-    const altTitles = Object.entries(candidate.altTitles ?? {}).sort(([a], [b]) => a.localeCompare(b, 'en'));
-    const payload = JSON.stringify([
-      expiry, candidate.namespace, candidate.externalId, candidate.canonicalUrl, candidate.title,
-      altTitles, candidate.mediaType, candidate.subtype ?? '', candidate.creator ?? '',
-      candidate.releaseYear ?? null, candidate.isNsfw,
-    ]);
-    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(payload)));
-    const base64url = btoa(String.fromCharCode(...mac)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return { ...candidate, catalogSig: `${expiry}.${base64url}` };
-  }));
+  // Matches the production verifier's catalogSig wire format.
+  const altTitles = Object.entries(candidate.altTitles ?? {})
+    .filter(([, list]) => Array.isArray(list) && list.length > 0)
+    .map(([loc, list]) => [loc, list.map(v => String(v))] as [string, string[]])
+    .sort(([a], [b]) => a.localeCompare(b, 'en'));
+  const payload = JSON.stringify([
+    expiry,
+    candidate.namespace.trim().toLowerCase(),
+    candidate.externalId.trim(),
+    candidate.canonicalUrl.trim(),
+    candidate.title.trim(),
+    altTitles,
+    candidate.mediaType,
+    (candidate.subtype ?? '').trim(),
+    (candidate.creator ?? '').trim(),
+    candidate.releaseYear ?? null,
+    Boolean(candidate.isNsfw),
+  ]);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(payload)));
+  const base64url = btoa(String.fromCharCode(...mac)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return { ...candidate, catalogSig: `${expiry}.${base64url}` };
+}
+
+export async function signCandidates(candidates: Candidate[], secret: string, now = Date.now()): Promise<SignedCandidate[]> {
+  const key = await importHmacKey(secret);
+  return Promise.all(candidates.map(candidate => signCandidate(candidate, secret, now, key)));
 }
 
 export function asRecord(value: unknown): Record<string, unknown> {
@@ -74,18 +121,23 @@ export function rows(value: unknown) {
 }
 
 export function text(value: unknown, max = 300): string {
-  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max).replace(/[\uD800-\uDBFF]$/u, '').trimEnd() : '';
+  return typeof value === 'string'
+    ? value.replace(/\s+/g, ' ').trim().slice(0, max).replace(/[\uD800-\uDBFF]$/u, '').trimEnd()
+    : '';
 }
 
 export function id(value: unknown, pattern = /^\d+$/) {
-  const str = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) :
-    typeof value === 'string' ? value.trim() : '';
+  const str = typeof value === 'number' && Number.isSafeInteger(value) ? String(value)
+    : typeof value === 'string' ? value.trim() : '';
   return str.length <= 200 && pattern.test(str) ? str : '';
 }
 
 export function year(value: unknown): number | undefined {
-  const m = /\b(1[89]\d{2}|20\d{2}|21\d{2}|2200)\b/.exec(String(value ?? ''));
-  return m ? Number(m[0]) : undefined;
+  const s = String(value ?? '').trim();
+  const compact = /^(1[89]\d{2}|20\d{2}|21\d{2}|2200)(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/.exec(s);
+  if (compact) return Number(compact[1]);
+  const m = /(?:^|[^\d])(1[89]\d{2}|20\d{2}|21\d{2}|2200)(?=[^\d]|$)/.exec(s);
+  return m ? Number(m[1]) : undefined;
 }
 
 export function localeOf(value: unknown): Locale | undefined {
@@ -115,20 +167,19 @@ export function aliases(entries: Array<[Locale | undefined, string]>) {
 
 export function cover(value: unknown, hosts: string[]): string | undefined {
   if (typeof value !== 'string' || !value || value.length > 2048) return;
-  let url: URL;
-  try {
-    url = new URL(value.startsWith('//') ? `https:${value}` : value.replace(/^\s*http:\/\//i, 'https://'));
-  } catch (error) {
-    void error;
-    return;
-  }
+  const trimmed = value.trim();
+  const normalized = trimmed.startsWith('//') ? `https:${trimmed}` : trimmed.replace(/^\s*http:\/\//i, 'https://');
+  if (!URL.canParse(normalized)) return;
+  const url = new URL(normalized);
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
-  if (!hosts.some(host => host.startsWith('.') ? url.hostname.endsWith(host) : url.hostname === host)) return;
+  if (!hosts.some(host => host.startsWith('.') ? (url.hostname.endsWith(host) || url.hostname === host.slice(1)) : url.hostname === host)) return;
   if (url.searchParams.get('edge') === 'curl') url.searchParams.delete('edge');
   return url.href;
 }
 
-export const RESULTS_PER_PROVIDER = 8;
+export function creator(names: unknown[]): string | undefined {
+  return text(names.map(name => text(name, 200)).filter(Boolean).slice(0, 3).join(', '), 200) || undefined;
+}
 
 export function searchUrl(endpoint: string, params: Record<string, string>): URL {
   const url = new URL(endpoint);
@@ -164,8 +215,8 @@ async function readUpstreamJson(response: Response): Promise<unknown> {
 
 export async function providerJson(url: URL | string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
   const headers = new Headers(init?.headers);
-  headers.set('accept', 'application/json');
-  headers.set('user-agent', 'touched.page catalog-edge/1.0 (+https://touched.page)');
+  if (!headers.has('accept')) headers.set('accept', 'application/json');
+  if (!headers.has('user-agent')) headers.set('user-agent', 'touched.page catalog-edge/1.0 (+https://touched.page)');
   // Cloudflare Workers supports 'manual' (not 'error'); any 3xx/opaqueredirect fails !response.ok below.
   const response = await fetch(String(url), { ...init, headers, signal, redirect: 'manual' });
   if (response.type === 'opaqueredirect' || !response.ok) {

@@ -100,6 +100,30 @@ export const WAVE_D_CATALOG_CSS = `
   }
   .tp-catalog-source-badge, .tp-catalog-badge-strip { display: inline-flex; align-items: center; gap: 0.24rem; flex-shrink: 0; margin-top: 0.08rem; }
   .tp-catalog-source-badge svg, .tp-catalog-badge-strip svg { width: 18px; height: 18px; border-radius: 50%; display: block; flex-shrink: 0; }
+  .tp-catalog-personal-tag {
+    display: inline-flex; align-items: center; flex-shrink: 0; height: 18px; padding: 0 0.44rem; border-radius: 999px;
+    border: 1px solid var(--tp-border); background: var(--tp-bg-inset); color: var(--tp-ink-muted);
+    font-size: 0.69rem; font-weight: 600; line-height: 1; white-space: nowrap;
+  }
+  html[data-theme="light"] .tp-catalog-personal-tag {
+    background: #F1F5F9; border-color: rgba(15, 23, 42, 0.13); color: #475569;
+  }
+  .tp-catalog-alt-title {
+    font-size: 0.77rem; line-height: 1.35; color: var(--tp-ink-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .tp-ws-extract-notice {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    padding: 0.82rem 0.9rem; border-radius: 10px;
+    border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
+  }
+  html[data-theme="light"] .tp-ws-extract-notice {
+    background: #F8FAFC; border-color: var(--tp-border-strong);
+  }
+  .tp-ws-extract-notice-text {
+    margin: 0; flex: 1 1 0; min-width: 0; font-size: 0.83rem; line-height: 1.48; color: var(--tp-ink-secondary);
+  }
+  .tp-ws-extract-manual-btn { flex-shrink: 0; }
   .tp-catalog-materialize-btn, .tp-catalog-link-existing-btn, .tp-ws-collect-btn { flex-shrink: 0; }
   .tp-catalog-link-existing-btn.is-open { border-color: var(--tp-accent); background: var(--tp-accent-soft); color: var(--tp-accent); }
   .tp-catalog-added-link,
@@ -377,5 +401,6 @@ export const WAVE_D_CATALOG_CSS = `
     }
     .tp-ws-create-card .tp-control-grid-2 { grid-template-columns: minmax(0, 1fr); gap: 0.85rem; }
     .tp-ws-create-actions .tp-btn-solid { width: 100%; }
+    .tp-ws-extract-notice { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 0.78rem 0.82rem; }
   }
 `;

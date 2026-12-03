@@ -4,6 +4,7 @@ import { renderCatalogClientProvidersScript } from './catalog-client-providers.j
 import { renderCatalogRenderHelpersScript } from './catalog-render-helpers.js';
 import { renderCatalogLinkExistingScript } from './catalog-link-existing.js';
 import { renderCatalogEdgeClientScript } from './catalog-edge.js';
+import { renderCatalogUrlExtractScript } from './catalog-url-extract.js';
 
 const CATALOG_DEFAULTS = {
   mediaAll: 'All', mediaGame: 'Games', mediaFilm: 'Film & TV', mediaBook: 'Books', mediaAudio: 'Audio',
@@ -26,6 +27,11 @@ const CATALOG_DEFAULTS = {
   linkMatchedGroup: 'Title matches', linkCurrentResultsGroup: 'Current catalog results',
   linkOtherCurrentGroup: 'Other current results', linkSearchPrompt: 'Type a title to find an existing work',
   manualCreateHint: 'Not found? Add manually',
+  searchInputPlaceholder: 'Search titles or paste any work URL…', urlExtractSectionTitle: 'Parsed from URL',
+  urlExtracting: 'Extracting URL…', urlExtractBlocked: 'This site uses bot protection or access restrictions and could not be extracted automatically.',
+  urlExtractFailed: 'Could not extract work metadata from this URL. You can add it manually.',
+  urlExtractUnavailable: 'Edge extraction is not configured on this instance. Add manually instead.',
+  urlExtractManualBtn: 'Add manually with URL', personalLinkTag: 'Personal link',
 };
 
 export function renderCatalogSearchSharedScript(config: ClientScriptConfig): ClientScriptParts {
@@ -59,17 +65,19 @@ ${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
       if (!ctrl) return;
       try { ctrl.abort(); } catch (error) { console.warn('[touched.page] ' + tag + ' abort skipped:', error); }
     };
-${linkExisting.setup}${renderCatalogRenderHelpersScript()}
-    const setCatalogTriggerLoading = (btn, loading) => {
+    const resolveCatalogLocale = () => document.documentElement.getAttribute('data-hl') || ${cfgJs(config, "TP_CFG.locale || 'zh-CN'", config.locale)};
+    const setCatalogTriggerLoading = (btn, loading, labelOverride) => {
       if (!btn) return;
       btn.disabled = Boolean(loading);
       btn.classList.toggle('is-loading', Boolean(loading));
       const lbl = btn.querySelector('[data-catalog-btn-label]');
-      if (lbl) lbl.textContent = loading ? TP_CATALOG_STR.searchingExternal : TP_CATALOG_STR.searchExternalBtn;
+      if (lbl) lbl.textContent = loading ? (labelOverride || TP_CATALOG_STR.searchingExternal) : TP_CATALOG_STR.searchExternalBtn;
     };
-
+${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtractScript()}
     const fetchExternalCatalog = async (opts) => {
       const { query, media, edgeUrl, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;
+      const titleEl = sectionEl ? sectionEl.querySelector('[data-ws-external-title]') : null;
+      if (titleEl) titleEl.textContent = TP_CATALOG_STR.externalSectionTitle;
       if (sectionEl) sectionEl.hidden = false;
       if (loadingEl) loadingEl.hidden = false;
       if (resultsEl) resultsEl.innerHTML = '';
@@ -79,7 +87,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
       setCatalogTriggerLoading(triggerBtn, true);
 
       const signal = abortCtrl ? abortCtrl.signal : undefined;
-      const locale = document.documentElement.getAttribute('data-hl') || ${cfgJs(config, "TP_CFG.locale || 'zh-CN'", config.locale)};
+      const locale = resolveCatalogLocale();
       const byok = typeof readCatalogByok === 'function' ? readCatalogByok() : { tmdbToken: '', omdbKey: '', googleBooksKey: '' };
       const plan = planClientCatalogProviders(media || 'all', byok);
       const lists = [];
@@ -103,31 +111,44 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
               .then((data) => ({ ok: true, data }))
               .catch((error) => ({ ok: false, error }))
           : Promise.resolve({ ok: true, skipped: true, data: null });
+        const keylessList = Array.isArray(plan.keylessEdgeProviders) ? plan.keylessEdgeProviders : [];
+        const keylessTask = edgeUrl && keylessList.length > 0
+          ? requestEdgeKeylessProviders(edgeUrl, query, media || 'all', locale, keylessList, signal)
+              .then((data) => ({ ok: true, data }))
+              .catch((error) => ({ ok: false, error }))
+          : Promise.resolve({ ok: true, skipped: true, data: null });
 
-        const [freeSettled, byokSettled, edgeSettled] = await Promise.all([
+        const [freeSettled, byokSettled, edgeSettled, keylessSettled] = await Promise.all([
           Promise.all(directFreeTasks),
           Promise.all(directByokTasks),
           edgeTask,
+          keylessTask,
         ]);
         if (typeof isCurrent === 'function' && !isCurrent()) return;
 
         const allCandidates = [];
-        if (edgeSettled.ok && edgeSettled.data) {
-          if (Array.isArray(edgeSettled.data.candidates) && edgeSettled.data.candidates.length > 0) {
-            succeededCount += 1;
-            lists.push(edgeSettled.data.candidates);
-            allCandidates.push(...edgeSettled.data.candidates);
-          } else if (Array.isArray(edgeSettled.data.degradedProviders) && edgeSettled.data.degradedProviders.length < plan.edgeProviders.length) {
-            succeededCount += 1;
+        const consumeEdgeBatch = (settled, expectedCount, tag) => {
+          if (settled.ok && settled.data) {
+            if (Array.isArray(settled.data.candidates) && settled.data.candidates.length > 0) {
+              succeededCount += 1;
+              lists.push(settled.data.candidates);
+              allCandidates.push(...settled.data.candidates);
+            } else if (Array.isArray(settled.data.degradedProviders) && settled.data.degradedProviders.length < expectedCount) {
+              succeededCount += 1;
+            }
+            if (Array.isArray(settled.data.degradedProviders)) settled.data.degradedProviders.forEach((p) => degraded.add(p));
+            return false;
           }
-          if (Array.isArray(edgeSettled.data.degradedProviders)) {
-            edgeSettled.data.degradedProviders.forEach((p) => degraded.add(p));
+          if (!settled.ok) {
+            if (settled.error && settled.error.name === 'AbortError') return true;
+            console.warn('[touched.page] ' + tag + ' fetch failed:', settled.error);
           }
-        } else if (!edgeSettled.ok) {
-          if (edgeSettled.error && edgeSettled.error.name === 'AbortError') return;
-          edgeFailed = true;
-          console.warn('[touched.page] Edge catalog provider fetch failed:', edgeSettled.error);
-        }
+          return false;
+        };
+        if (consumeEdgeBatch(edgeSettled, plan.edgeProviders.length, 'Edge catalog provider')) return;
+        if (!edgeSettled.ok) edgeFailed = true;
+        if (consumeEdgeBatch(keylessSettled, keylessList.length, 'Edge keyless catalog')) return;
+        if (!keylessSettled.ok) keylessList.forEach((p) => degraded.add(p));
 
         const failedDirectFree = [];
         for (const r of freeSettled) {
@@ -151,27 +172,30 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
         }
 
         if (failedDirectFree.length > 0) {
-          if (edgeUrl) {
+          const fallbackPool = new Set(['bangumi', 'vndb', 'itunes', 'googlebooks']);
+          const fallbackEligible = failedDirectFree.filter((p) => fallbackPool.has(p));
+          failedDirectFree.filter((p) => !fallbackPool.has(p)).forEach((p) => degraded.add(p));
+          if (edgeUrl && fallbackEligible.length > 0) {
             try {
-              const fbData = await requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, failedDirectFree, signal, true);
+              const fbData = await requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, fallbackEligible, signal, true);
               if (typeof isCurrent === 'function' && !isCurrent()) return;
               if (fbData) {
                 if (Array.isArray(fbData.candidates) && fbData.candidates.length > 0) {
                   succeededCount += 1;
                   lists.push(fbData.candidates);
                   allCandidates.push(...fbData.candidates);
-                } else if (Array.isArray(fbData.degradedProviders) && fbData.degradedProviders.length < failedDirectFree.length) {
+                } else if (Array.isArray(fbData.degradedProviders) && fbData.degradedProviders.length < fallbackEligible.length) {
                   succeededCount += 1;
                 }
                 if (Array.isArray(fbData.degradedProviders)) fbData.degradedProviders.forEach((p) => degraded.add(p));
               }
             } catch (error) {
               if (error && error.name === 'AbortError') return;
-              failedDirectFree.forEach((p) => degraded.add(p));
+              fallbackEligible.forEach((p) => degraded.add(p));
               console.warn('[touched.page] Edge catalog fallback failed:', error);
             }
           } else {
-            failedDirectFree.forEach((p) => degraded.add(p));
+            fallbackEligible.forEach((p) => degraded.add(p));
           }
         }
 
@@ -245,6 +269,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
         if (input) input.focus();
         return;
       }
+      if (isCatalogUrlQuery(q)) { void runWsUrlExtract(root, q); return; }
       if (hintEl) hintEl.hidden = true;
       root.setAttribute('data-ws-ext-active', '1');
       root.setAttribute('data-ws-ext-query', q);
@@ -278,6 +303,12 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
         });
         return;
       }
+      const switchCreateUrlBtn = e.target.closest('[data-ws-switch-create-url]');
+      if (switchCreateUrlBtn) {
+        e.preventDefault();
+        switchWsStudioTab('create', { focusInput: true, prefillUrl: switchCreateUrlBtn.getAttribute('data-ws-switch-create-url') || '' });
+        return;
+      }
       const materializeBtn = e.target.closest('[data-catalog-materialize]');
       if (materializeBtn) {
         e.preventDefault();
@@ -288,26 +319,20 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
         const actionsWrap = materializeBtn.closest('.tp-ws-ext-actions');
         const linkBtn = actionsWrap ? actionsWrap.querySelector('[data-catalog-link-existing]') : null;
         if (tpWsLinkTrigger && actionsWrap && actionsWrap.contains(tpWsLinkTrigger)) closeWsLinkPopover(false);
-        const rowImg = row ? row.querySelector('img[data-catalog-cover]') : null;
-        const fbStep = rowImg ? (rowImg.getAttribute('data-fallback-step') || '0') : '0';
-        const resolvedCover = rowImg ? (rowImg.getAttribute('data-resolved-cover-url') || '') : '';
-        const payload = fbStep === '1' && resolvedCover
-          ? { ...candidate, coverUrl: resolvedCover, ...(candidate.catalogSig ? { catalogSig: candidate.catalogSig } : {}) }
-          : (fbStep === '2'
-            ? { ...candidate, coverUrl: undefined, ...(candidate.catalogSig ? { catalogSig: candidate.catalogSig } : {}) }
-            : { ...candidate, ...(candidate.catalogSig ? { catalogSig: candidate.catalogSig } : {}) });
+        const reqSpec = buildCatalogMaterializeRequest(candidate, row);
         materializeBtn.disabled = true;
         materializeBtn.textContent = TP_CATALOG_STR.addingBtn;
         if (linkBtn) linkBtn.disabled = true;
-        fetch('/works/catalog-materialize', {
+        fetch(reqSpec.endpoint, {
           method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(reqSpec.payload),
         })
           .then(async (res) => {
             if (res.status === 401) { location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginBase)} + encodeURIComponent(location.pathname + location.search); return; }
             const data = await res.json().catch((error) => { console.warn('[touched.page] Catalog materialize JSON parse fallback:', error); return null; });
             if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || TP_CATALOG_STR.materializeFailed);
-            const targetHref = data.canonicalPath || ('/works/' + encodeURIComponent(data.publicId || data.workId || ''));
+            const createdId = data.publicId || data.workId || (data.work && data.work.id) || '';
+            const targetHref = data.canonicalPath || (createdId ? ('/works/' + encodeURIComponent(createdId)) : (data.redirectUrl || '/works/search'));
             const wrap = document.createElement('div');
             wrap.className = 'tp-ws-action';
             wrap.appendChild(makeAddedBadgeLink(targetHref));
@@ -424,6 +449,24 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
       const media = root.getAttribute('data-ws-media') || 'all';
       clearTimeout(tpWsLocalTimer);
       tpWsLocalTimer = setTimeout(() => { syncWsUrl(val.trim(), media); loadWsLocalResults(root, val.trim(), media); }, 140);
+    });
+    document.addEventListener('paste', (e) => {
+      const input = e.target && e.target.closest ? e.target.closest('[data-ws-search-input]') : null;
+      if (!input) return;
+      const root = input.closest('[data-works-search-page]');
+      if (!root || root.getAttribute('data-ws-signed-in') !== 'true') return;
+      const clipText = (e.clipboardData && typeof e.clipboardData.getData === 'function' ? e.clipboardData.getData('text') : '') || '';
+      setTimeout(() => {
+        const cur = (input.value || '').trim();
+        const url = isCatalogUrlQuery(cur) ? cur : (isCatalogUrlQuery(clipText.trim()) && (!cur || cur === clipText.trim()) ? clipText.trim() : '');
+        if (!url) return;
+        if (!cur) input.value = url;
+        const clearBtn = root.querySelector('[data-ws-search-clear]');
+        if (clearBtn) clearBtn.hidden = false;
+        const media = root.getAttribute('data-ws-media') || 'all';
+        syncWsUrl(url, media);
+        void runWsUrlExtract(root, url);
+      }, 0);
     });
     const initWorksSearchMount = () => {
       clearTimeout(tpWsLocalTimer); tpWsLocalAbort = null; tpWsExternalAbort = null;

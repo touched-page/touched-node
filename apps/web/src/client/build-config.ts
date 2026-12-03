@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import { cleanPersonName, getRatingSemanticLabel, t } from '../i18n.js';
+import { cleanPersonName, getRatingSemanticLabel, getSubtypeLabel, t } from '../i18n.js';
 import type { ClientScriptConfig } from './index.js';
 
 export interface BuildClientScriptConfigInput {
@@ -98,6 +98,14 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
           music: t('wave2.mediaTypeMusic'),
           audio: t('wave2.mediaTypeMusic'),
           other: t('wave2.mediaTypeOther'),
+          tv: getSubtypeLabel('tv'),
+          novel: getSubtypeLabel('novel'),
+          light_novel: getSubtypeLabel('light_novel'),
+          web_novel: getSubtypeLabel('web_novel'),
+          visual_novel: getSubtypeLabel('visual_novel'),
+          podcast: getSubtypeLabel('podcast'),
+          comic: getSubtypeLabel('comic'),
+          album: getSubtypeLabel('album'),
         },
       },
       discovery: {
@@ -201,6 +209,8 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         linkPopoverTitle: t('catalog.linkPopoverTitle'), linkInLibraryTag: t('catalog.linkInLibraryTag'), linkedToast: t('catalog.linkedToast'), linkProposedToast: t('catalog.linkProposedToast'), linkBlockedToast: t('catalog.linkBlockedToast'),
         linkFailed: t('catalog.linkFailed'), linkSearchPlaceholder: t('catalog.linkSearchPlaceholder'), linkSearching: t('catalog.linkSearching'), linkNoDirectMatchHint: t('catalog.linkNoDirectMatchHint'),
         linkMatchedGroup: t('catalog.linkMatchedGroup'), linkCurrentResultsGroup: t('catalog.linkCurrentResultsGroup'), linkOtherCurrentGroup: t('catalog.linkOtherCurrentGroup'), linkSearchPrompt: t('catalog.linkSearchPrompt'), manualCreateHint: t('catalog.manualCreateHint'),
+        searchInputPlaceholder: t('catalog.searchInputPlaceholder'), urlExtractSectionTitle: t('catalog.urlExtractSectionTitle'), urlExtracting: t('catalog.urlExtracting'), urlExtractBlocked: t('catalog.urlExtractBlocked'),
+        urlExtractFailed: t('catalog.urlExtractFailed'), urlExtractUnavailable: t('catalog.urlExtractUnavailable'), urlExtractManualBtn: t('catalog.urlExtractManualBtn'), personalLinkTag: t('catalog.personalLinkTag'),
       },
     },
   };

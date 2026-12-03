@@ -147,24 +147,7 @@ export {
   type TastePeerProfile,
 } from './utils/discover-feed-helpers.js';
 export { renderLinuxDoLogoSvg } from './utils/public-bindings.js';
-export {
-  DEFAULT_UNVERIFIED_BADGE,
-  VERIFIED_SOURCE_REGISTRY,
-  matchVerifiedSourceByUrl,
-  isVerifiedSourceUrl,
-  isVerifiedSourceRef,
-  isInternalManualSourceRef,
-  passesPublicCatalogSourceGate,
-  filterPublicSourceRefs,
-  filterOwnerVisibleSourceRefs,
-  getVerifiedSourceDisplayName,
-  resolveSourceBadge,
-  renderSourceBadgeSvg,
-  renderClientSourceBadgeHelpers,
-  type VerifiedSourceDefinition,
-  type SourceRefLike,
-  type ResolvedSourceBadge,
-} from './utils/verified-sources.js';
+export * from './utils/verified-sources.js';
 export {
   WORK_TITLE_ALIAS_MAX_CHARS,
   WORK_TITLE_ALIASES_PER_LOCALE_CAP,

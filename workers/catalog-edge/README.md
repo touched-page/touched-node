@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-A standalone, MIT-licensed Cloudflare Worker for external catalog search. It has no package dependencies and does not fetch, proxy, or cache cover images. The Worker sends requests only to fixed catalog endpoints; client-supplied URLs, API keys, and credentials are not accepted.
+A standalone, MIT-licensed Cloudflare Worker for external catalog search and SSRF-hardened URL metadata extraction. It has no package dependencies and never proxies or caches raw HTML or cover image bytes—it returns only normalized structured work candidate JSON and optional HMAC `catalogSig` signatures.
 
 ## Routes
 
@@ -12,10 +12,14 @@ A standalone, MIT-licensed Cloudflare Worker for external catalog search. It has
 | `GET /v1/tmdb/search` | TMDB multi search | `TMDB_API_TOKEN` enables the provider |
 | `GET /v1/igdb/search` | Twitch OAuth and IGDB Games | `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` enable the provider |
 | `GET /v1/fallback/search` | Bangumi, VNDB, iTunes, Google Books | `GOOGLE_BOOKS_API_KEY` for Google Books quota |
+| `GET /v1/keyless/search` (plus `/v1/<provider>/search`) | RanobeDB, Syosetsu, OpenLibrary, MangaUpdates, AniList, IMDb, MAL (Jikan), GOG, Apple Podcasts, MusicBrainz | — |
+| `GET` / `POST /v1/extract` | 3-tier authoritative extractor (Tier 1 official APIs, Tier 2 CN/JP/KR books, light novel bunkos, Galgame & NeoDB sites, Tier 3 Podcast RSS XML & schema.org/OG) | `TMDB_API_TOKEN`, `GOOGLE_BOOKS_API_KEY` (optional) |
 
-All routes take `q` (1–120 characters), optional `media` (`all`, `game`, `film`, `book`, `audio`), optional `locale` (`zh-CN`, `zh-TW`, `ja`, `ko`, `en`), and optional `limit` (1–24, default 16). Each provider returns at most eight candidates. The fallback route also accepts a comma-separated `providers` list from `bangumi,vndb,itunes,googlebooks`; it queries only the selected providers that fit the media filter. A provider outage is reported in `degradedProviders` without losing results from healthy providers.
+Search routes take `q` (1–120 characters), optional `media` (`all`, `game`, `film`, `book`, `audio`), optional `locale` (`zh-CN`, `zh-TW`, `ja`, `ko`, `en`), and optional `limit` (1–24, default 16). Each provider returns at most eight candidates. The fallback route accepts a comma-separated `providers` list from `bangumi,vndb,itunes,googlebooks`, and `/v1/keyless/search` accepts a subset of the 10 keyless providers. A provider outage is reported in `degradedProviders` without losing results from healthy providers.
 
-Only `GET` and valid `OPTIONS` preflights are supported. Requests require an exact `Origin` header: `https://touched.page` or a comma-separated origin in `ALLOWED_ORIGINS`, such as `https://node.example` or `http://localhost:4411`. Do not use wildcards or paths. Use an edge origin different from the app origin so browsers include `Origin`. CORS restricts browser access; non-browser callers can forge `Origin`. Configure Worker rate limits and monitor upstream credential quotas and usage. CORS is not a substitute for either.
+`/v1/extract` accepts `GET ?url=...&locale=...` or `POST` JSON `{ url, locale? }`, enforces strict SSRF defenses (HTTP(S) only, blocks loopback/RFC1918/link-local/IPv6/local/internal hosts on initial URL and every redirect hop, max 4 redirects, 1.5 MB body cap with 256 KB streaming prefix for RSS/XML feeds, 7.5s timeout), detects Cloudflare/WAF/CAPTCHA/login walls cleanly (`status: "challenge_blocked"`), caches `ok` results for 3 hours (`challenge_blocked`/errors for 5 minutes), and returns fresh 10-minute `catalogSig` values on every signed response.
+
+Search routes accept only `GET` and valid `OPTIONS` preflights (`Accept`); `/v1/extract` accepts `GET`, `POST`, and `OPTIONS` (`Accept`, `Content-Type`). Requests require an exact `Origin` header: `https://touched.page` or a comma-separated origin in `ALLOWED_ORIGINS`, such as `https://node.example` or `http://localhost:4411`. Do not use wildcards or paths. Use an edge origin different from the app origin so browsers include `Origin`. CORS restricts browser access; non-browser callers can forge `Origin`. Configure Worker rate limits and monitor upstream credential quotas and usage. CORS is not a substitute for either.
 
 ## Setup
 

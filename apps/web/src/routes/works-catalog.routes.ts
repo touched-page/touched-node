@@ -8,18 +8,11 @@ import { codePointLength, truncateCodePoints, URL_MAX, WORK_TITLE_MAX } from '..
 import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
 import { isWorkNsfw } from '../utils/nsfw.js';
 import { sanitizeGlobalCoverUrl } from '../utils/verified-image-hosts.js';
-import { isVerifiedSourceUrl } from '../utils/verified-sources.js';
+import { isVerifiedSourceUrl, VERIFIED_SOURCE_NAMESPACES } from '../utils/verified-sources.js';
 
-export const CATALOG_MATERIALIZE_NAMESPACES = new Set([
-  'bangumi',
-  'steam',
-  'vndb',
-  'applemusic',
-  'googlebooks',
-  'tmdb',
-  'imdb',
-  'igdb',
-]);
+export const CATALOG_MATERIALIZE_NAMESPACES = new Set(
+  VERIFIED_SOURCE_NAMESPACES.map(ns => ns.toLowerCase()),
+);
 
 const CATALOG_TITLE_LOCALES = new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
 const MAX_OVERLAY_KEYS = 60;

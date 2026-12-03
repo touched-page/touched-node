@@ -40,6 +40,7 @@ export interface ShareCaptureViewModel {
   candidates: ShareCaptureCandidate[];
   selectedViaCandidate?: boolean;
   errorMessage?: string;
+  catalogEdgeUrl?: string;
 }
 
 function workMetaSummary(work: DemoWork): string {
@@ -229,6 +230,7 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
           <input type="hidden" name="originalTitle" value="" data-pwa-share-orig-title-input />
           <input type="hidden" name="releaseYear" value="" data-pwa-share-year-input />
           <input type="hidden" name="creatorText" value="" data-pwa-share-creator-input />
+          <input type="hidden" name="subtype" value="" data-pwa-share-subtype-input />
           <label class="tp-field-compact">
             <span>${escapeHtml(t('wave2.workTitleLabel'))}</span>
             <input type="text" name="title" required maxlength="${WORK_TITLE_MAX}" value="${escapeHtml(initialTitle)}" class="tp-input" data-pwa-share-title-input placeholder="${escapeHtml(t('wave2.workTitlePlaceholder'))}" />
@@ -274,6 +276,7 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
         data-pwa-share-form
         data-already-matched="${matchedWork ? 'true' : 'false'}"
         data-share-url="${escapeHtml(extractedUrl)}"
+        ${vm.catalogEdgeUrl ? `data-catalog-edge-url="${escapeHtml(vm.catalogEdgeUrl)}"` : ''}
         data-enriching-label="${escapeHtml(t('pwa.shareEnriching'))}"
         data-native-enriching-label="${escapeHtml(t('pwa.shareNativeEnriching'))}"
         data-native-fallback-label="${escapeHtml(t('pwa.shareNativeFallback'))}"

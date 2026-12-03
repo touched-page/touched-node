@@ -1,0 +1,147 @@
+export function renderCatalogUrlExtractScript(): string {
+  return `    const isCatalogUrlQuery = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s || s.length > 2048 || /\\s/.test(s) || !/^https?:\\/\\//i.test(s)) return false;
+      try {
+        const u = new URL(s);
+        return (u.protocol === 'https:' || u.protocol === 'http:') && Boolean(u.hostname);
+      } catch (error) {
+        console.warn('[touched.page] Catalog URL query parse skipped:', error);
+        return false;
+      }
+    };
+
+    const isCatalogCandidatePersonal = (candidate) => {
+      if (!candidate) return false;
+      const ns = String(candidate.namespace || '').trim().toLowerCase();
+      return candidate.sourceVerified === false || ns === 'web' || ns === 'podcast_rss';
+    };
+
+    const buildCatalogMaterializeRequest = (candidate, row) => {
+      const rowImg = row ? row.querySelector('img[data-catalog-cover]') : null;
+      const fbStep = rowImg ? (rowImg.getAttribute('data-fallback-step') || '0') : '0';
+      const resolvedCover = rowImg ? (rowImg.getAttribute('data-resolved-cover-url') || '') : '';
+      const coverUrl = fbStep === '1' && resolvedCover ? resolvedCover : (fbStep === '2' ? undefined : candidate.coverUrl);
+      if (isCatalogCandidatePersonal(candidate)) {
+        const creatorText = candidate.creator || candidate.creatorText;
+        return {
+          endpoint: '/works/create',
+          payload: {
+            title: candidate.title || candidate.primaryTitle || '',
+            mediaType: candidate.mediaType || candidate.category || 'other',
+            ...(candidate.subtype ? { subtype: candidate.subtype } : {}),
+            sourceUrl: candidate.canonicalUrl || '',
+            ...(coverUrl ? { coverUrl } : {}),
+            ...(creatorText ? { creatorText } : {}),
+            ...(candidate.releaseYear ? { releaseYear: candidate.releaseYear } : {}),
+            ...(candidate.altTitles ? { altTitles: candidate.altTitles } : {}),
+            isNsfw: isCatalogCandidateNsfw(candidate),
+            skipLiveFetch: true,
+          },
+        };
+      }
+      return {
+        endpoint: '/works/catalog-materialize',
+        payload: {
+          ...candidate,
+          coverUrl,
+          ...(candidate.catalogSig ? { catalogSig: candidate.catalogSig } : {}),
+        },
+      };
+    };
+
+    const renderUrlExtractBlockedHtml = (rawUrl, messageText) =>
+      '<div class="tp-ws-extract-notice" data-ws-extract-notice role="status">'
+      + '<p class="tp-ws-extract-notice-text">' + escapeClientHtml(messageText) + '</p>'
+      + '<button type="button" class="tp-btn-outline tp-btn-sm tp-ws-extract-manual-btn" data-ws-switch-create-url="' + escapeClientHtml(rawUrl) + '">'
+      + escapeClientHtml(TP_CATALOG_STR.urlExtractManualBtn)
+      + '</button></div>';
+
+    const runWsUrlExtract = async (root, rawUrl) => {
+      if (!root || root.getAttribute('data-ws-signed-in') !== 'true') return;
+      const targetUrl = String(rawUrl || '').trim();
+      if (!isCatalogUrlQuery(targetUrl)) return;
+      const hintEl = root.querySelector('[data-ws-hint]');
+      if (hintEl) hintEl.hidden = true;
+      root.setAttribute('data-ws-ext-active', '1');
+      root.setAttribute('data-ws-ext-query', targetUrl);
+      abortQuietly(tpWsExternalAbort, 'URL extract');
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      tpWsExternalAbort = ctrl;
+      const isCurrent = () => !ctrl || tpWsExternalAbort === ctrl;
+
+      const sectionEl = root.querySelector('[data-ws-external-section]');
+      const titleEl = sectionEl ? sectionEl.querySelector('[data-ws-external-title]') : null;
+      const loadingEl = root.querySelector('[data-ws-external-loading]');
+      const resultsEl = root.querySelector('[data-ws-external-results]');
+      const statusEl = root.querySelector('[data-ws-external-status]');
+      const noteEl = root.querySelector('[data-ws-external-note]');
+      const chipsEl = root.querySelector('[data-ws-external-chips]');
+      const triggerBtn = root.querySelector('[data-ws-external-btn]');
+
+      if (sectionEl) sectionEl.hidden = false;
+      if (titleEl) titleEl.textContent = TP_CATALOG_STR.urlExtractSectionTitle;
+      if (loadingEl) loadingEl.hidden = false;
+      if (resultsEl) resultsEl.innerHTML = '';
+      if (chipsEl) { chipsEl.innerHTML = ''; chipsEl.hidden = true; }
+      if (statusEl) { statusEl.hidden = true; statusEl.textContent = ''; }
+      if (noteEl) { noteEl.hidden = true; noteEl.textContent = ''; }
+
+      const edgeUrl = (root.getAttribute('data-catalog-edge-url') || '').trim();
+      if (!edgeUrl) {
+        if (loadingEl) loadingEl.hidden = true;
+        if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, TP_CATALOG_STR.urlExtractUnavailable);
+        return;
+      }
+
+      setCatalogTriggerLoading(triggerBtn, true, TP_CATALOG_STR.urlExtracting);
+      const signal = ctrl ? ctrl.signal : undefined;
+      try {
+        let res = await requestEdgeExtractUrl(edgeUrl, targetUrl, resolveCatalogLocale(), signal);
+        if (!isCurrent()) return;
+        if ((!res || !res.ok || !res.candidate) && typeof clientExtractDirectCorsUrl === 'function') {
+          try {
+            const direct = await clientExtractDirectCorsUrl(targetUrl, resolveCatalogLocale(), signal);
+            if (direct && direct.ok && direct.candidate) res = direct;
+          } catch (directErr) {
+            if (directErr && directErr.name === 'AbortError' && signal && signal.aborted) return;
+            console.warn('[touched.page] Direct CORS URL extract fallback failed:', directErr);
+          }
+        }
+        if (!isCurrent()) return;
+        if (res && res.ok && res.candidate) {
+          const rawCand = res.candidate;
+          const ns = String(rawCand.namespace || res.source?.namespace || 'web').trim().toLowerCase();
+          const meta = TP_CATALOG_SOURCE_META[ns];
+          const candidate = {
+            ...rawCand,
+            namespace: ns,
+            sourceName: rawCand.sourceName || meta?.name || ns,
+            badge: rawCand.badge || meta?.badge,
+            sourceVerified: Boolean(res.source?.verified),
+            _fromUrlExtract: true,
+          };
+          if (!candidate.canonicalUrl && res.source?.url) candidate.canonicalUrl = res.source.url;
+          await fetchCatalogOverlayClient([candidate], signal);
+          if (!isCurrent()) return;
+          if (loadingEl) loadingEl.hidden = true;
+          if (resultsEl) resultsEl.innerHTML = renderCatalogCandidateRowsHtml([candidate], 'page');
+          return;
+        }
+        if (loadingEl) loadingEl.hidden = true;
+        const msg = res && res.status === 'challenge_blocked'
+          ? TP_CATALOG_STR.urlExtractBlocked
+          : TP_CATALOG_STR.urlExtractFailed;
+        if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, msg);
+      } catch (error) {
+        if (error && error.name === 'AbortError' && signal && signal.aborted) return;
+        if (!isCurrent()) return;
+        console.warn('[touched.page] Catalog URL extract failed:', error);
+        if (loadingEl) loadingEl.hidden = true;
+        if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, TP_CATALOG_STR.urlExtractFailed);
+      } finally {
+        if (isCurrent()) setCatalogTriggerLoading(triggerBtn, false);
+      }
+    };
+`;
+}

@@ -237,6 +237,14 @@ export interface ClientScriptConfig {
       linkOtherCurrentGroup?: string;
       linkSearchPrompt?: string;
       manualCreateHint?: string;
+      searchInputPlaceholder?: string;
+      urlExtractSectionTitle?: string;
+      urlExtracting?: string;
+      urlExtractBlocked?: string;
+      urlExtractFailed?: string;
+      urlExtractUnavailable?: string;
+      urlExtractManualBtn?: string;
+      personalLinkTag?: string;
     };
   };
 }

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-独立运行的 Cloudflare Worker，采用 MIT 许可证，无包依赖。它只搜索固定的上游目录，不接受调用方指定的 URL、API 密钥或身份凭证，也不下载、代理或缓存封面图片。
+独立运行的 Cloudflare Worker，采用 MIT 许可证，无外部包依赖。提供外部目录搜索与 SSRF 防护的 3 层 URL 元数据解析接口，仅返回结构化作品候选 JSON 与可选 HMAC `catalogSig` 签名，绝不代理或缓存原始 HTML 与封面图片字节。
 
 ## 接口
 
@@ -12,10 +12,14 @@
 | `GET /v1/tmdb/search` | TMDB 综合搜索 | 设置 `TMDB_API_TOKEN` 后启用 |
 | `GET /v1/igdb/search` | Twitch OAuth、IGDB 游戏目录 | 设置 `IGDB_CLIENT_ID` 和 `IGDB_CLIENT_SECRET` 后启用 |
 | `GET /v1/fallback/search` | Bangumi、VNDB、iTunes、Google Books | `GOOGLE_BOOKS_API_KEY` 可用于 Google Books 配额 |
+| `GET /v1/keyless/search`（及 `/v1/<provider>/search`） | RanobeDB、小説家になろう、OpenLibrary、MangaUpdates、AniList、IMDb、MAL (Jikan)、GOG、Apple Podcasts、MusicBrainz | — |
+| `GET` / `POST /v1/extract` | 3 层权威作品链接解析（Tier 1 官方 API、Tier 2 中日韩网文/轻小说文库/Galgame/NeoDB 站点、Tier 3 播客 RSS XML 与通用 JSON-LD/OG） | `TMDB_API_TOKEN`、`GOOGLE_BOOKS_API_KEY`（可选） |
 
-所有接口接受 `q`（1–120 字符），以及可选的 `media`（`all`、`game`、`film`、`book`、`audio`）、`locale`（`zh-CN`、`zh-TW`、`ja`、`ko`、`en`）和 `limit`（1–24，默认 16）。每个来源最多返回 8 条。回退接口还可通过逗号分隔的 `providers` 指定 `bangumi,vndb,itunes,googlebooks` 的子集；只查询符合媒介筛选的来源。某个来源失败时，`degradedProviders` 列出该来源，其余来源的结果照常返回。
+搜索接口接受 `q`（1–120 字符），以及可选的 `media`（`all`、`game`、`film`、`book`、`audio`）、`locale`（`zh-CN`、`zh-TW`、`ja`、`ko`、`en`）和 `limit`（1–24，默认 16）。每个来源最多返回 8 条。回退接口可通过逗号分隔的 `providers` 指定 `bangumi,vndb,itunes,googlebooks` 的子集，`/v1/keyless/search` 可指定 10 个免密钥来源的子集；单个来源失败时仅记录在 `degradedProviders`，不影响健康来源返回。
 
-只接受 `GET` 和合法的 `OPTIONS` 预检。每次请求都要带精确匹配的 `Origin`：`https://touched.page` 或 `ALLOWED_ORIGINS` 中以逗号分隔的地址，如 `https://node.example`、`http://localhost:4411`。不要使用通配符或路径。Worker 与应用应使用不同源，以便浏览器发送 `Origin`。CORS 只限制浏览器访问，非浏览器客户端可以伪造 `Origin`。应为 Worker 配置限流，并监控上游密钥的配额和使用量；CORS 不能替代这些措施。
+`/v1/extract` 支持 `GET ?url=...&locale=...` 与 `POST` JSON `{ url, locale? }`，内置严格 SSRF 防护（仅允许 HTTP(S)、初始及每次重定向均拦截内网/回环/链路本地/IPv6/本地域名、最多 4 次重定向、1.5 MB 体积上限并对播客 RSS/XML 采用 256 KB 流式前缀读取、7.5s 超时）与 Cloudflare/WAF/人机验证识别（如实返回 `status: "challenge_blocked"`，绝不返回拦截页标题）；成功结果在边缘缓存 3 小时，失败/拦截缓存 5 分钟，每次响应重新签发 10 分钟有效的 `catalogSig`。
+
+搜索接口只接受 `GET` 和 `OPTIONS`（`Accept`）；`/v1/extract` 接受 `GET`、`POST` 和 `OPTIONS`（`Accept`、`Content-Type`）。每次请求都要带精确匹配的 `Origin`：`https://touched.page` 或 `ALLOWED_ORIGINS` 中以逗号分隔的地址，如 `https://node.example`、`http://localhost:4411`。不要使用通配符或路径。Worker 与应用应使用不同源，以便浏览器发送 `Origin`。CORS 只限制浏览器访问，非浏览器客户端可以伪造 `Origin`。应为 Worker 配置限流，并监控上游密钥的配额和使用量；CORS 不能替代这些措施。
 
 ## 配置
 

@@ -27,9 +27,8 @@ export function renderPwaShareScript(): string {
       if (form.getAttribute('data-already-matched') === 'true') return;
       if (typeof window !== 'undefined' && window.TouchedNative && window.TouchedNative.isNativeShell === true) return;
 
+      const edgeUrl = (form.getAttribute('data-catalog-edge-url') || '').trim();
       const shareUrl = (form.getAttribute('data-share-url') || '').trim();
-      if (!shareUrl) return;
-
       const titleInput = form.querySelector('[data-pwa-share-title-input]');
       const sourceInput = form.querySelector('[data-pwa-share-url-input]');
       const mediaSelect = form.querySelector('[data-pwa-share-media-select]');
@@ -37,6 +36,8 @@ export function renderPwaShareScript(): string {
       const origTitleInput = form.querySelector('[data-pwa-share-orig-title-input]');
       const yearInput = form.querySelector('[data-pwa-share-year-input]');
       const creatorInput = form.querySelector('[data-pwa-share-creator-input]');
+      const subtypeInput = form.querySelector('[data-pwa-share-subtype-input]');
+      const nsfwCheckbox = form.querySelector('[data-pwa-share-nsfw-input]');
       const previewWrap = form.querySelector('[data-pwa-share-preview]');
       const posterWrap = form.querySelector('[data-pwa-share-preview-poster-wrap]');
       const previewImg = form.querySelector('[data-pwa-share-preview-img]');
@@ -44,39 +45,156 @@ export function renderPwaShareScript(): string {
       const previewMeta = form.querySelector('[data-pwa-share-preview-meta]');
       const platformBadge = form.querySelector('[data-pwa-share-platform-badge]');
       const enrichBadge = form.querySelector('[data-pwa-share-enrich-badge]');
+      const nsfwBadge = form.querySelector('[data-pwa-share-nsfw-badge]');
       const statusEl = form.querySelector('[data-pwa-share-enrich-status]');
 
-      let userEditedTitle = false;
-      let userEditedMedia = false;
-      if (titleInput) titleInput.addEventListener('input', () => { userEditedTitle = true; });
-      if (mediaSelect) mediaSelect.addEventListener('change', () => { userEditedMedia = true; });
-      sourceInput?.addEventListener('input', () => {
-        for (const input of [coverInput, origTitleInput, yearInput, creatorInput]) {
-          if (input) input.value = '';
+      let userEditedTitle = false, userEditedMedia = false, userEditedNsfw = false, programmaticMediaChange = false;
+      let activeAbort = null, extractSeq = 0, debounceTimer = null;
+
+      const isProxyPath = (raw) => {
+        const s = String(raw || '').trim();
+        if (/^\\/api\\/(?:proxy\\/image|image-proxy)(?:[/?#]|$)/i.test(s)) return true;
+        try { return /^\\/api\\/(?:proxy\\/image|image-proxy)(?:\\/|$)/i.test(new URL(s).pathname); }
+        catch (err) { console.warn('[touched.page] Share cover path check skipped:', err); return false; }
+      };
+
+      const safeDirectHttpsCover = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s || !/^https:\\/\\//i.test(s) || isProxyPath(s)) return '';
+        try {
+          const u = new URL(s);
+          return u.protocol === 'https:' && !u.username && !u.password ? u.href : '';
+        } catch (err) { console.warn('[touched.page] Share cover URL invalid:', err); return ''; }
+      };
+
+      const isValidHttpShareUrl = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s || s.length > 2048 || /\\s/.test(s) || !/^https?:\\/\\//i.test(s)) return false;
+        try {
+          const u = new URL(s);
+          return (u.protocol === 'https:' || u.protocol === 'http:') && Boolean(u.hostname);
+        } catch (err) { console.warn('[touched.page] Share URL parse skipped:', err); return false; }
+      };
+
+      const parseJsonMap = (attr) => {
+        const raw = form.getAttribute(attr);
+        if (!raw) return {};
+        try {
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (err) { console.warn('[touched.page] Share attr JSON parse fallback:', err); return {}; }
+      };
+
+      const syncShareNsfwVisual = (isNsfw) => {
+        const mode = (document.documentElement.getAttribute('data-nsfw-mode') || 'blur').trim().toLowerCase();
+        const shouldBlur = Boolean(isNsfw) && mode !== 'show';
+        if (nsfwBadge) nsfwBadge.hidden = !shouldBlur;
+        if (previewImg) {
+          previewImg.setAttribute('referrerpolicy', 'no-referrer');
+          if (isNsfw) {
+            previewImg.setAttribute('data-no-proxy', '1');
+            previewImg.setAttribute('data-nsfw-img', '1');
+            if (isProxyPath(previewImg.getAttribute('src') || '')) {
+              previewImg.removeAttribute('src'); previewImg.hidden = true;
+            }
+          } else {
+            previewImg.removeAttribute('data-no-proxy');
+            previewImg.removeAttribute('data-nsfw-img');
+          }
         }
-        if (previewWrap) previewWrap.hidden = true;
-        if (statusEl) statusEl.hidden = true;
+        if (!posterWrap) return;
+        const veil = posterWrap.querySelector('[data-nsfw-veil]');
+        const reblurChip = posterWrap.querySelector('[data-nsfw-reblur-chip]');
+        if (shouldBlur) {
+          const rev = form.getAttribute('data-nsfw-reveal-label') || 'Reveal NSFW cover';
+          const hid = form.getAttribute('data-nsfw-hide-label') || 'Blur NSFW cover';
+          posterWrap.classList.add('tp-nsfw-cover', 'is-nsfw-blurred', 'is-nsfw-compact');
+          posterWrap.classList.remove('is-nsfw-revealed');
+          posterWrap.setAttribute('data-nsfw-cover', '1');
+          posterWrap.setAttribute('data-nsfw-revealed', 'false');
+          posterWrap.setAttribute('data-nsfw-reveal-label', rev);
+          posterWrap.setAttribute('data-nsfw-hide-label', hid);
+          posterWrap.setAttribute('role', 'button');
+          posterWrap.setAttribute('tabindex', '0');
+          posterWrap.setAttribute('aria-pressed', 'false');
+          posterWrap.setAttribute('aria-label', rev);
+          posterWrap.setAttribute('title', rev);
+          if (veil) veil.hidden = false;
+          if (reblurChip) reblurChip.hidden = false;
+        } else {
+          posterWrap.classList.remove('tp-nsfw-cover', 'is-nsfw-blurred', 'is-nsfw-revealed', 'is-nsfw-compact');
+          posterWrap.setAttribute('data-nsfw-cover', '0');
+          ['data-nsfw-revealed', 'role', 'tabindex', 'aria-pressed', 'aria-label', 'title'].forEach((a) => posterWrap.removeAttribute(a));
+          if (veil) veil.hidden = true;
+          if (reblurChip) reblurChip.hidden = true;
+        }
+      };
+
+      titleInput?.addEventListener('input', () => { userEditedTitle = true; });
+      mediaSelect?.addEventListener('change', () => { if (!programmaticMediaChange) userEditedMedia = true; });
+      nsfwCheckbox?.addEventListener('change', () => {
+        userEditedNsfw = true;
+        syncShareNsfwVisual(Boolean(nsfwCheckbox.checked));
       });
 
       const parseYear = (raw) => {
-        const m = String(raw || '').match(/\\b(19\\d{2}|20\\d{2}|21\\d{2})\\b/);
+        const m = String(raw || '').match(/\\b(18\\d{2}|19\\d{2}|20\\d{2}|21\\d{2})\\b/);
         return m ? Number(m[1]) : 0;
       };
 
-      const fetchJsonWithTimeout = async (url, init) => {
+      const fetchJsonWithTimeout = async (url, init, timeoutMs, outerSignal) => {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
+        let timedOut = false;
+        const onOuterAbort = () => controller.abort();
+        if (outerSignal) {
+          if (outerSignal.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+          outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+        }
+        const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs || 5000);
         try {
           const response = await fetch(url, {
-            ...init,
-            signal: controller.signal,
-            credentials: 'omit',
-            redirect: 'error',
-            referrerPolicy: 'no-referrer',
+            ...init, signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
           });
           return response.ok ? await response.json() : null;
+        } catch (err) {
+          if (timedOut) { const t = new Error('Timeout'); t.name = 'TimeoutError'; throw t; }
+          throw err;
         } finally {
           clearTimeout(timer);
+          if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
+        }
+      };
+
+      const extractViaCatalogEdge = async (targetUrl, outerSignal) => {
+        if (!edgeUrl) return null;
+        const controller = new AbortController();
+        let timedOut = false;
+        const onOuterAbort = () => controller.abort();
+        if (outerSignal) {
+          if (outerSignal.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+          outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+        }
+        const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 9000);
+        const locale = document.documentElement.getAttribute('data-hl') || 'zh-CN';
+        try {
+          const response = await fetch(edgeUrl + '/v1/extract', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({ url: targetUrl, locale }),
+            mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
+            signal: controller.signal,
+          });
+          let data = null;
+          try { data = await response.json(); }
+          catch (parseErr) { console.warn('[touched.page] Share edge extract JSON parse fallback:', parseErr); }
+          if (data && typeof data === 'object' && typeof data.status === 'string') return data;
+          return { ok: false, status: 'error', reason: response.ok ? 'invalid_response' : ('HTTP ' + response.status) };
+        } catch (err) {
+          if (timedOut) { const t = new Error('Timeout'); t.name = 'TimeoutError'; throw t; }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+          if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
         }
       };
 
@@ -85,152 +203,229 @@ export function renderPwaShareScript(): string {
         if (bgm) {
           return {
             source: 'Bangumi',
-            run: async () => {
-              const d = await fetchJsonWithTimeout('https://api.bgm.tv/v0/subjects/' + bgm[1], {
-                headers: { Accept: 'application/json' },
-              });
+            run: async (sig) => {
+              const d = await fetchJsonWithTimeout('https://api.bgm.tv/v0/subjects/' + bgm[1], { headers: { Accept: 'application/json' } }, 5000, sig);
               if (!d) return null;
               const typeMap = { 1: 'book', 2: 'anime', 3: 'music', 4: 'game', 6: 'movie' };
-              const title = String(d.name_cn || d.name || '').trim();
-              const originalTitle = String(d.name || '').trim();
-              const coverUrl = String(d.images?.large || d.images?.common || d.images?.medium || '').trim();
+              const title = String(d.name_cn || d.name || '').trim(), originalTitle = String(d.name || '').trim();
               return {
-                source: 'Bangumi',
-                title,
-                originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
-                coverUrl,
-                releaseYear: parseYear(d.date),
-                creatorText: '',
-                mediaType: typeMap[d.type] || 'anime',
+                source: 'Bangumi', title, originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
+                coverUrl: String(d.images?.large || d.images?.common || d.images?.medium || '').trim(),
+                releaseYear: parseYear(d.date), creatorText: '', mediaType: typeMap[d.type] || 'anime', isNsfw: Boolean(d.nsfw),
               };
             },
           };
         }
-
         const vndb = rawUrl.match(/^https?:\\/\\/(?:www\\.)?vndb\\.org\\/(v\\d+)/i);
         if (vndb) {
           return {
             source: 'VNDB',
-            run: async () => {
+            run: async (sig) => {
               const data = await fetchJsonWithTimeout('https://api.vndb.org/kana/vn', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({
-                  filters: ['id', '=', vndb[1].toLowerCase()],
-                  fields: 'title, alttitle, released, image.url, developers.name',
-                }),
-              });
+                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ filters: ['id', '=', vndb[1].toLowerCase()], fields: 'title, alttitle, released, image{url,sexual,violence}, developers.name' }),
+              }, 5000, sig);
               const item = Array.isArray(data?.results) ? data.results[0] : null;
               if (!item) return null;
-              const title = String(item.title || item.alttitle || '').trim();
-              const originalTitle = String(item.alttitle || '').trim();
-              const devs = Array.isArray(item.developers)
-                ? item.developers.map((dev) => dev?.name).filter(Boolean).slice(0, 3).join(', ')
-                : '';
+              const title = String(item.title || item.alttitle || '').trim(), originalTitle = String(item.alttitle || '').trim();
+              const devs = Array.isArray(item.developers) ? item.developers.map((dev) => dev?.name).filter(Boolean).slice(0, 3).join(', ') : '';
               return {
-                source: 'VNDB',
-                title,
-                originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
-                coverUrl: String(item.image?.url || '').trim(),
-                releaseYear: parseYear(item.released),
-                creatorText: devs,
-                mediaType: 'game',
+                source: 'VNDB', title, originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
+                coverUrl: String(item.image?.url || '').trim(), releaseYear: parseYear(item.released), creatorText: devs,
+                mediaType: 'game', subtype: 'visual_novel',
+                isNsfw: Number(item.image?.sexual ?? 0) >= 1 || Number(item.image?.violence ?? 0) >= 2,
               };
             },
           };
         }
-
         const anilist = rawUrl.match(/^https?:\\/\\/(?:www\\.)?anilist\\.co\\/(anime|manga)\\/(\\d+)/i);
         if (anilist) {
           const kind = anilist[1].toUpperCase();
           return {
             source: 'AniList',
-            run: async () => {
+            run: async (sig) => {
               const payload = await fetchJsonWithTimeout('https://graphql.anilist.co', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({
-                  query: 'query ($id: Int, $type: MediaType) { Media(id: $id, type: $type) { title { native romaji english } coverImage { extraLarge large } startDate { year } studios(isMain: true) { nodes { name } } } }',
+                  query: 'query ($id: Int, $type: MediaType) { Media(id: $id, type: $type) { title { native romaji english } coverImage { extraLarge large } startDate { year } isAdult studios(isMain: true) { nodes { name } } } }',
                   variables: { id: Number(anilist[2]), type: kind },
                 }),
-              });
+              }, 5000, sig);
               const m = payload?.data?.Media;
               if (!m) return null;
               const title = String(m.title?.english || m.title?.romaji || m.title?.native || '').trim();
               const originalTitle = String(m.title?.native || '').trim();
-              const studios = Array.isArray(m.studios?.nodes)
-                ? m.studios.nodes.map((n) => n?.name).filter(Boolean).slice(0, 2).join(', ')
-                : '';
+              const studios = Array.isArray(m.studios?.nodes) ? m.studios.nodes.map((n) => n?.name).filter(Boolean).slice(0, 2).join(', ') : '';
               return {
-                source: 'AniList',
-                title,
-                originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
+                source: 'AniList', title, originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
                 coverUrl: String(m.coverImage?.extraLarge || m.coverImage?.large || '').trim(),
-                releaseYear: Number(m.startDate?.year) || 0,
-                creatorText: studios,
-                mediaType: kind === 'MANGA' ? 'book' : 'anime',
+                releaseYear: Number(m.startDate?.year) || 0, creatorText: studios, mediaType: kind === 'MANGA' ? 'book' : 'anime', isNsfw: Boolean(m.isAdult),
               };
             },
           };
         }
-
         return null;
       };
 
-      const enricher = detectCorsEnricher(shareUrl);
-      if (!enricher) return;
+      const mapEdgeCandidateToShareMeta = (res, targetUrl) => {
+        const c = res.candidate || {};
+        const title = String(c.title || '').trim();
+        const normTitle = title.toLowerCase();
+        const altPool = [];
+        if (typeof c.originalTitle === 'string' && c.originalTitle.trim()) altPool.push(c.originalTitle.trim());
+        if (c.altTitles && typeof c.altTitles === 'object') {
+          Object.values(c.altTitles).forEach((arr) => {
+            if (Array.isArray(arr)) arr.forEach((v) => { if (typeof v === 'string' && v.trim()) altPool.push(v.trim()); });
+          });
+        }
+        const originalTitle = altPool.find((v) => v.toLowerCase() !== normTitle) || '';
+        const m = String(c.mediaType || '').trim().toLowerCase();
+        const sub = String(c.subtype || '').trim().toLowerCase();
+        const mediaType = m === 'book' ? 'book'
+          : m === 'game' ? 'game'
+          : (m === 'audio' || m === 'music') ? 'music'
+          : (m === 'anime' || sub === 'anime') ? 'anime'
+          : (m === 'film' || m === 'screen' || m === 'movie') ? 'movie' : 'other';
+        const ns = String(c.namespace || res.source?.namespace || '').trim().toLowerCase();
+        const sourceNames = parseJsonMap('data-source-names');
+        let host = '';
+        try { host = new URL(targetUrl).hostname.replace(/^(?:www|m)\\./i, ''); }
+        catch (err) { console.warn('[touched.page] Share edge host parse skipped:', err); }
+        const sourceLabel = (ns && sourceNames[ns]) || (ns && typeof TP_CATALOG_SOURCE_META !== 'undefined' && TP_CATALOG_SOURCE_META[ns]?.name) || host || ns;
+        return {
+          source: sourceLabel, title, originalTitle,
+          coverUrl: c.coverUrl || '', creatorText: String(c.creator || '').trim(),
+          releaseYear: Number(c.releaseYear) || 0, mediaType, subtype: sub, isNsfw: c.isNsfw === true,
+        };
+      };
 
-      if (statusEl) {
-        statusEl.textContent = form.getAttribute('data-enriching-label') || '';
-        statusEl.hidden = false;
-      }
-
-      enricher.run().then((meta) => {
-        if (statusEl) statusEl.hidden = true;
-        if (sourceInput && sourceInput.value.trim() !== shareUrl) return;
-        if (!meta || (!meta.title && !meta.coverUrl)) return;
-        const directCover = /^https:\\/\\//i.test(meta.coverUrl) ? meta.coverUrl : '';
+      const applyShareMeta = (meta) => {
+        const directCover = safeDirectHttpsCover(meta.coverUrl);
         if (titleInput && !userEditedTitle && meta.title) titleInput.value = meta.title;
         if (mediaSelect && !userEditedMedia && meta.mediaType) {
-          mediaSelect.value = meta.mediaType;
-          if (typeof rebuildCustomSelectMenu === 'function') rebuildCustomSelectMenu(mediaSelect);
+          programmaticMediaChange = true;
+          try {
+            mediaSelect.value = meta.mediaType;
+            if (typeof rebuildCustomSelectMenu === 'function') rebuildCustomSelectMenu(mediaSelect);
+          } finally { programmaticMediaChange = false; }
         }
-        if (coverInput && directCover) coverInput.value = directCover;
+        if (coverInput) coverInput.value = directCover;
         if (origTitleInput && meta.originalTitle) origTitleInput.value = meta.originalTitle;
         if (yearInput && meta.releaseYear > 0) yearInput.value = String(meta.releaseYear);
         if (creatorInput && meta.creatorText) creatorInput.value = meta.creatorText;
+        if (subtypeInput && meta.subtype) subtypeInput.value = meta.subtype;
+        if (nsfwCheckbox && !userEditedNsfw && meta.isNsfw) nsfwCheckbox.checked = true;
+        const effectiveNsfw = Boolean(nsfwCheckbox ? nsfwCheckbox.checked : meta.isNsfw);
         if (previewWrap) {
           const tpl = form.getAttribute('data-enriched-tpl') || '{source}';
-          if (platformBadge) {
-            platformBadge.textContent = meta.source;
-            platformBadge.hidden = !meta.source;
-          }
-          if (enrichBadge) {
-            enrichBadge.textContent = tpl.replace('{source}', meta.source);
-            enrichBadge.hidden = !meta.source;
-          }
+          const mediaLabels = parseJsonMap('data-media-labels');
+          if (platformBadge) { platformBadge.textContent = meta.source || ''; platformBadge.hidden = !meta.source; }
+          if (enrichBadge) { enrichBadge.textContent = tpl.replace('{source}', meta.source || ''); enrichBadge.hidden = !meta.source; }
           if (previewTitle) previewTitle.textContent = meta.title || (titleInput ? titleInput.value : '');
           if (previewMeta) {
-            previewMeta.textContent = [meta.originalTitle, meta.creatorText, meta.releaseYear > 0 ? String(meta.releaseYear) : '']
-              .filter(Boolean)
-              .join(' · ');
+            const mediaLbl = meta.mediaType ? (mediaLabels[meta.mediaType] || '') : '';
+            previewMeta.textContent = [mediaLbl, meta.creatorText, meta.releaseYear > 0 ? String(meta.releaseYear) : '', meta.originalTitle].filter(Boolean).join(' · ');
           }
           if (previewImg) {
+            previewImg.setAttribute('referrerpolicy', 'no-referrer');
             if (directCover) {
-              previewImg.src = directCover;
-              previewImg.hidden = false;
+              previewImg.src = directCover; previewImg.alt = meta.title || ''; previewImg.hidden = false;
               if (posterWrap) posterWrap.hidden = false;
             } else {
-              previewImg.hidden = true;
+              previewImg.removeAttribute('src'); previewImg.hidden = true;
               if (posterWrap) posterWrap.hidden = true;
             }
           }
+          syncShareNsfwVisual(effectiveNsfw);
           previewWrap.hidden = false;
         }
-      }).catch((err) => {
-        if (statusEl) statusEl.hidden = true;
-        console.debug('[touched.page] Client-side CORS share enrichment unavailable:', err);
+      };
+
+      const runShareExtract = async (targetUrl) => {
+        if (typeof window !== 'undefined' && window.TouchedNative && window.TouchedNative.isNativeShell === true) return;
+        if (!isValidHttpShareUrl(targetUrl)) return;
+        const mySeq = ++extractSeq;
+        if (activeAbort) { try { activeAbort.abort(); } catch (err) { console.warn('[touched.page] Share extract abort skipped:', err); } }
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        activeAbort = ctrl;
+        if (statusEl) {
+          statusEl.textContent = form.getAttribute('data-enriching-label') || '';
+          statusEl.classList.add('is-loading'); statusEl.hidden = false;
+        }
+        let blocked = false;
+        try {
+          if (edgeUrl) {
+            try {
+              const res = await extractViaCatalogEdge(targetUrl, ctrl ? ctrl.signal : undefined);
+              if (mySeq !== extractSeq || (sourceInput && sourceInput.value.trim() !== targetUrl)) return;
+              if (res && res.ok && res.candidate) {
+                const meta = mapEdgeCandidateToShareMeta(res, targetUrl);
+                if (meta.title || meta.coverUrl || meta.creatorText || meta.isNsfw) {
+                  if (statusEl) { statusEl.classList.remove('is-loading'); statusEl.hidden = true; }
+                  applyShareMeta(meta);
+                  return;
+                }
+              } else if (res && res.status === 'challenge_blocked') {
+                blocked = true;
+              }
+            } catch (edgeErr) {
+              if (edgeErr && edgeErr.name === 'AbortError' && ctrl && ctrl.signal.aborted) return;
+              console.warn('[touched.page] Share edge extract failed, trying CORS enricher:', edgeErr);
+            }
+          }
+          const enricher = detectCorsEnricher(targetUrl);
+          if (enricher) {
+            const meta = await enricher.run(ctrl ? ctrl.signal : undefined);
+            if (mySeq !== extractSeq || (sourceInput && sourceInput.value.trim() !== targetUrl)) return;
+            if (meta && (meta.title || meta.coverUrl)) {
+              if (statusEl) { statusEl.classList.remove('is-loading'); statusEl.hidden = true; }
+              applyShareMeta(meta);
+              return;
+            }
+          }
+          if (mySeq !== extractSeq) return;
+          if (statusEl) {
+            statusEl.classList.remove('is-loading');
+            const fbText = blocked ? (form.getAttribute('data-native-fallback-label') || '') : '';
+            statusEl.textContent = fbText;
+            statusEl.hidden = !fbText;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError' && ctrl && ctrl.signal.aborted) return;
+          if (mySeq !== extractSeq) return;
+          if (statusEl) { statusEl.classList.remove('is-loading'); statusEl.hidden = true; }
+          console.debug('[touched.page] Client-side share enrichment unavailable:', err);
+        }
+      };
+
+      sourceInput?.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        extractSeq += 1;
+        if (activeAbort) { try { activeAbort.abort(); } catch (err) { console.warn('[touched.page] Share input abort skipped:', err); } activeAbort = null; }
+        for (const input of [coverInput, origTitleInput, yearInput, creatorInput, subtypeInput]) {
+          if (input) input.value = '';
+        }
+        if (previewWrap) previewWrap.hidden = true;
+        if (statusEl) { statusEl.classList.remove('is-loading'); statusEl.hidden = true; }
+        const val = (sourceInput.value || '').trim();
+        if (isValidHttpShareUrl(val)) {
+          debounceTimer = setTimeout(() => void runShareExtract(val), 350);
+        }
       });
+
+      sourceInput?.addEventListener('paste', (ev) => {
+        const clip = (ev.clipboardData && typeof ev.clipboardData.getData === 'function' ? ev.clipboardData.getData('text') : '') || '';
+        setTimeout(() => {
+          const cur = (sourceInput.value || '').trim();
+          const target = isValidHttpShareUrl(cur) ? cur : (isValidHttpShareUrl(clip.trim()) && (!cur || cur === clip.trim()) ? clip.trim() : '');
+          if (!target) return;
+          if (!cur) sourceInput.value = target;
+          clearTimeout(debounceTimer);
+          void runShareExtract(target);
+        }, 0);
+      });
+
+      if (shareUrl) void runShareExtract(shareUrl);
     })();
 `;
 }

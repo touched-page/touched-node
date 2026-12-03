@@ -1,8 +1,10 @@
 import {
-  aliases, asRecord, cover, id, jsonPost, localeOf, providerJson, records,
+  aliases, asRecord, cover, creator, id, jsonPost, localeOf, providerJson, records,
   RESULTS_PER_PROVIDER, rows, searchUrl, text, year,
-  type Candidate, type Locale, type Provider, type ProviderInput,
+  type Candidate, type FALLBACK_PROVIDERS, type Locale, type ProviderInput,
 } from './catalog.ts';
+
+type LegacyProvider = (typeof FALLBACK_PROVIDERS)[number] | 'steam' | 'tmdb' | 'igdb';
 
 const steamLocale: Record<Locale, string> = {
   'zh-CN': 'schinese', 'zh-TW': 'tchinese', ja: 'japanese', ko: 'koreana', en: 'english',
@@ -107,10 +109,6 @@ async function igdb({ query, env, signal }: ProviderInput): Promise<Candidate[]>
   });
 }
 
-function creator(names: unknown[]): string | undefined {
-  return text(names.map(name => text(name, 200)).filter(Boolean).slice(0, 3).join(', '), 200) || undefined;
-}
-
 const bangumiType = new Map<number, Pick<Candidate, 'mediaType' | 'subtype'>>([
   [1, { mediaType: 'book' }], [2, { mediaType: 'film', subtype: 'anime' }], [3, { mediaType: 'audio' }],
   [4, { mediaType: 'game' }], [6, { mediaType: 'film', subtype: 'movie' }],
@@ -197,7 +195,7 @@ async function googlebooks({ query, env, signal }: ProviderInput): Promise<Candi
   });
 }
 
-export const PROVIDERS: Record<Provider, { media?: Candidate['mediaType']; search: (input: ProviderInput) => Promise<Candidate[]> }> = {
+export const PROVIDERS: Record<LegacyProvider, { media?: Candidate['mediaType']; search: (input: ProviderInput) => Promise<Candidate[]> }> = {
   steam: { media: 'game', search: steam }, tmdb: { media: 'film', search: tmdb }, igdb: { media: 'game', search: igdb },
   bangumi: { search: bangumi }, vndb: { media: 'game', search: vndb },
   itunes: { media: 'audio', search: itunes }, googlebooks: { media: 'book', search: googlebooks },

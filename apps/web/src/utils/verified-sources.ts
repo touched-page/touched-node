@@ -9,16 +9,20 @@ import {
   renderClientSourceBadgeHelpers,
   renderSourceBadgeSvg,
 } from './source-badge-icons.js';
+import {
+  CURATED_VERIFIED_SOURCES,
+  STARTER_ALIASES,
+  STARTER_DISPLAY_NAMES,
+  STARTER_EXTRA_HOSTS,
+  type VerifiedSourceDefinition,
+} from './verified-sources-data.js';
 
-export { DEFAULT_UNVERIFIED_BADGE, renderClientSourceBadgeHelpers, renderSourceBadgeSvg };
-
-export interface VerifiedSourceDefinition {
-  namespace: string;
-  aliases?: readonly string[];
-  displayName: string;
-  hosts: readonly string[];
-  badge: DeclarativeRuleBadge;
-}
+export {
+  DEFAULT_UNVERIFIED_BADGE,
+  renderClientSourceBadgeHelpers,
+  renderSourceBadgeSvg,
+  type VerifiedSourceDefinition,
+};
 
 export interface SourceRefLike {
   namespace?: string | null;
@@ -37,217 +41,15 @@ export interface ResolvedSourceBadge {
   displayName: string;
 }
 
-const STARTER_EXTRA_HOSTS: Record<string, readonly string[]> = {
-  qidian: ['qidian.com', 'www.qidian.com', 'm.qidian.com'],
-  bilibili: ['m.bilibili.com'],
-  weread: ['weread.qq.com'],
-};
-
-const STARTER_DISPLAY_NAMES: Record<string, string> = {
-  letterboxd: 'Letterboxd',
-  mal: 'MyAnimeList',
-  goodreads: 'Goodreads',
-  howlongtobeat: 'HowLongToBeat',
-  taptap: 'TapTap',
-  igdb: 'IGDB',
-  qidian: 'Qidian',
-  tmdb: 'TMDB',
-  bilibili: 'Bilibili',
-  weread: 'WeRead',
-  rym: 'RateYourMusic',
-  musicbrainz: 'MusicBrainz',
-};
-
-const STARTER_ALIASES: Record<string, readonly string[]> = {
-  mal: ['myanimelist'],
-  rym: ['rateyourmusic'],
-};
-
-const CURATED_VERIFIED_SOURCES: readonly VerifiedSourceDefinition[] = [
-  {
-    namespace: 'steam',
-    displayName: 'Steam',
-    hosts: ['store.steampowered.com', 'steamcommunity.com', 'steampowered.com'],
-    badge: { label: 'ST', bg: '#132E53', fg: '#FFFFFF', icon: 'steam' },
-  },
-  {
-    namespace: 'douban',
-    aliases: ['douban_game', 'douban_book', 'douban_movie', 'douban_music'],
-    displayName: 'Douban',
-    hosts: ['douban.com', 'www.douban.com', 'book.douban.com', 'movie.douban.com', 'music.douban.com', 'm.douban.com'],
-    badge: { label: 'DB', bg: '#00B51D', fg: '#FFFFFF', icon: 'douban' },
-  },
-  {
-    namespace: 'bangumi',
-    aliases: ['bgm'],
-    displayName: 'Bangumi',
-    hosts: ['bgm.tv', 'bangumi.tv', 'chii.in'],
-    badge: { label: 'BG', bg: '#F09199', fg: '#FFFFFF', icon: 'bangumi' },
-  },
-  {
-    namespace: 'vndb',
-    displayName: 'VNDB',
-    hosts: ['vndb.org', 'www.vndb.org'],
-    badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' },
-  },
-  {
-    namespace: 'erogamescape',
-    aliases: ['egs'],
-    displayName: 'ErogameScape',
-    hosts: ['erogamescape.dyndns.org', 'erogamescape.org'],
-    badge: { label: 'ES', bg: '#D97706', fg: '#FFFFFF', icon: 'game' },
-  },
-  {
-    namespace: 'dlsite',
-    displayName: 'DLsite',
-    hosts: ['dlsite.com', 'www.dlsite.com'],
-    badge: { label: 'DL', bg: '#052A83', fg: '#FFFFFF', icon: 'dlsite' },
-  },
-  {
-    namespace: 'fanza',
-    aliases: ['dmm'],
-    displayName: 'FANZA',
-    hosts: ['dmm.co.jp', 'www.dmm.co.jp', 'dlsoft.dmm.co.jp', 'fanza.com', 'www.fanza.com'],
-    badge: { label: 'FZ', bg: '#B91C1C', fg: '#FFFFFF', icon: 'fanza' },
-  },
-  {
-    namespace: 'getchu',
-    displayName: 'Getchu',
-    hosts: ['getchu.com', 'www.getchu.com'],
-    badge: { label: 'GC', bg: '#BE185D', fg: '#FFFFFF', icon: 'game' },
-  },
-  {
-    namespace: 'imdb',
-    displayName: 'IMDb',
-    hosts: ['imdb.com', 'www.imdb.com', 'm.imdb.com'],
-    badge: { label: 'IM', bg: '#F5C518', fg: '#111827', icon: 'film' },
-  },
-  {
-    namespace: 'spotify',
-    displayName: 'Spotify',
-    hosts: ['open.spotify.com', 'spotify.com', 'www.spotify.com'],
-    badge: { label: 'SP', bg: '#14833B', fg: '#FFFFFF', icon: 'spotify' },
-  },
-  {
-    namespace: 'applemusic',
-    aliases: ['apple_music', 'apple-music', 'itunes'],
-    displayName: 'Apple Music',
-    hosts: ['music.apple.com', 'itunes.apple.com'],
-    badge: { label: 'AM', bg: '#D9264E', fg: '#FFFFFF', icon: 'music' },
-  },
-  {
-    namespace: 'googlebooks',
-    aliases: ['google_books', 'gbooks'],
-    displayName: 'Google Books',
-    hosts: [
-      'books.google.com',
-      'books.google.co.jp',
-      'books.google.co.uk',
-      'books.google.com.tw',
-      'books.google.com.hk',
-    ],
-    badge: { label: 'GB', bg: '#1A73E8', fg: '#FFFFFF', icon: 'book' },
-  },
-  {
-    namespace: 'netease',
-    aliases: ['ncm'],
-    displayName: 'NetEase Cloud Music',
-    hosts: ['music.163.com'],
-    badge: { label: 'NCM', bg: '#C20C0C', fg: '#FFFFFF', icon: 'netease' },
-  },
-  {
-    namespace: 'discogs',
-    displayName: 'Discogs',
-    hosts: ['discogs.com', 'www.discogs.com'],
-    badge: { label: 'DC', bg: '#222222', fg: '#FFFFFF', icon: 'music' },
-  },
-  {
-    namespace: 'anilist',
-    displayName: 'AniList',
-    hosts: ['anilist.co', 'www.anilist.co'],
-    badge: { label: 'AL', bg: '#1E293B', fg: '#3DB4F2', icon: 'film' },
-  },
-  {
-    namespace: 'gog',
-    displayName: 'GOG',
-    hosts: ['gog.com', 'www.gog.com'],
-    badge: { label: 'GOG', bg: '#5C2D91', fg: '#FFFFFF', icon: 'game' },
-  },
-  {
-    namespace: 'itch',
-    aliases: ['itchio', 'itch.io'],
-    displayName: 'Itch.io',
-    hosts: ['itch.io', '*.itch.io'],
-    badge: { label: 'IT', bg: '#D93848', fg: '#FFFFFF', icon: 'game' },
-  },
-  {
-    namespace: 'epic',
-    aliases: ['epicgames'],
-    displayName: 'Epic Games',
-    hosts: ['store.epicgames.com', 'epicgames.com', 'www.epicgames.com'],
-    badge: { label: 'EG', bg: '#18181B', fg: '#FFFFFF', icon: 'game' },
-  },
-  {
-    namespace: 'metacritic',
-    displayName: 'Metacritic',
-    hosts: ['metacritic.com', 'www.metacritic.com'],
-    badge: { label: 'MC', bg: '#1F2937', fg: '#FFCC34', icon: 'globe' },
-  },
-  {
-    namespace: 'opencritic',
-    displayName: 'OpenCritic',
-    hosts: ['opencritic.com', 'www.opencritic.com'],
-    badge: { label: 'OC', bg: '#C62828', fg: '#FFFFFF', icon: 'game' },
-  },
-  {
-    namespace: 'bookwalker',
-    displayName: 'BookWalker',
-    hosts: ['bookwalker.jp', 'global.bookwalker.jp', 'bookwalker.com.tw', 'www.bookwalker.com.tw'],
-    badge: { label: 'BW', bg: '#1B5E20', fg: '#FFFFFF', icon: 'book' },
-  },
-  {
-    namespace: 'books_tw',
-    aliases: ['books.com.tw'],
-    displayName: 'Books.com.tw',
-    hosts: ['books.com.tw', 'www.books.com.tw'],
-    badge: { label: 'BK', bg: '#0E7C5B', fg: '#FFFFFF', icon: 'book' },
-  },
-  {
-    namespace: 'amazon',
-    displayName: 'Amazon',
-    hosts: [
-      'amazon.com', 'www.amazon.com',
-      'amazon.co.jp', 'www.amazon.co.jp',
-      'amazon.co.uk', 'www.amazon.co.uk',
-      'amazon.de', 'www.amazon.de',
-      'amazon.fr', 'www.amazon.fr',
-      'amazon.ca', 'www.amazon.ca',
-      'amazon.cn', 'www.amazon.cn',
-    ],
-    badge: { label: 'AZ', bg: '#232F3E', fg: '#FF9900', icon: 'book' },
-  },
-  {
-    namespace: 'wikipedia',
-    aliases: ['wiki'],
-    displayName: 'Wikipedia',
-    hosts: ['wikipedia.org', '*.wikipedia.org'],
-    badge: { label: 'WK', bg: '#27272A', fg: '#FFFFFF', icon: 'globe' },
-  },
-  {
-    namespace: 'moegirl',
-    displayName: 'Moegirlpedia',
-    hosts: ['moegirl.org.cn', 'zh.moegirl.org.cn', 'mzh.moegirl.org.cn', 'moegirl.org', 'zh.moegirl.org'],
-    badge: { label: 'MG', bg: '#15803D', fg: '#FFFFFF', icon: 'globe' },
-  },
-];
-
 function buildVerifiedRegistry(): readonly VerifiedSourceDefinition[] {
   const byNamespace = new Map<string, VerifiedSourceDefinition>();
 
   for (const entry of CURATED_VERIFIED_SOURCES) {
+    const parsedBadge = DeclarativeRuleBadgeSchema.safeParse(entry.badge);
     byNamespace.set(entry.namespace, {
       ...entry,
       hosts: [...new Set(entry.hosts.map(h => h.toLowerCase()))],
+      badge: parsedBadge.success ? parsedBadge.data : DEFAULT_UNVERIFIED_BADGE,
     });
   }
 
@@ -278,6 +80,10 @@ function buildVerifiedRegistry(): readonly VerifiedSourceDefinition[] {
 }
 
 export const VERIFIED_SOURCE_REGISTRY: readonly VerifiedSourceDefinition[] = buildVerifiedRegistry();
+
+export const VERIFIED_SOURCE_NAMESPACES: readonly string[] = Object.freeze(
+  VERIFIED_SOURCE_REGISTRY.map(def => def.namespace),
+);
 
 const VERIFIED_BY_NAMESPACE = new Map<string, VerifiedSourceDefinition>();
 for (const def of VERIFIED_SOURCE_REGISTRY) {

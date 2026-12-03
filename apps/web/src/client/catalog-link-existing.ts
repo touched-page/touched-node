@@ -240,11 +240,14 @@ ${renderCatalogLinkRankingScript()}
         if (typeof initCustomSelects === 'function') initCustomSelects();
         if (typeof syncReviewNoteCounter === 'function') root.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
         const searchVal = (root.querySelector('[data-ws-search-input]')?.value || '').trim();
+        const prefillUrl = (opts && opts.prefillUrl) || (/^https?:\\/\\/\\S+$/i.test(searchVal) ? searchVal : '');
+        const sourceIn = root.querySelector('input[name="sourceUrl"]');
         const titleIn = root.querySelector('[data-add-work-title-input]');
-        if (titleIn) {
-          if (searchVal && !titleIn.value.trim()) titleIn.value = searchVal;
-          if (!opts || opts.focusInput !== false) setTimeout(() => titleIn.focus(), 16);
-        }
+        if (prefillUrl && sourceIn) {
+          sourceIn.value = prefillUrl;
+          if (titleIn && titleIn.value.trim() === prefillUrl) titleIn.value = '';
+        } else if (titleIn && searchVal && !titleIn.value.trim()) titleIn.value = searchVal;
+        if (titleIn && (!opts || opts.focusInput !== false)) setTimeout(() => titleIn.focus(), 16);
       } else if (opts && opts.focusInput) {
         const searchIn = root.querySelector('[data-ws-search-input]');
         if (searchIn) setTimeout(() => searchIn.focus(), 16);

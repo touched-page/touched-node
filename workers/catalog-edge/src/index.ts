@@ -1,15 +1,33 @@
 import {
-  FALLBACK_PROVIDERS, LOCALES, MEDIA, RESULTS_PER_PROVIDER, signCandidates,
-  type Candidate, type Env, type Locale, type Media, type Provider,
+  FALLBACK_PROVIDERS, KEYLESS_PROVIDERS, LOCALES, MEDIA, RESULTS_PER_PROVIDER, signCandidates,
+  type Candidate, type Env, type KeylessProvider, type Locale, type Media, type Provider, type ProviderInput,
 } from './catalog.ts';
+import { handleExtractRequest } from './extract.ts';
+import { KEYLESS_PROVIDER_REGISTRY, type KeylessProviderEntry } from './providers-keyless.ts';
 import { PROVIDERS } from './providers.ts';
 
-const ROUTES: ReadonlyMap<string, Provider | 'fallback'> = new Map([
+type SearchRoute = Provider | 'fallback' | 'keyless';
+type Route = SearchRoute | 'extract';
+
+const ROUTES: ReadonlyMap<string, Route> = new Map([
   ['/v1/steam/search', 'steam'],
   ['/v1/tmdb/search', 'tmdb'],
   ['/v1/igdb/search', 'igdb'],
   ['/v1/fallback/search', 'fallback'],
+  ['/v1/ranobedb/search', 'ranobedb'],
+  ['/v1/syosetsu/search', 'syosetsu'],
+  ['/v1/openlibrary/search', 'openlibrary'],
+  ['/v1/mangaupdates/search', 'mangaupdates'],
+  ['/v1/anilist/search', 'anilist'],
+  ['/v1/imdb/search', 'imdb'],
+  ['/v1/mal/search', 'mal'],
+  ['/v1/gog/search', 'gog'],
+  ['/v1/applepodcasts/search', 'applepodcasts'],
+  ['/v1/musicbrainz/search', 'musicbrainz'],
+  ['/v1/keyless/search', 'keyless'],
+  ['/v1/extract', 'extract'],
 ]);
+
 const CACHE_CONTROL = 'public, max-age=86400';
 const DEFAULT_ORIGIN = 'https://touched.page';
 
@@ -25,6 +43,21 @@ interface Query {
   providers: readonly Provider[];
 }
 
+type ProviderEntry = KeylessProviderEntry | { media?: Candidate['mediaType']; search: (input: ProviderInput) => Promise<Candidate[]> };
+
+function getProviderEntry(provider: Provider): ProviderEntry {
+  if ((KEYLESS_PROVIDERS as readonly string[]).includes(provider)) {
+    return KEYLESS_PROVIDER_REGISTRY[provider as KeylessProvider];
+  }
+  return PROVIDERS[provider as keyof typeof PROVIDERS];
+}
+
+function supportsMedia(entry: ProviderEntry, media: Media): boolean {
+  if (media === 'all') return true;
+  if ('mediaTypes' in entry && entry.mediaTypes) return entry.mediaTypes.includes(media);
+  return !entry.media || entry.media === media;
+}
+
 function isAllowedOrigin(origin: string | null, env: Env): origin is string {
   if (!origin) return false;
   if (origin === DEFAULT_ORIGIN) return true;
@@ -32,10 +65,11 @@ function isAllowedOrigin(origin: string | null, env: Env): origin is string {
   return (env.ALLOWED_ORIGINS ?? '').split(',').some(allowed => allowed.trim() === origin);
 }
 
-function parseQuery(url: URL, route: Provider | 'fallback'): Query | undefined {
+function parseQuery(url: URL, route: SearchRoute): Query | undefined {
   if (url.search.length > 4096) return;
   const params = url.searchParams;
-  const allowed = new Set(['q', 'media', 'locale', 'limit', ...(route === 'fallback' ? ['providers', 'provider'] : [])]);
+  const isBundled = route === 'fallback' || route === 'keyless';
+  const allowed = new Set(['q', 'media', 'locale', 'limit', ...(isBundled ? ['providers', 'provider'] : [])]);
   const encountered = new Set<string>();
   for (const key of params.keys()) {
     if (!allowed.has(key) || encountered.has(key)) return;
@@ -49,14 +83,16 @@ function parseQuery(url: URL, route: Provider | 'fallback'): Query | undefined {
   const rawLimit = params.get('limit');
   const limit = rawLimit === null ? 16 : Number(rawLimit);
   if (rawLimit !== null && (!/^\d{1,2}$/.test(rawLimit) || limit < 1 || limit > 24)) return;
-  if (route !== 'fallback') return { query, media, locale, limit, providers: [route] };
+  if (!isBundled) return { query, media, locale, limit, providers: [route] };
+
+  const pool = route === 'fallback' ? FALLBACK_PROVIDERS : KEYLESS_PROVIDERS;
   const rawProviders = params.get('providers');
   const rawProvider = params.get('provider');
   if (rawProviders !== null && rawProvider !== null) return;
   const selection = rawProviders ?? rawProvider;
-  if (selection === null) return { query, media, locale, limit, providers: FALLBACK_PROVIDERS };
+  if (selection === null) return { query, media, locale, limit, providers: pool };
   const providers = selection.split(',').map(value => value.trim());
-  if (providers.some(value => !(FALLBACK_PROVIDERS as readonly string[]).includes(value))) return;
+  if (providers.some(value => !(pool as readonly string[]).includes(value))) return;
   return { query, media, locale, limit, providers: [...new Set(providers)] as Provider[] };
 }
 
@@ -75,16 +111,18 @@ async function fetchCandidates(origin: string, provider: Provider, query: Query,
     try {
       const hit = await cache.match(key.href);
       if (hit?.ok) return { candidates: await hit.json() as Candidate[], cached: true };
-    } catch {
-      console.warn('[catalog-edge] Cache read failed');
+    } catch (error) {
+      console.warn('[catalog-edge] Cache read failed:', error instanceof Error ? error.message : String(error));
     }
   }
-  const candidates = (await PROVIDERS[provider].search({
-    query: query.query, media: query.media, locale: query.locale, env, signal: AbortSignal.timeout(3500),
+  const candidates = (await getProviderEntry(provider).search({
+    query: query.query, media: query.media, locale: query.locale, env, signal: AbortSignal.timeout(6000),
   })).slice(0, RESULTS_PER_PROVIDER);
   if (cache) {
     const entry = Response.json(candidates, { headers: { 'Cache-Control': CACHE_CONTROL } });
-    ctx.waitUntil(cache.put(key.href, entry).catch(() => console.warn('[catalog-edge] Cache write failed')));
+    ctx.waitUntil(cache.put(key.href, entry).catch(err => {
+      console.warn('[catalog-edge] Cache write failed:', err instanceof Error ? err.message : String(err));
+    }));
   }
   return { candidates, cached: false };
 }
@@ -102,18 +140,37 @@ export default {
     const origin = request.headers.get('origin');
     if (!isAllowedOrigin(origin, env)) return Response.json({ error: 'origin_not_allowed' }, { status: 403, headers });
     headers.set('Access-Control-Allow-Origin', origin);
+
     if (request.method === 'OPTIONS') {
       headers.set('Vary', 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers');
+      const askedMethod = request.headers.get('Access-Control-Request-Method');
       const askedHeaders = (request.headers.get('Access-Control-Request-Headers') ?? '').toLowerCase().split(',')
         .map(header => header.trim()).filter(Boolean);
-      if (request.headers.get('Access-Control-Request-Method') !== 'GET' || askedHeaders.some(header => header !== 'accept')) {
-        return Response.json({ error: 'preflight_not_allowed' }, { status: 403, headers });
+      if (route === 'extract') {
+        if ((askedMethod !== 'GET' && askedMethod !== 'POST') || askedHeaders.some(h => h !== 'accept' && h !== 'content-type')) {
+          return Response.json({ error: 'preflight_not_allowed' }, { status: 403, headers });
+        }
+        headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type');
+      } else {
+        if (askedMethod !== 'GET' || askedHeaders.some(h => h !== 'accept')) {
+          return Response.json({ error: 'preflight_not_allowed' }, { status: 403, headers });
+        }
+        headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Accept');
       }
-      headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
-      headers.set('Access-Control-Allow-Headers', 'Accept');
       headers.set('Access-Control-Max-Age', '600');
       return new Response(null, { status: 204, headers });
     }
+
+    if (route === 'extract') {
+      if (request.method !== 'GET' && request.method !== 'POST') {
+        headers.set('Allow', 'GET, POST, OPTIONS');
+        return Response.json({ error: 'method_not_allowed' }, { status: 405, headers });
+      }
+      return handleExtractRequest(request, env, ctx, headers);
+    }
+
     if (request.method !== 'GET') {
       headers.set('Allow', 'GET, OPTIONS');
       return Response.json({ error: 'method_not_allowed' }, { status: 405, headers });
@@ -121,10 +178,8 @@ export default {
     const input = parseQuery(url, route);
     if (!input) return Response.json({ error: 'invalid_query' }, { status: 400, headers });
 
-    const providers = input.providers.filter(provider => {
-      const media = PROVIDERS[provider].media;
-      return (input.media === 'all' || !media || media === input.media) && providerEnabled(provider, env);
-    });
+    const providers = input.providers.filter(provider =>
+      supportsMedia(getProviderEntry(provider), input.media) && providerEnabled(provider, env));
     const settled = await Promise.allSettled(providers.map(provider => fetchCandidates(url.origin, provider, input, env, ctx)));
     const providersUsed: Provider[] = [], degradedProviders: Provider[] = [];
     const lists: Candidate[][] = [];
@@ -136,7 +191,8 @@ export default {
         lists.push(result.value.candidates);
         if (result.value.cached) cacheHits++;
       } else {
-        console.warn(`[catalog-edge] ${provider} unavailable`);
+        const msg = result.reason instanceof Error ? result.reason.message : String(result.reason);
+        console.warn(`[catalog-edge] ${provider} unavailable: ${msg}`);
         degradedProviders.push(provider);
       }
     });

@@ -176,6 +176,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
     }
 
     const loginHref = `${loginPath}?returnTo=/works/search`;
+    const searchPlaceholder = isSignedIn ? t('catalog.searchInputPlaceholder') : t('wave2.searchWorksPlaceholder');
     const rowsHtml = works.map(w => renderLocalWorkRow(w, inLibraryIds.has(w.id), isSignedIn)).join('');
     const submitBtnHtml = isSignedIn
       ? `<button type="submit" class="tp-btn-solid tp-catalog-search-btn tp-ws-submit-btn" data-ws-external-btn>${CATALOG_GLOBE_ICON}<span data-catalog-btn-label>${escapeHtml(t('catalog.searchExternalBtn'))}</span></button>`
@@ -188,7 +189,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
         <div class="tp-catalog-search-row tp-ws-search-row">
           <div class="pn-search-box tp-ws-search-box">
             ${SEARCH_ICON_SVG}
-            <input type="search" name="q" value="${escapeHtml(query)}" data-ws-search-input placeholder="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" aria-label="${escapeHtml(t('wave2.searchWorksPlaceholder'))}" autocomplete="off" />
+            <input type="search" name="q" value="${escapeHtml(query)}" data-ws-search-input placeholder="${escapeHtml(searchPlaceholder)}" aria-label="${escapeHtml(searchPlaceholder)}" autocomplete="off" />
             <button type="button" class="tp-ws-search-clear" data-ws-search-clear aria-label="${escapeHtml(t('common.close'))}"${query ? '' : ' hidden'}>${CLEAR_ICON_SVG}</button>
           </div>
           ${submitBtnHtml}
@@ -215,7 +216,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           ? `<section class="tp-ws-section tp-catalog-ext-section" data-ws-external-section aria-live="polite" hidden>
         <div class="tp-catalog-sec-head tp-catalog-ext-head">
           <div class="tp-catalog-sec-head-main">
-            <h2 class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</h2>
+            <h2 class="tp-catalog-sec-title" data-ws-external-title>${escapeHtml(t('catalog.externalSectionTitle'))}</h2>
             <div class="tp-catalog-source-chips" data-ws-external-chips data-catalog-source-chips role="group" aria-label="${escapeHtml(t('catalog.sourceChipsAria'))}" hidden></div>
           </div>
           <span class="tp-catalog-sec-note" data-ws-external-note hidden></span>

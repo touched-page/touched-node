@@ -12,6 +12,21 @@ export const STRICT_JAPANESE_NAMESPACES: ReadonlySet<string> = new Set([
   'amazon_jp',
   'getchu',
   'fanza',
+  'syosetsu',
+  'kakuyomu',
+  'bookwalker',
+  'kadokawa',
+  'dengekibunko',
+  'mfbunkoj',
+  'gabunko',
+  'fantasiabunko',
+  'sneakerbunko',
+  'gagagabunko',
+  'overlap',
+  'dashx',
+  'ndl',
+  'hameln',
+  'alphapolis',
 ]);
 
 export interface WorkTitleEntryInput {
@@ -50,13 +65,25 @@ export function normalizeWorkTitleText(raw?: string | null): string {
 const KNOWN_SOURCE_KEY_NAMESPACES: ReadonlySet<string> = new Set([
   'steam', 'douban', 'bangumi', 'bgm', 'vndb', 'erogamescape', 'egs',
   'goodreads', 'imdb', 'letterboxd', 'mal', 'myanimelist', 'howlongtobeat', 'hltb',
-  'taptap', 'igdb', 'qidian', 'tmdb', 'bilibili', 'weread', 'rym', 'musicbrainz',
+  'taptap', 'igdb', 'qidian', 'tmdb', 'bilibili', 'weread', 'rym', 'rateyourmusic', 'musicbrainz',
   'dlsite', 'fanza', 'dmm', 'getchu', 'amazon', 'amazon_jp', 'anilist', 'bookmeter',
-  'filmarks', 'melonbooks', 'booth', 'itch', 'gog', 'epic', 'psn', 'xbox', 'nintendo',
+  'filmarks', 'melonbooks', 'booth', 'itch', 'itchio', 'gog', 'epic', 'epicgames', 'psn', 'xbox', 'nintendo',
+  'spotify', 'applemusic', 'apple_music', 'itunes', 'googlebooks', 'google_books', 'gbooks',
+  'netease', 'ncm', 'discogs', 'metacritic', 'opencritic', 'wikipedia', 'wiki', 'moegirl',
+  'fanqie', 'jjwxc', 'ciweimao', 'sfacg', 'wenku8', 'gongzicp', 'books_tw', 'readmoo', 'ypshuo',
+  'ranobedb', 'syosetsu', 'narou', 'kakuyomu', 'bookwalker', 'kadokawa', 'dengekibunko',
+  'mfbunkoj', 'gabunko', 'fantasiabunko', 'sneakerbunko', 'gagagabunko', 'overlap', 'dashx',
+  'ndl', 'hameln', 'alphapolis',
+  'novelpia', 'munpia', 'kakaopage', 'naverseries', 'ridibooks', 'novelupdates',
+  'ao3', 'archiveofourown', 'mangaupdates', 'bakaupdates', 'openlibrary', 'storygraph',
+  'worldcat', 'bnf', 'bibliotek_dk', 'bookwyrm', 'royalroad',
+  '2dfan', 'bgg', 'boardgamegeek', 'mobygames',
+  'thetvdb', 'tvdb', 'bandcamp', 'youtubemusic', 'ytmusic', 'xiaoyuzhou',
+  'applepodcasts', 'apple_podcasts', 'podcasts',
   'web', 'url', 'http', 'https', 'urn', 'isbn', 'issn', 'doi', 'asin', 'qid', 'wikidata',
 ]);
 
-const KNOWN_SOURCE_KEY_RE = /^([a-z][a-z0-9_-]{1,23}):([a-z0-9._-]{1,120})$/i;
+const KNOWN_SOURCE_KEY_RE = /^([a-z0-9][a-z0-9_-]{1,23}):([a-z0-9._-]{1,120})$/i;
 const GENERIC_SOURCE_KEY_RE = /^[a-z][a-z0-9_-]{1,23}:[a-z0-9._-]*\d[a-z0-9._-]*$/;
 
 export function isRawSourceKeyLike(rawTitle?: string | null): boolean {
