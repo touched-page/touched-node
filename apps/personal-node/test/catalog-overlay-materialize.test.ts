@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { verifyCatalogEdgeAuthToken } from '@touched/web';
 import { createPersonalNode } from '../src/index.js';
 
 const jsonPost = (body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) => ({
@@ -22,19 +23,45 @@ describe('Personal Node — Offline Catalog Overlay & Multi-Source Materialize (
     }
   });
 
-  it('renders edge config for its owner and suppresses cloud fallback even when linked', async () => {
+  it('renders edge config and mints short-lived HMAC tokens strictly for the authenticated owner, never for visitors', async () => {
     vi.stubEnv('CATALOG_EDGE_URL', 'https://node-edge.example');
     const fetch = vi.fn<typeof globalThis.fetch>(async () => { throw new Error('Unexpected catalog outbound'); });
     const node = await createPersonalNode({
       dataDir: ':memory:', ownerKey: 'test-node-owner', fetch,
+      catalogEdgeHmacSecret: 'node-only-hmac-secret',
       cloudApiUrl: 'https://mock-cloud.example', cloudApiKey: 'tp_live_test_cloud_key',
     });
     cleanups.push(() => node.close());
     const auth = { authorization: 'Bearer test-node-owner', accept: 'text/html' };
     const page = await node.app.request('/works/search', { headers: auth });
-    expect(await page.text()).toContain('data-catalog-edge-url="https://node-edge.example"');
+    const pageHtml = await page.text();
+    expect(pageHtml).toContain('data-catalog-edge-url="https://node-edge.example"');
+    expect(pageHtml).toContain('data-catalog-edge-token="tpc1.');
+    expect(pageHtml).toContain('data-catalog-token-endpoint="/works/catalog-token"');
+    expect(pageHtml).not.toContain('node-only-hmac-secret');
+
     const sharePage = await node.app.request('/share?url=https%3A%2F%2Franobedb.org%2Fseries%2F3336', { headers: auth });
-    expect(await sharePage.text()).toContain('data-catalog-edge-url="https://node-edge.example"');
+    const shareHtml = await sharePage.text();
+    expect(shareHtml).toContain('data-catalog-edge-url="https://node-edge.example"');
+    expect(shareHtml).toContain('data-catalog-edge-token="tpc1.');
+
+    const ownerTokenRes = await node.app.request('/works/catalog-token', {
+      headers: { authorization: 'Bearer test-node-owner', accept: 'application/json' },
+    });
+    expect(ownerTokenRes.status).toBe(200);
+    expect(ownerTokenRes.headers.get('cache-control')).toBe('private, no-store');
+    const ownerTok = await ownerTokenRes.json() as { token: string; exp: number; expiresAt: string };
+    expect(verifyCatalogEdgeAuthToken(ownerTok.token, 'node-only-hmac-secret')).toMatchObject({ ok: true, sub: 'node:owner' });
+
+    // Unauthenticated visitors NEVER get edge URL, token, or /works/catalog-token access
+    const visitorPage = await node.app.request('/works/search', { headers: { accept: 'text/html' } });
+    const visitorHtml = await visitorPage.text();
+    expect(visitorHtml).not.toContain('data-catalog-edge-url=');
+    expect(visitorHtml).not.toContain('data-catalog-edge-token=');
+    const visitorTokenRes = await node.app.request('/works/catalog-token', { headers: { accept: 'application/json' } });
+    expect(visitorTokenRes.status).toBe(401);
+    expect(await visitorTokenRes.json()).toEqual({ error: 'unauthorized' });
+
     const legacy = await node.app.request('/works/catalog-search?q=test&providers=steam,bangumi', { headers: auth });
     expect(legacy.status).toBe(410);
     expect(await legacy.json()).toMatchObject({ error: 'catalog_search_removed' });

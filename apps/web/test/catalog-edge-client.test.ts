@@ -17,15 +17,21 @@ it('validates the operator-configured Worker origin and never exposes server sec
   const options = { allowLiveFetch: false, seedDemo: true };
   const request = { headers: { accept: 'text/html' } };
   const guest = await createWebApp({ ...options, defaultUserHandle: null }).request('/works/search', request);
-  expect(await guest.text()).not.toContain('data-catalog-edge-url="');
+  const guestHtml = await guest.text();
+  expect(guestHtml).not.toContain('data-catalog-edge-url="');
+  expect(guestHtml).not.toContain('data-catalog-edge-token="');
   const owner = await createWebApp({ ...options, defaultUserHandle: 'lin' }).request('/works/search', request);
+  expect(owner.headers.get('cache-control')).toBe('private, no-store');
   const html = await owner.text();
   expect(html).toContain('data-catalog-edge-url="https://edge.example"');
+  expect(html).toContain('data-catalog-edge-token="tpc1.');
+  expect(html).toContain('data-catalog-token-endpoint="/works/catalog-token"');
   expect(html).not.toContain('must-not-appear');
 });
 
 it('routes Steam, keyless providers, and timed-out browser providers to the Worker, preserving BYOK and local overlay, and gracefully skips edge providers when CATALOG_EDGE_URL is unset', async () => {
   vi.stubEnv('CATALOG_EDGE_URL', 'https://edge.example');
+  vi.stubEnv('CATALOG_EDGE_HMAC_SECRET', 'client-test-hmac-secret');
   const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true });
   const legacy = await app.request('/works/catalog-search?q=Fallback&providers=bangumi');
   expect(legacy.status).toBe(410);
@@ -105,6 +111,7 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
       expect(new URL(url).searchParams.get('q')).toBe('Test & Game');
       expect(url + JSON.stringify(init)).not.toMatch(/tmdb-byok|books-byok/);
       expect(init).toMatchObject({ credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+      expect((init?.headers as Record<string, string>)?.Authorization).toMatch(/^Bearer tpc1\./);
     }
     expect(calls.find(c => c.url.startsWith('https://api.themoviedb.org'))?.init?.headers)
       .toMatchObject({ Authorization: 'Bearer tmdb-byok' });
@@ -169,6 +176,7 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
 
 it('supports smart URL-paste extraction on /works/search for verified, personal/unverified, and challenge_blocked URLs', async () => {
   vi.stubEnv('CATALOG_EDGE_URL', 'https://edge.example');
+  vi.stubEnv('CATALOG_EDGE_HMAC_SECRET', 'extract-client-test-secret');
   const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true });
   const win = new Window({ url: 'https://touched.page/works/search?hl=en' });
   try {
@@ -231,6 +239,7 @@ it('supports smart URL-paste extraction on /works/search for verified, personal/
 
     const extractCall = calls.find(c => c.url === 'https://edge.example/v1/extract')!;
     expect(extractCall.init).toMatchObject({ method: 'POST', mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer' });
+    expect((extractCall.init?.headers as Record<string, string>)?.Authorization).toMatch(/^Bearer tpc1\./);
     expect(doc.querySelector('[data-ws-external-title]')?.textContent).toBe('Parsed from URL');
     expect(doc.querySelector('.tp-catalog-alt-title')?.textContent).toBe('诡秘之主');
     expect(doc.querySelector('.tp-catalog-personal-tag')).toBeNull();
@@ -268,6 +277,7 @@ it('supports smart URL-paste extraction on /works/search for verified, personal/
 
 it('auto-extracts metadata on Mobile PWA /share via CATALOG_EDGE_URL, enforces NSFW no-proxy veil, supports paste, and falls back gracefully', async () => {
   vi.stubEnv('CATALOG_EDGE_URL', 'https://edge.example');
+  vi.stubEnv('CATALOG_EDGE_HMAC_SECRET', 'share-client-test-secret');
   const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true });
   const targetUrl = 'https://www.dlsite.com/maniax/work/=/product_id/RJ01234567.html';
 
@@ -298,6 +308,7 @@ it('auto-extracts metadata on Mobile PWA /share via CATALOG_EDGE_URL, enforces N
     const doc = win1.document;
     await vi.waitFor(() => expect(doc.querySelector<HTMLInputElement>('[data-pwa-share-title-input]')?.value).toBe('Midnight Rain'));
     expect(shareCalls[0].init).toMatchObject({ method: 'POST', mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+    expect((shareCalls[0].init?.headers as Record<string, string>)?.Authorization).toMatch(/^Bearer tpc1\./);
     expect(doc.querySelector<HTMLSelectElement>('[data-pwa-share-media-select]')?.value).toBe('game');
     expect(doc.querySelector<HTMLInputElement>('[data-pwa-share-creator-input]')?.value).toBe('Circle Night');
     expect(doc.querySelector<HTMLInputElement>('[data-pwa-share-year-input]')?.value).toBe('2024');
@@ -367,5 +378,142 @@ it('auto-extracts metadata on Mobile PWA /share via CATALOG_EDGE_URL, enforces N
     expect(offFetch).not.toHaveBeenCalled();
   } finally {
     await win3.happyDOM.close();
+  }
+}, 10_000);
+
+it('serves /works/catalog-token only to signed-in users, refreshes once on 401 with single-flight dedup, and shows localized guest URL hint with zero edge calls', async () => {
+  vi.stubEnv('CATALOG_EDGE_URL', 'https://edge.example');
+  vi.stubEnv('CATALOG_EDGE_HMAC_SECRET', 'refresh-test-secret');
+
+  const guestApp = createWebApp({ defaultUserHandle: null, allowLiveFetch: false, seedDemo: true });
+  const guestTokRes = await guestApp.request('/works/catalog-token');
+  expect(guestTokRes.status).toBe(401);
+  expect(guestTokRes.headers.get('cache-control')).toBe('private, no-store');
+
+  const ownerApp = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false, seedDemo: true });
+  const ownerTokRes = await ownerApp.request('/works/catalog-token');
+  expect(ownerTokRes.status).toBe(200);
+  expect(ownerTokRes.headers.get('cache-control')).toBe('private, no-store');
+  const ownerTokJson = await ownerTokRes.json() as { token: string; exp: number; expiresAt: string };
+  expect(ownerTokJson.token.startsWith('tpc1.')).toBe(true);
+  expect(ownerTokJson.exp).toBeGreaterThan(Math.floor(Date.now() / 1000));
+
+  // 1. 401 auto-refresh ONCE + retry ONCE on /works/search URL extract
+  const html = await (await ownerApp.request('/works/search?hl=en', { headers: { accept: 'text/html' } })).text();
+  const win = new Window({ url: 'https://touched.page/works/search?hl=en' });
+  try {
+    let tokenRefreshCalls = 0;
+    let extractAttempts = 0;
+    const seenAuthHeaders: string[] = [];
+    win.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const target = new URL(url, 'https://touched.page');
+      if (target.pathname === '/works/catalog-token') {
+        tokenRefreshCalls += 1;
+        return Response.json({
+          token: 'tpc1.refreshed.token',
+          exp: Math.floor(Date.now() / 1000) + 900,
+          expiresAt: new Date(Date.now() + 900_000).toISOString(),
+        });
+      }
+      if (target.pathname === '/works/catalog-overlay') return Response.json({ overlay: {} });
+      if (target.pathname === '/works/search') return Response.json({ works: [] });
+      if (target.hostname === 'edge.example' && target.pathname === '/v1/extract') {
+        extractAttempts += 1;
+        const auth = (init?.headers as Record<string, string>)?.Authorization || '';
+        seenAuthHeaders.push(auth);
+        if (auth !== 'Bearer tpc1.refreshed.token') {
+          return Response.json({ error: 'unauthorized' }, { status: 401 });
+        }
+        return Response.json({
+          ok: true, status: 'ok',
+          source: { namespace: 'ranobedb', externalId: '2516', url: 'https://ranobedb.org/series/2516', verified: true },
+          candidate: {
+            namespace: 'ranobedb', externalId: '2516', canonicalUrl: 'https://ranobedb.org/series/2516',
+            title: 'Refreshed Extract Title', mediaType: 'book', subtype: 'light_novel', isNsfw: false,
+          },
+        });
+      }
+      return Response.json({}, { status: 404 });
+    }) as unknown as typeof win.fetch;
+
+    win.document.write(html);
+    const input = win.document.querySelector<HTMLInputElement>('[data-ws-search-input]')!;
+    input.value = 'https://ranobedb.org/series/2516';
+    input.dispatchEvent(new win.Event('paste', { bubbles: true }));
+    await vi.waitFor(() => expect(win.document.querySelector('[data-ws-external-results]')?.textContent).toContain('Refreshed Extract Title'));
+    expect(tokenRefreshCalls).toBe(1);
+    expect(extractAttempts).toBe(2);
+    expect(seenAuthHeaders[0]).toMatch(/^Bearer tpc1\./);
+    expect(seenAuthHeaders[1]).toBe('Bearer tpc1.refreshed.token');
+  } finally {
+    await win.happyDOM.close();
+  }
+
+  // 2. Guest pasting a URL on /works/search shows calm factual localized hint and makes 0 edge requests
+  const guestHtml = await (await guestApp.request('/works/search?hl=zh-CN', { headers: { accept: 'text/html' } })).text();
+  expect(guestHtml).not.toContain('data-catalog-edge-url=');
+  expect(guestHtml).not.toContain('data-catalog-edge-token=');
+  const gWin = new Window({ url: 'https://touched.page/works/search?hl=zh-CN' });
+  try {
+    const guestCalls: string[] = [];
+    gWin.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      guestCalls.push(String(input));
+      return Response.json({ works: [] });
+    }) as unknown as typeof gWin.fetch;
+    gWin.document.write(guestHtml);
+    const gInput = gWin.document.querySelector<HTMLInputElement>('[data-ws-search-input]')!;
+    gInput.value = 'https://ranobedb.org/series/2516';
+    gInput.dispatchEvent(new gWin.Event('paste', { bubbles: true }));
+    await vi.waitFor(() => {
+      const hint = gWin.document.querySelector('[data-ws-guest-hint]');
+      expect(hint?.getAttribute('data-ws-guest-url-hint')).toBe('1');
+      expect(hint?.textContent).toContain('登录后可直接解析链接，或手动新建作品');
+    });
+    expect(guestCalls.some(u => u.includes('edge.example') || u.includes('/v1/'))).toBe(false);
+  } finally {
+    await gWin.happyDOM.close();
+  }
+
+  // 3. Proactive refresh within 60s of expiry deduplicates across parallel edge requests (single-flight)
+  const soonExp = Math.floor(Date.now() / 1000) + 30;
+  const staleHtml = html.replace(/data-catalog-edge-token-exp="\d+"/, `data-catalog-edge-token-exp="${soonExp}"`);
+  const sfWin = new Window({ url: 'https://touched.page/works/search?hl=en' });
+  try {
+    let sfTokenCalls = 0;
+    const sfEdgeAuths: string[] = [];
+    sfWin.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const target = new URL(String(input), 'https://touched.page');
+      if (target.pathname === '/works/catalog-token') {
+        sfTokenCalls += 1;
+        await new Promise(r => setTimeout(r, 15));
+        return Response.json({
+          token: 'tpc1.proactive.fresh',
+          exp: Math.floor(Date.now() / 1000) + 900,
+          expiresAt: new Date(Date.now() + 900_000).toISOString(),
+        });
+      }
+      if (target.pathname === '/works/search') return Response.json({ works: [] });
+      if (target.pathname === '/works/catalog-overlay') return Response.json({ overlay: {} });
+      if (target.hostname === 'edge.example') {
+        sfEdgeAuths.push((init?.headers as Record<string, string>)?.Authorization || '');
+        return Response.json({ candidates: [], degradedProviders: [] });
+      }
+      if (target.hostname === 'api.bgm.tv') return Response.json({ data: [] });
+      if (target.hostname === 'www.googleapis.com') return Response.json({ totalItems: 0 });
+      if (target.hostname === 'graphql.anilist.co') return Response.json({ data: { Page: { media: [] } } });
+      return Response.json({ results: [] });
+    }) as unknown as typeof sfWin.fetch;
+    sfWin.document.write(staleHtml);
+    const sfInput = sfWin.document.querySelector<HTMLInputElement>('[data-ws-search-input]')!;
+    sfInput.value = 'Parallel Dedupe';
+    sfWin.document.querySelector('[data-works-search-form]')!.dispatchEvent(
+      new sfWin.Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(sfEdgeAuths.length).toBeGreaterThanOrEqual(3), { timeout: 4000 });
+    expect(sfTokenCalls).toBe(1);
+    expect(sfEdgeAuths.every(h => h === 'Bearer tpc1.proactive.fresh')).toBe(true);
+  } finally {
+    await sfWin.happyDOM.close();
   }
 }, 10_000);

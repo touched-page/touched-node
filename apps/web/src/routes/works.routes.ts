@@ -137,9 +137,11 @@ export function registerWorksRoutes(ctx: WebAppContext) {
       }
     }
     if (!wantsJson) {
+      c.header('Cache-Control', 'private, no-store');
       const tab = c.req.query('tab') === 'create' && viewer ? 'create' : 'search';
       const from = String(c.req.query('from') || '').trim();
       const display = await buildDisplayContext({ tierLabels: viewerSummary?.tierLabels });
+      const mintedEdgeToken = viewer && ctx.catalogEdgeUrl ? ctx.mintCatalogEdgeToken(viewer) : null;
       return c.html(
         renderWorksSearchPage({
           display,
@@ -153,7 +155,9 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           referer: c.req.header('referer') || '',
           requestOrigin: ctx.publicOrigin(c),
           viewerHandle: viewer,
-          catalogEdgeUrl: ctx.catalogEdgeUrl,
+          catalogEdgeUrl: viewer ? ctx.catalogEdgeUrl : undefined,
+          catalogEdgeToken: mintedEdgeToken?.token,
+          catalogEdgeTokenExp: mintedEdgeToken?.exp,
           tierLabels: viewerSummary?.tierLabels ?? display.tierLabels,
         }),
       );

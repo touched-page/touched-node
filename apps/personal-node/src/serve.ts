@@ -15,6 +15,8 @@ const node = await createPersonalNode({
   siteTitle: process.env.SITE_TITLE,
   cloudApiUrl: process.env.CLOUD_API_URL,
   cloudApiKey: process.env.CLOUD_API_KEY,
+  catalogEdgeUrl: process.env.CATALOG_EDGE_URL,
+  catalogEdgeHmacSecret: process.env.CATALOG_EDGE_HMAC_SECRET,
 });
 
 const server = serve({ fetch: node.app.fetch, port, hostname }, info => {

@@ -50,6 +50,20 @@ export function renderCatalogUrlExtractScript(): string {
       };
     };
 
+    const syncGuestUrlHint = (root, rawQuery) => {
+      if (!root || root.getAttribute('data-ws-signed-in') === 'true') return;
+      const hintWrap = root.querySelector('[data-ws-guest-hint]');
+      const hintText = root.querySelector('[data-ws-guest-hint-text]') || (hintWrap ? hintWrap.querySelector('span') : null);
+      if (!hintWrap || !hintText) return;
+      if (isCatalogUrlQuery(rawQuery)) {
+        hintText.textContent = TP_CATALOG_STR.guestUrlExtractHint;
+        hintWrap.setAttribute('data-ws-guest-url-hint', '1');
+      } else {
+        hintText.textContent = TP_CATALOG_STR.guestExternalHint;
+        hintWrap.removeAttribute('data-ws-guest-url-hint');
+      }
+    };
+
     const renderUrlExtractBlockedHtml = (rawUrl, messageText) =>
       '<div class="tp-ws-extract-notice" data-ws-extract-notice role="status">'
       + '<p class="tp-ws-extract-notice-text">' + escapeClientHtml(messageText) + '</p>'
@@ -97,7 +111,7 @@ export function renderCatalogUrlExtractScript(): string {
       setCatalogTriggerLoading(triggerBtn, true, TP_CATALOG_STR.urlExtracting);
       const signal = ctrl ? ctrl.signal : undefined;
       try {
-        let res = await requestEdgeExtractUrl(edgeUrl, targetUrl, resolveCatalogLocale(), signal);
+        let res = await requestEdgeExtractUrl(edgeUrl, targetUrl, resolveCatalogLocale(), signal, root);
         if (!isCurrent()) return;
         if ((!res || !res.ok || !res.candidate) && typeof clientExtractDirectCorsUrl === 'function') {
           try {

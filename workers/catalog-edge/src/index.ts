@@ -1,3 +1,4 @@
+import { verifyCatalogEdgeAuth } from './auth.ts';
 import {
   FALLBACK_PROVIDERS, KEYLESS_PROVIDERS, LOCALES, MEDIA, RESULTS_PER_PROVIDER, signCandidates,
   type Candidate, type Env, type KeylessProvider, type Locale, type Media, type Provider, type ProviderInput,
@@ -30,6 +31,7 @@ const ROUTES: ReadonlyMap<string, Route> = new Map([
 
 const CACHE_CONTROL = 'public, max-age=86400';
 const DEFAULT_ORIGIN = 'https://touched.page';
+const ALLOWED_PREFLIGHT_HEADERS = new Set(['accept', 'content-type', 'authorization', 'x-api-key']);
 
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
@@ -130,37 +132,59 @@ async function fetchCandidates(origin: string, provider: Provider, query: Query,
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/healthz') {
+      const healthHeaders = new Headers({
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (request.method !== 'GET') {
+        healthHeaders.set('Allow', 'GET');
+        return Response.json({ error: 'method_not_allowed' }, { status: 405, headers: healthHeaders });
+      }
+      return Response.json({ ok: true, authRequired: true }, { status: 200, headers: healthHeaders });
+    }
+
     const route = ROUTES.get(url.pathname);
     const headers = new Headers({
-      Vary: 'Origin',
-      'Cache-Control': 'no-store',
+      Vary: 'Origin, Authorization',
+      'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     });
     if (!route) return Response.json({ error: 'not_found' }, { status: 404, headers });
+
     const origin = request.headers.get('origin');
-    if (!isAllowedOrigin(origin, env)) return Response.json({ error: 'origin_not_allowed' }, { status: 403, headers });
-    headers.set('Access-Control-Allow-Origin', origin);
+    if (origin !== null) {
+      if (!isAllowedOrigin(origin, env)) {
+        return Response.json({ error: 'origin_not_allowed' }, { status: 403, headers });
+      }
+      headers.set('Access-Control-Allow-Origin', origin);
+    } else if (request.method === 'OPTIONS') {
+      return Response.json({ error: 'origin_not_allowed' }, { status: 403, headers });
+    }
 
     if (request.method === 'OPTIONS') {
       headers.set('Vary', 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers');
       const askedMethod = request.headers.get('Access-Control-Request-Method');
       const askedHeaders = (request.headers.get('Access-Control-Request-Headers') ?? '').toLowerCase().split(',')
         .map(header => header.trim()).filter(Boolean);
-      if (route === 'extract') {
-        if ((askedMethod !== 'GET' && askedMethod !== 'POST') || askedHeaders.some(h => h !== 'accept' && h !== 'content-type')) {
-          return Response.json({ error: 'preflight_not_allowed' }, { status: 403, headers });
-        }
-        headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-        headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type');
-      } else {
-        if (askedMethod !== 'GET' || askedHeaders.some(h => h !== 'accept')) {
-          return Response.json({ error: 'preflight_not_allowed' }, { status: 403, headers });
-        }
-        headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
-        headers.set('Access-Control-Allow-Headers', 'Accept');
+      const validMethod = route === 'extract'
+        ? (askedMethod === 'GET' || askedMethod === 'POST')
+        : askedMethod === 'GET';
+      if (!validMethod || askedHeaders.some(h => !ALLOWED_PREFLIGHT_HEADERS.has(h))) {
+        return Response.json({ error: 'preflight_not_allowed' }, { status: 403, headers });
       }
-      headers.set('Access-Control-Max-Age', '600');
+      headers.set('Access-Control-Allow-Methods', route === 'extract' ? 'GET, POST, OPTIONS' : 'GET, OPTIONS');
+      headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
+      headers.set('Access-Control-Max-Age', '86400');
       return new Response(null, { status: 204, headers });
+    }
+
+    const auth = await verifyCatalogEdgeAuth(request, env, ctx);
+    if (!auth.ok) {
+      if (auth.status === 401) {
+        headers.set('WWW-Authenticate', 'Bearer realm="touched-catalog"');
+      }
+      return Response.json({ error: auth.error }, { status: auth.status, headers });
     }
 
     if (route === 'extract') {

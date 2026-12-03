@@ -167,35 +167,8 @@ export function renderPwaShareScript(): string {
 
       const extractViaCatalogEdge = async (targetUrl, outerSignal) => {
         if (!edgeUrl) return null;
-        const controller = new AbortController();
-        let timedOut = false;
-        const onOuterAbort = () => controller.abort();
-        if (outerSignal) {
-          if (outerSignal.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
-          outerSignal.addEventListener('abort', onOuterAbort, { once: true });
-        }
-        const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 9000);
         const locale = document.documentElement.getAttribute('data-hl') || 'zh-CN';
-        try {
-          const response = await fetch(edgeUrl + '/v1/extract', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', accept: 'application/json' },
-            body: JSON.stringify({ url: targetUrl, locale }),
-            mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
-            signal: controller.signal,
-          });
-          let data = null;
-          try { data = await response.json(); }
-          catch (parseErr) { console.warn('[touched.page] Share edge extract JSON parse fallback:', parseErr); }
-          if (data && typeof data === 'object' && typeof data.status === 'string') return data;
-          return { ok: false, status: 'error', reason: response.ok ? 'invalid_response' : ('HTTP ' + response.status) };
-        } catch (err) {
-          if (timedOut) { const t = new Error('Timeout'); t.name = 'TimeoutError'; throw t; }
-          throw err;
-        } finally {
-          clearTimeout(timer);
-          if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
-        }
+        return requestEdgeExtractUrl(edgeUrl, targetUrl, locale, outerSignal, form);
       };
 
       const detectCorsEnricher = (rawUrl) => {

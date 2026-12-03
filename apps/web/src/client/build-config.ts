@@ -211,6 +211,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         linkMatchedGroup: t('catalog.linkMatchedGroup'), linkCurrentResultsGroup: t('catalog.linkCurrentResultsGroup'), linkOtherCurrentGroup: t('catalog.linkOtherCurrentGroup'), linkSearchPrompt: t('catalog.linkSearchPrompt'), manualCreateHint: t('catalog.manualCreateHint'),
         searchInputPlaceholder: t('catalog.searchInputPlaceholder'), urlExtractSectionTitle: t('catalog.urlExtractSectionTitle'), urlExtracting: t('catalog.urlExtracting'), urlExtractBlocked: t('catalog.urlExtractBlocked'),
         urlExtractFailed: t('catalog.urlExtractFailed'), urlExtractUnavailable: t('catalog.urlExtractUnavailable'), urlExtractManualBtn: t('catalog.urlExtractManualBtn'), personalLinkTag: t('catalog.personalLinkTag'),
+        guestExternalHint: t('catalog.guestExternalHint'), guestUrlExtractHint: t('catalog.guestUrlExtractHint'),
       },
     },
   };

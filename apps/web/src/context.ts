@@ -11,6 +11,7 @@ import { resolvePublicOrigin } from './utils/opengraph.js';
 import type { ImageCacheOptions } from './utils/image-cache.js';
 import { isSignupAllowedForUserCount, type StorageEngine } from './utils/self-host.js';
 import { resolveCatalogEdgeUrl } from './utils/catalog-edge-config.js';
+import { mintCatalogEdgeAuthToken, type MintedCatalogEdgeAuthToken } from './utils/catalog-edge-auth.js';
 
 export const EXTENSION_STARTER_RULES_PATH = '/api/extension/rules/starter.json';
 
@@ -47,6 +48,8 @@ export interface CreateWebAppOptions {
   authFetch?: typeof fetch;
   apiFetch?: (req: Request) => Response | Promise<Response>;
   catalogEdgeUrl?: string;
+  catalogEdgeHmacSecret?: string;
+  mintCatalogEdgeToken?: (viewerHandle: string) => MintedCatalogEdgeAuthToken | null;
   catalogOverlay?: (input: {
     viewerHandle: string;
     keys: string[];
@@ -88,6 +91,22 @@ const MUTATING_ROUTE_PATTERN =
 
 export function createWebAppContext(options: CreateWebAppOptions = {}) {
   const catalogEdgeUrl = resolveCatalogEdgeUrl(options.catalogEdgeUrl ?? process.env.CATALOG_EDGE_URL);
+  const explicitCatalogEdgeSecret = options.catalogEdgeHmacSecret;
+  const mintCatalogEdgeToken = (viewerHandle: string | null): MintedCatalogEdgeAuthToken | null => {
+    const handle = (viewerHandle || '').trim();
+    if (!handle) return null;
+    if (options.mintCatalogEdgeToken) return options.mintCatalogEdgeToken(handle);
+    const secret = (
+      explicitCatalogEdgeSecret !== undefined
+        ? explicitCatalogEdgeSecret
+        : (process.env.CATALOG_EDGE_HMAC_SECRET ?? '')
+    ).trim();
+    if (!secret) return null;
+    return mintCatalogEdgeAuthToken({
+      secret,
+      sub: options.personalNode ? `node:${handle}` : `web:${handle}`,
+    });
+  };
   const singleTenantHandle = options.singleTenantHandle || process.env.TOUCHED_SINGLE_HANDLE;
   const app = new Hono();
   const injectedRepo = options.repo ?? options.repository;
@@ -341,6 +360,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
     repo,
     options,
     catalogEdgeUrl,
+    mintCatalogEdgeToken,
     singleTenantHandle,
     loginPath,
     currentHandle,

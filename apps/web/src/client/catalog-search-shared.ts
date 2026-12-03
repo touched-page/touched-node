@@ -32,6 +32,8 @@ const CATALOG_DEFAULTS = {
   urlExtractFailed: 'Could not extract work metadata from this URL. You can add it manually.',
   urlExtractUnavailable: 'Edge extraction is not configured on this instance. Add manually instead.',
   urlExtractManualBtn: 'Add manually with URL', personalLinkTag: 'Personal link',
+  guestExternalHint: 'Sign in to search external catalogs and add works',
+  guestUrlExtractHint: 'Sign in to parse work links automatically, or add works manually',
 };
 
 export function renderCatalogSearchSharedScript(config: ClientScriptConfig): ClientScriptParts {
@@ -75,7 +77,7 @@ ${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
     };
 ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtractScript()}
     const fetchExternalCatalog = async (opts) => {
-      const { query, media, edgeUrl, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;
+      const { query, media, edgeUrl, authEl, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;
       const titleEl = sectionEl ? sectionEl.querySelector('[data-ws-external-title]') : null;
       if (titleEl) titleEl.textContent = TP_CATALOG_STR.externalSectionTitle;
       if (sectionEl) sectionEl.hidden = false;
@@ -107,13 +109,13 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
             .catch((error) => ({ pid, ok: false, error })),
         );
         const edgeTask = edgeUrl && plan.edgeProviders.length > 0
-          ? requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, plan.edgeProviders, signal, false)
+          ? requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, plan.edgeProviders, signal, false, authEl)
               .then((data) => ({ ok: true, data }))
               .catch((error) => ({ ok: false, error }))
           : Promise.resolve({ ok: true, skipped: true, data: null });
         const keylessList = Array.isArray(plan.keylessEdgeProviders) ? plan.keylessEdgeProviders : [];
         const keylessTask = edgeUrl && keylessList.length > 0
-          ? requestEdgeKeylessProviders(edgeUrl, query, media || 'all', locale, keylessList, signal)
+          ? requestEdgeKeylessProviders(edgeUrl, query, media || 'all', locale, keylessList, signal, authEl)
               .then((data) => ({ ok: true, data }))
               .catch((error) => ({ ok: false, error }))
           : Promise.resolve({ ok: true, skipped: true, data: null });
@@ -177,7 +179,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
           failedDirectFree.filter((p) => !fallbackPool.has(p)).forEach((p) => degraded.add(p));
           if (edgeUrl && fallbackEligible.length > 0) {
             try {
-              const fbData = await requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, fallbackEligible, signal, true);
+              const fbData = await requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, fallbackEligible, signal, true, authEl);
               if (typeof isCurrent === 'function' && !isCurrent()) return;
               if (fbData) {
                 if (Array.isArray(fbData.candidates) && fbData.candidates.length > 0) {
@@ -277,7 +279,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       tpWsExternalAbort = ctrl;
       fetchExternalCatalog({
-        query: q, media, edgeUrl: root.getAttribute('data-catalog-edge-url'), abortCtrl: ctrl,
+        query: q, media, edgeUrl: root.getAttribute('data-catalog-edge-url'), authEl: root, abortCtrl: ctrl,
         variant: 'page', localResultsEl: root.querySelector('[data-ws-local-results]'),
         sectionEl: root.querySelector('[data-ws-external-section]'), loadingEl: root.querySelector('[data-ws-external-loading]'),
         resultsEl: root.querySelector('[data-ws-external-results]'), statusEl: root.querySelector('[data-ws-external-status]'),
@@ -384,6 +386,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         if (extChips) extChips.innerHTML = '';
         root.setAttribute('data-ws-ext-active', '0'); root.removeAttribute('data-ws-ext-query');
         const media = root.getAttribute('data-ws-media') || 'all';
+        syncGuestUrlHint(root, '');
         syncWsUrl('', media); loadWsLocalResults(root, '', media);
         if (input) input.focus();
         return;
@@ -428,6 +431,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         const q = (root.querySelector('[data-ws-search-input]')?.value || '').trim(), media = root.getAttribute('data-ws-media') || 'all';
         syncWsUrl(q, media); loadWsLocalResults(root, q, media);
         if (root.getAttribute('data-ws-signed-in') === 'true') runWsExternalSearch(root, q, media);
+        else syncGuestUrlHint(root, q);
         return;
       }
 `,
@@ -446,6 +450,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       if (!root) return;
       const val = e.target.value || '', clearBtn = root.querySelector('[data-ws-search-clear]'), hintEl = root.querySelector('[data-ws-hint]');
       if (clearBtn) clearBtn.hidden = !val.trim(); if (hintEl) hintEl.hidden = true;
+      syncGuestUrlHint(root, val);
       const media = root.getAttribute('data-ws-media') || 'all';
       clearTimeout(tpWsLocalTimer);
       tpWsLocalTimer = setTimeout(() => { syncWsUrl(val.trim(), media); loadWsLocalResults(root, val.trim(), media); }, 140);
@@ -454,7 +459,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       const input = e.target && e.target.closest ? e.target.closest('[data-ws-search-input]') : null;
       if (!input) return;
       const root = input.closest('[data-works-search-page]');
-      if (!root || root.getAttribute('data-ws-signed-in') !== 'true') return;
+      if (!root) return;
       const clipText = (e.clipboardData && typeof e.clipboardData.getData === 'function' ? e.clipboardData.getData('text') : '') || '';
       setTimeout(() => {
         const cur = (input.value || '').trim();
@@ -463,6 +468,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         if (!cur) input.value = url;
         const clearBtn = root.querySelector('[data-ws-search-clear]');
         if (clearBtn) clearBtn.hidden = false;
+        if (root.getAttribute('data-ws-signed-in') !== 'true') { syncGuestUrlHint(root, url); return; }
         const media = root.getAttribute('data-ws-media') || 'all';
         syncWsUrl(url, media);
         void runWsUrlExtract(root, url);
@@ -473,6 +479,8 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       closeWsLinkPopover(false);
       const root = document.querySelector('[data-works-search-page]');
       if (!root) { tpWsLocalWorks = []; return; }
+      if (root.getAttribute('data-ws-signed-in') === 'true') syncCatalogEdgeAuthFromEl(root);
+      else clearCatalogEdgeAuth();
       hydrateWsLocalWorksFromDom(root);
       if (typeof initCustomSelects === 'function') initCustomSelects();
       if (typeof syncReviewNoteCounter === 'function') {

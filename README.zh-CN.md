@@ -23,7 +23,7 @@
 多年的观影、游戏、阅读记录与随笔不该押注在任何一家中心服务器上。`touched-node` 是 MIT 协议开源的单人媒体库节点：离线也能完整自用，打开域名即可接入 `touched.json v1` 跨节点网络与 MCP 生态。完整开源范围见 [Open-Core 开源边界表](https://touched-page.github.io/zh/guide/architecture#_3-%E9%80%8F%E6%98%8E%E7%9A%84-open-core-%E5%BC%80%E6%BA%90%E8%BE%B9%E7%95%8C)。
 
 - **个人工具优先（`N = 1`）**：Playnite 左侧目录树 + Emby 剧场舞台、主观五档排榜（`96px` 左侧胶囊列 + `#tp-tier-hover-card` 悬浮玻璃卡片，移动端 3 列海报画廊）、海报工作室、全站严格 2 个概念（**评价** + **随笔**，公开评价严格要求 `1..5` 分且排除未打分/`ready` 条目）、Tab 3 个人覆盖信息（`custom_title` / `category` / `subtype` / `creator` / `release_year` / 封面 / 背景 / NSFW + `48×72px` 多来源选封面与库内合并/撤销/拆分）、解耦的个人 `#tag` 标签、随笔正文内实时水合 `<touched-work-card>` 以及歌单式 `/t/:topicId` 分享主题（`88×132px` 只读排榜墙，支持公开 / 仅凭链接 / 私密），无需 OAuth 登录。
-- **随仓附带 MIT `workers/catalog-edge` 与免扩展收录**：仓库直接附带独立的 [`workers/catalog-edge`](./workers/catalog-edge/README.zh-CN.md) 目录边缘 Worker。配置 `CATALOG_EDGE_URL`（指向自建 Worker 或已授权的 `https://catalog.touched.page`）即可在 `/works/search` 与移动端 PWA `/share` 中免扩展粘贴 URL 直抓（`/v1/extract` 覆盖 `84` 个认证来源，含 NeoDB 同级站点及中日韩网文、轻小说文库与出版图书）并调用 **10 个免密钥联邦搜索源**。核心服务端对外发起 **0 次** 外部目录 HTTP 请求；离线节点留空 `CATALOG_EDGE_URL` 时，浏览器直连开放 CORS API（Bangumi、VNDB、iTunes、Google Books、AniList + 本地 BYOK TMDB/OMDb）仍正常可用，边缘源会静默跳过。
+- **随仓附带 MIT `workers/catalog-edge` 与免扩展收录**：仓库直接附带独立的 [`workers/catalog-edge`](./workers/catalog-edge/README.zh-CN.md) 目录边缘 Worker（所有 `/v1/*` 接口默认 fail-closed 鉴权）。在自建 Worker 与节点同时配置 `CATALOG_EDGE_URL` 和共享密钥 `CATALOG_EDGE_HMAC_SECRET` 后，节点仅在所有者已解锁时签发短期 `tpc1.*` 令牌，启用 `/works/search` 与移动端 PWA `/share` 的免扩展 URL 直抓（`/v1/extract` 覆盖 `84` 个认证来源，含 NeoDB 同级站点及中日韩网文、轻小说文库与出版图书）与 **10 个免密钥联邦搜索源**（未解锁访客绝不获发令牌）。核心服务端对外发起 **0 次** 外部目录 HTTP 请求；离线节点留空 `CATALOG_EDGE_URL` 时，浏览器直连开放 CORS API（Bangumi、VNDB、iTunes、Google Books、AniList + 本地 BYOK TMDB/OMDb）仍正常可用，边缘源会静默跳过。
 - **纯净碳黑画廊（`#09090B`）与瓷白亮色（`#F4F5F8`）**：中性碳黑底配 `1px` 柔白顶光突出 2:3 作品海报，`tp_theme` SSR Cookie + `color-scheme: only light` 防刷新闪烁，纯文字液态玻璃顶栏（`240ms` Soft-Nav 位移），内容哈希不可变静态资源（`/assets/app.<hash>.{css,js}`），以及移动端 0ms 悬浮底栏与 iOS 二级钻取 `/settings`。
 - **单容器内置 PGlite**：数据默认保存在宿主机的 `./data/pglite`。如需外接 PostgreSQL，将 `DATABASE_URL` 指向已启动的数据库。
 - **原生 `/mcp` 与可选云端桥接**：可用 `OWNER_KEY` 直接将 Claude Desktop、Cursor、OpenCode 连入本节点 `/mcp`；也可在 `/cloud` 可选桥接免费主站账号并开启零 SSRF 浏览器节点直连。
@@ -101,7 +101,8 @@ curl -sI http://127.0.0.1:4411/touched.json | grep -iE 'HTTP/|access-control-all
 | `PGLITE_DATA_DIR` | 嵌入式 PGlite 数据目录（未配 `DATABASE_URL` 时生效） | `/data/pglite` |
 | `DATABASE_URL` | 外接 PostgreSQL 连接串（配置后优先于 PGlite） | 空 |
 | `TOUCHED_PUBLIC_ORIGIN` | 对外 HTTPS 域名（用于生成 RSS、`touched.json` 与标准链接） | 自动推断 |
-| `CATALOG_EDGE_URL` | 可选的 [目录边缘 Worker](./workers/catalog-edge/README.zh-CN.md) HTTPS 地址（自建 Worker 或已授权的 `https://catalog.touched.page`；留空则静默跳过边缘接口） | 空 |
+| `CATALOG_EDGE_URL` | 可选的自建 [目录边缘 Worker](./workers/catalog-edge/README.zh-CN.md) HTTPS 地址（留空则静默跳过边缘接口） | 空 |
+| `CATALOG_EDGE_HMAC_SECRET` | 与目录边缘 Worker 共享的 HMAC 密钥，仅为已解锁所有者签发短期 `tpc1.*` 令牌（绝不暴露给访客） | 空 |
 | `BIND_IP` / `HOST_PORT` | Compose 宿主机监听地址与端口 | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | 可选预置云端桥接地址与密钥 | `https://touched.page` / 空 |
 

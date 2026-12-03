@@ -5,6 +5,7 @@ import worker from '../src/index.ts';
 
 const BASE = 'https://edge.example';
 const SITE = 'https://touched.page';
+const TEST_API_KEY = 'test-keyless-static-key';
 
 function setup(t, upstream) {
   const calls = [], pending = [], cache = new Map();
@@ -27,10 +28,12 @@ function setup(t, upstream) {
     if (previousCaches) Object.defineProperty(globalThis, 'caches', previousCaches);
     else delete globalThis.caches;
   });
-  const call = async (path, { origin = SITE, method = 'GET', env = {}, headers = {} } = {}) => {
+  const call = async (path, { origin = SITE, method = 'GET', env = {}, headers = {}, auth = TEST_API_KEY } = {}) => {
+    const mergedEnv = { CATALOG_EDGE_API_KEYS: TEST_API_KEY, ...env };
+    const authHeaders = auth ? { authorization: `Bearer ${auth}` } : {};
     const res = await worker.fetch(new Request(BASE + path, {
-      method, headers: { ...(origin !== null ? { origin } : {}), ...headers },
-    }), env, { waitUntil: promise => { pending.push(promise); } });
+      method, headers: { ...(origin !== null ? { origin } : {}), ...authHeaders, ...headers },
+    }), mergedEnv, { waitUntil: promise => { pending.push(promise); } });
     await Promise.all(pending.splice(0));
     return res;
   };

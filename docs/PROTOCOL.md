@@ -226,4 +226,19 @@ To support future strong-distribution / weak-center evolution (including optiona
 - **NIP-36 Compatible Content Warnings (`contentWarning: "nsfw"`)**: Inside `GET /@:handle/touched.json`, reviews of NSFW works and NSFW posts (or posts linked to NSFW works) emit `"contentWarning": "nsfw"`, while safe items omit the field completely. Cross-node readers MUST respect `contentWarning === "nsfw"` (and adult source namespaces `erogamescape`/`fanza`/`getchu`/`dlsite`) according to the viewer's `nsfwMode` (`hide` | `blur` | `show`) and MUST NEVER route NSFW cover media through a hub's server-side image proxy cache (text/media separation).
 - **Private Mute & Preference Portability**: Private content-governance records (`user_mutes` — storing both local target IDs and portable `sourceKeys` like `steam:632470` or `@handle`) and feed preferences (`personalizationEnabled`, `nsfwMode`) are NEVER emitted in public `/@:handle/touched.json` or `/@:handle/rss.xml` payloads. They are included exclusively in authenticated personal backups (`GET /api/me/export.json`) and restored idempotently via `POST /api/me/import`, allowing users to carry their mute and NSFW display preferences across self-hosted nodes and future relay clients.
 
+---
+
+## 6. Catalog Edge Authentication (`GET /api/catalog/token` & `workers/catalog-edge`)
+
+All `/v1/*` endpoints on a `workers/catalog-edge` deployment (such as `https://catalog.touched.page`) are **fail-closed** and require authentication via `Authorization: Bearer <credential>` or `X-API-Key: <credential>` before any edge cache lookup or upstream fetch (`GET /healthz` remains unauthenticated and returns `{"ok":true,"authRequired":true}`):
+
+1. **Short-Lived HMAC Session Token (`tpc1.<payloadB64Url>.<sigB64Url>`)**:
+   - Minted by an authenticated hub (`GET /api/catalog/token` or session endpoint `GET /works/catalog-token`, `Cache-Control: private, no-store`) or unlocked `touched-node` owner using the shared `CATALOG_EDGE_HMAC_SECRET`.
+   - Payload JSON: `{ "v": 1, "sub": "<subject>", "iat": <unixSec>, "exp": <unixSec> }` (`exp - iat <= 3600`, default `900s`), signed with domain-separated HMAC-SHA256 over `"touched-catalog-auth-v1|" + payloadB64Url` (strictly distinct from `catalogSig`). Verified locally at the edge with zero origin roundtrip.
+2. **Direct User API Key (`Authorization: Bearer tp_live_...`)**:
+   - Non-browser API clients (scripts, CLI, MCP integrations) may either exchange a valid read/write `tp_live_...` key at `GET /api/catalog/token` for a short-lived `tpc1.*` token or send `Authorization: Bearer tp_live_...` directly to the Worker when `TOUCHED_AUTH_VERIFY_URL` is configured (verified against `GET /api/catalog/token` with a 60-second hashed positive cache and fail-closed `503` on verification outage).
+3. **Static Worker API Keys (`CATALOG_EDGE_API_KEYS`)**:
+   - Self-hosted Worker operators may configure comma-separated static keys in `CATALOG_EDGE_API_KEYS` (constant-time SHA-256 comparison) for private automation or single-user nodes.
+
+
 

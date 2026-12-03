@@ -179,6 +179,19 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
     trustProxy: ctx.options.rateLimits?.trustProxy,
   });
 
+  app.get('/works/catalog-token', readRateLimit, c => {
+    c.header('Cache-Control', 'private, no-store');
+    const viewer = currentHandle();
+    if (!viewer) return c.json({ error: 'unauthorized' }, 401);
+    const minted = ctx.mintCatalogEdgeToken(viewer);
+    if (!minted) return c.json({ error: 'catalog_edge_not_configured' }, 503);
+    return c.json({
+      token: minted.token,
+      exp: minted.exp,
+      expiresAt: minted.expiresAt,
+    });
+  });
+
   app.get('/works/catalog-search', c => {
     c.header('Cache-Control', 'no-store');
     return c.json(

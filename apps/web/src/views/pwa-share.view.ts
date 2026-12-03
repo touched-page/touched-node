@@ -41,6 +41,8 @@ export interface ShareCaptureViewModel {
   selectedViaCandidate?: boolean;
   errorMessage?: string;
   catalogEdgeUrl?: string;
+  catalogEdgeToken?: string;
+  catalogEdgeTokenExp?: number;
 }
 
 function workMetaSummary(work: DemoWork): string {
@@ -277,6 +279,9 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
         data-already-matched="${matchedWork ? 'true' : 'false'}"
         data-share-url="${escapeHtml(extractedUrl)}"
         ${vm.catalogEdgeUrl ? `data-catalog-edge-url="${escapeHtml(vm.catalogEdgeUrl)}"` : ''}
+        ${vm.catalogEdgeUrl && vm.catalogEdgeToken ? `data-catalog-edge-token="${escapeHtml(vm.catalogEdgeToken)}"` : ''}
+        ${vm.catalogEdgeUrl && vm.catalogEdgeTokenExp ? `data-catalog-edge-token-exp="${escapeHtml(String(vm.catalogEdgeTokenExp))}"` : ''}
+        ${vm.catalogEdgeUrl ? 'data-catalog-token-endpoint="/works/catalog-token"' : ''}
         data-enriching-label="${escapeHtml(t('pwa.shareEnriching'))}"
         data-native-enriching-label="${escapeHtml(t('pwa.shareNativeEnriching'))}"
         data-native-fallback-label="${escapeHtml(t('pwa.shareNativeFallback'))}"

@@ -133,6 +133,7 @@ export function registerPwaRoutes(ctx: WebAppContext) {
       tierLabels: spaceData?.tierLabels,
       avatars: spaceData?.avatars,
     });
+    const mintedEdgeToken = ctx.catalogEdgeUrl ? ctx.mintCatalogEdgeToken(handle) : null;
     return c.html(
       renderShareCapturePage({
         display,
@@ -146,6 +147,8 @@ export function registerPwaRoutes(ctx: WebAppContext) {
         candidates,
         selectedViaCandidate,
         catalogEdgeUrl: ctx.catalogEdgeUrl,
+        catalogEdgeToken: mintedEdgeToken?.token,
+        catalogEdgeTokenExp: mintedEdgeToken?.exp,
       }),
     );
   });
@@ -239,6 +242,7 @@ export function registerPwaRoutes(ctx: WebAppContext) {
     if (result.kind === 'error') {
       if (wantsJson) return c.json({ error: result.error }, result.status);
       const display = await buildDisplayContext();
+      const mintedEdgeToken = ctx.catalogEdgeUrl ? ctx.mintCatalogEdgeToken(viewer) : null;
       return c.html(
         renderShareCapturePage({
           display,
@@ -252,6 +256,8 @@ export function registerPwaRoutes(ctx: WebAppContext) {
           candidates: [],
           errorMessage: result.error,
           catalogEdgeUrl: ctx.catalogEdgeUrl,
+          catalogEdgeToken: mintedEdgeToken?.token,
+          catalogEdgeTokenExp: mintedEdgeToken?.exp,
         }),
         400,
       );

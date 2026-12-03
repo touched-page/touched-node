@@ -7,6 +7,7 @@ const BASE = 'https://edge.example';
 const SITE = 'https://touched.page';
 const STEAM = '/v1/steam/search?q=Game';
 const STEAM_DATA = { items: [{ id: 123, name: 'Game', tiny_image: 'https://cdn.steamstatic.com/thumb.jpg' }] };
+const TEST_API_KEY = 'test-edge-static-key';
 
 function setup(t, upstream) {
   const calls = [], pending = [], cache = new Map();
@@ -26,10 +27,12 @@ function setup(t, upstream) {
     if (previousCaches) Object.defineProperty(globalThis, 'caches', previousCaches);
     else delete globalThis.caches;
   });
-  const call = async (path, { origin = SITE, method = 'GET', env = {}, headers = {} } = {}) => {
+  const call = async (path, { origin = SITE, method = 'GET', env = {}, headers = {}, auth = TEST_API_KEY } = {}) => {
+    const mergedEnv = { CATALOG_EDGE_API_KEYS: `${TEST_API_KEY},user-secret`, ...env };
+    const authHeaders = auth ? { authorization: `Bearer ${auth}` } : {};
     const result = await worker.fetch(new Request(BASE + path, {
-      method, headers: { ...(origin !== null ? { origin } : {}), ...headers },
-    }), env, { waitUntil: promise => { pending.push(promise); } });
+      method, headers: { ...(origin !== null ? { origin } : {}), ...authHeaders, ...headers },
+    }), mergedEnv, { waitUntil: promise => { pending.push(promise); } });
     await Promise.all(pending.splice(0));
     return result;
   };
@@ -41,7 +44,8 @@ test('rejects unknown routes, absent or nonexact origins, unapproved methods, he
   for (const path of ['/', '/v1/steam/search-extra?q=Game', '/v1/steam/search/?q=Game', '/__catalog-cache/v1/steam?q=Game']) {
     assert.equal((await call(path)).status, 404);
   }
-  for (const origin of [null, 'null', 'https://touched.page.example', 'https://touched.page:444', 'https://evil.example']) {
+  assert.equal((await call(STEAM, { origin: null, method: 'OPTIONS', headers: { 'access-control-request-method': 'GET' } })).status, 403);
+  for (const origin of ['', 'null', 'https://touched.page.example', 'https://touched.page:444', 'https://evil.example']) {
     const response = await call(STEAM, { origin, env: { ALLOWED_ORIGINS: '*' } });
     assert.equal(response.status, 403);
     assert.equal(response.headers.get('access-control-allow-origin'), null);
@@ -54,14 +58,16 @@ test('rejects unknown routes, absent or nonexact origins, unapproved methods, he
   assert.equal((await call('/v1/fallback/search?q=x&provider=steam')).status, 400);
   assert.equal((await call('/v1/fallback/search?q=x&provider=bangumi&providers=vndb')).status, 400);
   const allowed = await call(STEAM, {
-    method: 'OPTIONS', headers: { 'access-control-request-method': 'GET', 'access-control-request-headers': 'Accept' },
+    method: 'OPTIONS', headers: { 'access-control-request-method': 'GET', 'access-control-request-headers': 'Accept, Authorization, X-API-Key' },
   });
   assert.equal(allowed.status, 204);
   assert.equal(allowed.headers.get('access-control-allow-origin'), SITE);
+  assert.equal(allowed.headers.get('access-control-allow-headers'), 'Content-Type, Authorization, X-API-Key');
+  assert.equal(allowed.headers.get('access-control-max-age'), '86400');
   assert.equal(allowed.headers.get('access-control-allow-credentials'), null);
   for (const headers of [
     { 'access-control-request-method': 'POST' },
-    { 'access-control-request-method': 'GET', 'access-control-request-headers': 'Authorization' },
+    { 'access-control-request-method': 'GET', 'access-control-request-headers': 'X-Custom-Header' },
   ]) assert.equal((await call(STEAM, { method: 'OPTIONS', headers })).status, 403);
   assert.equal(calls.length, 0);
   assert.equal(cache.size, 0);
@@ -78,7 +84,7 @@ test('stores unsigned 24h metadata, freshly signs cache hits, and never caches o
     env, headers: { cookie: 'secret-cookie', authorization: 'Bearer user-secret', range: 'bytes=0-8' },
   });
   const a = (await first.json()).candidates[0];
-  assert.equal(first.headers.get('cache-control'), 'no-store');
+  assert.equal(first.headers.get('cache-control'), 'private, no-store');
   assert.deepEqual([...cache].map(([key, res]) => [key, res.headers.get('cache-control')]), [
     [BASE + '/__catalog-cache/v1/steam?q=Game&locale=zh-CN&media=all', 'public, max-age=86400'],
   ]);
@@ -92,7 +98,7 @@ test('stores unsigned 24h metadata, freshly signs cache hits, and never caches o
   const hit = await call('/v1/steam/search?limit=1&locale=zh-CN&q=++Game++', { origin: customOrigin, env });
   const body = await hit.json(), b = body.candidates[0];
   assert.equal(hit.headers.get('access-control-allow-origin'), customOrigin);
-  assert.equal(hit.headers.get('vary'), 'Origin');
+  assert.equal(hit.headers.get('vary'), 'Origin, Authorization');
   assert.equal(body.cached, true);
   assert.equal(calls.length, 1);
   const expiry = Math.floor(now / 1000) + 600;

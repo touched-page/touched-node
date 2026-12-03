@@ -6,3 +6,4 @@ preview_urls = false
 
 [vars]
 ALLOWED_ORIGINS = "https://touched.page"
+TOUCHED_AUTH_VERIFY_URL = "https://touched.page/api/catalog/token"

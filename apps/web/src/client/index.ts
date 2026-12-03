@@ -245,6 +245,8 @@ export interface ClientScriptConfig {
       urlExtractUnavailable?: string;
       urlExtractManualBtn?: string;
       personalLinkTag?: string;
+      guestExternalHint?: string;
+      guestUrlExtractHint?: string;
     };
   };
 }

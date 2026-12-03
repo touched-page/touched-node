@@ -237,6 +237,16 @@ export {
 export * from './utils/verified-image-hosts.js';
 export { matchesCatalogSourceIdentity } from './utils/catalog-source-identity.js';
 export { resolveCatalogEdgeUrl } from './utils/catalog-edge-config.js';
+export {
+  CATALOG_EDGE_AUTH_DOMAIN,
+  CATALOG_EDGE_AUTH_DEFAULT_TTL_SEC,
+  CATALOG_EDGE_AUTH_MAX_TTL_SEC,
+  mintCatalogEdgeAuthToken,
+  verifyCatalogEdgeAuthToken,
+  type MintCatalogEdgeAuthTokenInput,
+  type MintedCatalogEdgeAuthToken,
+  type VerifyCatalogEdgeAuthTokenResult,
+} from './utils/catalog-edge-auth.js';
 export * from './utils/personal-overlay.js';
 export * from './utils/invite-codes.js';
 export {

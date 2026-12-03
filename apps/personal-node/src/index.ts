@@ -16,6 +16,7 @@ export interface CreatePersonalNodeOptions extends OwnerAuthOptions {
   cloudApiUrl?: string;
   cloudApiKey?: string;
   catalogEdgeUrl?: string;
+  catalogEdgeHmacSecret?: string;
   fetch?: typeof fetch;
 }
 
@@ -71,6 +72,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
     const app = createWebApp({
       repo,
       catalogEdgeUrl: options.catalogEdgeUrl,
+      catalogEdgeHmacSecret: options.catalogEdgeHmacSecret,
       skipHealthz: true,
       skipDiscoverRoute: true,
       skipLoginRoute: true,

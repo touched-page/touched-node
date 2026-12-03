@@ -14,6 +14,8 @@ export type Provider = (typeof FALLBACK_PROVIDERS)[number] | KeylessProvider | '
 export interface Env {
   ALLOWED_ORIGINS?: string;
   CATALOG_EDGE_HMAC_SECRET?: string;
+  CATALOG_EDGE_API_KEYS?: string;
+  TOUCHED_AUTH_VERIFY_URL?: string;
   TMDB_API_TOKEN?: string;
   IGDB_CLIENT_ID?: string;
   IGDB_CLIENT_SECRET?: string;

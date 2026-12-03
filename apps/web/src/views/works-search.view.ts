@@ -36,6 +36,8 @@ export interface WorksSearchPageInput {
   requestOrigin?: string;
   viewerHandle?: string | null;
   catalogEdgeUrl?: string;
+  catalogEdgeToken?: string;
+  catalogEdgeTokenExp?: number;
   tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>;
 }
 
@@ -199,7 +201,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
       ${
         isSignedIn
           ? '<p class="tp-catalog-inline-hint" data-ws-hint role="status" hidden></p>'
-          : `<p class="tp-ws-guest-hint" data-ws-guest-hint><span>${escapeHtml(t('catalog.guestExternalHint'))}</span><a href="${escapeHtml(loginHref)}" class="tp-inline-link">${escapeHtml(t('signIn'))}</a></p>`
+          : `<p class="tp-ws-guest-hint" data-ws-guest-hint${/^https?:\/\//i.test(query) ? ' data-ws-guest-url-hint="1"' : ''}><span data-ws-guest-hint-text>${escapeHtml(/^https?:\/\//i.test(query) ? t('catalog.guestUrlExtractHint') : t('catalog.guestExternalHint'))}</span><a href="${escapeHtml(loginHref)}" class="tp-inline-link">${escapeHtml(t('signIn'))}</a></p>`
       }
       <section class="tp-ws-section" data-ws-local-section>
         <div class="tp-catalog-sec-head">
@@ -242,7 +244,12 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
         })
       : '';
 
-    const edgeAttr = isSignedIn && input.catalogEdgeUrl ? ` data-catalog-edge-url="${escapeHtml(input.catalogEdgeUrl)}"` : '';
+    const edgeAttr = isSignedIn && input.catalogEdgeUrl
+      ? ` data-catalog-edge-url="${escapeHtml(input.catalogEdgeUrl)}"`
+        + (input.catalogEdgeToken ? ` data-catalog-edge-token="${escapeHtml(input.catalogEdgeToken)}"` : '')
+        + (input.catalogEdgeTokenExp ? ` data-catalog-edge-token-exp="${escapeHtml(String(input.catalogEdgeTokenExp))}"` : '')
+        + ' data-catalog-token-endpoint="/works/catalog-token"'
+      : '';
     const headingHtml = isSignedIn
       ? `<h1 class="sr-only">${escapeHtml(headingText)}</h1>`
       : `<header class="tp-ws-head"><h1 class="serif-heading tp-ws-title">${escapeHtml(headingText)}</h1></header>`;
