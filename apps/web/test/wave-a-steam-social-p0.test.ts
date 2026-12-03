@@ -282,7 +282,7 @@ describe('De-Roughness Wave A — Steam Feed, Full-Site AJAX Social/Toast & P0 R
     try {
       const coverIn = doc.querySelector('input[name="customCoverUrl"]') as unknown as HTMLInputElement;
       expect(coverIn.value).toBe('');
-      expect(coverIn.getAttribute('placeholder')).toBe('https://...');
+      expect(coverIn.getAttribute('placeholder')).toBe('可选，输入图片网址');
       expect(coverIn.getAttribute('value')).not.toContain('data:image/svg+xml');
       expect(doc.getElementById('pn-edit-cover-preview')?.getAttribute('src')).toContain('data:image/svg+xml');
     } finally {

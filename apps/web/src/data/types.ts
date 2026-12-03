@@ -233,6 +233,9 @@ export interface DemoUserState {
   language?: 'zh' | 'ja' | 'ko' | 'en';
   comments?: DemoComment[];
   sortTitle?: string;
+  customTitle?: string;
+  customCategory?: WorkCategory;
+  customNsfw?: boolean | null;
   customCoverUrl?: string;
   customBackdropUrl?: string;
   id: string;
@@ -285,6 +288,11 @@ export function isQualifyingReviewState(
     (typeof st.rating === 'number' && st.rating >= 1 && st.rating <= 5) ||
     /^[1-5]$/.test(sys);
   return hasNote || hasRating;
+}
+
+export interface CommunityWorkTag {
+  tag: string;
+  count: number;
 }
 
 export interface PublicBinding {

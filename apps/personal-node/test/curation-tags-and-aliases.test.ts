@@ -29,6 +29,36 @@ async function unlockClient(app: { request: (input: string, init?: RequestInit) 
 }
 
 describe('Personal Node — Direction B (#tag vs 主题 decoupling) & Explicit-Locale Aliases', () => {
+  it('round-trips personal overlays without changing the canonical work', async () => {
+    const node = await createPersonalNode({ dataDir: ':memory:', handle: 'lin', ownerKey: OWNER_KEY });
+    try {
+      const client = await unlockClient(node.app);
+      const capture = await node.app.request(`${ORIGIN}/api/works/capture`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${OWNER_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ namespace: 'bangumi', externalId: '326', title: 'Canonical title', category: 'screen' }),
+      });
+      expect(capture.status).toBe(200);
+      const { work } = await capture.json();
+      const edit = `/@lin/works/${work.id}/edit`;
+      const overlay = { customTitle: 'Personal title', customCategory: 'audio', customNsfw: true };
+      const save = await client.postJson(edit, { activeTab: 'media', ...overlay });
+      expect(save.status).toBe(200);
+      expect((await save.json()).state).toMatchObject(overlay);
+      const backup = await node.repo.exportBackup();
+      expect(backup.states).toEqual([expect.objectContaining(overlay)]);
+      const reset = await client.postJson(edit, { activeTab: 'media', customTitle: '', customCategory: '', customNsfw: false });
+      expect(reset.status).toBe(200);
+      expect((await reset.json()).state.customNsfw).toBe(false);
+      await node.repo.importBackup(backup);
+      const restored = await node.repo.getSpacePageData('lin', 'lin');
+      expect(restored?.study.states).toEqual([expect.objectContaining(overlay)]);
+      expect(restored?.works[work.id]).toMatchObject({ primaryTitle: 'Canonical title', category: 'screen', isNsfw: false });
+    } finally {
+      await node.close();
+    }
+  }, 30_000);
+
   it('decouples #tags from topics, strips #, never leaks tags into work.topicTags, and supports /aliases + aliasLocale', async () => {
     const node = await createPersonalNode({ dataDir: ':memory:', handle: 'lin', displayName: 'Lin', ownerKey: OWNER_KEY });
     try {

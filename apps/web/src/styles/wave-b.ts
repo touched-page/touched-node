@@ -143,7 +143,7 @@ export const WAVE_B_CSS = `
       border-bottom: 1px solid var(--tp-border);
     }
     html[data-theme="light"] .pn-edit-topbar {
-      background: rgba(244, 246, 250, 0.96);
+      background: rgba(244, 245, 248, 0.96);
     }
     .pn-edit-footer {
       padding: 1rem 0 0.75rem;

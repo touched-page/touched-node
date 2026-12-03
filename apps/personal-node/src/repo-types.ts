@@ -83,6 +83,9 @@ export interface WorkStateRow extends Record<string, unknown> {
   tags_json: string;
   tier_order: number;
   sort_title: string | null;
+  custom_title?: string | null;
+  custom_category?: string | null;
+  custom_nsfw?: boolean | null;
   custom_cover_url: string | null;
   custom_backdrop_url: string | null;
   language: string;
@@ -291,6 +294,9 @@ export function mapUserState(row: WorkStateRow, work: DemoWork, primaryRef?: Dem
     tags: safeJsonParse<string[]>(row.tags_json, []),
     tierOrder: row.tier_order ?? 0,
     sortTitle: row.sort_title || undefined,
+    customTitle: row.custom_title || undefined,
+    customCategory: row.custom_category ? normalizeCategory(row.custom_category) : undefined,
+    customNsfw: typeof row.custom_nsfw === 'boolean' ? row.custom_nsfw : null,
     customCoverUrl: row.custom_cover_url || undefined,
     customBackdropUrl: row.custom_backdrop_url || undefined,
     language: normalizeLanguage(row.language),

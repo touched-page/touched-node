@@ -2,9 +2,12 @@ import { currentLocale, t } from '../i18n.js';
 import type { CatalogMediaFilter } from '../views/library-add-work.js';
 import type { WebAppContext } from '../context.js';
 import { httpUrl } from '../data/memory-repository.js';
+import { matchesCatalogSourceIdentity } from '../utils/catalog-source-identity.js';
+import { codePointLength, truncateCodePoints, URL_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
 import { isWorkNsfw } from '../utils/nsfw.js';
-import { isVerifiedSourceUrl, matchVerifiedSourceByUrl } from '../utils/verified-sources.js';
+import { sanitizeGlobalCoverUrl } from '../utils/verified-image-hosts.js';
+import { isVerifiedSourceUrl } from '../utils/verified-sources.js';
 
 export const CATALOG_MATERIALIZE_NAMESPACES = new Set([
   'bangumi',
@@ -27,7 +30,11 @@ const KNOWN_CATALOG_PROVIDERS = new Set([
   'igdb',
 ]);
 
+const CATALOG_TITLE_LOCALES = new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
+const CATALOG_ALLOWED_MEDIA_INPUT = new Set(['game', 'film', 'book', 'audio', 'screen', 'music']);
 const MAX_OVERLAY_KEYS = 60;
+const MAX_TITLES_PER_LOCALE = 8;
+const MAX_CREATOR_CODE_POINTS = 200;
 
 export function normalizeCatalogMedia(raw?: string | null): CatalogMediaFilter {
   const v = String(raw || '').trim().toLowerCase();
@@ -60,6 +67,118 @@ function parseProvidersQueryParam(raw?: string | null): { valid: true; providers
     }
   }
   return { valid: true, providers: out.length > 0 ? out : undefined };
+}
+
+function sanitizeCatalogLocalizedTitles(raw: unknown): Record<string, string[]> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string[]> = {};
+  for (const [localeKey, rawList] of Object.entries(raw as Record<string, unknown>)) {
+    if (!CATALOG_TITLE_LOCALES.has(localeKey) || !Array.isArray(rawList)) continue;
+    const cleaned: string[] = [];
+    const seen = new Set<string>();
+    for (const item of rawList) {
+      if (typeof item !== 'string') continue;
+      const trimmed = item.trim();
+      if (!trimmed || codePointLength(trimmed) > WORK_TITLE_MAX || /https?:\/\//i.test(trimmed)) continue;
+      const dedupKey = trimmed.toLowerCase();
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      cleaned.push(trimmed);
+      if (cleaned.length >= MAX_TITLES_PER_LOCALE) break;
+    }
+    if (cleaned.length > 0) out[localeKey] = cleaned;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function parseVerifiedCatalogIdentity(
+  body: Record<string, unknown>,
+): { ok: true; namespace: string; externalId: string; canonicalUrl: string } | { ok: false; error: string } {
+  const namespace = typeof body.namespace === 'string' ? body.namespace.trim().toLowerCase() : '';
+  if (!CATALOG_MATERIALIZE_NAMESPACES.has(namespace)) {
+    return { ok: false, error: 'Unsupported catalog namespace' };
+  }
+  const externalId = typeof body.externalId === 'string' ? body.externalId.trim() : '';
+  if (!externalId || externalId.length > 200) {
+    return { ok: false, error: 'Invalid catalog externalId' };
+  }
+  const rawCanonical = typeof body.canonicalUrl === 'string' ? body.canonicalUrl.trim() : '';
+  if (!rawCanonical || rawCanonical.length > URL_MAX) {
+    return { ok: false, error: 'Invalid or unverified catalog URL' };
+  }
+  const canonicalUrl = httpUrl(rawCanonical);
+  if (
+    !canonicalUrl ||
+    !isVerifiedSourceUrl(canonicalUrl) ||
+    !matchesCatalogSourceIdentity(namespace, externalId, canonicalUrl)
+  ) {
+    return { ok: false, error: 'Invalid or unverified catalog source identity' };
+  }
+  return { ok: true, namespace, externalId, canonicalUrl };
+}
+
+function parseCatalogMetadata(
+  body: Record<string, unknown>,
+  opts: { requireTitle: boolean },
+):
+  | {
+      ok: true;
+      title?: string;
+      originalTitle?: string;
+      localizedTitles?: Record<string, string[]>;
+      coverUrl?: string;
+      creatorText?: string;
+      releaseYear?: number;
+      category?: string;
+      isNsfw: boolean;
+    }
+  | { ok: false; error: string } {
+  const rawTitle = typeof body.title === 'string' ? body.title.trim() : '';
+  if (opts.requireTitle && !rawTitle) {
+    return { ok: false, error: t('wave2.titleRequired') };
+  }
+  if (rawTitle && codePointLength(rawTitle) > WORK_TITLE_MAX) {
+    return { ok: false, error: 'Title exceeds maximum length' };
+  }
+  const rawOriginal = typeof body.originalTitle === 'string' ? body.originalTitle.trim() : '';
+  if (rawOriginal && codePointLength(rawOriginal) > WORK_TITLE_MAX) {
+    return { ok: false, error: 'Original title exceeds maximum length' };
+  }
+  const rawCover = typeof body.coverUrl === 'string' ? body.coverUrl.trim() : '';
+  if (rawCover.length > URL_MAX) {
+    return { ok: false, error: 'Cover URL exceeds maximum length' };
+  }
+  const coverUrl = rawCover ? sanitizeGlobalCoverUrl(httpUrl(rawCover)) : undefined;
+  const rawCreator =
+    typeof body.creator === 'string'
+      ? body.creator.trim()
+      : typeof body.creatorText === 'string'
+        ? body.creatorText.trim()
+        : '';
+  const creatorText = rawCreator ? truncateCodePoints(rawCreator, MAX_CREATOR_CODE_POINTS) : undefined;
+  const parsedYear = Number(body.releaseYear);
+  const releaseYear =
+    Number.isInteger(parsedYear) && parsedYear >= 1800 && parsedYear <= 2200 ? parsedYear : undefined;
+  let category: string | undefined;
+  if (body.mediaType !== undefined || body.category !== undefined) {
+    const rawMedia = String(body.mediaType ?? body.category ?? 'game').trim().toLowerCase();
+    if (!CATALOG_ALLOWED_MEDIA_INPUT.has(rawMedia)) {
+      return { ok: false, error: 'Unsupported catalog mediaType' };
+    }
+    category = rawMedia === 'film' ? 'screen' : rawMedia === 'music' ? 'audio' : rawMedia;
+  }
+  const localizedTitles = sanitizeCatalogLocalizedTitles(body.localizedTitles ?? body.altTitles);
+  return {
+    ok: true,
+    title: rawTitle || undefined,
+    originalTitle: rawOriginal || undefined,
+    localizedTitles,
+    coverUrl,
+    creatorText,
+    releaseYear,
+    category,
+    isNsfw: body.isNsfw === true,
+  };
 }
 
 function buildForwardedApiHeaders(c: any, extra: Record<string, string> = {}): Headers {
@@ -219,56 +338,30 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
       return {};
     });
     if (ctx.options.catalogMaterialize) {
-      const res = await ctx.options.catalogMaterialize({ viewerHandle: viewer, payload: body });
+      const catalogSig = typeof body.catalogSig === 'string' && body.catalogSig.trim() ? body.catalogSig.trim() : undefined;
+      const res = await ctx.options.catalogMaterialize({
+        viewerHandle: viewer,
+        payload: catalogSig ? { ...body, catalogSig } : body,
+      });
       c.header('Cache-Control', 'private, no-store');
       return c.json(res.body, (res.status ?? 200) as 200);
     }
-    const namespace = String(body.namespace ?? '').trim().toLowerCase();
-    if (!CATALOG_MATERIALIZE_NAMESPACES.has(namespace)) {
-      return c.json({ error: 'Unsupported catalog namespace' }, 400);
-    }
-    const canonicalUrl = httpUrl(body.canonicalUrl);
-    if (
-      !canonicalUrl ||
-      !/^https:\/\//i.test(canonicalUrl) ||
-      !isVerifiedSourceUrl(canonicalUrl) ||
-      matchVerifiedSourceByUrl(canonicalUrl)?.namespace !== namespace
-    ) {
-      return c.json({ error: 'Invalid or unverified catalog URL' }, 400);
-    }
-    const title = String(body.title ?? '').trim();
-    if (!title) {
-      return c.json({ error: t('wave2.titleRequired') }, 400);
-    }
-    const externalId = typeof body.externalId === 'string' ? body.externalId.trim() : '';
-    const rawMedia = String(body.mediaType ?? body.category ?? 'game').trim().toLowerCase();
-    const category = rawMedia === 'film' ? 'screen' : rawMedia === 'music' ? 'audio' : rawMedia;
-    const coverUrl = httpUrl(body.coverUrl);
-    const parsedYear = Number(body.releaseYear);
-    const releaseYear = Number.isFinite(parsedYear) && parsedYear > 0 ? Math.trunc(parsedYear) : undefined;
-    const creatorText =
-      typeof body.creator === 'string'
-        ? body.creator.trim()
-        : typeof body.creatorText === 'string'
-          ? body.creatorText.trim()
-          : undefined;
-    const originalTitle = typeof body.originalTitle === 'string' ? body.originalTitle.trim() : undefined;
-    const altTitles =
-      body.altTitles && typeof body.altTitles === 'object' && !Array.isArray(body.altTitles)
-        ? (body.altTitles as Record<string, string[]>)
-        : undefined;
+    const identity = parseVerifiedCatalogIdentity(body);
+    if (!identity.ok) return c.json({ error: identity.error }, 400);
+    const meta = parseCatalogMetadata(body, { requireTitle: true });
+    if (!meta.ok) return c.json({ error: meta.error }, 400);
     const res = await repo.createOrResolveWorkAndMark(viewer, {
-      title,
-      originalTitle,
-      localizedTitles: altTitles,
-      mediaType: category,
-      sourceUrl: canonicalUrl,
-      sourceNamespace: namespace,
-      sourceExternalId: externalId || undefined,
-      coverUrl,
-      releaseYear,
-      creatorText,
-      isNsfw: Boolean(body.isNsfw),
+      title: meta.title!,
+      originalTitle: meta.originalTitle,
+      localizedTitles: meta.localizedTitles,
+      mediaType: meta.category ?? 'game',
+      sourceUrl: identity.canonicalUrl,
+      sourceNamespace: identity.namespace,
+      sourceExternalId: identity.externalId,
+      coverUrl: meta.coverUrl,
+      releaseYear: meta.releaseYear,
+      creatorText: meta.creatorText,
+      isNsfw: meta.isNsfw,
       allowLiveFetch: false,
       justNowLabel: t('justNow'),
     });
@@ -283,5 +376,34 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
       inLibrary: true,
       isNsfw: isWorkNsfw(res.work),
     });
+  });
+
+  app.post('/works/:workId/link-source', writeRateLimit, async c => {
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const workId = (c.req.param('workId') ?? '').trim();
+    if (!workId || workId.length > 120) {
+      return c.json({ error: 'Invalid workId' }, 400);
+    }
+    const body: Record<string, unknown> = await c.req.json().catch((error: unknown) => {
+      console.warn('[touched.page] Invalid JSON link-source payload:', error);
+      return {};
+    });
+    const identity = parseVerifiedCatalogIdentity(body);
+    if (!identity.ok) return c.json({ error: identity.error }, 400);
+    const meta = parseCatalogMetadata(body, { requireTitle: false });
+    if (!meta.ok) return c.json({ error: meta.error }, 400);
+    const res = await repo.linkWorkSource(viewer, workId, {
+      namespace: identity.namespace,
+      externalId: identity.externalId,
+      canonicalUrl: identity.canonicalUrl,
+      title: meta.title,
+      originalTitle: meta.originalTitle,
+      localizedTitles: meta.localizedTitles,
+      coverUrl: meta.coverUrl,
+      isNsfw: meta.isNsfw,
+    });
+    c.header('Cache-Control', 'private, no-store');
+    return c.json(res, (res.ok ? 200 : res.status) as 200);
   });
 }

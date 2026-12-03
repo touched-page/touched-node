@@ -1,54 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import {
-  addWorkTitleAlias,
-  cleanWorkTitle,
-  codePointLength,
-  collectTitleEntriesFromSource,
-  extractFromHtmlAndUrl,
-  httpUrl,
-  isAdultNamespace,
-  localizedWorkTitle,
-  mergeTitlesI18n,
-  normalizeRating,
-  parseSourceShorthand,
-  removeWorkTitleAlias,
-  resolveSourceBadge,
-  REVIEW_NOTE_MAX_WEIGHT,
-  SORT_TITLE_MAX,
-  STATUS_TEXT_MAX,
-  t,
-  titlesI18nEqual,
-  TOPIC_CONTEXT_NOTE_MAX,
-  TOPIC_MAX_COUNT,
-  TOPIC_TITLE_MAX,
-  truncateCodePoints,
-  URL_MAX,
-  weightedTextLength,
-  type AddWorkAliasResult,
-  type DeleteWorkAliasResult,
-  type LinkWorkSourceInput,
-  type LinkWorkSourceResult,
-  type UnlinkWorkSourceResult,
-  type WorkEditMutationInput,
-  type WorkEditMutationResult,
-  type WorkEditPageData,
+  addWorkTitleAlias, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
+  httpUrl, isAdultNamespace, localizedWorkTitle, mergeTitlesI18n, normalizeRating, parseCustomCategory,
+  parseCustomNsfwMode, parseSourceShorthand, removeWorkTitleAlias, resolveSourceBadge, REVIEW_NOTE_MAX_WEIGHT,
+  SORT_TITLE_MAX, STATUS_TEXT_MAX, t, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
+  truncateCodePoints, URL_MAX, weightedTextLength,
+  type AddWorkAliasResult, type DeleteWorkAliasResult, type LinkWorkSourceInput, type LinkWorkSourceResult,
+  type UnlinkWorkSourceResult, type WorkEditMutationInput, type WorkEditMutationResult, type WorkEditPageData,
 } from '@touched/web';
 import type { PersonalNodeDb } from './db.js';
+import { ensurePrimarySourceRef, findWorkRowByAnyKey, loadFullSnapshot, loadOwnerConfig } from './repo-loader.js';
 import {
-  ensurePrimarySourceRef,
-  findWorkRowByAnyKey,
-  loadFullSnapshot,
-  loadOwnerConfig,
-} from './repo-loader.js';
-import {
-  canonicalUrlForSource,
-  mapSourceRef,
-  mapUserState,
-  mapWork,
-  safeJsonParse,
-  type SourceRefRow,
-  type WorkRow,
-  type WorkStateRow,
+  canonicalUrlForSource, mapSourceRef, mapUserState, mapWork, safeJsonParse,
+  type SourceRefRow, type WorkRow, type WorkStateRow,
 } from './repo-types.js';
 import { upsertWorkState } from './repo-works.js';
 
@@ -57,6 +21,32 @@ function aliasErrorMessage(reason: 'empty' | 'too_long' | 'placeholder' | 'cap_e
   if (reason === 'cap_exceeded') return t('workEdit.aliasCapReached');
   if (reason === 'placeholder') return t('workEdit.aliasInvalid');
   return t('workEdit.aliasEmpty');
+}
+
+const SUSPICIOUS_ALIAS_RE =
+  /(?:https?:\/\/|www\.|\.(?:com|net|org|cn|jp|io|cc|tv|xyz|me)\b|t\.me\/|加微|(?:^|[^a-z])vx|qq群|免费看|在线观看|资源下载|破解版|官方网址|点此)/i;
+
+const isDataImageUri = (u: string | null | undefined) => /^data:image\//i.test((u || '').trim());
+
+function parsePersonalMediaUrl(
+  rawInput: unknown,
+  currentVal: string | null | undefined,
+  defaultVal: string,
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (rawInput === undefined) return { ok: true, value: currentVal ?? null };
+  const raw = String(rawInput ?? '').trim();
+  if (!raw || isDataImageUri(raw) || raw === defaultVal) return { ok: true, value: null };
+  if (raw.length > URL_MAX) return { ok: false, error: t('limits.urlTooLong') };
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+      return { ok: false, error: 'Image URL must use https://' };
+    }
+    return { ok: true, value: raw };
+  } catch (error) {
+    console.warn('[personal-node] Invalid custom media URL:', error);
+    return { ok: false, error: 'Image URL must use https://' };
+  }
 }
 
 export function createWorkEditOperations(db: PersonalNodeDb) {
@@ -93,7 +83,14 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       const isScopedTab = ['general', 'curation', 'media'].includes(activeTab);
 
       const prevState = await db.queryOne<WorkStateRow>(`SELECT * FROM work_states WHERE work_id = $1 LIMIT 1`, [workRow.id]);
+      if (activeTab === 'media' && !prevState) {
+        return { kind: 'error', status: 403, error: t('workEdit.mustOwnToEditMedia') };
+      }
       const patch: Parameters<typeof upsertWorkState>[3] = {};
+      let overlayChanged = false;
+      let nextCustomTitle: string | null = prevState?.custom_title ?? null;
+      let nextCustomCategory: string | null = prevState?.custom_category ?? null;
+      let nextCustomNsfw: boolean | null = typeof prevState?.custom_nsfw === 'boolean' ? prevState.custom_nsfw : null;
 
       if (!isScopedTab || activeTab === 'general') {
         const rawPlacement = String(body.placement ?? '').trim();
@@ -217,22 +214,66 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       }
 
       if (!isScopedTab || activeTab === 'media') {
-        const rawSort = body.sortTitle !== undefined ? String(body.sortTitle ?? '').trim() : (prevState?.sort_title ?? '');
+        const defaultTitle = cleanWorkTitle(localizedWorkTitle(mapWork(workRow, [])) || workRow.primary_title);
+        if (body.customTitle !== undefined) {
+          const rawCustomTitle = String(body.customTitle ?? '').trim();
+          if (codePointLength(rawCustomTitle) > SORT_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
+          nextCustomTitle = rawCustomTitle && rawCustomTitle !== defaultTitle ? rawCustomTitle : null;
+          patch.sortTitle = nextCustomTitle;
+          overlayChanged = true;
+        } else if (body.sortTitle !== undefined) {
+          const rawSort = String(body.sortTitle ?? '').trim();
+          if (codePointLength(rawSort) > SORT_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
+          patch.sortTitle = rawSort && rawSort !== defaultTitle ? rawSort : null;
+        }
+
+        if (body.customCategory !== undefined) {
+          const rawCat = String(body.customCategory ?? '').trim().toLowerCase();
+          if (!rawCat || rawCat === 'default') {
+            nextCustomCategory = null;
+          } else {
+            const parsedCat = parseCustomCategory(rawCat);
+            if (!parsedCat) return { kind: 'error', status: 400, error: 'Invalid category' };
+            nextCustomCategory = parsedCat;
+          }
+          overlayChanged = true;
+        }
+
+        const coverRes = parsePersonalMediaUrl(body.customCoverUrl, prevState?.custom_cover_url, workRow.cover_url || '');
+        if (!coverRes.ok) return { kind: 'error', status: 400, error: coverRes.error };
+        patch.customCoverUrl = coverRes.value;
+
+        const backdropRes = parsePersonalMediaUrl(body.customBackdropUrl, prevState?.custom_backdrop_url, workRow.backdrop_url || '');
+        if (!backdropRes.ok) return { kind: 'error', status: 400, error: backdropRes.error };
+        patch.customBackdropUrl = backdropRes.value;
+
+        const hasCustomNsfw = body.customNsfw !== undefined;
+        if (hasCustomNsfw) {
+          const rawVal = Array.isArray(body.customNsfw) ? body.customNsfw[body.customNsfw.length - 1] : body.customNsfw;
+          if (typeof rawVal === 'string' && !['', 'default', 'true', 'false', '1', '0'].includes(rawVal.trim().toLowerCase())) {
+            return { kind: 'error', status: 400, error: 'Invalid customNsfw value' };
+          }
+          nextCustomNsfw = parseCustomNsfwMode(rawVal);
+          overlayChanged = true;
+        }
+
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
         const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
-        const rawCover = body.customCoverUrl !== undefined ? String(body.customCoverUrl ?? '').trim() : (prevState?.custom_cover_url ?? '');
-        const rawBackdrop = body.customBackdropUrl !== undefined ? String(body.customBackdropUrl ?? '').trim() : (prevState?.custom_backdrop_url ?? '');
-        if (codePointLength(rawSort) > SORT_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
-        if (rawCover.length > URL_MAX || rawBackdrop.length > URL_MAX) return { kind: 'error', status: 400, error: t('limits.urlTooLong') };
-
         let nextNsfw = Boolean(workRow.is_nsfw);
         const rawNsfw = body.isNsfw;
-        if (input.isJson && rawNsfw !== undefined) nextNsfw = Boolean(rawNsfw);
-        else if (!input.isJson && (body.isNsfwPresent === '1' || rawNsfw !== undefined)) {
-          nextNsfw = rawNsfw === true || rawNsfw === 'true' || rawNsfw === 'on' || rawNsfw === '1';
+        if (!hasCustomNsfw) {
+          if (input.isJson && rawNsfw !== undefined) nextNsfw = Boolean(rawNsfw);
+          else if (!input.isJson && (body.isNsfwPresent === '1' || rawNsfw !== undefined)) {
+            nextNsfw = rawNsfw === true || rawNsfw === 'true' || rawNsfw === 'on' || rawNsfw === '1';
+          }
+          const workRefs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [workRow.id]);
+          if (workRefs.some(r => isAdultNamespace(r.namespace))) nextNsfw = true;
         }
         let nextTitles = safeJsonParse<Record<string, string[]>>(workRow.titles_i18n_json, {});
         if (rawAlias) {
+          if (SUSPICIOUS_ALIAS_RE.test(rawAlias)) {
+            return { kind: 'error', status: 400, error: t('workEdit.aliasSuspiciousBlocked') };
+          }
           const aliasRes = addWorkTitleAlias(nextTitles, {
             title: rawAlias,
             locale: rawAliasLocale,
@@ -246,17 +287,21 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
           `UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`,
           [nextNsfw, JSON.stringify(nextTitles), new Date().toISOString(), workRow.id],
         );
-        const defaultTitle = cleanWorkTitle(localizedWorkTitle(mapWork(workRow, [])) || workRow.primary_title);
-        patch.sortTitle = rawSort && rawSort !== defaultTitle ? rawSort : null;
-        patch.customCoverUrl = rawCover && rawCover !== (workRow.cover_url || '') ? (httpUrl(rawCover) ?? null) : null;
-        patch.customBackdropUrl = rawBackdrop && rawBackdrop !== (workRow.backdrop_url || '') ? (httpUrl(rawBackdrop) ?? null) : null;
         if (body.allowComments !== undefined) {
           patch.allowComments = input.isJson ? body.allowComments !== false : body.allowComments === 'on' || body.allowComments === 'true' || body.allowComments === '1';
         }
       }
 
       patch.defaultVisibility = owner.defaultWorkVisibility;
-      const savedRow = await upsertWorkState(db, workRow, refRow, patch);
+      let savedRow = await upsertWorkState(db, workRow, refRow, patch);
+      if (overlayChanged) {
+        savedRow = (
+          await db.query<WorkStateRow>(
+            `UPDATE work_states SET custom_title = $1, custom_category = $2, custom_nsfw = $3 WHERE id = $4 RETURNING *`,
+            [nextCustomTitle, nextCustomCategory, nextCustomNsfw, savedRow.id],
+          )
+        ).rows[0] ?? savedRow;
+      }
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [workRow.id]);
       const updatedWork = (await db.queryOne<WorkRow>(`SELECT * FROM works WHERE id = $1`, [workRow.id])) ?? workRow;
       return { kind: 'saved_state', state: mapUserState(savedRow, mapWork(updatedWork, refs, savedRow)) };
@@ -278,6 +323,9 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         [found.row.id],
       );
       const cur = safeJsonParse<Record<string, string[]>>(found.row.titles_i18n_json, {});
+      if (SUSPICIOUS_ALIAS_RE.test(input.title)) {
+        return { ok: false, status: 400, error: t('workEdit.aliasSuspiciousBlocked') };
+      }
       const added = addWorkTitleAlias(cur, {
         title: input.title,
         locale: input.locale,
@@ -293,21 +341,12 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         ]);
       }
       return {
-        ok: true,
-        locale: added.locale,
-        badge: added.badge,
-        title: added.title,
-        duplicate: added.duplicate,
-        titlesI18n: added.next,
-        message: added.duplicate ? t('workEdit.aliasDuplicate') : t('workEdit.aliasAdded'),
+        ok: true, locale: added.locale, badge: added.badge, title: added.title, duplicate: added.duplicate,
+        titlesI18n: added.next, message: added.duplicate ? t('workEdit.aliasDuplicate') : t('workEdit.aliasAdded'),
       };
     },
 
-    async deleteWorkAlias(
-      handle: string,
-      workId: string,
-      input: { locale: string; title: string },
-    ): Promise<DeleteWorkAliasResult> {
+    async deleteWorkAlias(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult> {
       const owner = await loadOwnerConfig(db);
       if (handle !== owner.handle) return { ok: false, status: 404, error: t('sources.workNotFound') };
       const found = await findWorkRowByAnyKey(db, workId);
@@ -315,11 +354,7 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       const cur = safeJsonParse<Record<string, string[]>>(found.row.titles_i18n_json, {});
       const { next, removed } = removeWorkTitleAlias(cur, input.locale, input.title);
       if (!removed) return { ok: false, status: 404, error: t('workEdit.aliasRemoveFailed') };
-      await db.query(`UPDATE works SET titles_i18n_json = $1, updated_at = $2 WHERE id = $3`, [
-        JSON.stringify(next),
-        new Date().toISOString(),
-        found.row.id,
-      ]);
+      await db.query(`UPDATE works SET titles_i18n_json = $1, updated_at = $2 WHERE id = $3`, [JSON.stringify(next), new Date().toISOString(), found.row.id]);
       return { ok: true, titlesI18n: next, message: t('workEdit.aliasRemoved') };
     },
 
@@ -373,34 +408,19 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
 
       isNsfw = isNsfw || isAdultNamespace(ns);
       canonical = canonical || canonicalUrlForSource(ns, extId, found.row.public_id);
-      const existing = await db.queryOne<SourceRefRow>(
-        `SELECT * FROM source_refs WHERE LOWER(namespace) = LOWER($1) AND external_id = $2 LIMIT 1`,
-        [ns, extId],
-      );
+      const existing = await db.queryOne<SourceRefRow>(`SELECT * FROM source_refs WHERE LOWER(namespace) = LOWER($1) AND external_id = $2 LIMIT 1`, [ns, extId]);
       const entries = collectTitleEntriesFromSource({ title: extractedTitle, originalTitle, localizedTitles, namespace: ns, externalId: extId });
       const mergedTitles = mergeTitlesI18n(safeJsonParse(found.row.titles_i18n_json, {}), entries);
 
       if (existing) {
-        if (existing.work_id === found.row.id) {
-          await db.query(
-            `UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`,
-            [Boolean(found.row.is_nsfw) || isNsfw, JSON.stringify(mergedTitles), new Date().toISOString(), found.row.id],
-          );
-          const mappedExisting = mapSourceRef(existing, found.row.public_id);
-          const badgeInfo = resolveSourceBadge(mappedExisting);
-          return {
-            ok: true,
-            status: 'already_linked',
-            workId: found.row.public_id,
-            canonicalKey: found.row.public_id,
-            sourceRef: mappedExisting,
-            verified: badgeInfo.verified,
-            badge: badgeInfo.badge,
-            deduplicated: true,
-            message: t('sources.alreadyLinked'),
-          };
-        }
-        return { ok: false, status: 409, error: 'source_conflict' };
+        if (existing.work_id !== found.row.id) return { ok: false, status: 409, error: 'source_conflict' };
+        await db.query(`UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`, [Boolean(found.row.is_nsfw) || isNsfw, JSON.stringify(mergedTitles), new Date().toISOString(), found.row.id]);
+        const mappedExisting = mapSourceRef(existing, found.row.public_id);
+        const badgeInfo = resolveSourceBadge(mappedExisting);
+        return {
+          ok: true, status: 'already_linked', workId: found.row.public_id, canonicalKey: found.row.public_id,
+          sourceRef: mappedExisting, verified: badgeInfo.verified, badge: badgeInfo.badge, deduplicated: true, message: t('sources.alreadyLinked'),
+        };
       }
 
       const inserted = (await db.queryOne<SourceRefRow>(
@@ -408,21 +428,12 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
         [`sr-${randomUUID().slice(0, 12)}`, found.row.id, ns, extId, canonical, ns, extractedTitle || found.row.primary_title, new Date().toISOString()],
       ))!;
-      await db.query(
-        `UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`,
-        [Boolean(found.row.is_nsfw) || isNsfw, JSON.stringify(mergedTitles), new Date().toISOString(), found.row.id],
-      );
+      await db.query(`UPDATE works SET is_nsfw = $1, titles_i18n_json = $2, updated_at = $3 WHERE id = $4`, [Boolean(found.row.is_nsfw) || isNsfw, JSON.stringify(mergedTitles), new Date().toISOString(), found.row.id]);
       const mappedInserted = mapSourceRef(inserted, found.row.public_id);
       const badgeInfo = resolveSourceBadge(mappedInserted);
       return {
-        ok: true,
-        status: 'linked',
-        workId: found.row.public_id,
-        canonicalKey: found.row.public_id,
-        sourceRef: mappedInserted,
-        verified: badgeInfo.verified,
-        badge: badgeInfo.badge,
-        message: t('sources.linkedSuccess'),
+        ok: true, status: 'linked', workId: found.row.public_id, canonicalKey: found.row.public_id,
+        sourceRef: mappedInserted, verified: badgeInfo.verified, badge: badgeInfo.badge, message: t('sources.linkedSuccess'),
       };
     },
 
@@ -440,12 +451,8 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         await tx.query(`DELETE FROM source_refs WHERE id = $1`, [sourceRefId]);
       });
       return {
-        ok: true,
-        status: 'unlinked',
-        workId: found.row.public_id,
-        canonicalKey: found.row.public_id,
-        removedSourceRefId: sourceRefId,
-        message: t('sources.unlinkedSuccess'),
+        ok: true, status: 'unlinked', workId: found.row.public_id, canonicalKey: found.row.public_id,
+        removedSourceRefId: sourceRefId, message: t('sources.unlinkedSuccess'),
       };
     },
   };

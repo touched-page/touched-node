@@ -207,6 +207,28 @@ export interface ClientScriptConfig {
       byokStatusActive?: string;
       byokSavedToast?: string;
       byokClearedToast?: string;
+      studioTitle?: string;
+      tabSearch?: string;
+      tabCreate?: string;
+      backToLibrary?: string;
+      linkExistingBtn?: string;
+      linkingBtn?: string;
+      linkedBadge?: string;
+      linkProposedBadge?: string;
+      linkPopoverTitle?: string;
+      linkInLibraryTag?: string;
+      linkedToast?: string;
+      linkProposedToast?: string;
+      linkBlockedToast?: string;
+      linkFailed?: string;
+      linkSearchPlaceholder?: string;
+      linkSearching?: string;
+      linkNoDirectMatchHint?: string;
+      linkMatchedGroup?: string;
+      linkCurrentResultsGroup?: string;
+      linkOtherCurrentGroup?: string;
+      linkSearchPrompt?: string;
+      manualCreateHint?: string;
     };
   };
 }
@@ -246,7 +268,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const clicks = [
     nsfwClient.clicks.nsfw,
     reportDialog.clicks.report || '',
-    nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
+    nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', catalogSearch.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
     topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,

@@ -11,12 +11,16 @@ import {
   isQualifyingReviewState,
   isWorkNsfw,
   matchesWorkSearchQuery,
+  parseCustomCategory,
+  parseCustomNsfwMode,
   parseLangFilter,
   passesPublicCatalogSourceGate,
   resolveMediaTypeSelection,
   REVIEW_NOTE_MAX_WEIGHT,
+  SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
   t,
+  truncateCodePoints,
   URL_MAX,
   weightedTextLength,
   WORK_TITLE_MAX,
@@ -86,6 +90,9 @@ export interface ExtensionCaptureInput {
   allowComments?: boolean;
   language?: string;
   sortTitle?: string | null;
+  customTitle?: string | null;
+  customCategory?: string | null;
+  customNsfw?: boolean | null;
   customCoverUrl?: string | null;
   customBackdropUrl?: string | null;
   source?: {
@@ -342,7 +349,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
       if (codePointLength(statusText) > STATUS_TEXT_MAX) return { ok: false as const, status: 400 as const, error: t('limits.statusTooLong') };
       if (weightedTextLength(note) > REVIEW_NOTE_MAX_WEIGHT) return { ok: false as const, status: 400 as const, error: t('limits.reviewNoteTooLong') };
 
-      const stateRow = await upsertWorkState(db, resolved.workRow, resolved.sourceRefRow, {
+      let stateRow = await upsertWorkState(db, resolved.workRow, resolved.sourceRefRow, {
         systemList: sysList,
         rating: sysList === 'archive' ? null : (input.rating ?? undefined),
         statusText: input.statusText !== undefined || input.partProgressText !== undefined || input.status !== undefined ? statusText : undefined,
@@ -356,6 +363,22 @@ export function createWorksOperations(db: PersonalNodeDb) {
         allowComments: input.allowComments,
         language: input.language ?? owner.preferredLanguage,
       });
+      if (input.customTitle !== undefined || input.customCategory !== undefined || input.customNsfw !== undefined) {
+        const nextCustomTitle =
+          input.customTitle !== undefined
+            ? (input.customTitle?.trim() ? truncateCodePoints(input.customTitle.trim(), SORT_TITLE_MAX) : null)
+            : (stateRow.custom_title ?? null);
+        const nextCustomCategory =
+          input.customCategory !== undefined ? parseCustomCategory(input.customCategory) : (stateRow.custom_category ?? null);
+        const nextCustomNsfw =
+          input.customNsfw !== undefined ? parseCustomNsfwMode(input.customNsfw) : (stateRow.custom_nsfw ?? null);
+        stateRow = (
+          await db.query<WorkStateRow>(
+            `UPDATE work_states SET custom_title = $1, custom_category = $2, custom_nsfw = $3 WHERE id = $4 RETURNING *`,
+            [nextCustomTitle, nextCustomCategory, nextCustomNsfw, stateRow.id],
+          )
+        ).rows[0] ?? stateRow;
+      }
       if (input.topicIds?.length) {
         const now = new Date().toISOString();
         for (const tid of input.topicIds.slice(0, 50)) {
@@ -392,6 +415,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
         impressions: work.impressions.filter(fp => allowedLangs.includes(fp.language)),
         articles: work.articles.filter(art => (isOwner || art.visibility !== 'private') && allowedLangs.includes(art.language)),
         alsoLikedStates: [],
+        communityTags: [],
         worksMap: snap.worksMap,
         viewerWorkState: isOwner ? state : null,
         viewerRatedCount: isOwner ? snap.study.states.filter(st => st.rating && getSystemList(st) !== 'archive').length : undefined,

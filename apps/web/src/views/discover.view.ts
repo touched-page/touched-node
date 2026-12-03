@@ -189,11 +189,12 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
         const st = wallPosters[0];
         const work = works[st.workId];
         const fullTitle = localizedWorkTitle(work) || st.workTitle;
-        const displayTitle = st.sortTitle || cleanWorkTitle(fullTitle);
-        const coverUrl = st.customCoverUrl || work?.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle), st.category.toUpperCase());
+        const displayTitle = cleanWorkTitle(fullTitle);
+        const globalCat = work?.category || st.category;
+        const coverUrl = work?.coverUrl || makeEditorialCoverDataUri(displayTitle, globalCat.toUpperCase());
         const nsfw = isWorkNsfw(work);
         const nc = buildNsfwCoverPresentation(nsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-        const mediaLabel = getCategoryBadgeLabel(work?.category || st.category, work?.subtype || st.subtype);
+        const mediaLabel = getCategoryBadgeLabel(globalCat, work?.subtype || st.subtype);
         const effectiveTier = st.rating || Math.round(Number(work?.ratingAverage) || 5);
         const tierLabel = getRatingSemanticLabel(effectiveTier) ?? t('saved3');
         const tierKey = st.rating || work?.ratingAverage ? String(effectiveTier) : 'ready';
@@ -230,7 +231,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
               const mediaLabel = getCategoryBadgeLabel(work?.category || st.category, work?.subtype || st.subtype);
               const count = Math.max(1, work?.ratingCount || reviewCountByWork.get(st.workId) || 1);
               const metaSub = [formatRatingCount(count), mediaLabel].filter(Boolean).join(' · ');
-              return renderPosterCard(st, works, idx, { subtitleOverride: metaSub, workHref: workHref(st.workId) });
+              return renderPosterCard(st, works, idx, { subtitleOverride: metaSub, workHref: workHref(st.workId), ignorePersonalOverlay: true });
             })
             .join('')}
         </div>

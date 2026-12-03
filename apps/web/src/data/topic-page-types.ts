@@ -1,3 +1,4 @@
+import type { WorkCategory } from '@touched/widgets';
 import type { CustomTierLabels } from '../i18n.js';
 import type { DemoTopic, DemoUserState, DemoWork } from './types.js';
 
@@ -12,6 +13,9 @@ export interface TopicPageItemData {
     systemList?: DemoUserState['systemList'];
     statusText?: string;
     summaryNote: string;
+    customTitle?: string;
+    customCategory?: WorkCategory;
+    customNsfw?: boolean | null;
     customCoverUrl?: string;
     sortTitle?: string;
     visibility: 'public' | 'private';

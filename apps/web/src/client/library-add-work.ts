@@ -110,78 +110,6 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
           return;
         }
       }
-      const openAddWorkBtn = e.target.closest('[data-open-add-work-dialog], [data-me-onboarding-add-work]');
-      if (openAddWorkBtn) {
-        const dlg = document.getElementById('pn-add-work-dialog');
-        if (dlg) {
-          e.preventDefault();
-          setAddWorkTab(dlg, 'search');
-          resetAddWorkExternalState(dlg, true);
-          openStageDialog(dlg);
-          dlg.querySelectorAll('[data-review-note-input]').forEach((el) => syncReviewNoteCounter(el));
-          const searchIn = dlg.querySelector('[data-add-work-search]');
-          if (searchIn) {
-            searchIn.value = '';
-            loadAddWorkSearchResults(dlg, '');
-            setTimeout(() => searchIn.focus(), 30);
-          }
-          return;
-        }
-      }
-      const addWorkTabBtn = e.target.closest('[data-add-work-tab]');
-      if (addWorkTabBtn) {
-        e.preventDefault();
-        const dlg = addWorkTabBtn.closest('[data-add-work-dialog]');
-        const tab = addWorkTabBtn.getAttribute('data-add-work-tab') || 'search';
-        if (dlg) setAddWorkTab(dlg, tab);
-        return;
-      }
-      const switchCreateBtn = e.target.closest('[data-add-work-switch-create]');
-      if (switchCreateBtn) {
-        e.preventDefault();
-        const dlg = switchCreateBtn.closest('[data-add-work-dialog]');
-        if (dlg) {
-          const q = (dlg.querySelector('[data-add-work-search]')?.value || '').trim();
-          setAddWorkTab(dlg, 'create');
-          const titleIn = dlg.querySelector('[data-add-work-title-input]');
-          if (titleIn) {
-            if (q && !titleIn.value) titleIn.value = q;
-            titleIn.focus();
-          }
-        }
-        return;
-      }
-      const addWorkCollectBtn = e.target.closest('[data-add-work-collect]');
-      if (addWorkCollectBtn) {
-        e.preventDefault();
-        if (addWorkCollectBtn.getAttribute('data-added') === 'true') return;
-        const workId = addWorkCollectBtn.getAttribute('data-add-work-collect') || '';
-        const dlg = addWorkCollectBtn.closest('[data-add-work-dialog]');
-        const handle = dlg?.getAttribute('data-study-handle') || ${JSON.stringify(config.currentUserHandle || '')};
-        if (!workId) return;
-        addWorkCollectBtn.disabled = true;
-        addWorkCollectBtn.textContent = ${JSON.stringify(w2.adding)};
-        fetch('/works/' + encodeURIComponent(workId) + '/mark', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify({ systemList: 'ready', rating: 'ready' }),
-        })
-          .then((r) => {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            addWorkCollectBtn.setAttribute('data-added', 'true');
-            addWorkCollectBtn.textContent = ${JSON.stringify(w2.addedToLib)};
-            addWorkCollectBtn.classList.add('is-added');
-            if (handle) {
-              location.href = '/@' + encodeURIComponent(handle) + '?tab=library&work=' + encodeURIComponent(workId);
-            }
-          })
-          .catch((error) => {
-            console.warn('[touched.page] Add-work collect failed:', error);
-            addWorkCollectBtn.disabled = false;
-            addWorkCollectBtn.textContent = ${JSON.stringify(w2.addToLibBtn)};
-          });
-        return;
-      }
       const mobSearchClearBtn = e.target.closest('[data-mob-lib-search-clear]');
       if (mobSearchClearBtn) {
         e.preventDefault();
@@ -280,6 +208,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
               return {};
             });
             if (!r.ok || !data.ok) throw new Error(data.error || ${JSON.stringify(w2.addWorkFailed)});
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             location.href = data.redirectUrl || location.href;
           })
           .catch((error) => {
@@ -293,73 +222,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         return;
       }
 `,
-    after: `    let addWorkSearchTimer = null;
-    function setAddWorkTab(dlg, tab) {
-      dlg.querySelectorAll('[data-add-work-tab]').forEach((b) => {
-        const active = b.getAttribute('data-add-work-tab') === tab;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      dlg.querySelectorAll('[data-add-work-panel]').forEach((p) => {
-        p.hidden = p.getAttribute('data-add-work-panel') !== tab;
-      });
-    }
-    function renderAddWorkSearchItems(dlg, items) {
-      const box = dlg.querySelector('[data-add-work-results]');
-      const scrollArea = dlg.querySelector('[data-add-work-scroll-area]');
-      const emptyEl = dlg.querySelector('[data-add-work-empty]');
-      const localHead = dlg.querySelector('[data-add-work-local-head]');
-      const emptyExtBtn = dlg.querySelector('[data-add-work-empty-external]');
-      const q = (dlg.querySelector('[data-add-work-search]')?.value || '').trim();
-      const extActive = dlg.getAttribute('data-ext-active') === '1';
-      if (!box) return;
-      if (!items || items.length === 0) {
-        box.innerHTML = '';
-        if (scrollArea) scrollArea.setAttribute('data-has-local', '0');
-        if (localHead) localHead.hidden = true;
-        if (emptyEl) emptyEl.hidden = extActive;
-        const extMatchesQ = extActive && dlg.getAttribute('data-ext-query') === q;
-        if (emptyExtBtn) emptyExtBtn.hidden = !(Boolean(q) && !extMatchesQ);
-        return;
-      }
-      if (scrollArea) scrollArea.setAttribute('data-has-local', '1');
-      if (emptyEl) emptyEl.hidden = true;
-      if (localHead) localHead.hidden = !extActive;
-      const catLabels = ${JSON.stringify(w2.mediaTypeLabels)};
-      box.innerHTML = items.map((w) => {
-        const clean = cleanCatalogTitle(w.title || '');
-        const isNsfw = Boolean(w.isNsfw);
-        const showNsfwTag = isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
-        const catText = catLabels[w.subtype] || catLabels[w.category] || w.category || '';
-        const subParts = [w.creatorText || '', w.releaseYear > 0 ? String(w.releaseYear) : '', catText].filter(Boolean);
-        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-add-work-thumb-wrap', imgClass: 'tp-add-work-thumb', coverUrl: w.coverUrl || '', isNsfw, isSquareArtwork: w.category === 'audio', title: clean, subLabel: catText });
-        const btnHtml = w.inLibrary
-          ? '<span class="tp-add-work-added-tag" data-added="true">' + escapeClientHtml(${JSON.stringify(w2.addedToLib)}) + '</span>'
-          : '<button type="button" class="tp-btn-outline tp-btn-sm tp-add-work-pick-btn" data-add-work-collect="' + escapeClientHtml(w.id) + '">' + escapeClientHtml(${JSON.stringify(w2.addToLibBtn)}) + '</button>';
-        return '<div class="tp-add-work-row" role="listitem" data-local-work-id="' + escapeClientHtml(w.id) + '">' + coverHtml + '<div class="tp-add-work-meta"><div class="tp-add-work-item-title">' + escapeClientHtml(clean) + (showNsfwTag ? ' <span class="tp-nsfw-tag">NSFW</span>' : '') + '</div>' + (subParts.length ? '<div class="tp-add-work-item-sub">' + escapeClientHtml(subParts.join(' · ')) + '</div>' : '') + '</div>' + btnHtml + '</div>';
-      }).join('');
-      if (typeof pruneDuplicateExternalRows === 'function') {
-        pruneDuplicateExternalRows(
-          box,
-          dlg.querySelector('[data-add-work-external-results]'),
-          dlg.querySelector('[data-add-work-external-status]'),
-          dlg.querySelector('[data-add-work-external-chips]'),
-        );
-      }
-    }
-    function loadAddWorkSearchResults(dlg, q) {
-      const media = dlg.getAttribute('data-add-work-active-media') || 'all';
-      fetch('/works/search?format=json&q=' + encodeURIComponent(q || '') + '&media=' + encodeURIComponent(media) + '&limit=12', {
-        headers: { accept: 'application/json' },
-      })
-        .then((r) => (r.ok ? r.json() : { works: [] }))
-        .then((data) => renderAddWorkSearchItems(dlg, data.works || []))
-        .catch((error) => {
-          console.warn('[touched.page] Work search failed:', error);
-          renderAddWorkSearchItems(dlg, []);
-        });
-    }
-    function applyDiscoverFilters() {
+    after: `    function applyDiscoverFilters() {
       const searchIn = document.getElementById('np-discover-search');
       if (!searchIn) return;
       const q = (searchIn.value || '').trim().toLowerCase();
@@ -385,8 +248,8 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
           const normalizedKind = kind === 'footprint' ? 'review' : kind;
           const matchKind = normalizedKind === 'all' || cardKind === normalizedKind;
           const hay = ((card.textContent || '') + ' ' + (card.getAttribute('data-work-aliases') || '')).toLowerCase();
-          const qCompact = q.replace(/\s+/g, '');
-          const matchQ = !q || hay.includes(q) || (qCompact && hay.replace(/\s+/g, '').includes(qCompact));
+          const qCompact = q.replace(/\\s+/g, '');
+          const matchQ = !q || hay.includes(q) || (qCompact && hay.replace(/\\s+/g, '').includes(qCompact));
           const vis = matchKind && matchQ;
           card.style.display = vis ? '' : 'none';
           if (vis) visCount += 1;
@@ -410,16 +273,6 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
     document.addEventListener('input', (e) => {
       if (e.target && e.target.matches?.('[data-review-note-input]')) {
         syncReviewNoteCounter(e.target);
-        return;
-      }
-      if (e.target && e.target.matches?.('[data-add-work-search]')) {
-        const dlg = e.target.closest('[data-add-work-dialog]');
-        if (!dlg) return;
-        const hintEl = dlg.querySelector('[data-add-work-hint]');
-        if (hintEl) hintEl.hidden = true;
-        const val = e.target.value || '';
-        clearTimeout(addWorkSearchTimer);
-        addWorkSearchTimer = setTimeout(() => loadAddWorkSearchResults(dlg, val), 140);
         return;
       }
       if (e.target && e.target.matches?.('[data-mob-lib-search]')) {
@@ -467,25 +320,6 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         items[items.length - 1]?.focus();
       }
     });
-    const initLibraryAddWorkMount = () => {
-      if (typeof window === 'undefined') return;
-      try {
-        const params = new URLSearchParams(location.search);
-        if (params.get('add') === '1') {
-          const dlg = document.getElementById('pn-add-work-dialog');
-          if (dlg) {
-            setAddWorkTab(dlg, 'search');
-            resetAddWorkExternalState(dlg, true);
-            openStageDialog(dlg);
-            loadAddWorkSearchResults(dlg, '');
-            params.delete('add');
-            const qs = params.toString();
-            history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
-            if (typeof window.__tpSyncSoftNavKey === 'function') window.__tpSyncSoftNavKey();
-          }
-        }
-      } catch (error) { console.warn('[touched.page] Add-work query trigger skipped:', error); }
-    };
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', () => closeMobMoreMenus(), { passive: true });
       window.addEventListener('scroll', (ev) => {

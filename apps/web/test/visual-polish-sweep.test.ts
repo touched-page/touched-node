@@ -84,9 +84,9 @@ describe('Full-Site Visual Polish Sweep', () => {
         expect(mediaTab.getAttribute('aria-selected')).toBe('true');
 
         // Dirty input on media tab + click general header pill -> opens unsaved confirm dialog as tab switch, NOT leave link
-        const sortIn = doc.querySelector('input[name="sortTitle"]') as unknown as HappyInput;
-        sortIn.value = 'Edited Title';
-        sortIn.dispatchEvent(new win.Event('input', { bubbles: true }));
+        const customTitleIn = doc.querySelector('input[name="customTitle"]') as unknown as HappyInput;
+        customTitleIn.value = 'Edited Title';
+        customTitleIn.dispatchEvent(new win.Event('input', { bubbles: true }));
         expect(mediaTab.classList.contains('is-dirty')).toBe(true);
         generalTab.click();
         const dlg = doc.getElementById('pn-edit-confirm-dialog') as unknown as {
@@ -209,9 +209,9 @@ describe('Full-Site Visual Polish Sweep', () => {
         const essayCard = libDoc.querySelector('#pn-stage-articles .pn-stage-essay-card');
         expect(essayCard).not.toBeNull();
         expect(essayCard?.querySelector('.pn-stage-essay-head .pn-stage-essay-meta')).not.toBeNull();
-        // Close buttons on heatmap and modals use borderless .tp-close-btn
+        // Close buttons on heatmap and modals use borderless .tp-close-btn; retired #pn-add-work-dialog removed
         expect(libDoc.querySelector('[data-heatmap-close-btn]')?.classList.contains('tp-close-btn')).toBe(true);
-        expect(libDoc.querySelector('#pn-add-work-dialog .tp-add-work-close')?.classList.contains('tp-close-btn')).toBe(true);
+        expect(libDoc.getElementById('pn-add-work-dialog')).toBeNull();
         expect(libDoc.querySelector('#np-follow-dialog .np-follow-close-btn')?.classList.contains('tp-close-btn')).toBe(true);
       } finally {
         await closeLib();

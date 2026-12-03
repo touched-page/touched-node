@@ -1,4 +1,5 @@
 import { WORKBENCH_FULL_PAGE_EDITOR_CSS } from './workbench-full-page-editor';
+import { WORK_OVERLAY_TAGS_CSS } from './work-overlay-tags';
 
 export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-dialog & #pn-stage-log-dialog) */
   .pn-modal-dialog {
@@ -148,9 +149,8 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     opacity: 0.45; cursor: progress;
   }
   .pn-edit-shared-notice {
-    margin: 0.25rem 0 0; font-size: 0.76rem; line-height: 1.5; color: var(--tp-ink-secondary);
-    padding: 0.55rem 0.72rem; border-radius: 8px;
-    background: var(--tp-bg-inset); border: 1px solid var(--tp-border);
+    margin: 0.2rem 0 0; padding: 0; border: none; border-radius: 0; background: transparent;
+    font-size: 0.76rem; line-height: 1.5; color: var(--tp-ink-secondary);
   }
   .pn-tag-composer-row {
     display: flex; align-items: center; gap: 0.45rem; max-width: 390px;
@@ -204,7 +204,7 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
 
   /* Emby Full-Viewport Ambient Detail View on /works/:id */
   body:has(.emby-ambient-shell) { isolation: isolate; overflow-x: clip; }
-  html[data-theme="light"] body:has(.emby-ambient-shell) { background-color: #F4F6FA; }
+  html[data-theme="light"] body:has(.emby-ambient-shell) { background-color: var(--tp-bg, #F4F5F8); }
   .tp-work-page-shell {
     max-width: 960px; margin: 0 auto; width: 100%;
   }
@@ -241,11 +241,11 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
     z-index: 0;
   }
   html[data-theme="light"] .emby-ambient-bg::after {
-    background: linear-gradient(180deg, rgba(244, 246, 250, 0.12) 0%, rgba(244, 246, 250, 0.65) 65%, rgba(244, 246, 250, 0.96) 100%);
+    background: linear-gradient(180deg, rgba(244, 245, 248, 0.12) 0%, rgba(244, 245, 248, 0.65) 65%, rgba(244, 245, 248, 0.96) 100%);
   }
   html[data-theme="light"] .emby-ambient-bg.is-nsfw-neutral {
     background-image: none !important;
-    background: radial-gradient(ellipse 72% 52% at 50% 8%, rgba(59, 130, 246, 0.09) 0%, rgba(148, 163, 184, 0.11) 52%, rgba(244, 246, 250, 0) 100%);
+    background: radial-gradient(ellipse 72% 52% at 50% 8%, rgba(59, 130, 246, 0.09) 0%, rgba(148, 163, 184, 0.11) 52%, rgba(244, 245, 248, 0) 100%);
     opacity: 1; -webkit-mask-image: none; mask-image: none;
   }
   .emby-hero-stage {
@@ -382,6 +382,7 @@ export const WORKBENCH_EDITORS_CSS = `  /* Stage Modal Dialogs (#pn-stage-edit-d
   }
 
 ${WORKBENCH_FULL_PAGE_EDITOR_CSS}
+${WORK_OVERLAY_TAGS_CSS}
   /* Work Editor Tab 2 Personal #tag Composer & Tab 3 Alias Composer (post-override cascade) */
   .pn-tag-composer-row > .pn-edit-input,
   .pn-personal-tag-composer-row > .pn-edit-input {

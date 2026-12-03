@@ -2,6 +2,13 @@ import { escapeHtml } from '@touched/widgets';
 import { makeEditorialCoverDataUri, type DemoUserState, type DemoUserStudy, type DemoWork } from '../data.js';
 import { workImageUrl, cleanWorkTitle, cleanPersonName, t, localizedPersonName, localizedWorkTitle, getRatingSemanticLabel } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import {
+  resolvePersonalBackdropUrl,
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalNsfw,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { renderArticleCard, renderCheckinCalendarHtml } from './cards.view.js';
 import { renderCopyDiscourseButton } from '../utils/discourse-markdown.js';
 import { renderBlogWorkbench, type BlogQueryOptions } from './blog-index.view.js';
@@ -9,9 +16,18 @@ export function resolveStageHeroBackdrop(
   state: Pick<DemoUserState, 'customBackdropUrl' | 'customCoverUrl'>,
   work: Pick<DemoWork, 'backdropUrl' | 'coverUrl'> | undefined,
   coverSrc: string,
+  isOwner = true,
 ): { backdropSrc: string; hasDedicatedBackdrop: boolean } {
-  const customBackdrop = state.customBackdropUrl?.trim() || '';
-  const effectiveCover = state.customCoverUrl?.trim() || work?.coverUrl?.trim() || '';
+  const effectiveCover = resolvePersonalCoverUrl({
+    customCoverUrl: state.customCoverUrl,
+    globalCoverUrl: work?.coverUrl,
+    isOwner,
+  });
+  const customBackdrop = resolvePersonalBackdropUrl({
+    customBackdropUrl: state.customBackdropUrl,
+    globalBackdropUrl: '',
+    isOwner,
+  });
   if (customBackdrop) {
     return { backdropSrc: customBackdrop, hasDedicatedBackdrop: customBackdrop !== effectiveCover };
   }
@@ -55,6 +71,8 @@ export type SpaceViewModel = {
 };
 export function renderSpacePanels(model: SpaceViewModel): string {
   const { study, works, viewerHandle, checkinDays, activeProfileTab, tier5States, tier4States, tier3States, archivedStates, tier2Count, tier1Count } = model;
+  const isOwner = viewerHandle === study.handle;
+  const stateByWorkId = new Map(study.states.map((st) => [st.workId, st]));
   return `
           <div data-np-tab-panel="calendar" style="${activeProfileTab === 'calendar' ? '' : 'display:none;'}">
             ${renderCheckinCalendarHtml(checkinDays, study.handle, { articles: study.articles, states: study.states })}
@@ -79,14 +97,18 @@ export function renderSpacePanels(model: SpaceViewModel): string {
                     </div>
                     ${topic.items
                       .map(
-                        (item) => `
+                        (item) => {
+                          const itemFullTitle = localizedWorkTitle(works[item.workId]) || item.workTitle;
+                          const itemDisplayTitle = resolvePersonalTitle(stateByWorkId.get(item.workId), cleanWorkTitle(itemFullTitle));
+                          return `
                         <div style="padding:0.65rem 0.8rem;background:var(--tp-bg-inset);border:1px solid var(--tp-border);border-radius:10px;margin-top:0.4rem;">
                           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
-                            <strong style="font-size:0.88rem;"><a href="/works/${escapeHtml(item.workId)}" style="color:var(--tp-ink);">${escapeHtml(cleanWorkTitle(localizedWorkTitle(works[item.workId]) || item.workTitle))}<span class="sr-only"> ${escapeHtml(localizedWorkTitle(works[item.workId]) || item.workTitle)}</span></a></strong>
+                            <strong style="font-size:0.88rem;"><a href="/works/${escapeHtml(item.workId)}" style="color:var(--tp-ink);">${escapeHtml(itemDisplayTitle)}<span class="sr-only"> ${escapeHtml(itemFullTitle)}</span></a></strong>
                             <span class="badge-mono badge-amber" title="${escapeHtml((item.topicScore ? (topic.tierLabels?.[String(item.topicScore) as '5'] || study.tierLabels?.[String(item.topicScore) as '5'] || getRatingSemanticLabel(item.topicScore)) : undefined) || '')}">${escapeHtml((item.topicScore ? (topic.tierLabels?.[String(item.topicScore) as '5'] || study.tierLabels?.[String(item.topicScore) as '5'] || getRatingSemanticLabel(item.topicScore)) : undefined) ?? t('recommended'))}</span>
                           </div>
                           <p style="margin:0.25rem 0 0;font-size:0.82rem;color:var(--tp-ink-secondary);">${escapeHtml(item.contextNote)}</p>
-                        </div>`,
+                        </div>`;
+                        },
                       )
                       .join('')}
                   </div>`,
@@ -134,12 +156,16 @@ export function renderSpacePanels(model: SpaceViewModel): string {
                   <div class="np-share-tier-track" data-share-tier-track>
                     ${row.list
                       .map((s) => {
-                        const rawTitle = localizedWorkTitle(works[s.workId]) || s.workTitle;
-                        const cleanTitle = s.sortTitle || cleanWorkTitle(rawTitle);
-                        const cov = s.customCoverUrl || works[s.workId]?.coverUrl || makeEditorialCoverDataUri(cleanTitle, s.category.toUpperCase());
-                        const nsfw = isWorkNsfw(works[s.workId]);
-                        const nc = buildNsfwCoverPresentation(nsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-                        return `<div class="np-share-item"><span class="np-share-item-thumb-wrap${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, nsfw))}" alt="${escapeHtml(cleanTitle)}" title="${escapeHtml(cleanTitle)}" class="np-share-thumb"${nc.imgAttrs} />${nc.veilHtml}</span><span class="np-share-item-title">${escapeHtml(cleanTitle)}</span></div>`;
+                        const w = works[s.workId];
+                        const rawTitle = localizedWorkTitle(w) || s.workTitle;
+                        const cleanTitle = resolvePersonalTitle(s, cleanWorkTitle(rawTitle));
+                        const effCat = resolvePersonalCategory(s, w);
+                        const cov = resolvePersonalCoverUrl({ customCoverUrl: s.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
+                        const globalNsfw = isWorkNsfw(w);
+                        const effNsfw = resolvePersonalNsfw({ state: s, work: w, isOwner });
+                        const noProxy = globalNsfw || effNsfw;
+                        const nc = buildNsfwCoverPresentation(effNsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
+                        return `<div class="np-share-item"><span class="np-share-item-thumb-wrap${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(cleanTitle)}" title="${escapeHtml(cleanTitle)}" class="np-share-thumb"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</span><span class="np-share-item-title">${escapeHtml(cleanTitle)}</span></div>`;
                       })
                       .join('')}
                   </div>

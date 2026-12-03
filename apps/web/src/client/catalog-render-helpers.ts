@@ -80,17 +80,97 @@ export function renderCatalogRenderHelpersScript(): string {
       if (!raw) return '';
       return isNsfw ? raw : (TP_CATALOG_PROXY_RE.test(raw) ? '/api/proxy/image?url=' + encodeURIComponent(raw) : raw);
     };
+    const estEditorialCharW = (ch) => {
+      const cp = ch.codePointAt(0) || 0;
+      if (cp > 0x7f) return 1.72;
+      if (ch === ' ') return 0.42;
+      if (/[ilI1.,:;'|!]/.test(ch)) return 0.48;
+      if (/[MW@#%&]/.test(ch)) return 1.2;
+      if (/[A-Z]/.test(ch)) return 1.02;
+      return 0.84;
+    };
+    const estEditorialStrW = (str) => {
+      let w = 0;
+      for (const ch of String(str || '')) w += estEditorialCharW(ch);
+      return w;
+    };
+    const trimEditorialEllipsis = (str, maxW) => {
+      const s = String(str || '').replace(/\\s+/g, ' ').trim();
+      if (estEditorialStrW(s) <= maxW) return s;
+      const budget = Math.max(2, maxW - 1.05);
+      let out = '', w = 0;
+      for (const ch of s) {
+        const cw = estEditorialCharW(ch);
+        if (w + cw > budget) break;
+        out += ch; w += cw;
+      }
+      const sp = out.lastIndexOf(' ');
+      if (sp > 0 && sp >= out.length * 0.55) out = out.slice(0, sp);
+      return (out.trimEnd() || Array.from(s).slice(0, 1).join('')) + '…';
+    };
+    const wrapEditorialTitleLines = (rawTitle) => {
+      const text = String(rawTitle || '').replace(/\\s+/g, ' ').trim() || 'T';
+      const totalW = estEditorialStrW(text);
+      const fontSize = totalW <= 8.6 ? 13.5 : (totalW <= 17.5 ? 11.8 : 10);
+      const maxW = totalW <= 8.6 ? 9 : (totalW <= 17.5 ? 10 : 11.6);
+      const maxLines = totalW <= 8.6 ? 1 : (totalW <= 17.5 ? 2 : 3);
+      if (totalW <= maxW) return { fontSize, lines: [text] };
+      const words = text.split(' ').filter(Boolean);
+      const tokens = [];
+      for (const word of words) {
+        if (estEditorialStrW(word) <= maxW) {
+          tokens.push({ text: word, spaced: true });
+        } else {
+          let chunk = '', cw = 0;
+          for (const ch of word) {
+            const w = estEditorialCharW(ch);
+            if (chunk && cw + w > maxW) { tokens.push({ text: chunk, spaced: false }); chunk = ch; cw = w; }
+            else { chunk += ch; cw += w; }
+          }
+          if (chunk) tokens.push({ text: chunk, spaced: true });
+        }
+      }
+      const lines = [];
+      let cur = '', idx = 0;
+      while (idx < tokens.length) {
+        const tok = tokens[idx];
+        const sep = cur && (idx === 0 || tokens[idx - 1].spaced) ? ' ' : '';
+        const candidate = cur ? (cur + sep + tok.text) : tok.text;
+        if (!cur || estEditorialStrW(candidate) <= maxW) {
+          cur = candidate; idx += 1;
+        } else if (lines.length < maxLines - 1) {
+          lines.push(cur); cur = '';
+        } else {
+          const rest = tokens.slice(idx).map((t, j) => (j > 0 && tokens[idx + j - 1].spaced ? ' ' : '') + t.text).join('');
+          cur = trimEditorialEllipsis(cur + sep + rest, maxW);
+          idx = tokens.length;
+        }
+      }
+      if (cur) lines.push(cur);
+      return { fontSize, lines: lines.slice(0, maxLines) };
+    };
     const makeClientEditorialCover = (title, sub) => {
-      const safeT = escapeClientHtml(String(title || '').slice(0, 10) || 'T');
-      const safeS = escapeClientHtml(String(sub || 'WORK').slice(0, 12));
+      const { fontSize, lines } = wrapEditorialTitleLines(title);
+      const rawSub = String(sub || 'WORK').replace(/\\s+/g, ' ').trim() || 'WORK';
+      const subW = estEditorialStrW(rawSub);
+      const subFont = subW <= 11.2 ? 8.5 : 7.4;
+      const safeSub = escapeClientHtml(subW <= 14.5 ? rawSub : trimEditorialEllipsis(rawSub, 14.2));
       const light = document.documentElement.getAttribute('data-theme') === 'light';
-      const bg = light ? '#EEF2F7' : '#17171C', bd = light ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.1)';
+      const bg = light ? '#EEF2F7' : '#17171C', bd = light ? 'rgba(15,23,42,0.13)' : 'rgba(255,255,255,0.11)';
       const fg = light ? '#0F172A' : '#E4E4E7', subFg = light ? '#64748B' : '#787882';
+      const lh = Math.round(fontSize * 1.34);
+      const startY = Math.round(80 - ((lines.length - 1) * lh) / 2);
+      const titleEls = lines.map((ln, i) =>
+        '<text x="60" y="' + (startY + i * lh) + '" text-anchor="middle" fill="' + fg + '" font-family="sans-serif" font-size="' + fontSize + '" font-weight="600">' + escapeClientHtml(ln) + '</text>',
+      ).join('');
+      const ruleY = startY + (lines.length - 1) * lh + 13;
+      const subY = ruleY + 15;
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180"><rect width="120" height="180" fill="' + bg + '"/>'
-        + '<rect x="10" y="10" width="100" height="160" rx="4" fill="none" stroke="' + bd + '" stroke-width="1"/>'
-        + '<text x="60" y="88" text-anchor="middle" fill="' + fg + '" font-family="sans-serif" font-size="13" font-weight="600">' + safeT + '</text>'
-        + '<text x="60" y="112" text-anchor="middle" fill="' + subFg + '" font-family="sans-serif" font-size="9">' + safeS + '</text></svg>'
+        + '<rect x="9" y="9" width="102" height="162" rx="4" fill="none" stroke="' + bd + '" stroke-width="1"/>'
+        + titleEls
+        + '<line x1="46" y1="' + ruleY + '" x2="74" y2="' + ruleY + '" stroke="' + bd + '" stroke-width="1"/>'
+        + '<text x="60" y="' + subY + '" text-anchor="middle" fill="' + subFg + '" font-family="sans-serif" font-size="' + subFont + '">' + safeSub + '</text></svg>',
       );
     };
     const recoverCatalogCoverImg = (img) => {
@@ -104,18 +184,46 @@ export function renderCatalogRenderHelpersScript(): string {
         img.setAttribute('data-fallback-step', '2'); img.setAttribute('data-resolved-cover-url', '');
         img.src = makeClientEditorialCover(img.getAttribute('alt') || '', img.getAttribute('data-cover-sub') || '');
         stripNsfwCoverVeil(img.closest('.tp-nsfw-cover'));
+        const wrap = img.closest('.tp-ws-thumb-wrap, .tp-catalog-thumb-wrap');
+        if (wrap) wrap.classList.remove('is-square-artwork');
       }
     };
     const cleanCatalogTitle = (raw) =>
       String(raw || '').replace(/\\s*[\\(（][^\\)）]*[\\)）]\\s*$/, '').trim() || String(raw || '').trim();
 
+    const extractLocalWorkAliases = (w) => {
+      const seen = new Set();
+      const push = (val) => {
+        const cleaned = typeof val === 'string' ? cleanCatalogTitle(val) : '';
+        if (cleaned) seen.add(cleaned);
+      };
+      push(w.title); push(w.primaryTitle);
+      if (w.titlesI18n && typeof w.titlesI18n === 'object') {
+        Object.values(w.titlesI18n).forEach((arr) => { if (Array.isArray(arr)) arr.forEach(push); });
+      }
+      return Array.from(seen).slice(0, 10);
+    };
+    const normalizeLocalWorkEntry = (w) => {
+      const clean = cleanCatalogTitle(w.title || w.primaryTitle || '');
+      const mediaText = TP_CATALOG_MEDIA_LABELS[w.subtype] || TP_CATALOG_MEDIA_LABELS[w.category] || w.category || '';
+      return {
+        id: String(w.id || '').trim(),
+        title: clean,
+        aliases: extractLocalWorkAliases(w),
+        category: String(w.category || '').trim().toLowerCase(),
+        cat: mediaText,
+        year: Number(w.releaseYear) > 0 ? String(w.releaseYear) : '',
+        inLibrary: Boolean(w.inLibrary),
+      };
+    };
+
     const buildCatalogCoverWrapHtml = (opts) => {
       const baseWrapCls = opts.wrapClass || 'tp-catalog-thumb-wrap';
-      const wrapCls = opts.isSquareArtwork ? (baseWrapCls + ' is-square-artwork') : baseWrapCls;
-      const imgCls = opts.imgClass || 'tp-catalog-thumb';
-      const isNsfw = Boolean(opts.isNsfw);
       const rawCover = String(opts.coverUrl || '').trim();
       const hasArtwork = Boolean(rawCover) && !/^data:image\\/svg\\+xml/i.test(rawCover);
+      const wrapCls = opts.isSquareArtwork && hasArtwork ? (baseWrapCls + ' is-square-artwork') : baseWrapCls;
+      const imgCls = opts.imgClass || 'tp-catalog-thumb';
+      const isNsfw = Boolean(opts.isNsfw);
       const blur = isNsfw && hasArtwork && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
       const src = resolveCatalogCoverSrc(opts.coverUrl, isNsfw) || makeClientEditorialCover(opts.title, opts.subLabel);
       const fbAttr = opts.coverFallbackUrl ? ' data-cover-fallback="' + escapeClientHtml(opts.coverFallbackUrl) + '"' : '';
@@ -160,11 +268,18 @@ export function renderCatalogRenderHelpersScript(): string {
         const titleEl = existingHref
           ? '<a href="' + escapeClientHtml(existingHref) + '" class="tp-catalog-item-title-link" data-catalog-title-slot>' + escapeClientHtml(title) + '</a>'
           : '<span class="tp-catalog-item-title-text" data-catalog-title-slot>' + escapeClientHtml(title) + '</span>';
-        const actionHtml = c.inLibrary
-          ? (existingHref
+        let actionHtml = '';
+        if (c.inLibrary) {
+          actionHtml = '<div class="tp-ws-action">' + (existingHref
             ? '<a href="' + escapeClientHtml(existingHref) + '" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</a>'
-            : '<span class="tp-add-work-added-tag" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</span>')
-          : '<button type="button" class="tp-btn-outline tp-btn-sm tp-catalog-materialize-btn" data-catalog-materialize="' + escapeClientHtml(key) + '">' + escapeClientHtml(TP_CATALOG_STR.addBtn) + '</button>';
+            : '<span class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</span>') + '</div>';
+        } else {
+          const linkBtnHtml = !existingId
+            ? '<button type="button" class="tp-btn-outline tp-btn-sm tp-catalog-link-existing-btn" data-catalog-link-existing="' + escapeClientHtml(key) + '" aria-haspopup="dialog" aria-expanded="false">' + escapeClientHtml(TP_CATALOG_STR.linkExistingBtn) + '</button>'
+            : '';
+          const addBtnHtml = '<button type="button" class="tp-btn-solid tp-btn-sm tp-catalog-materialize-btn" data-catalog-materialize="' + escapeClientHtml(key) + '">' + escapeClientHtml(TP_CATALOG_STR.addBtn) + '</button>';
+          actionHtml = '<div class="tp-ws-ext-actions">' + linkBtnHtml + addBtnHtml + '</div>';
+        }
         const existingAttr = existingId ? ' data-catalog-existing-id="' + escapeClientHtml(existingId) + '"' : '';
         return '<div class="tp-catalog-row" role="listitem" data-catalog-namespace="' + escapeClientHtml(ns) + '" data-catalog-source-name="' + escapeClientHtml(sourceName) + '"' + existingAttr + '>'
           + coverHtml + '<div class="tp-catalog-meta"><div class="tp-catalog-item-title-row">' + titleEl + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
@@ -179,6 +294,7 @@ export function renderCatalogRenderHelpersScript(): string {
       const countEl = root.querySelector('[data-ws-local-count]');
       const isSignedIn = root.getAttribute('data-ws-signed-in') === 'true';
       const list = Array.isArray(items) ? items : [];
+      tpWsLocalWorks = list.map(normalizeLocalWorkEntry).filter((w) => w.id);
       if (countEl) countEl.textContent = String(list.length);
       if (!box) return;
       if (!list.length) {
@@ -188,21 +304,20 @@ export function renderCatalogRenderHelpersScript(): string {
       }
       if (emptyEl) emptyEl.hidden = true;
       box.innerHTML = list.map((w) => {
-        const clean = cleanCatalogTitle(w.title || w.primaryTitle || '');
+        const entry = normalizeLocalWorkEntry(w);
         const href = '/works/' + encodeURIComponent(w.id);
         const isNsfw = Boolean(w.isNsfw);
         const showNsfwTag = isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
-        const mediaText = TP_CATALOG_MEDIA_LABELS[w.subtype] || TP_CATALOG_MEDIA_LABELS[w.category] || w.category || '';
-        const isSquareArtwork = w.category === 'audio';
-        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-ws-thumb-wrap', imgClass: 'tp-ws-thumb', coverUrl: w.coverUrl || '', isNsfw, isSquareArtwork, title: clean, subLabel: mediaText, href });
+        const isSquareArtwork = entry.category === 'audio';
+        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-ws-thumb-wrap', imgClass: 'tp-ws-thumb', coverUrl: w.coverUrl || '', isNsfw, isSquareArtwork, title: entry.title, subLabel: entry.cat, href });
         const sources = Array.isArray(w.sources) ? w.sources.slice(0, 3) : [];
         const badgesHtml = sources.length ? '<span class="tp-catalog-badge-strip" aria-hidden="true">' + sources.map((s) => renderSourceBadgeSvgClient(s.badge)).join('') + '</span>' : '';
-        const subParts = [w.creatorText || '', Number(w.releaseYear) > 0 ? String(w.releaseYear) : '', mediaText].filter(Boolean);
-        const actionHtml = !isSignedIn ? '' : (w.inLibrary
+        const subParts = [entry.cat, entry.year, w.creatorText || ''].filter(Boolean);
+        const actionHtml = !isSignedIn ? '' : (entry.inLibrary
           ? '<div class="tp-ws-action"><a href="' + escapeClientHtml(href) + '" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</a></div>'
           : '<div class="tp-ws-action"><button type="button" class="tp-btn-outline tp-btn-sm tp-ws-collect-btn" data-ws-local-collect="' + escapeClientHtml(w.id) + '">' + escapeClientHtml(TP_CATALOG_STR.addBtn) + '</button></div>');
-        return '<article class="tp-ws-row" role="listitem" data-ws-work-id="' + escapeClientHtml(w.id) + '">' + coverHtml
-          + '<div class="tp-ws-meta"><div class="tp-catalog-item-title-row"><a href="' + escapeClientHtml(href) + '" class="tp-ws-item-title">' + escapeClientHtml(clean) + '</a>' + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
+        return '<article class="tp-ws-row" role="listitem" data-ws-work-id="' + escapeClientHtml(w.id) + '" data-ws-work-title="' + escapeClientHtml(entry.title) + '" data-ws-work-aliases="' + escapeClientHtml(entry.aliases.join(' | ')) + '" data-ws-work-category="' + escapeClientHtml(entry.category) + '" data-ws-work-year="' + escapeClientHtml(entry.year) + '" data-ws-work-cat="' + escapeClientHtml(entry.cat) + '" data-ws-in-lib="' + (entry.inLibrary ? '1' : '0') + '">' + coverHtml
+          + '<div class="tp-ws-meta"><div class="tp-catalog-item-title-row"><a href="' + escapeClientHtml(href) + '" class="tp-ws-item-title">' + escapeClientHtml(entry.title) + '</a>' + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
           + (badgesHtml || subParts.length ? '<div class="tp-ws-item-sub">' + badgesHtml + (subParts.length ? '<span class="tp-catalog-sub-text">' + escapeClientHtml(subParts.join(' · ')) + '</span>' : '') + '</div>' : '')
           + '</div>' + actionHtml + '</article>';
       }).join('');

@@ -63,6 +63,7 @@ export type {
   LinkWorkSourceResult,
   UnlinkWorkSourceResult,
   WorkPageData,
+  CommunityWorkTag,
   PovPageData,
   PovRankedItem,
   WebMarkWorkInput,
@@ -244,10 +245,15 @@ export {
   resolveWorkSortParam,
   pairRatingAffinity,
   computeTasteAffinityScore,
+  computePeerTasteDamping,
   sortWorkReviews,
   sortWorkArticles,
   type WorkSortMode,
+  type PeerTasteDistribution,
 } from './utils/taste-affinity.js';
+export * from './utils/verified-image-hosts.js';
+export { matchesCatalogSourceIdentity } from './utils/catalog-source-identity.js';
+export * from './utils/personal-overlay.js';
 export {
   validateAndNormalizeEmail,
   isSyntheticOAuthEmail,

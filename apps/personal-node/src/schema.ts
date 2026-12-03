@@ -73,6 +73,9 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
     tags_json TEXT NOT NULL DEFAULT '[]',
     tier_order INTEGER NOT NULL DEFAULT 0,
     sort_title TEXT,
+    custom_title TEXT,
+    custom_category TEXT,
+    custom_nsfw BOOLEAN,
     custom_cover_url TEXT,
     custom_backdrop_url TEXT,
     language TEXT NOT NULL DEFAULT 'zh',
@@ -135,6 +138,9 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS followed_nodes_json TEXT NOT NULL DEFAULT '[]'`,
   `ALTER TABLE topics ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'`,
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS default_work_visibility TEXT NOT NULL DEFAULT 'public'`,
+  `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_title TEXT`,
+  `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_category TEXT`,
+  `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_nsfw BOOLEAN`,
 ];
 
 export const PERSONAL_NODE_SCHEMA_SQL = `${PERSONAL_NODE_DDL_STATEMENTS.join(';\n')};`;

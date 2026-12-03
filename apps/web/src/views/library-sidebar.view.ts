@@ -176,7 +176,7 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                   </div>
                   <div class="pn-sidebar-actions">
                     <a href="/@${handle}?tab=library&view=tiermaker${activeTopicId ? `&topic=${encodeURIComponent(activeTopicId)}` : ''}" data-base-rank-href="/@${handle}?tab=library&view=tiermaker" class="pn-sidebar-rank-btn ${libraryView === 'tiermaker' ? 'is-active' : ''}" data-library-view-btn="tiermaker" title="${escapeHtml(t('library.tiermakerRankings'))}" aria-label="${escapeHtml(t('library.tiermakerRankings'))}">${RANK_GRID_SVG}<span>${t('library.rankShort')}</span></a>
-                    ${isOwner ? `<button type="button" class="pn-sidebar-add-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${ADD_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>` : ''}
+                    ${isOwner ? `<a href="/works/search?from=library" class="pn-sidebar-add-btn" data-add-work-link title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${ADD_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></a>` : ''}
                   </div>
                 </div>
                 <div class="pn-sidebar-searchrow">

@@ -2,12 +2,13 @@ import { escapeHtml } from '@touched/widgets';
 import { makeEditorialCoverDataUri, type DemoTopic, type DemoUserState } from '../data.js';
 import { workImageUrl, cleanWorkTitle, t, getSystemList, localizedWorkTitle, localizedCreator, getRatingSemanticLabel, getCategoryBadgeLabel } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
 import { renderPosterCard } from './cards.view.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { buildDiscourseExportPayload } from '../utils/discourse-markdown.js';
 import { renderTiermakerToolbar } from './tiermaker-toolbar.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
-import { injectTiermakerQuickBtn, renderAddWorkDialog, renderMobileLibraryMoreMenu, renderTiermakerWave2Overlays } from './library-add-work.js';
+import { injectTiermakerQuickBtn, renderMobileLibraryMoreMenu, renderTiermakerWave2Overlays } from './library-add-work.js';
 import { renderManageTopicsDialog } from './library-manage-topics.js';
 import { renderStageReviewBlock } from './review-display.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
@@ -17,11 +18,7 @@ import { renderLibrarySidebar } from './library-sidebar.view.js';
 import { renderMobileLibraryFilterPopover } from './library-mobile-filter.js';
 import { MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
-import {
-  filterPublicSourceRefs,
-  getVerifiedSourceDisplayName,
-  renderSourcePillHtml as renderVerifiedSourcePillHtml,
-} from '../utils/verified-sources.js';
+import { filterPublicSourceRefs, getVerifiedSourceDisplayName, renderSourcePillHtml as renderVerifiedSourcePillHtml } from '../utils/verified-sources.js';
 
 export function getSourcePlatformName(ns: string, rawUrl?: string): string | undefined {
   switch ((ns || '').toLowerCase()) {
@@ -121,11 +118,16 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
     ? t('archive')
     : (stageState.rating ? (study.tierLabels?.[String(stageState.rating) as '5'] || getRatingSemanticLabel(stageState.rating) || t('saved')) : t('saved'));
   const stageStatusVal = sanitizeEditorialStatus(stageState.statusText) || sanitizeEditorialStatus(stageState.partContext);
-  const stageCoverSrc = stageState.customCoverUrl || stageWork.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(localizedWorkTitle(stageWork)), stageState.category.toUpperCase());
+  const stageFullTitle = localizedWorkTitle(stageWork) || stageState.workTitle;
+  const stageDisplayTitle = resolvePersonalTitle(stageState, cleanWorkTitle(stageFullTitle));
+  const stageCat = resolvePersonalCategory(stageState, stageWork);
+  const stageSubtype = stageCat === (stageWork?.category || stageState.category) ? stageState.subtype : undefined;
+  const stageCoverSrc = resolvePersonalCoverUrl({ customCoverUrl: stageState.customCoverUrl, globalCoverUrl: stageWork.coverUrl, isOwner }) || makeEditorialCoverDataUri(stageDisplayTitle, stageCat.toUpperCase());
   const nsfwLabels = { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') };
-  const stageNsfw = isWorkNsfw(stageWork);
+  const stageNsfw = resolvePersonalNsfw({ state: stageState, work: stageWork, isOwner });
+  const stageNoProxy = isWorkNsfw(stageWork) || stageNsfw;
   const stageNc = buildNsfwCoverPresentation(stageNsfw, nsfwLabels);
-  const { backdropSrc: stageBackdropSrc, hasDedicatedBackdrop: stageHasBackdrop } = resolveStageHeroBackdrop(stageState, stageWork, stageCoverSrc);
+  const { backdropSrc: stageBackdropSrc, hasDedicatedBackdrop: stageHasBackdrop } = resolveStageHeroBackdrop(stageState, stageWork, stageCoverSrc, isOwner);
   const requestedTopicParam = model.requestedTopicParam || '';
   const requestedTagParam = model.requestedTagParam || '';
   const activeTopicObj = requestedTopicParam
@@ -150,7 +152,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
     ? visibleStudyStates.filter(st => !activeTopicItemMap.has(st.workId))
     : [];
   const renderTmPosterCard = (st: DemoUserState, idx: number) => {
-    const base = renderPosterCard(st, works, idx, { hideTierBadge: true, tierLabels: activeTopicObj?.tierLabels || study.tierLabels }).replace(
+    const base = renderPosterCard(st, works, idx, { hideTierBadge: true, tierLabels: activeTopicObj?.tierLabels || study.tierLabels, isOwner }).replace(
       '<article class="poster-card"',
       `<article class="poster-card" data-global-tier="${escapeHtml(getSystemList(st))}"`,
     );
@@ -167,7 +169,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
     return n <= 1 ? '1' : n === 2 ? '2' : n <= 3 ? '3' : 'long';
   };
   const stageSourceRefs = filterPublicSourceRefs(stageWork.sourceRefs, { includeUnverified: isOwner });
-  const stageCatText = getCategoryBadgeLabel(stageState.category, stageState.subtype).trim();
+  const stageCatText = getCategoryBadgeLabel(stageCat, stageSubtype).trim();
   const stageCreatorText = localizedCreator(stageWork).trim();
   const stageUpdatedText = formatEditorialDate(stageState.updatedAt).trim();
   const showDotCreator = Boolean(stageCatText && stageCreatorText);
@@ -183,26 +185,13 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
   const renderFilterEmptyHtml = (attr: string, resetAttr: string, unseenAttr: string) =>
     `<div class="pn-empty-stage pn-filter-empty-state" ${attr}${initialFilterEmpty ? '' : ' hidden'}><p class="pn-empty-stage-sub" data-filter-empty-msg data-default-msg="${escapeHtml(t('library.noMatchingWorks'))}" data-shared-msg="${escapeHtml(t('library.sharedEmptyHint'))}">${escapeHtml(initialSharedEmpty ? t('library.sharedEmptyHint') : t('library.noMatchingWorks'))}</p><div class="pn-empty-stage-actions">${canSwitchUnseen ? `<button type="button" class="tp-btn-solid tp-btn-sm" ${unseenAttr}${initialSharedEmpty ? '' : ' hidden'}>${escapeHtml(t('library.switchToUnseenCta'))}</button>` : ''}<button type="button" class="tp-btn-outline tp-btn-sm" ${resetAttr}>${t('library.viewAllWorks')}</button></div></div>`;
   const emptyStageHtml = isOwner
-    ? `<div class="pn-empty-stage"><h3 class="serif-heading pn-empty-stage-title">${t('library.emptyTitle')}</h3><p class="pn-empty-stage-sub tp-desktop-only-ext">${t('library.emptyOwnerHint')}</p><p class="pn-empty-stage-sub tp-mobile-only-hint">${t('library.emptyMobileOwnerHint')}</p><div class="pn-empty-stage-actions"><button type="button" class="tp-btn-solid" data-open-add-work-dialog>+ ${t('wave2.addWork')}</button><a href="/extension.zip" class="tp-btn-outline tp-desktop-only-ext" download="touched-page-extension.zip">${t('downloadBrowserExtension')}</a><a href="/" class="tp-btn-outline">${t('discover')} →</a></div></div>`
+    ? `<div class="pn-empty-stage"><h3 class="serif-heading pn-empty-stage-title">${t('library.emptyTitle')}</h3><p class="pn-empty-stage-sub tp-desktop-only-ext">${t('library.emptyOwnerHint')}</p><p class="pn-empty-stage-sub tp-mobile-only-hint">${t('library.emptyMobileOwnerHint')}</p><div class="pn-empty-stage-actions"><a href="/works/search?from=library" class="tp-btn-solid" data-add-work-link>+ ${t('wave2.addWork')}</a><a href="/extension.zip" class="tp-btn-outline tp-desktop-only-ext" download="touched-page-extension.zip">${t('downloadBrowserExtension')}</a><a href="/" class="tp-btn-outline">${t('discover')} →</a></div></div>`
     : `<div class="pn-empty-stage"><p class="pn-empty-stage-sub">${t('library.noWorksFound')}</p></div>`;
   const studyTopicsJson = JSON.stringify(study.topics.map(tp => ({
-    id: tp.id,
-    title: tp.title,
-    ...(tp.tierLabels ? { tierLabels: tp.tierLabels } : {}),
-    items: tp.items.map(i => ({
-      workId: i.workId,
-      topicScore: i.topicScore && i.topicScore >= 1 && i.topicScore <= 5 ? i.topicScore : null,
-      ...(i.contextNote ? { contextNote: i.contextNote } : {}),
-    })),
+    id: tp.id, title: tp.title, ...(tp.tierLabels ? { tierLabels: tp.tierLabels } : {}),
+    items: tp.items.map(i => ({ workId: i.workId, topicScore: i.topicScore && i.topicScore >= 1 && i.topicScore <= 5 ? i.topicScore : null, ...(i.contextNote ? { contextNote: i.contextNote } : {}) })),
   })));
-  const defaultTierLabelsJson = JSON.stringify({
-    '5': getGlobalTierLabel(5),
-    '4': getGlobalTierLabel(4),
-    '3': getGlobalTierLabel(3),
-    '2': getGlobalTierLabel(2),
-    '1': getGlobalTierLabel(1),
-    ready: t('saved'),
-  });
+  const defaultTierLabelsJson = JSON.stringify({ '5': getGlobalTierLabel(5), '4': getGlobalTierLabel(4), '3': getGlobalTierLabel(3), '2': getGlobalTierLabel(2), '1': getGlobalTierLabel(1), ready: t('saved') });
   const activeTopicItemsByWork = activeTopicObj
     ? new Map(activeTopicObj.items.map((item, idx) => [item.workId, { item, idx }]))
     : undefined;
@@ -240,7 +229,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                   initialCount: mobileLibFilter.initialFilterCount,
                   popoverHtml: mobileLibFilter.popoverHtml,
                 },
-                actionsHtml: `${isOwner ? `<button type="button" class="tp-mobile-toolbar-btn pn-mob-action-btn tp-icon-btn" data-open-add-work-dialog title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${MOBILE_TOOLBAR_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></button>` : ''}${renderMobileLibraryMoreMenu({ handle: study.handle, isOwner, hasPublicExport, archiveCount: archiveStates.length, activeTopic: activeTopicObj ? { id: activeTopicObj.id, title: activeTopicObj.title } : undefined })}`,
+                actionsHtml: `${isOwner ? `<a href="/works/search?from=library" class="tp-mobile-toolbar-btn pn-mob-action-btn tp-icon-btn" data-add-work-link title="${escapeHtml(t('wave2.addWork'))}" aria-label="${escapeHtml(t('wave2.addWork'))}">${MOBILE_TOOLBAR_PLUS_SVG}<span class="sr-only">${t('wave2.addWork')}</span></a>` : ''}${renderMobileLibraryMoreMenu({ handle: study.handle, isOwner, hasPublicExport, archiveCount: archiveStates.length, activeTopic: activeTopicObj ? { id: activeTopicObj.id, title: activeTopicObj.title } : undefined })}`,
                 search: {
                   inputAttr: 'data-mob-lib-search',
                   clearAttr: 'data-mob-lib-search-clear',
@@ -252,10 +241,12 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                 ${visibleStudyStates.length === 0 ? emptyStageHtml : filteredStates.map((st, cardIdx) => {
                   const w = works[st.workId];
                   const fullWorkTitle = localizedWorkTitle(w) || st.workTitle;
-                  const cleanedTitle = st.sortTitle || cleanWorkTitle(fullWorkTitle);
-                   const cov = st.customCoverUrl || w?.coverUrl || makeEditorialCoverDataUri(cleanedTitle, st.category.toUpperCase());
-                   const wNsfw = isWorkNsfw(w);
-                   const nc = buildNsfwCoverPresentation(wNsfw, { ...nsfwLabels, compact: true });
+                  const cleanedTitle = resolvePersonalTitle(st, cleanWorkTitle(fullWorkTitle));
+                  const effCat = resolvePersonalCategory(st, w);
+                  const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanedTitle, effCat.toUpperCase());
+                  const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner });
+                  const noProxy = isWorkNsfw(w) || effNsfw;
+                  const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                   const sysTier = getSystemList(st);
                   const tLabel = st.rating ? (getGlobalTierLabel(st.rating) ?? t('saved')) : t('saved');
                   const globalNoteQuote = splitReviewQuoteAndBody(st.summaryNote || '').quote;
@@ -284,8 +275,8 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                   const hideByRes = !isOwner && viewer && resonanceFilter !== 'all' && resonanceFilter !== resType;
                   const hideByTopic = Boolean(activeTopicObj && !workTopics.includes(activeTopicObj.id));
                   const mobSearchIndex = getAllWorkTitleAliases(w).join(' ');
-                  return `<article class="pn-mobile-card" data-mob-orig-idx="${cardIdx}" data-mob-card-work="${escapeHtml(st.workId)}" data-mob-card-cat="${escapeHtml(st.category)}" data-mob-card-tier="${escapeHtml(sysTier)}" data-mob-global-tier="${escapeHtml(sysTier)}" data-mob-global-tier-label="${escapeHtml(tLabel)}" data-mob-global-note="${escapeHtml(globalNoteQuote)}" data-mob-card-topics="${escapeHtml(JSON.stringify(workTopics))}" data-mob-card-tags="${escapeHtml((st.tags || []).join(' '))}" data-mob-card-tags-json="${escapeHtml(JSON.stringify(st.tags || []))}" data-mob-card-status="${escapeHtml(stLabel)}" data-mob-card-resonance="${resType}" data-mob-search="${escapeHtml(mobSearchIndex)}"${hideByRes || hideByTopic ? ' style="display:none;"' : ''}>
-                    <a href="/works/${escapeHtml(st.workId)}" class="pn-mob-cover${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, wNsfw))}" alt="${escapeHtml(fullWorkTitle)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}</a>
+                  return `<article class="pn-mobile-card" data-mob-orig-idx="${cardIdx}" data-mob-card-work="${escapeHtml(st.workId)}" data-mob-card-cat="${escapeHtml(effCat)}" data-mob-card-tier="${escapeHtml(sysTier)}" data-mob-global-tier="${escapeHtml(sysTier)}" data-mob-global-tier-label="${escapeHtml(tLabel)}" data-mob-global-note="${escapeHtml(globalNoteQuote)}" data-mob-card-topics="${escapeHtml(JSON.stringify(workTopics))}" data-mob-card-tags="${escapeHtml((st.tags || []).join(' '))}" data-mob-card-tags-json="${escapeHtml(JSON.stringify(st.tags || []))}" data-mob-card-status="${escapeHtml(stLabel)}" data-mob-card-resonance="${resType}" data-mob-search="${escapeHtml(mobSearchIndex)}"${hideByRes || hideByTopic ? ' style="display:none;"' : ''}>
+                    <a href="/works/${escapeHtml(st.workId)}" class="pn-mob-cover${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullWorkTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</a>
                     <div class="pn-mob-body">
                       <div class="pn-mob-head">
                         <a href="/works/${escapeHtml(st.workId)}" class="pn-mob-title">${escapeHtml(cleanedTitle)}<span class="sr-only"> ${escapeHtml(fullWorkTitle)}</span></a>
@@ -330,10 +321,10 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
             })}
             <div class="pn-stage" data-current-work-id="${escapeHtml(stageWork.id)}" data-empty-articles="${escapeHtml(`<p style="color:var(--tp-ink-muted);">${t('noPostsYet')}</p>`)}" data-empty-topics="${escapeHtml(`<p class="pn-empty-hint">${t('library.noThemeListsYet')}</p>`)}">
               ${visibleStudyStates.length === 0 ? emptyStageHtml : `${renderFilterEmptyHtml('data-pn-stage-filter-empty', 'data-pn-filter-reset', 'data-pn-switch-unseen')}<div class="pn-stage-content" data-pn-stage-content${initialFilterEmpty ? ' hidden' : ''}><div id="pn-stage-hero" class="pn-hero-banner" data-backdrop-mode="${stageHasBackdrop ? 'backdrop' : 'ambient'}">
-                <div class="pn-hero-bg${stageNc.blurred ? ' is-nsfw-backdrop-blurred' : ''}" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(stageBackdropSrc, stageNsfw)))});" aria-hidden="true"></div>
+                <div class="pn-hero-bg${stageNc.blurred ? ' is-nsfw-backdrop-blurred' : ''}" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(stageBackdropSrc, stageNoProxy)))});" aria-hidden="true"></div>
                 <div class="pn-hero-shade" aria-hidden="true"></div>
                 <div class="pn-hero-left">
-                  <h2 id="pn-stage-title" class="serif-heading pn-stage-title">${escapeHtml(stageState.sortTitle || cleanWorkTitle(localizedWorkTitle(stageWork)))}<span class="sr-only"> ${escapeHtml(localizedWorkTitle(stageWork))}</span></h2>
+                  <h2 id="pn-stage-title" class="serif-heading pn-stage-title">${escapeHtml(stageDisplayTitle)}<span class="sr-only"> ${escapeHtml(stageFullTitle)}</span></h2>
                   <div class="pn-hero-meta-ribbon">
                     <span id="pn-stage-tier" class="np-ruby-badge" data-tier="${escapeHtml(stageSystemTier)}">${escapeHtml(stageTierLabel)}</span>
                     <span id="pn-stage-status" class="pn-meta-pill"${stageStatusVal ? '' : ' hidden'}>${escapeHtml(stageStatusVal)}</span>
@@ -348,12 +339,12 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                     ${isOwner ? `
                       <a id="pn-stage-editlink" href="/@${escapeHtml(study.handle)}/works/${escapeHtml(stageWork.id)}/edit" class="pn-btn-glass tp-icon-btn" title="${escapeHtml(t('library.editArchive'))}" aria-label="${escapeHtml(t('library.editArchive'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span class="sr-only">${t('library.editArchive')}</span></a>
                     ` : ''}
-                    ${!isOwner && viewer ? `<button type="button" id="pn-stage-collect-btn" class="pn-btn-glass pn-stage-collect-btn" data-pn-collect-work="${escapeHtml(stageWork.id)}" data-collect-title="${escapeHtml(stageState.sortTitle || cleanWorkTitle(localizedWorkTitle(stageWork)))}" data-collect-surface="library" data-collected="${viewerWorkIds.has(stageWork.id) ? 'true' : 'false'}">${viewerWorkIds.has(stageWork.id) ? '✓ ' + t('library.inMyLibrary') : '+ ' + t('library.collectToMyLib')}</button>` : ''}
+                    ${!isOwner && viewer ? `<button type="button" id="pn-stage-collect-btn" class="pn-btn-glass pn-stage-collect-btn" data-pn-collect-work="${escapeHtml(stageWork.id)}" data-collect-title="${escapeHtml(stageDisplayTitle)}" data-collect-surface="library" data-collected="${viewerWorkIds.has(stageWork.id) ? 'true' : 'false'}">${viewerWorkIds.has(stageWork.id) ? '✓ ' + t('library.inMyLibrary') : '+ ' + t('library.collectToMyLib')}</button>` : ''}
                     <span id="pn-stage-sources" class="pn-hero-sources"${stageSourceRefs.length === 0 ? ' hidden' : ''}>${stageSourceRefs.map((sr) => renderSourcePillHtml(sr)).join('')}</span>
                     ${isOwner ? `<span role="status" class="badge-mono badge-accent" data-pn-inline-feedback hidden></span>` : ''}
                   </div>
                 </div>
-                <div id="pn-stage-boxart-wrap" class="pn-hero-boxart-wrap${stageNc.wrapClass}"${stageNc.wrapAttrs}><img referrerpolicy="no-referrer" id="pn-stage-boxart" src="${escapeHtml(workImageUrl(stageCoverSrc, stageNsfw))}" alt="${escapeHtml(localizedWorkTitle(stageWork))}" class="pn-hero-boxart"${stageNc.imgAttrs} />${stageNc.veilHtml}</div>
+                <div id="pn-stage-boxart-wrap" class="pn-hero-boxart-wrap${stageNc.wrapClass}"${stageNc.wrapAttrs}><img referrerpolicy="no-referrer" id="pn-stage-boxart" src="${escapeHtml(workImageUrl(stageCoverSrc, stageNoProxy))}" alt="${escapeHtml(stageFullTitle)}" class="pn-hero-boxart"${stageNc.imgAttrs}${stageNoProxy && !stageNc.isNsfw ? ' data-no-proxy="1"' : ''} />${stageNc.veilHtml}</div>
               </div>
 
               <div class="pn-editorial-lead">
@@ -461,15 +452,17 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                 ${archiveStates.map((st) => {
                   const w = works[st.workId];
                   const fullWorkTitle = localizedWorkTitle(w) || st.workTitle;
-                  const cleanedTitle = st.sortTitle || cleanWorkTitle(fullWorkTitle);
-                   const cov = st.customCoverUrl || w?.coverUrl || makeEditorialCoverDataUri(cleanedTitle, st.category.toUpperCase());
-                   const wNsfw = isWorkNsfw(w);
-                   const nc = buildNsfwCoverPresentation(wNsfw, { ...nsfwLabels, compact: true });
+                  const cleanedTitle = resolvePersonalTitle(st, cleanWorkTitle(fullWorkTitle));
+                  const effCat = resolvePersonalCategory(st, w);
+                  const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner: true }) || makeEditorialCoverDataUri(cleanedTitle, effCat.toUpperCase());
+                  const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner: true });
+                  const noProxy = isWorkNsfw(w) || effNsfw;
+                  const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                   const ratingTier = st.rating ? String(st.rating) : 'ready';
                   const ratingLabel = st.rating ? (getGlobalTierLabel(st.rating) ?? t('saved')) : t('saved');
                   const rightAction = `<button type="button" class="pn-mob-edit-trigger pn-history-restore-btn" data-restore-to-lib="${escapeHtml(st.workId)}" title="${escapeHtml(t('library.moveToMainLib'))}" aria-label="${escapeHtml(t('library.moveToMainLib'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><a href="/@${escapeHtml(study.handle)}/works/${escapeHtml(st.workId)}/edit" class="pn-mob-edit-trigger" aria-label="${t('library.editArchive')}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></a>`;
                   return `<article class="pn-history-row" data-inbox-work="${escapeHtml(st.workId)}">
-                    <a href="/works/${escapeHtml(st.workId)}" class="pn-history-cover${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, wNsfw))}" alt="${escapeHtml(fullWorkTitle)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}</a>
+                    <a href="/works/${escapeHtml(st.workId)}" class="pn-history-cover${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullWorkTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</a>
                     <div class="pn-history-main">
                       <div class="pn-history-top">
                         <a href="/works/${escapeHtml(st.workId)}" class="pn-history-title">${escapeHtml(cleanedTitle)}<span class="sr-only"> ${escapeHtml(fullWorkTitle)}</span></a>
@@ -488,7 +481,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
               </div>`}
           </section>` : ''}
           </div>
-          ${isOwner ? `${renderAddWorkDialog(study.handle, study.tierLabels)}${renderManageTopicsDialog(study.handle, study.topics)}` : ''}
+          ${isOwner ? renderManageTopicsDialog(study.handle, study.topics) : ''}
           ${renderEditConfirmDialog()}
 
 `;

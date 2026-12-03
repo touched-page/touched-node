@@ -10,7 +10,9 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       const coverPreview = document.getElementById('pn-edit-cover-preview');
       if (!coverIn || !coverPreview) return;
       const effectivePreview = (coverIn.value || '').trim() || coverIn.getAttribute('data-default-value') || coverIn.getAttribute('data-preview-fallback') || '';
-      const isNsfwWork = Boolean(document.querySelector('[data-edit-is-nsfw]')?.checked || document.querySelector('[data-work-edit-form]')?.getAttribute('data-work-is-nsfw') === 'true');
+      const globalNsfw = document.querySelector('[data-work-edit-form]')?.getAttribute('data-work-is-nsfw') === 'true';
+      const customNsfwSel = document.querySelector('[data-edit-custom-nsfw]');
+      const isNsfwWork = Boolean(document.querySelector('[data-edit-is-nsfw]')?.checked || globalNsfw || (customNsfwSel && customNsfwSel.value === 'true'));
       for (const attr of ['data-no-proxy', 'data-nsfw-img']) {
         if (isNsfwWork) coverPreview.setAttribute(attr, '1');
         else coverPreview.removeAttribute(attr);
@@ -20,6 +22,44 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       if (effectivePreview) coverPreview.setAttribute('src', isNsfwWork ? effectivePreview : proxyEditImageUrl(effectivePreview));
       else if (isNsfwWork) coverPreview.removeAttribute('src');
     };
+    const syncWorkEditTitlePreview = (inputEl) => {
+      const titlePreview = document.querySelector('[data-edit-title-text]');
+      if (!inputEl || !titlePreview) return;
+      const fallback = inputEl.getAttribute('data-fallback-title') || inputEl.getAttribute('data-default-value') || '';
+      titlePreview.textContent = (inputEl.value || '').trim() || fallback;
+    };
+    const syncWorkEditCategoryPreview = (selectEl) => {
+      const catPreview = document.querySelector('[data-edit-cat-text]');
+      if (!selectEl || !catPreview) return;
+      const val = (selectEl.value || '').trim();
+      const optLabel = selectEl.selectedOptions?.[0]?.textContent?.trim() || '';
+      catPreview.textContent = val ? (optLabel || val) : (catPreview.getAttribute('data-default-cat') || optLabel);
+    };
+    const serializeWorkEditControl = (el, useDefault) => {
+      if (el.type === 'checkbox' || el.type === 'radio') {
+        return [el.name || '', el.type, el.value || '', Boolean(useDefault ? el.defaultChecked : el.checked)];
+      }
+      if (el.tagName === 'SELECT') {
+        if (useDefault) {
+          const opts = Array.from(el.options || []);
+          const defOpt = opts.find((o) => o.defaultSelected) || opts[0];
+          return [el.name || '', 'select', String(defOpt ? defOpt.value : '')];
+        }
+        return [el.name || '', 'select', String(el.value ?? '')];
+      }
+      return [el.name || '', el.type || 'text', String((useDefault ? el.defaultValue : el.value) ?? '')];
+    };
+    const serializeWorkEditPanelState = (panel, useDefault = false) => {
+      if (!panel) return '';
+      return JSON.stringify(
+        Array.from(panel.querySelectorAll('input:not([type="hidden"]), textarea, select'))
+          .filter((el) => !el.closest('[data-source-link-input]') && !el.closest('[data-work-alias-composer]'))
+          .map((el) => serializeWorkEditControl(el, useDefault)),
+      );
+    };
+    document.querySelectorAll('[data-work-edit-panel]').forEach((p) => {
+      if (typeof p._initialPanelSnapshot !== 'string') p._initialPanelSnapshot = serializeWorkEditPanelState(p, false);
+    });
     const syncWorkEditDirtyHint = () => {
       const hint = document.querySelector('[data-work-edit-dirty-hint]');
       const activePanel = document.querySelector('[data-work-edit-panel]:not([hidden])');
@@ -35,13 +75,22 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       if (!targetEl || !targetEl.closest || targetEl.type === 'hidden' || targetEl.closest('[data-source-link-input]') || targetEl.closest('[data-work-alias-composer]')) return;
       const panel = targetEl.closest('[data-work-edit-panel]');
       if (!panel) return;
-      if (panel.getAttribute('data-work-edit-panel') === 'curation' && typeof syncCurationPanelDirtyState === 'function' && syncCurationPanelDirtyState(panel)) return;
-      panel.setAttribute('data-panel-dirty', 'true');
       const tabId = panel.getAttribute('data-work-edit-panel');
+      if (tabId === 'curation' && typeof syncCurationPanelDirtyState === 'function' && syncCurationPanelDirtyState(panel)) return;
+      if (typeof panel._initialPanelSnapshot !== 'string') {
+        panel._initialPanelSnapshot = serializeWorkEditPanelState(panel, true);
+      }
+      const isDirty = serializeWorkEditPanelState(panel, false) !== panel._initialPanelSnapshot;
       const tabBtn = tabId ? (document.querySelector('[role="tab"][data-work-edit-tab="' + tabId + '"]') || document.querySelector('[data-work-edit-tab="' + tabId + '"]')) : null;
-      if (tabBtn) tabBtn.classList.add('is-dirty');
-      const savedToast = document.querySelector('[data-work-edit-saved]');
-      if (savedToast) savedToast.hidden = true;
+      if (isDirty) {
+        panel.setAttribute('data-panel-dirty', 'true');
+        if (tabBtn) tabBtn.classList.add('is-dirty');
+        const savedToast = document.querySelector('[data-work-edit-saved]');
+        if (savedToast) savedToast.hidden = true;
+      } else {
+        panel.removeAttribute('data-panel-dirty');
+        if (tabBtn) tabBtn.classList.remove('is-dirty');
+      }
       syncWorkEditDirtyHint();
       if (typeof scheduleLiquidGliderSync === 'function') scheduleLiquidGliderSync();
     };
@@ -100,10 +149,11 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       }
       const coverIn = panel.querySelector('[data-edit-cover-input]');
       if (coverIn) refreshWorkEditCoverPreview(coverIn);
-      else if (panel.querySelector('[data-edit-is-nsfw]')) refreshWorkEditCoverPreview();
-      const sortIn = panel.querySelector('input[name="sortTitle"]');
-      const titlePreview = document.querySelector('[data-edit-title-text]');
-      if (sortIn && titlePreview) titlePreview.textContent = (sortIn.value || '').trim() || sortIn.getAttribute('data-default-value') || '';
+      else if (panel.querySelector('[data-edit-is-nsfw], [data-edit-custom-nsfw]')) refreshWorkEditCoverPreview();
+      const titleIn = panel.querySelector('[data-edit-custom-title-input], input[name="sortTitle"]');
+      if (titleIn) syncWorkEditTitlePreview(titleIn);
+      const catSel = panel.querySelector('[data-edit-custom-category]');
+      if (catSel) syncWorkEditCategoryPreview(catSel);
       if (typeof syncReviewNoteCounter === 'function') panel.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
       syncWorkEditDirtyHint();
     };
@@ -146,9 +196,8 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
     });
     document.addEventListener('input', (e) => {
       markWorkEditPanelDirty(e.target);
-      if (e.target.matches('input[name="sortTitle"]')) {
-        const titlePreview = document.querySelector('[data-edit-title-text]');
-        if (titlePreview) titlePreview.textContent = (e.target.value || '').trim() || e.target.getAttribute('data-default-value') || '';
+      if (e.target.matches('[data-edit-custom-title-input], input[name="sortTitle"]')) {
+        syncWorkEditTitlePreview(e.target);
       }
       if (e.target.matches('[data-pn-search], [data-pn-filter-tag-input]')) applyLibraryFilters();
       if (e.target.matches('[data-mob-filter-tag-input]')) applyMobileStreamFilters();
@@ -211,7 +260,8 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
         }
       }
       if (e.target.matches('[data-edit-cover-input]')) refreshWorkEditCoverPreview(e.target);
-      if (e.target.matches('[data-edit-is-nsfw]')) refreshWorkEditCoverPreview();
+      if (e.target.matches('[data-edit-is-nsfw], [data-edit-custom-nsfw]')) refreshWorkEditCoverPreview();
+      if (e.target.matches('[data-edit-custom-category]')) syncWorkEditCategoryPreview(e.target);
       if (e.target.matches('[data-inline-tier-select]')) {
         const { workId, handle, isOwner } = getWorkbenchMeta();
         if (!workId || !isOwner) return;

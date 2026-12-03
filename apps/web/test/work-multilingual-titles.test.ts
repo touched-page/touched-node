@@ -237,6 +237,7 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
       frieren.backdropUrl = undefined;
       frieren.coverUrl = 'https://lain.bgm.tv/pic/cover/l/13/c5/400602_ZI8Y9.jpg';
       const frierenState = app.store.studyFor('lin').states.find(st => st.workId === 'frieren')!;
+      frierenState.customTitle = undefined;
       frierenState.customCoverUrl = undefined;
       frierenState.customBackdropUrl = undefined;
       frierenState.sortTitle = undefined;
@@ -244,16 +245,18 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
       const editHtml = await (await app.request('/@lin/works/frieren/edit?tab=media')).text();
       const parsed = parseDoc(editHtml);
       try {
-        const sortIn = parsed.doc.querySelector('input[name="sortTitle"]') as unknown as { value: string; placeholder: string };
-        const coverIn = parsed.doc.querySelector('input[name="customCoverUrl"]') as unknown as { value: string; placeholder: string };
-        const backdropIn = parsed.doc.querySelector('input[name="customBackdropUrl"]') as unknown as { value: string; placeholder: string };
+        const customTitleIn = parsed.doc.querySelector('input[name="customTitle"]') as unknown as { value: string; placeholder: string };
+        const coverIn = parsed.doc.querySelector('input[name="customCoverUrl"]') as unknown as { value: string; placeholder: string; getAttribute(k: string): string | null };
+        const backdropIn = parsed.doc.querySelector('input[name="customBackdropUrl"]') as unknown as { value: string; placeholder: string; getAttribute(k: string): string | null };
         const aliasIn = parsed.doc.querySelector('input[name="aliasTitle"]') as unknown as { value: string };
-        expect(sortIn.value).toBe('');
-        expect(sortIn.placeholder).toBe('葬送的芙莉莲');
+        expect(customTitleIn.value).toBe('');
+        expect(customTitleIn.placeholder).toContain('葬送的芙莉莲');
         expect(coverIn.value).toBe('');
-        expect(coverIn.placeholder).toBe(frieren.coverUrl);
+        expect(coverIn.placeholder).toBe('沿用默认');
+        expect(coverIn.getAttribute('data-default-value')).toBe(frieren.coverUrl);
         expect(backdropIn.value).toBe('');
-        expect(backdropIn.placeholder).toBe('https://...');
+        expect(backdropIn.placeholder).toBe('可选，输入图片网址');
+        expect(backdropIn.getAttribute('data-default-value')).toBe('');
         expect(aliasIn.value).toBe('');
       } finally {
         parsed.close();
@@ -265,7 +268,7 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
           activeTab: 'media',
-          sortTitle: '',
+          customTitle: '',
           customCoverUrl: '',
           customBackdropUrl: '',
           aliasTitle: '장송의 프리렌',

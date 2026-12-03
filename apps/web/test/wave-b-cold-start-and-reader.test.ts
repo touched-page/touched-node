@@ -52,7 +52,9 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
 
       const onboarding = mePanel.querySelector('[data-me-owner-onboarding]');
       expect(onboarding).not.toBeNull();
-      expect(onboarding?.querySelector('[data-me-onboarding-add-work]')?.textContent?.trim()).toBe('收录第一部作品');
+      const onboardingAdd = onboarding?.querySelector('[data-me-onboarding-add-work]');
+      expect(onboardingAdd?.textContent?.trim()).toBe('收录第一部作品');
+      expect(onboardingAdd?.getAttribute('href')).toBe('/works/search?from=library');
       expect(onboarding?.querySelector('[data-me-onboarding-write-post]')?.textContent?.trim()).toBe('写第一篇随笔');
       expect(onboarding?.querySelector('[data-me-onboarding-discover]')?.getAttribute('href')).toBe('/');
       expect(mePanel.textContent).not.toContain('暂时还没有公开随笔');
@@ -98,9 +100,18 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       expect(ownLib.doc.querySelector('[data-mobile-toolbar="library"]')).toBeNull();
       expect(ownLib.doc.querySelector('.pn-empty-stage .tp-desktop-only-ext[href="/extension.zip"]')).not.toBeNull();
       expect(ownLib.doc.querySelector('.pn-empty-stage .tp-mobile-only-hint')).not.toBeNull();
-      expect(ownLib.doc.querySelector('#pn-add-work-dialog .tp-add-work-footer.tp-desktop-only-ext')).not.toBeNull();
+      expect(ownLib.doc.getElementById('pn-add-work-dialog')).toBeNull();
+      expect(ownLib.doc.querySelector('.pn-empty-stage [data-add-work-link]')?.getAttribute('href')).toBe('/works/search?from=library');
     } finally {
       ownLib.close();
+    }
+
+    const createHtml = await (await app.request('/works/search?tab=create', { headers: { accept: 'text/html' } })).text();
+    const createDoc = parseDoc(createHtml, 'http://localhost/works/search?tab=create');
+    try {
+      expect(createDoc.doc.querySelector('.tp-ws-ext-tip.tp-desktop-only-ext a[href="/extension.zip"]')).not.toBeNull();
+    } finally {
+      createDoc.close();
     }
 
     // Put a Tier 3 work first in lin.states so we verify visitor defaults to Tier 5 showcase work

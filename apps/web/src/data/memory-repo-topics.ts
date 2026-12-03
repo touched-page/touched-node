@@ -117,6 +117,9 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
                 summaryNote: ownerSt.summaryNote || '',
                 customCoverUrl: ownerSt.customCoverUrl,
                 sortTitle: ownerSt.sortTitle,
+                customTitle: ownerSt.customTitle,
+                customCategory: ownerSt.customCategory,
+                customNsfw: ownerSt.customNsfw ?? null,
                 visibility: ownerSt.visibility === 'private' ? 'private' : 'public',
                 updatedAt: ownerSt.updatedAt,
               }

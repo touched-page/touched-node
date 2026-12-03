@@ -275,6 +275,11 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         externalEmpty: t('catalog.externalEmpty'), externalQueryRequired: t('catalog.externalQueryRequired'), externalFailed: t('catalog.externalFailed'), externalUnavailable: t('catalog.externalUnavailable'),
         materializeFailed: t('catalog.materializeFailed'), partialDegraded: t('catalog.partialDegraded'), localEmpty: t('catalog.localEmpty'), modalExternalPrompt: t('catalog.modalExternalPrompt'),
         byokStatusEmpty: t('catalog.byokStatusEmpty'), byokStatusActive: t('catalog.byokStatusActive'), byokSavedToast: t('catalog.byokSavedToast'), byokClearedToast: t('catalog.byokClearedToast'),
+        studioTitle: t('catalog.studioTitle'), tabSearch: t('catalog.tabSearch'), tabCreate: t('catalog.tabCreate'), backToLibrary: t('catalog.backToLibrary'),
+        linkExistingBtn: t('catalog.linkExistingBtn'), linkingBtn: t('catalog.linkingBtn'), linkedBadge: t('catalog.linkedBadge'), linkProposedBadge: t('catalog.linkProposedBadge'),
+        linkPopoverTitle: t('catalog.linkPopoverTitle'), linkInLibraryTag: t('catalog.linkInLibraryTag'), linkedToast: t('catalog.linkedToast'), linkProposedToast: t('catalog.linkProposedToast'), linkBlockedToast: t('catalog.linkBlockedToast'),
+        linkFailed: t('catalog.linkFailed'), linkSearchPlaceholder: t('catalog.linkSearchPlaceholder'), linkSearching: t('catalog.linkSearching'), linkNoDirectMatchHint: t('catalog.linkNoDirectMatchHint'),
+        linkMatchedGroup: t('catalog.linkMatchedGroup'), linkCurrentResultsGroup: t('catalog.linkCurrentResultsGroup'), linkOtherCurrentGroup: t('catalog.linkOtherCurrentGroup'), linkSearchPrompt: t('catalog.linkSearchPrompt'), manualCreateHint: t('catalog.manualCreateHint'),
       },
     },
   });

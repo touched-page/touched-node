@@ -29,25 +29,39 @@ const jsonReq = (body: Record<string, unknown>) => ({
 });
 
 describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
-  it('P1 #1: exposes Web + Add Work dialog on PC & Mobile, moves + New Theme List to Theme panel, and supports search & create APIs', async () => {
+  it('P1 #1: exposes Web + Add Work studio links on PC & Mobile, moves + New Theme List to Theme panel, and supports /works/search studio & /works/create API', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const ownerRes = await app.request('/@lin?tab=library');
       expect(ownerRes.status).toBe(200);
       const { doc, close } = parseDoc(await ownerRes.text(), 'http://localhost/@lin?tab=library');
       try {
-        expect(doc.querySelector('.pn-sidebar-toprow [data-open-add-work-dialog]')).not.toBeNull();
-        expect(doc.querySelector('.pn-mobile-toolbar [data-open-add-work-dialog]')).not.toBeNull();
+        const pcAdd = doc.querySelector('.pn-sidebar-toprow [data-add-work-link]');
+        const mobAdd = doc.querySelector('.pn-mobile-toolbar [data-add-work-link]');
+        expect(pcAdd?.tagName).toBe('A');
+        expect(pcAdd?.getAttribute('href')).toBe('/works/search?from=library');
+        expect(mobAdd?.tagName).toBe('A');
+        expect(mobAdd?.getAttribute('href')).toBe('/works/search?from=library');
         expect(doc.querySelector('[data-pn-groups-panel="topic"] [data-pn-new-topic-link]')?.getAttribute('href')).toBe('/@lin/topics/new');
-        const dlg = doc.getElementById('pn-add-work-dialog');
-        expect(dlg).not.toBeNull();
-        expect(dlg?.querySelector('[data-add-work-tab="search"]')).not.toBeNull();
-        expect(dlg?.querySelector('[data-add-work-tab="create"]')).not.toBeNull();
-        const mediaOpts = Array.from(dlg?.querySelectorAll('select[name="mediaType"] option') ?? []).map(o => o.getAttribute('value'));
-        expect(mediaOpts).toEqual(['game', 'anime', 'book', 'movie', 'music', 'other']);
-        expect(dlg?.querySelector('a[href="/extension.zip"]')).not.toBeNull();
+        expect(doc.getElementById('pn-add-work-dialog')).toBeNull();
       } finally {
         close();
+      }
+
+      const studioRes = await app.request('/works/search?from=library', { headers: { accept: 'text/html' } });
+      expect(studioRes.status).toBe(200);
+      const { doc: sdoc, close: sclose } = parseDoc(await studioRes.text(), 'http://localhost/works/search?from=library');
+      try {
+        expect(sdoc.querySelector('[data-ws-studio-tab="search"]')).not.toBeNull();
+        expect(sdoc.querySelector('[data-ws-studio-tab="create"]')).not.toBeNull();
+        expect(sdoc.querySelector('[data-ws-panel="search"]')).not.toBeNull();
+        const createPanel = sdoc.querySelector('[data-ws-panel="create"]');
+        expect(createPanel).not.toBeNull();
+        const mediaOpts = Array.from(createPanel?.querySelectorAll('select[name="mediaType"] option') ?? []).map(o => o.getAttribute('value'));
+        expect(mediaOpts).toEqual(['game', 'anime', 'book', 'movie', 'music', 'other']);
+        expect(createPanel?.querySelector('a[href="/extension.zip"]')).not.toBeNull();
+      } finally {
+        sclose();
       }
 
       const searchRes = await app.request('/works/search?q=%E6%9E%81%E4%B9%90');
@@ -319,7 +333,8 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
         expect(libDoc.querySelector('[data-library-view-panel="inbox"]')).toBeNull();
         expect(libDoc.querySelector('[data-mob-more-new-topic]')).toBeNull();
         expect(libDoc.querySelector('[data-mob-more-archive]')).toBeNull();
-        expect(libDoc.querySelector('[data-open-add-work-dialog]')).toBeNull();
+        expect(libDoc.querySelector('[data-add-work-link]')).toBeNull();
+        expect(libDoc.getElementById('pn-add-work-dialog')).toBeNull();
       } finally {
         libClose();
       }

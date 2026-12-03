@@ -118,4 +118,81 @@ describe('Wave E — Catalog cover fallback chain, NSFW no-proxy & materialize c
       cleanup();
     }
   });
+
+  it('renders readable multi-line JS editorial SVG fallback without mid-word truncation and strips square-artwork class', async () => {
+    const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
+    try {
+      const html = await (await app.request('/works/search?hl=en', { headers: { accept: 'text/html' } })).text();
+      const { win, doc, close } = parseDoc(html, 'http://localhost/works/search?hl=en');
+      try {
+        win.fetch = vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.startsWith('/works/search')) {
+            return new Response(JSON.stringify({ works: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (url.startsWith('/works/catalog-search')) {
+            return new Response(
+              JSON.stringify({
+                query: 'One', media: 'all', providersUsed: ['itunes', 'bangumi'], degradedProviders: [], cached: false,
+                candidates: [
+                  {
+                    namespace: 'applemusic', externalId: '1555123456',
+                    canonicalUrl: 'https://music.apple.com/album/1555123456',
+                    title: 'One Last Kiss', mediaType: 'audio', releaseYear: 2021,
+                    coverUrl: 'https://is1-ssl.mzstatic.com/broken.jpg',
+                    isNsfw: false, sourceName: 'Apple Music', inLibrary: false,
+                  },
+                  {
+                    namespace: 'bangumi', externalId: '54321',
+                    canonicalUrl: 'https://bgm.tv/subject/54321',
+                    title: 'Steins & <Gate>: An Extraordinarily Long Subtitle That Must Ellipsize Honestly',
+                    mediaType: 'game', releaseYear: 2015,
+                    coverUrl: '',
+                    isNsfw: false, sourceName: 'Bangumi', inLibrary: false,
+                  },
+                ],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          return new Response(JSON.stringify({ overlay: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }) as unknown as typeof win.fetch;
+
+        const input = doc.querySelector('[data-ws-search-input]') as HappyInput;
+        const form = doc.querySelector('[data-works-search-form]') as HappyElement;
+        input.value = 'One';
+        form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise(r => setTimeout(r, 30));
+
+        const rows = Array.from(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row'));
+        expect(rows).toHaveLength(2);
+
+        // Audio row starts with is-square-artwork, then broken cover -> 2-line editorial SVG with full words "One Last" & "Kiss" (never "One Last K")
+        const audioWrap = rows[0]!.querySelector('.tp-ws-thumb-wrap')!;
+        expect(audioWrap.classList.contains('is-square-artwork')).toBe(true);
+        const audioImg = audioWrap.querySelector('img[data-catalog-cover]')!;
+        audioImg.setAttribute('data-cover-sub', 'Audio · Album');
+        audioImg.dispatchEvent(new win.Event('error'));
+        const audioSvg = decodeURIComponent(audioImg.getAttribute('src') || '');
+        expect(audioSvg).toContain('<svg');
+        expect(audioSvg).not.toContain('One Last K<');
+        expect(audioSvg).toContain('One Last');
+        expect(audioSvg).toContain('Kiss');
+        expect(audioSvg).toContain('Audio · Album');
+        expect(audioWrap.classList.contains('is-square-artwork')).toBe(false);
+
+        // Long title with XML special chars escapes safely (&amp;, &lt;, &gt;) without raw tag injection and uses honest ellipsis
+        const longImg = rows[1]!.querySelector('img[data-catalog-cover]')!;
+        const longSvg = decodeURIComponent(longImg.getAttribute('src') || '');
+        expect(longSvg).toContain('Steins &amp;');
+        expect(longSvg).toContain('&lt;Gate&gt;:');
+        expect(longSvg).not.toContain('<Gate>');
+        expect(longSvg).toContain('…');
+      } finally {
+        close();
+      }
+    } finally {
+      cleanup();
+    }
+  });
 });

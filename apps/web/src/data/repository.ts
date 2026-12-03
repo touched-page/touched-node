@@ -12,10 +12,11 @@ import type { DefaultWorkVisibility } from '../utils/work-visibility.js';
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
 export type { TopicPageData, TopicPageItemData };
 import type {
-  DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
+  CommunityWorkTag, DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
   DiscoverFeedKind, DiscoverFeedPageResult, DiscoverFeedTab, DiscoverFollowingPerson, DiscoverViewerWorkState,
   UserMuteItem, UserMutesResult, ViewerMuteClientSummary,
 } from './types.js';
+export type { CommunityWorkTag };
 
 export interface ViewerSummary extends LayoutUser {
   checkinDaysCount: number;
@@ -122,7 +123,7 @@ export type WorkEditMutationResult =
   | { kind: 'saved_state'; state: DemoUserState };
 
 export type AddWorkAliasResult =
-  | { ok: true; locale: string; badge: string; title: string; duplicate: boolean; titlesI18n: Record<string, string[]>; message: string }
+  | { ok: true; locale: string; badge: string; title: string; duplicate: boolean; pendingConsensus?: boolean; titlesI18n: Record<string, string[]>; message: string }
   | { ok: false; status: 400 | 403 | 404; error: string };
 
 export type DeleteWorkAliasResult =
@@ -195,6 +196,13 @@ export type LinkWorkSourceResult =
       mergedWorkId?: string;
       proposalId?: string;
       deduplicated?: boolean;
+      consensus?: {
+        yesCount: number;
+        noCount: number;
+        total: number;
+        disputed?: boolean;
+        blockedDoNotMerge?: boolean;
+      };
       message: string;
     }
   | { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -223,6 +231,7 @@ export interface WorkPageData {
   impressions: DemoFootprint[];
   articles: DemoArticle[];
   alsoLikedStates: DemoUserState[];
+  communityTags?: CommunityWorkTag[];
   worksMap: Record<string, DemoWork>;
   viewerWorkState: DemoUserState | null;
   viewerRatedCount?: number;

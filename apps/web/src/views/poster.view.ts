@@ -12,6 +12,12 @@ import {
   withDisplayContext,
 } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalNsfw,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { buildDiscourseExportPayload, renderCopyDiscourseButton } from '../utils/discourse-markdown.js';
 
@@ -60,13 +66,15 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
 
   const posterWorks = visibleStates.map((st) => {
     const w = works[st.workId];
-    const itemNsfw = isWorkNsfw(w);
+    const globalNsfw = isWorkNsfw(w);
+    const itemNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner });
+    const noProxy = globalNsfw || itemNsfw;
     const rawTitle = localizedWorkTitle(w) || st.workTitle;
-    const cleanTitle = st.sortTitle || cleanWorkTitle(rawTitle);
+    const cleanTitle = resolvePersonalTitle(st, cleanWorkTitle(rawTitle));
+    const effCat = resolvePersonalCategory(st, w);
     const cov =
-      st.customCoverUrl ||
-      w?.coverUrl ||
-      makeEditorialCoverDataUri(cleanTitle, st.category.toUpperCase());
+      resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) ||
+      makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
     const topicsMap: Record<string, number> = {};
     for (const tp of study.topics) {
       const item = tp.items.find((i) => i.workId === st.workId);
@@ -82,9 +90,10 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
     return {
       workId: st.workId,
       cleanTitle,
-      category: st.category,
-      coverUrl: workImageUrl(cov, itemNsfw),
+      category: effCat,
+      coverUrl: workImageUrl(cov, noProxy),
       isNsfw: itemNsfw,
+      noProxy,
       isPrivate: st.visibility === 'private',
       globalTier: st.rating && [5, 4, 3, 2, 1].includes(st.rating) ? st.rating : 0,
       topics: topicsMap,
@@ -140,7 +149,7 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
   ] as const;
   const renderShareItem = (item: (typeof posterWorks)[number]) => {
     const nc = buildNsfwCoverPresentation(item.isNsfw, { modeOverride: 'blur', compact: false });
-    return `<div class="np-share-item" data-share-item-nsfw="${item.isNsfw}"><span class="np-share-item-thumb-wrap${item.isNsfw ? ' is-poster-nsfw-blur' : ''}"><img referrerpolicy="no-referrer" src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.cleanTitle)}" title="${escapeHtml(item.cleanTitle)}" class="np-share-thumb"${nc.imgAttrs} />${item.isNsfw ? nc.veilHtml : ''}</span><span class="np-share-item-title">${escapeHtml(item.cleanTitle)}</span></div>`;
+    return `<div class="np-share-item" data-share-item-nsfw="${item.isNsfw}"><span class="np-share-item-thumb-wrap${item.isNsfw ? ' is-poster-nsfw-blur' : ''}"><img referrerpolicy="no-referrer" src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.cleanTitle)}" title="${escapeHtml(item.cleanTitle)}" class="np-share-thumb"${nc.imgAttrs}${item.noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${item.isNsfw ? nc.veilHtml : ''}</span><span class="np-share-item-title">${escapeHtml(item.cleanTitle)}</span></div>`;
   };
 
   const bodyHtml = `

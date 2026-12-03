@@ -1,6 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import { makeEditorialCoverDataUri, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
-import type { ReviewerSocialContext } from '../data/repository.js';
+import type { CommunityWorkTag, ReviewerSocialContext } from '../data/repository.js';
 import { workImageUrl, cleanWorkTitle as cleanTitle, formatRatingCount, formatWorkTitleRef, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
@@ -30,6 +30,7 @@ export interface WorkPageViewModel {
   impressions: DemoFootprint[];
   articles: DemoArticle[];
   alsoLikedStates: DemoUserState[];
+  communityTags?: CommunityWorkTag[];
   worksMap: Record<string, DemoWork>;
   viewerWorkState: DemoUserState | null;
   viewerRatedCount?: number;
@@ -151,6 +152,16 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       ? `<div class="emby-ambient-bg is-nsfw-neutral" aria-hidden="true"></div>`
       : `<div class="emby-ambient-bg" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(backdropSrc, false)))});" aria-hidden="true"></div>`;
     const publicSourceRefs = filterPublicSourceRefs(work.sourceRefs);
+    const communityTags = (vm.communityTags ?? []).slice(0, 5);
+    const communityTagsHtml =
+      communityTags.length > 0
+        ? `<div class="tp-work-community-tags" data-work-community-tags>${communityTags
+            .map(
+              (ct) =>
+                `<span class="tp-work-community-tag" data-community-tag="${escapeHtml(ct.tag)}" title="${escapeHtml(t('work.communityTagTitle', { count: ct.count }))}">#${escapeHtml(ct.tag)}</span>`,
+            )
+            .join('')}</div>`
+        : '';
 
     const bodyHtml = `
       <div class="tp-work-page-shell">
@@ -171,6 +182,8 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
               ${effectiveTierBadge > 0 ? `<span class="np-ruby-badge" data-tier="${effectiveTierBadge}">${escapeHtml(getRatingSemanticLabel(effectiveTierBadge) ?? t('unforgettable'))}</span>` : ''}
               ${heroMetaParts.map((part) => `<span class="emby-meta-part">${escapeHtml(part)}</span>`).join('')}
             </div>
+
+            ${communityTagsHtml}
 
             ${work.topicTags.length > 0 ? `<div class="pill-bar emby-pov-bar">${work.topicTags.map((tag) => `<a href="/pov/${encodeURIComponent(tag)}" class="badge-mono badge-topic">#${escapeHtml(tag)}</a>`).join('')}</div>` : ''}
 
@@ -323,7 +336,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
           </div>
         </div>
       </section>
-      ${alsoLikedStates.length > 0 ? `<section data-also-liked class="section-panel" style="margin-top:2rem;"><div class="section-title-row"><h2 class="serif-heading" style="font-size:1.2rem;">${t('alsoLiked')}</h2></div><div class="poster-grid">${alsoLikedStates.map((st, i) => renderPosterCard(st, worksMap, i)).join('')}</div></section>` : ''}
+      ${alsoLikedStates.length > 0 ? `<section data-also-liked class="section-panel" style="margin-top:2rem;"><div class="section-title-row"><h2 class="serif-heading" style="font-size:1.2rem;">${t('alsoLiked')}</h2></div><div class="poster-grid">${alsoLikedStates.map((st, i) => renderPosterCard(st, worksMap, i, { ignorePersonalOverlay: true })).join('')}</div></section>` : ''}
       </div>
     `;
 
@@ -395,7 +408,7 @@ export function renderPovTagPage(vm: PovPageViewModel): string {
         <section class="study-card" style="margin-bottom:0;">
           <h2 class="serif-heading" style="font-size:1.12rem;margin-bottom:0.75rem;">${t('includedPosters')}</h2>
           ${posterStates.length > 0
-            ? `<div class="poster-grid">${posterStates.map((st, idx) => renderPosterCard(st, worksMap, idx)).join('')}</div>`
+            ? `<div class="poster-grid">${posterStates.map((st, idx) => renderPosterCard(st, worksMap, idx, { ignorePersonalOverlay: true })).join('')}</div>`
             : `<p style="color:var(--tp-ink-muted);">${t('library.noWorksFound')}</p>`}
         </section>
       </div>

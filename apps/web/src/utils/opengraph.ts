@@ -16,6 +16,7 @@ import {
 } from '../i18n.js';
 import { deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from './article-text.js';
 import { isArticleNsfw, isWorkNsfw } from './nsfw.js';
+import { resolvePersonalCoverUrl, resolvePersonalTitle } from './personal-overlay.js';
 import { resolveConfiguredPublicOrigin } from './self-host.js';
 
 export interface PageOpenGraphMeta {
@@ -181,8 +182,14 @@ export function buildProfileOpenGraph(input: {
   }
   const description = truncateText(descParts.join(' · ') || t('og.siteDescription'), 180);
   const firstTier5Cover = publicTier5
-    .filter(st => !isWorkNsfw(works[st.workId]))
-    .map(st => st.customCoverUrl || works[st.workId]?.coverUrl || '')
+    .filter(st => !isWorkNsfw(works[st.workId]) && st.customNsfw !== true)
+    .map(st =>
+      resolvePersonalCoverUrl({
+        customCoverUrl: st.customCoverUrl,
+        globalCoverUrl: works[st.workId]?.coverUrl,
+        isOwner: false,
+      }),
+    )
     .find(url => Boolean(url && !/^data:/i.test(url)));
   const avatarUrl = resolveUserAvatarUrl(study.handle, study.avatarUrl);
   const image = resolveAbsoluteOgImageUrl(origin, firstTier5Cover || avatarUrl);
@@ -208,15 +215,24 @@ export function buildTopicOpenGraph(input: {
   const ownerName = cleanPersonName(localizedPersonName(owner.displayName, owner.handle));
   const publicItems = items.filter(it => it.ownerState?.visibility !== 'private');
   const safeCover = publicItems
-    .filter(it => !isWorkNsfw(it.work))
-    .map(it => it.ownerState?.customCoverUrl || it.work.coverUrl || '')
+    .filter(it => !isWorkNsfw(it.work) && it.ownerState?.customNsfw !== true)
+    .map(it =>
+      resolvePersonalCoverUrl({
+        customCoverUrl: it.ownerState?.customCoverUrl,
+        globalCoverUrl: it.work.coverUrl,
+        isOwner: false,
+      }),
+    )
     .find(url => Boolean(url && !/^data:/i.test(url)));
   const titleTrimmed = topic.title.trim();
   const descTrimmed = (topic.description || '').trim();
   const sampleTitles = publicItems
     .slice(0, 3)
     .map(it => {
-      const clean = cleanWorkTitle(it.ownerState?.sortTitle || localizedWorkTitle(it.work) || it.work.primaryTitle);
+      const clean = resolvePersonalTitle(
+        it.ownerState,
+        cleanWorkTitle(localizedWorkTitle(it.work) || it.work.primaryTitle),
+      );
       return clean ? `《${clean}》` : '';
     })
     .filter(Boolean);
@@ -247,7 +263,7 @@ export function buildDiscoverOpenGraph(input: {
   const origin = normalizeOrigin(input.origin);
   const topCover = input.wallPosters
     .filter(st => st.visibility !== 'private' && getSystemList(st) !== 'archive' && !isWorkNsfw(input.works[st.workId]))
-    .map(st => st.customCoverUrl || input.works[st.workId]?.coverUrl || '')
+    .map(st => input.works[st.workId]?.coverUrl || '')
     .find(url => Boolean(url && !/^data:/i.test(url)));
   return {
     type: 'website',

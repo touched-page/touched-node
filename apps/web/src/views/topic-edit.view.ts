@@ -19,6 +19,12 @@ import {
   withDisplayContext,
 } from '../i18n.js';
 import { isWorkNsfw, renderNsfwBadgeHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalNsfw,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import {
@@ -58,11 +64,15 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     const preparedWorks = mainLibStates.map((st) => {
       const w = works[st.workId];
     const fullTitle = localizedWorkTitle(w) || st.workTitle;
-    const cleanTitle = st.sortTitle || cleanWorkTitle(fullTitle);
+    const cleanTitle = resolvePersonalTitle(st, cleanWorkTitle(fullTitle));
+    const effCat = resolvePersonalCategory(st, w);
+    const effSubtype = effCat === (w?.category || st.category) ? st.subtype : undefined;
     const cov =
-      st.customCoverUrl ||
-      w?.coverUrl ||
-      makeEditorialCoverDataUri(cleanTitle, st.category.toUpperCase());
+      resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner: true }) ||
+      makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
+    const globalNsfw = isWorkNsfw(w);
+    const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner: true });
+    const noProxy = globalNsfw || effNsfw;
     const member = topic?.items.find((i) => i.workId === st.workId);
     const isChecked = Boolean(member) || (!topic && preselectWorkId === st.workId);
     const ratingTier = st.rating ? String(st.rating) : 'ready';
@@ -70,14 +80,16 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
       ? (getRatingSemanticLabel(st.rating) ?? t('saved'))
       : t('saved');
     const statusVal = sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext);
-    const catLabel = getCategoryBadgeLabel(st.category, st.subtype);
+    const catLabel = getCategoryBadgeLabel(effCat, effSubtype);
     const searchTitle = `${cleanTitle} ${getAllWorkTitleAliases(w).join(' ')}`.toLowerCase();
     return {
       st,
       cleanTitle,
       searchTitle,
+      effCat,
       cov,
-      nsfw: isWorkNsfw(w),
+      nsfw: effNsfw,
+      noProxy,
       member,
       isChecked,
       ratingTier,
@@ -88,14 +100,13 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
   });
 
   const selectedWorks = preparedWorks.filter((item) => item.isChecked);
-  const thumbAttrs = (nsfw: boolean) => nsfw
-    ? ` data-no-proxy="1"${shouldBlurNsfwCover() ? ' class="is-nsfw-thumb-blur"' : ''}`
-    : '';
+  const thumbAttrs = (nsfw: boolean, noProxy: boolean) =>
+    `${noProxy ? ' data-no-proxy="1"' : ''}${nsfw && shouldBlurNsfwCover() ? ' class="is-nsfw-thumb-blur"' : ''}`;
   const collageSlotsHtml = [0, 1, 2, 3]
     .map((idx) => {
       const sel = selectedWorks[idx];
       if (sel) {
-        return `<div class="pn-topic-collage-slot"><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(sel.cov, sel.nsfw))}" alt="${escapeHtml(sel.cleanTitle)}" loading="lazy"${thumbAttrs(sel.nsfw)} /></div>`;
+        return `<div class="pn-topic-collage-slot"><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(sel.cov, sel.noProxy))}" alt="${escapeHtml(sel.cleanTitle)}" loading="lazy"${thumbAttrs(sel.nsfw, sel.noProxy)} /></div>`;
       }
       return `<div class="pn-topic-collage-slot is-empty" aria-hidden="true"></div>`;
     })
@@ -239,18 +250,20 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
                   st,
                   cleanTitle,
                   searchTitle,
+                  effCat,
                   cov,
                   nsfw,
+                  noProxy,
                   member,
                   isChecked,
                   ratingTier,
                   tierLabel,
                   statusVal,
                   catLabel,
-                 }) => `<div class="pn-topic-work-card ${isChecked ? 'is-selected' : ''}" data-topic-work-card data-work-category="${escapeHtml(st.category)}" data-work-title="${escapeHtml(searchTitle)}" data-work-cover="${escapeHtml(nsfw ? workImageUrl(cov, true) : cov)}" data-work-nsfw="${nsfw}">
+                 }) => `<div class="pn-topic-work-card ${isChecked ? 'is-selected' : ''}" data-topic-work-card data-work-category="${escapeHtml(effCat)}" data-work-title="${escapeHtml(searchTitle)}" data-work-cover="${escapeHtml(noProxy ? workImageUrl(cov, true) : cov)}" data-work-nsfw="${nsfw}">
                   <label class="pn-topic-work-card-head">
                     <span class="pn-topic-work-thumb">
-                       <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, nsfw))}" alt="${escapeHtml(cleanTitle)}" loading="lazy"${thumbAttrs(nsfw)} />
+                       <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(cleanTitle)}" loading="lazy"${thumbAttrs(nsfw, noProxy)} />
                     </span>
                     <span class="pn-topic-work-info">
                        <strong class="pn-topic-work-title">${escapeHtml(cleanTitle)}</strong>${renderNsfwBadgeHtml(nsfw)}

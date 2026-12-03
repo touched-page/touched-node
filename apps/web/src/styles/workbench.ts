@@ -12,16 +12,25 @@ const WORKBENCH_RESPONSIVE_CSS = `
     position: relative; display: flex; align-items: center; width: 100%;
   }
   .pn-edit-input-with-reset > .pn-edit-input {
-    padding-right: 2.15rem;
+    padding-right: 2.5rem;
   }
   .pn-input-reset-btn {
-    position: absolute; right: 5px; width: 24px; height: 24px; padding: 0;
-    border-radius: 6px; border: none; background: transparent; color: var(--tp-ink-muted);
+    box-sizing: border-box;
+    position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+    width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px); min-width: var(--tp-ctrl-sm, 32px);
+    padding: 0; border-radius: 7px; border: none; background: transparent; color: var(--tp-ink-muted);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     transition: color 0.14s ease, background 0.14s ease;
   }
-  .pn-input-reset-btn:hover {
-    color: var(--tp-accent); background: var(--tp-accent-soft);
+  .pn-input-reset-btn svg {
+    width: 14px; height: 14px; display: block; flex-shrink: 0;
+  }
+  .pn-input-reset-btn:hover,
+  .pn-input-reset-btn:focus-visible {
+    color: var(--tp-accent); background: var(--tp-accent-soft); outline: none;
+  }
+  .pn-input-reset-btn:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--tp-accent);
   }
   @media (max-width: 768px) {
     .pn-workbench {

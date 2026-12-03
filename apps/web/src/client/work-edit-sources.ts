@@ -253,6 +253,15 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
             if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
             return;
           }
+          if (data.pendingConsensus === true) {
+            input.value = '';
+            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
+            const pendingMsg = data.message || field.getAttribute('data-alias-added-msg') || '';
+            if (typeof showToast === 'function' && pendingMsg) {
+              showToast({ message: pendingMsg, tone: 'info' });
+            }
+            return;
+          }
           const resolvedLocale = String(data.locale || (data.alias && data.alias.locale) || (locale !== 'auto' ? locale : 'en')).trim();
           const resolvedTitle = String(data.title || (data.alias && data.alias.title) || title).trim();
           const resolvedBadge = String(data.badge || (data.alias && data.alias.badge) || formatAliasBadge(resolvedLocale)).trim();

@@ -86,7 +86,10 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
         expect(pcHeaderActions).not.toBeNull();
         expect(pcHeaderActions.children.length).toBe(2);
         expect(pcHeaderActions.querySelector('[data-library-view-btn="tiermaker"]')).not.toBeNull();
-        expect(pcHeaderActions.querySelector('[data-open-add-work-dialog]')).not.toBeNull();
+        const pcAddWorkLink = pcHeaderActions.querySelector('[data-add-work-link]');
+        expect(pcAddWorkLink).not.toBeNull();
+        expect(pcAddWorkLink?.getAttribute('href')).toBe('/works/search?from=library');
+        expect(g.doc.getElementById('pn-add-work-dialog')).toBeNull();
 
         // Desktop still exposes quiet inline 管理 triggers in #pn-filter-popover and 按主题 tab
         const pcFilterManage = g.doc.querySelector('#pn-filter-popover [data-pc-filter-manage-topics]') as unknown as HappyElement;

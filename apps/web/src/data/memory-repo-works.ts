@@ -16,6 +16,7 @@ import { createMemoryMarkMethods } from './memory-repo-marks.js';
 import { buildMemoryPovPageData, lookupMemoryCatalogOverlay } from './memory-repo-works-helpers.js';
 import type {
   CatalogOverlayEntry,
+  CommunityWorkTag,
   CreateWorkFromWebInput,
   CreateWorkFromWebResult,
   PovPageData,
@@ -24,6 +25,52 @@ import type {
   WorkKeyResolution,
   WorkPageData,
 } from './repository.js';
+
+const COMMUNITY_TAG_NOISE_RE = /^(?:(?:19|20)\d{2}年?|第?\d+[话話集章卷期回季]|ep\.?\s*\d+|s\d+e\d+|\d+%|\d+\/\d+)$/i;
+const COMMUNITY_TAG_URL_RE = /(?:https?:\/\/|www\.|\.[a-z]{2,}\/)/i;
+
+function computeMemoryCommunityTags(
+  studies: Record<string, { states: DemoUserState[] }>,
+  workId: string,
+): CommunityWorkTag[] {
+  let taggerCount = 0;
+  const tagCounts = new Map<string, { count: number; variants: Map<string, number> }>();
+  for (const study of Object.values(studies)) {
+    const st = study.states.find(item => item.workId === workId);
+    if (!st || st.visibility === 'private' || getSystemList(st) === 'archive') continue;
+    const perUser = new Map<string, string>();
+    for (const raw of st.tags ?? []) {
+      const cleaned = raw.trim().replace(/^#+/, '').trim();
+      if (!cleaned || codePointLength(cleaned) > 24) continue;
+      if (COMMUNITY_TAG_URL_RE.test(cleaned) || COMMUNITY_TAG_NOISE_RE.test(cleaned)) continue;
+      const norm = cleaned.toLowerCase();
+      if (!perUser.has(norm)) perUser.set(norm, cleaned);
+    }
+    if (perUser.size === 0) continue;
+    taggerCount += 1;
+    for (const [norm, label] of perUser) {
+      const entry = tagCounts.get(norm) ?? { count: 0, variants: new Map<string, number>() };
+      entry.count += 1;
+      entry.variants.set(label, (entry.variants.get(label) ?? 0) + 1);
+      tagCounts.set(norm, entry);
+    }
+  }
+  if (taggerCount < 3) return [];
+  const results: CommunityWorkTag[] = [];
+  for (const { count, variants } of tagCounts.values()) {
+    if (count * 2 <= taggerCount) continue;
+    let bestLabel = '';
+    let bestHits = -1;
+    for (const [label, hits] of variants) {
+      if (hits > bestHits || (hits === bestHits && label.localeCompare(bestLabel) < 0)) {
+        bestLabel = label;
+        bestHits = hits;
+      }
+    }
+    if (bestLabel) results.push({ tag: bestLabel, count });
+  }
+  return results.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)).slice(0, 5);
+}
 
 type WorksMethods = Pick<
   WebRepository,
@@ -351,12 +398,15 @@ export function createMemoryWorksMethods(
         viewerMutes.find(m => m.targetType === 'work' && (m.targetWorkId === work.id || m.workPublicId === work.id))?.id ??
         null;
 
+      const communityTags = computeMemoryCommunityTags(studies, work.id);
+
       return {
         work,
         relatedWorks,
         impressions: sortedImpressions,
         articles: sortedArticles,
         alsoLikedStates,
+        communityTags,
         worksMap: { ...works },
         viewerWorkState,
         viewerRatedCount,

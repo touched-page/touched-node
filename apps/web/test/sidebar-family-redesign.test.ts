@@ -44,7 +44,9 @@ describe('PC Library & Posts Sidebar Family Redesign + Compact Pill Filter Popov
         const rankBtn = sidebar?.querySelector('.pn-sidebar-toprow [data-library-view-btn="tiermaker"]');
         expect(rankBtn).not.toBeNull();
         expect(rankBtn?.textContent?.trim()).toBe('排榜');
-        expect(sidebar?.querySelector('.pn-sidebar-toprow [data-open-add-work-dialog]')).not.toBeNull();
+        const pcAddLink = sidebar?.querySelector('.pn-sidebar-toprow [data-add-work-link]');
+        expect(pcAddLink).not.toBeNull();
+        expect(pcAddLink?.getAttribute('href')).toBe('/works/search?from=library');
 
         // Lightweight underline grouping tabs (3 tabs: rating, topic, time)
         const groupTabs = Array.from(sidebar?.querySelectorAll('[data-pn-group-mode]') ?? []);
@@ -75,10 +77,13 @@ describe('PC Library & Posts Sidebar Family Redesign + Compact Pill Filter Popov
         expect(wbPanel.style.display).toBe('');
         expect(inboxPanel.style.display).toBe('none');
 
-        // Mobile toolbar upgraded to 1-row search + glass filter popover + Add Work
+        // Mobile toolbar upgraded to 1-row search + glass filter popover + Add Work link
         expect(doc.querySelector('.pn-mobile-toolbar [data-mob-lib-filter-toggle]')).not.toBeNull();
         expect(doc.getElementById('pn-mob-lib-filter-popover')).not.toBeNull();
-        expect(doc.querySelector('.pn-mobile-toolbar [data-open-add-work-dialog]')).not.toBeNull();
+        const mobAddLink = doc.querySelector('.pn-mobile-toolbar [data-add-work-link]');
+        expect(mobAddLink).not.toBeNull();
+        expect(mobAddLink?.getAttribute('href')).toBe('/works/search?from=library');
+        expect(doc.getElementById('pn-add-work-dialog')).toBeNull();
       } finally {
         await close();
       }
@@ -198,7 +203,9 @@ describe('PC Library & Posts Sidebar Family Redesign + Compact Pill Filter Popov
       try {
         expect(vDoc.querySelector('#pn-filter-popover .pn-filter-empty-themes-row')).toBeNull();
         expect(vDoc.querySelector('.pn-sidebar-footer')).toBeNull();
-        expect(vDoc.querySelector('.pn-sidebar-toprow [data-open-add-work-dialog]')).toBeNull();
+        expect(vDoc.querySelector('.pn-sidebar-toprow [data-add-work-link]')).toBeNull();
+        expect(vDoc.querySelector('.pn-mobile-toolbar [data-add-work-link]')).toBeNull();
+        expect(vDoc.getElementById('pn-add-work-dialog')).toBeNull();
         expect(vDoc.querySelector('.pn-sidebar-toprow [data-library-view-btn="tiermaker"]')).not.toBeNull();
         expect(vDoc.querySelector('.pn-visitor-resonance-bar')).toBeNull();
         expect(vDoc.querySelector('#pn-filter-popover [data-pn-filter-resonance-sec]')).not.toBeNull();

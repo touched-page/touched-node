@@ -70,10 +70,10 @@ describe('protected image delivery', () => {
       const preview = doc.getElementById('pn-edit-cover-preview')!;
       expect(preview.getAttribute('src')).toBe(proxyImageUrl(doubanCover));
       expect(cover.value).toBe('');
-      expect(cover.getAttribute('placeholder')).toBe(doubanCover);
+      expect(cover.getAttribute('placeholder')).toBe('沿用默认');
       expect(cover.getAttribute('data-default-value')).toBe(doubanCover);
       expect(backdrop.value).toBe('');
-      expect(backdrop.getAttribute('placeholder')).toBe('https://...');
+      expect(backdrop.getAttribute('placeholder')).toBe('可选，输入图片网址');
       expect(backdrop.getAttribute('data-default-value')).toBe('');
       const reset = new Function('document', 'rebuildCustomSelectMenu', renderLibraryWorkbenchEvents(config) + '\nreturn resetWorkEditPanelInputs;')(doc, () => {});
       const nextCover = 'https://img2.doubanio.com/view/subject/l/public/new.jpg';

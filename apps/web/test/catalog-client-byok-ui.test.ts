@@ -28,7 +28,7 @@ function parseDoc(html: string, url = 'http://localhost/works/search') {
   return { win, doc: win.document, close: () => win.happyDOM.close() };
 }
 
-describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 56x84 Covers & Linux.DO Logo', () => {
+describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 80x120 / 56x84 Covers & Linux.DO Logo', () => {
   it('runs client-first direct browser fetches + BYOK (TMDB/OMDb/Google Books), 2.5s silent fallback, overlay & progressive source chips', async () => {
     const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
     try {
@@ -271,9 +271,9 @@ describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 5
     }
   });
 
-  it('locks Desktop 56x84px & Mobile 44x66px 2:3 catalog covers and renders official Linux.DO tricolor SVG across /login, /settings, and /@handle', async () => {
-    expect(GLOBAL_STUDY_CSS).toContain('width: 56px; height: 84px; aspect-ratio: 2 / 3; border-radius: 6px;');
-    expect(GLOBAL_STUDY_CSS).toContain('width: 44px; height: 66px; aspect-ratio: 2 / 3; border-radius: 6px;');
+  it('locks Desktop 80x120px & Mobile 56x84px 2:3 catalog covers and renders official Linux.DO tricolor SVG across /login, /settings, and /@handle', async () => {
+    expect(GLOBAL_STUDY_CSS).toContain('width: 80px; height: 120px; aspect-ratio: 2 / 3;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 56px; height: 84px; aspect-ratio: 2 / 3;');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-catalog-source-chip');
     expect(GLOBAL_STUDY_CSS).toContain('--tp-linuxdo-ring');
 

@@ -8,7 +8,7 @@ import {
   withDisplayContext,
   workImageUrl,
 } from '../i18n.js';
-import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
+import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
 import { filterPublicSourceRefs, renderSourceBadgeSvg, resolveSourceBadge } from '../utils/verified-sources.js';
 import {
@@ -17,6 +17,9 @@ import {
   renderCatalogSkeletonRows,
   type CatalogMediaFilter,
 } from './library-add-work.js';
+import { renderWorksSearchCreatePanel } from './works-search-create.js';
+
+export type WorksSearchStudioTab = 'search' | 'create';
 
 export interface WorksSearchPageInput {
   display: RenderDisplayContext;
@@ -25,6 +28,10 @@ export interface WorksSearchPageInput {
   works: DemoWork[];
   inLibraryIds: Set<string>;
   loginPath: string;
+  tab?: WorksSearchStudioTab;
+  from?: string;
+  viewerHandle?: string | null;
+  tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>;
 }
 
 const SEARCH_ICON_SVG =
@@ -62,11 +69,22 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
         .join('')}</span>`
     : '';
 
-  const subParts = [
-    categoryLabel,
-    work.releaseYear > 0 ? String(work.releaseYear) : '',
-    work.creatorText || '',
-  ].filter(Boolean);
+  const yearStr = work.releaseYear > 0 ? String(work.releaseYear) : '';
+  const subParts = [categoryLabel, yearStr, work.creatorText || ''].filter(Boolean);
+  const aliasSet = new Set<string>();
+  if (work.primaryTitle && work.primaryTitle.trim()) aliasSet.add(cleanWorkTitle(work.primaryTitle));
+  if (work.titlesI18n && typeof work.titlesI18n === 'object') {
+    for (const list of Object.values(work.titlesI18n)) {
+      if (!Array.isArray(list)) continue;
+      for (const entry of list) {
+        const cleaned = typeof entry === 'string' ? cleanWorkTitle(entry) : '';
+        if (cleaned) aliasSet.add(cleaned);
+        if (aliasSet.size >= 10) break;
+      }
+      if (aliasSet.size >= 10) break;
+    }
+  }
+  const aliasesAttr = Array.from(aliasSet).join(' | ');
 
   const actionHtml = !isSignedIn
     ? ''
@@ -74,7 +92,7 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
       ? `<div class="tp-ws-action"><a href="${escapeHtml(workHref)}" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">${escapeHtml(t('catalog.addedBadge'))}</a></div>`
       : `<div class="tp-ws-action"><button type="button" class="tp-btn-outline tp-btn-sm tp-ws-collect-btn" data-ws-local-collect="${escapeHtml(work.id)}">${escapeHtml(t('catalog.addBtn'))}</button></div>`;
 
-  return `<article class="tp-ws-row" role="listitem" data-ws-work-id="${escapeHtml(work.id)}">
+  return `<article class="tp-ws-row" role="listitem" data-ws-work-id="${escapeHtml(work.id)}" data-ws-work-title="${escapeHtml(cleanTitle)}" data-ws-work-aliases="${escapeHtml(aliasesAttr)}" data-ws-work-category="${escapeHtml(work.category)}" data-ws-work-year="${escapeHtml(yearStr)}" data-ws-work-cat="${escapeHtml(categoryLabel)}" data-ws-in-lib="${inLibrary ? '1' : '0'}">
     ${thumbHtml}
     <div class="tp-ws-meta">
       <div class="tp-catalog-item-title-row">
@@ -89,18 +107,59 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
 export function renderWorksSearchPage(input: WorksSearchPageInput): string {
   const { display, query, media, works, inLibraryIds, loginPath } = input;
   const isSignedIn = Boolean(display.viewer);
+  const activeTab: WorksSearchStudioTab = isSignedIn && input.tab === 'create' ? 'create' : 'search';
+  const from = (input.from || '').trim();
+  const viewerHandle = input.viewerHandle || display.viewer?.handle || '';
+  const effectiveTierLabels = input.tierLabels ?? display.tierLabels;
+
+  const buildTabHref = (targetTab: WorksSearchStudioTab): string => {
+    const p = new URLSearchParams();
+    p.set('tab', targetTab);
+    if (from) p.set('from', from);
+    if (query) p.set('q', query);
+    if (media && media !== 'all') p.set('media', media);
+    return `/works/search?${p.toString()}`;
+  };
+
+  let customSpaceTabs: CustomSpaceTabItem[] = [];
+  let pageTitle = '';
+  let customSpaceTabsLabel: string | undefined;
 
   const bodyHtml = withDisplayContext(display, () => {
+    const headingText = from === 'library' ? t('catalog.studioTitle') : t('catalog.pageTitle');
+    pageTitle = headingText;
+    if (isSignedIn) {
+      customSpaceTabsLabel = t('catalog.studioTitle');
+      customSpaceTabs = [
+        {
+          id: 'search',
+          label: t('catalog.tabSearch'),
+          href: buildTabHref('search'),
+          active: activeTab === 'search',
+          role: 'tab',
+          ariaSelected: activeTab === 'search',
+          attrs: 'data-ws-studio-tab="search" data-no-soft-nav',
+        },
+        {
+          id: 'create',
+          label: t('catalog.tabCreate'),
+          href: buildTabHref('create'),
+          active: activeTab === 'create',
+          role: 'tab',
+          ariaSelected: activeTab === 'create',
+          attrs: 'data-ws-studio-tab="create" data-no-soft-nav',
+        },
+      ];
+    }
+
     const loginHref = `${loginPath}?returnTo=/works/search`;
+    const backHref = viewerHandle ? `/@${encodeURIComponent(viewerHandle)}?tab=library` : '';
     const rowsHtml = works.map(w => renderLocalWorkRow(w, inLibraryIds.has(w.id), isSignedIn)).join('');
     const submitBtnHtml = isSignedIn
       ? `<button type="submit" class="tp-btn-solid tp-catalog-search-btn tp-ws-submit-btn" data-ws-external-btn>${CATALOG_GLOBE_ICON}<span data-catalog-btn-label>${escapeHtml(t('catalog.searchExternalBtn'))}</span></button>`
       : `<button type="submit" class="tp-btn-solid tp-catalog-search-btn tp-ws-submit-btn" data-ws-local-submit-btn>${SEARCH_ICON_SVG}<span>${escapeHtml(t('catalog.searchSubmitBtn'))}</span></button>`;
 
-    return `<section class="tp-works-search-page" data-works-search-page data-ws-signed-in="${isSignedIn ? 'true' : 'false'}" data-ws-media="${escapeHtml(media)}" data-ws-ext-active="0">
-      <div class="tp-ws-head">
-        <h1 class="serif-heading tp-ws-title">${escapeHtml(t('catalog.pageTitle'))}</h1>
-      </div>
+    const searchPanelHtml = `<div class="tp-ws-panel tp-ws-search-panel" data-ws-panel="search"${activeTab === 'create' ? ' hidden' : ''}>
       <form class="tp-ws-search-form" method="GET" action="/works/search" data-works-search-form>
         <input type="hidden" name="media" value="${escapeHtml(media)}" data-ws-media-input />
         <div class="tp-catalog-search-row tp-ws-search-row">
@@ -143,19 +202,42 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
         </div>
         <div class="tp-ws-results tp-catalog-results" data-ws-external-results role="list"></div>
         <p class="tp-catalog-status" data-ws-external-status hidden></p>
-      </section>`
+      </section>
+      <div class="tp-ws-manual-footer">
+        <button type="button" class="tp-ws-switch-create-link" data-ws-switch-create><span>${escapeHtml(t('catalog.manualCreateHint'))}</span><span aria-hidden="true">→</span></button>
+      </div>`
           : ''
       }
+    </div>`;
+
+    const createPanelHtml = isSignedIn
+      ? renderWorksSearchCreatePanel({
+          active: activeTab === 'create',
+          initialQuery: query,
+          tierLabels: effectiveTierLabels,
+        })
+      : '';
+
+    return `<section class="tp-works-search-page" data-works-search-page data-ws-signed-in="${isSignedIn ? 'true' : 'false'}" data-ws-active-tab="${escapeHtml(activeTab)}" data-ws-media="${escapeHtml(media)}" data-ws-ext-active="0">
+      <header class="tp-ws-head">
+        ${isSignedIn && backHref ? `<a href="${escapeHtml(backHref)}" class="pill pn-edit-back tp-ws-back-btn" data-ws-back-library>← ${escapeHtml(t('catalog.backToLibrary'))}</a>` : ''}
+        <h1 class="serif-heading tp-ws-title">${escapeHtml(headingText)}</h1>
+      </header>
+      ${searchPanelHtml}
+      ${createPanelHtml}
     </section>`;
   });
 
   return renderPageLayout({
-    title: withDisplayContext(display, () => t('catalog.pageTitle')),
-    activeNav: 'discover',
+    title: pageTitle,
+    activeNav: isSignedIn ? 'work' : 'discover',
+    customSpaceTabs,
+    customSpaceTabsLabel,
     locale: display.locale,
     currentUser: display.viewer,
-    tierLabels: display.tierLabels,
+    tierLabels: effectiveTierLabels,
     avatars: display.avatars,
+    hideFooter: isSignedIn,
     bodyHtml,
   });
 }

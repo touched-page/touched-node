@@ -4,6 +4,7 @@ import MarkdownIt from 'markdown-it';
 import { makeEditorialCoverDataUri, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
 import { workImageUrl, cleanWorkTitle, cleanPersonName, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, renderRatingStars, localizedWorkTitle, localizedPersonName, renderUserAvatarHtml, wrapWorkTitleHtml } from '../i18n.js';
 import { buildNsfwCoverPresentation, currentNsfwMode, isArticleNsfw, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
 import { formatEditorialDate, formatEditorialDateTime, resolveFootprintBadges, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from '../utils/article-text.js';
 import { COMMENT_BODY_MAX, splitReviewQuoteAndBody } from '../utils/limits.js';
@@ -207,38 +208,38 @@ export function renderPosterCard(
   st: DemoUserState,
   worksMap: Record<string, DemoWork>,
   index = 0,
-  options: { hideTierBadge?: boolean; tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>; subtitleOverride?: string; workHref?: string } = {},
+  options: { hideTierBadge?: boolean; tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>; subtitleOverride?: string; workHref?: string; isOwner?: boolean; ignorePersonalOverlay?: boolean } = {},
 ): string {
   const work = worksMap[st.workId];
-  const nsfw = isWorkNsfw(work);
-  const nc = buildNsfwCoverPresentation(nsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
+  const ignoreOverlay = options.ignorePersonalOverlay === true;
+  const isOwner = Boolean(options.isOwner);
   const title = localizedWorkTitle(work) || st.workTitle;
-  const displayTitle = st.sortTitle || cleanWorkTitle(title);
-  const coverUrl = st.customCoverUrl || work?.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(title), st.category.toUpperCase());
+  const cleanGlobalTitle = cleanWorkTitle(title);
+  const displayTitle = ignoreOverlay ? cleanGlobalTitle : resolvePersonalTitle(st, cleanGlobalTitle);
+  const effectiveCat = ignoreOverlay ? (work?.category || st.category) : resolvePersonalCategory(st, work);
+  const globalNsfw = isWorkNsfw(work);
+  const effectiveNsfw = ignoreOverlay ? globalNsfw : resolvePersonalNsfw({ state: st, work, isOwner });
+  const noProxy = globalNsfw || effectiveNsfw;
+  const nc = buildNsfwCoverPresentation(effectiveNsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
+  const coverUrl = (ignoreOverlay ? work?.coverUrl : resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: work?.coverUrl, isOwner })) || makeEditorialCoverDataUri(cleanGlobalTitle, effectiveCat.toUpperCase());
   const baseRating = getBaseRatingSemanticLabel(st.rating);
   const semanticRating = (st.rating ? options.tierLabels?.[String(st.rating) as '5'] : undefined) || getRatingSemanticLabel(st.rating);
   const scoreText = semanticRating || t('saved3');
   const srSemantic = semanticRating && baseRating && semanticRating !== baseRating ? `<span class="sr-only"> ${escapeHtml(baseRating)}</span>` : '';
   const tierKey = baseRating && st.rating ? String(st.rating) : 'ready';
   const workHref = escapeHtml(options.workHref ?? `/works/${st.workId}`);
-  const subtitle = options.subtitleOverride !== undefined
-    ? options.subtitleOverride
-    : (sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext));
-  return `
-    <article class="poster-card" draggable="true" style="--stagger-index:${index};" data-work-id="${escapeHtml(st.workId)}" data-category="${escapeHtml(st.category)}" data-status="${escapeHtml(st.status)}">
+  const subtitle = options.subtitleOverride !== undefined ? options.subtitleOverride : (sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext));
+  return `<article class="poster-card" draggable="true" style="--stagger-index:${index};" data-work-id="${escapeHtml(st.workId)}" data-category="${escapeHtml(effectiveCat)}" data-status="${escapeHtml(st.status)}">
       <a href="${workHref}" class="poster-art-wrap${nc.wrapClass}"${nc.wrapAttrs} style="text-decoration:none;">
         ${options.hideTierBadge ? `<span class="poster-tier-corner" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>` : `<span class="poster-badge-tr" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>`}
-        <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="${escapeHtml(title)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
+        <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, noProxy))}" alt="${escapeHtml(title)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}
         <div class="poster-hover-quote">${escapeHtml(splitReviewQuoteAndBody(st.summaryNote).quote)}</div>
       </a>
       <div class="poster-meta">
-        <h3 class="poster-title">
-           <a href="${workHref}" style="color:inherit;">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(title)}</span></a>
-        </h3>
+        <h3 class="poster-title"><a href="${workHref}" style="color:inherit;">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(title)}</span></a></h3>
         <div class="poster-sub">${escapeHtml(subtitle)}</div>
       </div>
-    </article>
-  `;
+    </article>`;
 }
 function toEpochMsAttr(raw?: string): string {
   const ms = Date.parse(normalizeIsoTimestamp(raw));

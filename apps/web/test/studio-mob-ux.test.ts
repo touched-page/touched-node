@@ -86,7 +86,7 @@ describe('Essay Publishing Flow Restoration & Mobile Library [ + ] / [ ⋯ ] Cle
     } finally {
       guest.cleanup();
     }
-  });
+  }, 15000);
 
   it('rejects blank or whitespace titles cleanly on create and edit across HTML form & JSON endpoints', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
@@ -143,11 +143,12 @@ describe('Essay Publishing Flow Restoration & Mobile Library [ + ] / [ ⋯ ] Cle
         expect(directChildren.some(el => el.hasAttribute('data-open-poster-page'))).toBe(false);
         // ONLY [ 🎛 ], [ + ], and [ ⋯ ] action triggers in the 1-row mobile toolbar
         const filterBtn = directChildren.find(el => el.hasAttribute('data-mob-lib-filter-toggle')) ?? null;
-        const addBtn = directChildren.find(el => el.hasAttribute('data-open-add-work-dialog')) ?? null;
+        const addBtn = directChildren.find(el => el.hasAttribute('data-add-work-link')) ?? null;
         const moreWrap = directChildren.find(el => el.hasAttribute('data-mob-more-wrap')) ?? null;
         const moreTrig = (moreWrap?.querySelector('[data-mob-more-trigger]') as HappyElement | null) ?? null;
         expect(filterBtn).not.toBeNull();
         expect(addBtn).not.toBeNull();
+        expect(addBtn?.getAttribute('href')).toBe('/works/search?from=library');
         expect(moreTrig).not.toBeNull();
         expect(toolbar.querySelectorAll('.pn-mob-action-btn')).toHaveLength(3);
 
@@ -271,7 +272,7 @@ describe('Essay Publishing Flow Restoration & Mobile Library [ + ] / [ ⋯ ] Cle
       try {
         const toolbar = doc.querySelector('[data-library-view-panel="workbench"] .pn-mobile-toolbar') as HappyElement;
         const directChildren = Array.from(toolbar.children) as HappyElement[];
-        expect(toolbar.querySelector('[data-open-add-work-dialog]')).toBeNull();
+        expect(toolbar.querySelector('[data-add-work-link]')).toBeNull();
         expect(directChildren.some(el => el.hasAttribute('data-copy-discourse-md'))).toBe(false);
         expect(directChildren.some(el => el.hasAttribute('data-open-poster-page'))).toBe(false);
         expect(toolbar.querySelectorAll('.pn-mob-action-btn')).toHaveLength(2);

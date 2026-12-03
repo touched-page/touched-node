@@ -47,6 +47,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
         impressions: data.impressions,
         articles: data.articles,
         alsoLikedStates: data.alsoLikedStates,
+        communityTags: data.communityTags,
         worksMap: data.worksMap,
         viewerWorkState: data.viewerWorkState,
         viewerRatedCount: data.viewerRatedCount,
@@ -100,7 +101,9 @@ export function registerWorksRoutes(ctx: WebAppContext) {
       }
     }
     if (!wantsJson) {
-      const display = await buildDisplayContext();
+      const tab = c.req.query('tab') === 'create' && viewer ? 'create' : 'search';
+      const from = String(c.req.query('from') || '').trim();
+      const display = await buildDisplayContext({ tierLabels: viewerSummary?.tierLabels });
       return c.html(
         renderWorksSearchPage({
           display,
@@ -109,6 +112,10 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           works: matches,
           inLibraryIds: inLibIds,
           loginPath: ctx.loginPath,
+          tab,
+          from,
+          viewerHandle: viewer,
+          tierLabels: viewerSummary?.tierLabels ?? display.tierLabels,
         }),
       );
     }

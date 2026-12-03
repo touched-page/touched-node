@@ -29,42 +29,66 @@ const jsonPost = (body: Record<string, unknown>) => ({
   body: JSON.stringify(body),
 });
 
-describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/search)', () => {
-  it('renders media pills, explicit external search button, and shimmer skeleton across all 5 locales with zero emojis and zero forbidden terms', async () => {
+describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /works/search)', () => {
+  it('renders media pills, explicit external search button, shimmer skeleton, and manual create panel across all 5 locales with zero emojis and zero forbidden terms', async () => {
     const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
     const emojiRe = /\p{Extended_Pictographic}/u;
     const locales = ['zh-CN', 'zh-TW', 'ja', 'ko', 'en'] as const;
     try {
+      const libHtml = await (await app.request('/@lin?tab=library')).text();
+      const libParsed = parseDoc(libHtml, 'http://localhost/@lin?tab=library');
+      try {
+        expect(libParsed.doc.getElementById('pn-add-work-dialog')).toBeNull();
+        expect(libParsed.doc.querySelector('.pn-sidebar-toprow [data-add-work-link]')?.getAttribute('href')).toBe('/works/search?from=library');
+      } finally {
+        libParsed.close();
+      }
+
       for (const loc of locales) {
-        const res = await app.request(`/@lin?tab=library&hl=${loc}`);
+        const res = await app.request(`/works/search?from=library&hl=${loc}`, { headers: { accept: 'text/html' } });
         expect(res.status).toBe(200);
         const html = await res.text();
-        const { doc, close } = parseDoc(html, `http://localhost/@lin?tab=library&hl=${loc}`);
+        const { doc, close } = parseDoc(html, `http://localhost/works/search?from=library&hl=${loc}`);
         try {
-          const dlg = doc.getElementById('pn-add-work-dialog');
-          expect(dlg).not.toBeNull();
-          const pills = Array.from(dlg?.querySelectorAll('[data-add-work-media]') ?? []);
-          expect(pills.map(p => p.getAttribute('data-add-work-media'))).toEqual(['all', 'game', 'film', 'book', 'audio']);
+          const studio = doc.querySelector('[data-works-search-page]');
+          expect(studio).not.toBeNull();
+          const studioTabs = Array.from(doc.querySelectorAll('.header-space-tabs [data-ws-studio-tab]'));
+          expect(studioTabs.map(t => t.getAttribute('data-ws-studio-tab'))).toEqual(['search', 'create']);
+          expect(studioTabs.map(t => t.textContent?.trim())).toEqual([
+            CATALOG_MESSAGES[loc]['catalog.tabSearch'],
+            CATALOG_MESSAGES[loc]['catalog.tabCreate'],
+          ]);
+
+          const pills = Array.from(studio?.querySelectorAll('[data-ws-media-pill]') ?? []);
+          expect(pills.map(p => p.getAttribute('data-ws-media-pill'))).toEqual(['all', 'game', 'film', 'book', 'audio']);
           const expectedLabels = [
             CATALOG_MESSAGES[loc]['catalog.mediaAll'], CATALOG_MESSAGES[loc]['catalog.mediaGame'],
             CATALOG_MESSAGES[loc]['catalog.mediaFilm'], CATALOG_MESSAGES[loc]['catalog.mediaBook'], CATALOG_MESSAGES[loc]['catalog.mediaAudio'],
           ];
           expect(pills.map(p => p.textContent?.trim())).toEqual(expectedLabels);
 
-          const extBtn = dlg?.querySelector('[data-add-work-external-btn]');
+          const extBtn = studio?.querySelector('[data-ws-external-btn]');
           expect(extBtn).not.toBeNull();
           expect(extBtn?.textContent).toContain(CATALOG_MESSAGES[loc]['catalog.searchExternalBtn']);
           expect(extBtn?.querySelector('svg')).not.toBeNull();
 
-          const extSec = dlg?.querySelector('[data-add-work-external-section]') as HappyElement | null;
+          const extSec = studio?.querySelector('[data-ws-external-section]') as HappyElement | null;
           expect(extSec).not.toBeNull();
           expect(extSec?.hidden).toBe(true);
           expect(extSec?.textContent).toContain(CATALOG_MESSAGES[loc]['catalog.externalSectionTitle']);
-          expect(dlg?.querySelectorAll('[data-add-work-external-loading] .tp-catalog-skel-row').length).toBe(3);
+          expect(studio?.querySelectorAll('[data-ws-external-loading] .tp-catalog-skel-row').length).toBe(3);
 
-          const dialogText = dlg?.textContent || '';
-          expect(emojiRe.test(dialogText)).toBe(false);
-          expect(dialogText).not.toContain('书房');
+          const createPanel = studio?.querySelector('[data-ws-panel="create"]') as HappyElement | null;
+          expect(createPanel).not.toBeNull();
+          expect(createPanel?.hidden).toBe(true);
+          expect(createPanel?.querySelector('[data-add-work-create-form]')).not.toBeNull();
+          expect(createPanel?.querySelector('select[name="mediaType"][data-tp-select]')).not.toBeNull();
+          expect(createPanel?.querySelector('select[name="rating"][data-tp-select]')).not.toBeNull();
+
+          const studioText = studio?.textContent || '';
+          expect(emojiRe.test(studioText)).toBe(false);
+          expect(studioText).not.toContain('书房');
+          expect(studioText).not.toContain('書房');
         } finally {
           close();
         }
@@ -172,27 +196,12 @@ describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/sear
 
   it('serves signed-in /works/catalog-search (mocked & unavailable) and validates /works/catalog-materialize + apiFetch proxy', async () => {
     const catalogSearch = vi.fn(async (input: { q: string; media: string }) => ({
-      query: input.q,
-      media: input.media,
-      candidates: [
-        {
-          namespace: 'vndb',
-          externalId: 'v17',
-          canonicalUrl: 'https://vndb.org/v17',
-          title: 'Ever17 -the out of infinity-',
-          mediaType: 'game',
-          releaseYear: 2002,
-          creator: 'KID',
-          coverUrl: 'https://t.vndb.org/cv/17.jpg',
-          isNsfw: true,
-          sourceName: 'VNDB',
-          badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' },
-          inLibrary: false,
-        },
-      ],
-      providersUsed: ['vndb'],
-      degradedProviders: [],
-      cached: false,
+      query: input.q, media: input.media, providersUsed: ['vndb'], degradedProviders: [], cached: false,
+      candidates: [{
+        namespace: 'vndb', externalId: 'v17', canonicalUrl: 'https://vndb.org/v17', title: 'Ever17 -the out of infinity-',
+        mediaType: 'game', releaseYear: 2002, creator: 'KID', coverUrl: 'https://t.vndb.org/cv/17.jpg',
+        isNsfw: true, sourceName: 'VNDB', badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' }, inLibrary: false,
+      }],
     }));
 
     const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin', catalogSearch });
@@ -280,11 +289,11 @@ describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/sear
     }
   });
 
-  it('enforces zero keystroke external calls, NSFW no-proxy veil, source SVG badges, 1-tap materialize + Toast + soft-nav cache clear', async () => {
+  it('enforces zero keystroke external calls, NSFW no-proxy veil, source SVG badges, 1-tap materialize + Toast + soft-nav cache clear, and manual create panel switch', async () => {
     const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
     try {
-      const html = await (await app.request('/@lin?tab=library')).text();
-      const { win, doc, close } = parseDoc(html, 'http://localhost/@lin?tab=library');
+      const html = await (await app.request('/works/search?from=library', { headers: { accept: 'text/html' } })).text();
+      const { win, doc, close } = parseDoc(html, 'http://localhost/works/search?from=library');
       try {
         const fetchedUrls: string[] = [];
         const clearCacheSpy = vi.fn();
@@ -299,42 +308,19 @@ describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/sear
           if (url.startsWith('/works/catalog-search')) {
             return new Response(
               JSON.stringify({
-                query: 'Saya',
-                media: 'game',
-                candidates: [
-                  {
-                    namespace: 'vndb',
-                    externalId: 'v97',
-                    canonicalUrl: 'https://vndb.org/v97',
-                    title: 'Saya no Uta',
-                    mediaType: 'game',
-                    releaseYear: 2003,
-                    creator: 'Nitroplus',
-                    coverUrl: 'https://t.vndb.org/cv/97.jpg',
-                    isNsfw: true,
-                    sourceName: 'VNDB',
-                    badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' },
-                    inLibrary: false,
-                  },
-                ],
-                providersUsed: ['vndb'],
-                degradedProviders: [],
-                cached: false,
+                query: 'Saya', media: 'game', providersUsed: ['vndb'], degradedProviders: [], cached: false,
+                candidates: [{
+                  namespace: 'vndb', externalId: 'v97', canonicalUrl: 'https://vndb.org/v97', title: 'Saya no Uta',
+                  mediaType: 'game', releaseYear: 2003, creator: 'Nitroplus', coverUrl: 'https://t.vndb.org/cv/97.jpg',
+                  isNsfw: true, sourceName: 'VNDB', badge: { label: 'VN', bg: '#142841', fg: '#FFFFFF', icon: 'vndb' }, inLibrary: false,
+                }],
               }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
           if (url === '/works/catalog-materialize') {
             return new Response(
-              JSON.stringify({
-                ok: true,
-                workId: 'saya97ab',
-                publicId: 'saya97ab',
-                canonicalPath: '/works/saya97ab',
-                created: true,
-                inLibrary: true,
-                isNsfw: true,
-              }),
+              JSON.stringify({ ok: true, workId: 'saya97ab', publicId: 'saya97ab', canonicalPath: '/works/saya97ab', created: true, inLibrary: true, isNsfw: true }),
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
@@ -342,8 +328,9 @@ describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/sear
         });
         win.fetch = mockFetch as unknown as typeof win.fetch;
 
-        const dlg = doc.getElementById('pn-add-work-dialog') as HappyElement;
-        const input = dlg.querySelector('[data-add-work-search]') as HappyInput;
+        const studio = doc.querySelector('[data-works-search-page]') as HappyElement;
+        const input = studio.querySelector('[data-ws-search-input]') as HappyInput;
+        const form = studio.querySelector('[data-works-search-form]') as HappyElement;
 
         // 1. Typing ONLY queries local /works/search — ZERO /works/catalog-search calls!
         input.value = 'Saya';
@@ -352,16 +339,15 @@ describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/sear
         expect(fetchedUrls.some(u => u.startsWith('/works/search?format=json'))).toBe(true);
         expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search'))).toBe(false);
 
-        // 2. Clicking explicit external search button invokes /works/catalog-search
-        const extBtn = dlg.querySelector('[data-add-work-external-btn]') as HappyElement;
-        extBtn.click();
-        await new Promise(r => setTimeout(r, 30));
+        // 2. Submitting form invokes /works/catalog-search and flips data-ws-ext-active="1"
+        form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise(r => setTimeout(r, 40));
         expect(fetchedUrls.some(u => u.startsWith('/works/catalog-search'))).toBe(true);
+        expect(studio.getAttribute('data-ws-ext-active')).toBe('1');
 
-        // 3. Rendered external row obeys NSFW no-proxy invariant + compact blur veil + source badge SVG, and modal collapses empty box + shows subtle create link
-        expect((dlg.querySelector('[data-add-work-empty]') as HappyElement).hidden).toBe(true);
-        expect((dlg.querySelector('[data-add-work-ext-create]') as HappyElement).hidden).toBe(false);
-        const extRow = dlg.querySelector('[data-add-work-external-results] .tp-catalog-row') as HappyElement | null;
+        // 3. Rendered external row obeys NSFW no-proxy invariant + compact blur veil + source badge SVG, and local empty stays calm
+        expect((studio.querySelector('[data-ws-local-empty]') as HappyElement).hidden).toBe(false);
+        const extRow = studio.querySelector('[data-ws-external-results] .tp-catalog-row') as HappyElement | null;
         expect(extRow).not.toBeNull();
         const img = extRow?.querySelector('img');
         expect(img?.getAttribute('src')).toBe('https://t.vndb.org/cv/97.jpg');
@@ -397,18 +383,28 @@ describe('Wave D — In-App Federated Catalog UI (+ Add Work Modal & /works/sear
         expect(toast?.hidden).toBe(false);
         expect(toast?.querySelector('[data-tp-toast-action]')?.getAttribute('href')).toBe('/works/saya97ab');
         expect(clearCacheSpy).toHaveBeenCalledTimes(1);
+
+        // 5. Clicking manual create switch opens data-ws-panel="create" and preserves query into title input
+        const switchCreateBtn = studio.querySelector('[data-ws-switch-create]') as HappyElement;
+        switchCreateBtn.click();
+        expect((studio.querySelector('[data-ws-panel="search"]') as HappyElement).hidden).toBe(true);
+        const createPanel = studio.querySelector('[data-ws-panel="create"]') as HappyElement;
+        expect(createPanel.hidden).toBe(false);
+        expect((createPanel.querySelector('[data-add-work-title-input]') as HappyInput).value).toBe('Saya');
       } finally {
         close();
       }
 
       expect(GLOBAL_STUDY_CSS).toContain('.tp-catalog-search-row');
       expect(GLOBAL_STUDY_CSS).toContain('@keyframes tp-catalog-shimmer');
-      expect(GLOBAL_STUDY_CSS).toContain('.tp-add-work-dialog .tp-add-work-scroll-area .tp-add-work-results');
-      expect(GLOBAL_STUDY_CSS).toContain('min-height: 0');
+      expect(GLOBAL_STUDY_CSS).toContain('.tp-works-search-page');
+      expect(GLOBAL_STUDY_CSS).toContain('.tp-ws-create-card');
+      expect(GLOBAL_STUDY_CSS).toContain('.tp-ws-link-popover');
       expect(GLOBAL_STUDY_CSS).toContain('-webkit-line-clamp: 2');
       expect(GLOBAL_STUDY_CSS).toContain('flex-wrap: nowrap');
       expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .tp-catalog-media-pill');
       expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .tp-ws-search-box');
+      expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .tp-ws-create-card');
     } finally {
       cleanup();
     }

@@ -22,6 +22,12 @@ import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { splitReviewQuoteAndBody, truncateToVisualWeight } from '../utils/limits.js';
 import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalNsfw,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { buildTopicOpenGraph } from '../utils/opengraph.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 
@@ -80,11 +86,23 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
 
     // Compose 2x2 Hero cover mosaic strictly from safe, non-NSFW, non-private covers.
     const safeCovers = items
-      .filter(it => !isWorkNsfw(it.work) && it.ownerState?.visibility !== 'private')
+      .filter(
+        it =>
+          !isWorkNsfw(it.work) &&
+          !resolvePersonalNsfw({ state: it.ownerState, work: it.work, isOwner }) &&
+          it.ownerState?.visibility !== 'private',
+      )
       .map(it => {
-        const raw = (it.ownerState?.customCoverUrl || it.work.coverUrl || '').trim();
+        const raw = resolvePersonalCoverUrl({
+          customCoverUrl: it.ownerState?.customCoverUrl,
+          globalCoverUrl: it.work.coverUrl,
+          isOwner,
+        });
         if (!raw || /^data:/i.test(raw)) return null;
-        const cleanTitle = it.ownerState?.sortTitle || cleanWorkTitle(localizedWorkTitle(it.work) || it.work.primaryTitle);
+        const cleanTitle = resolvePersonalTitle(
+          it.ownerState,
+          cleanWorkTitle(localizedWorkTitle(it.work) || it.work.primaryTitle),
+        );
         return { url: proxyImageUrl(raw), title: cleanTitle };
       })
       .filter((entry): entry is { url: string; title: string } => Boolean(entry))
@@ -110,7 +128,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
     ];
     const catCounts = new Map<string, number>();
     for (const it of items) {
-      const c = it.work.category || 'other';
+      const c = resolvePersonalCategory(it.ownerState, it.work);
       catCounts.set(c, (catCounts.get(c) ?? 0) + 1);
     }
     const presentCats = catOrder.filter(([key]) => (catCounts.get(key) ?? 0) > 0).map(([, label]) => label);
@@ -152,16 +170,22 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
         : `<ol class="tp-track-list" data-topic-tracklist>${items
             .map((item, idx) => {
               const fullTitle = localizedWorkTitle(item.work) || item.work.primaryTitle;
-              const cleanTitle = item.ownerState?.sortTitle || cleanWorkTitle(fullTitle);
+              const cleanTitle = resolvePersonalTitle(item.ownerState, cleanWorkTitle(fullTitle));
+              const effCat = resolvePersonalCategory(item.ownerState, item.work);
+              const effSubtype = effCat === item.work.category ? item.work.subtype : undefined;
               const cov =
-                item.ownerState?.customCoverUrl ||
-                item.work.coverUrl ||
-                makeEditorialCoverDataUri(cleanTitle, item.work.category.toUpperCase());
-              const wNsfw = isWorkNsfw(item.work);
-              const nc = buildNsfwCoverPresentation(wNsfw, { ...nsfwLabels, compact: true });
+                resolvePersonalCoverUrl({
+                  customCoverUrl: item.ownerState?.customCoverUrl,
+                  globalCoverUrl: item.work.coverUrl,
+                  isOwner,
+                }) || makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
+              const globalNsfw = isWorkNsfw(item.work);
+              const effNsfw = resolvePersonalNsfw({ state: item.ownerState, work: item.work, isOwner });
+              const noProxy = globalNsfw || effNsfw;
+              const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
               const workHref = `/works/${encodeURIComponent(item.workId)}`;
               const isPrivateItem = isOwner && item.ownerState?.visibility === 'private';
-              const catLabel = getCategoryBadgeLabel(item.work.category, item.work.subtype);
+              const catLabel = getCategoryBadgeLabel(effCat, effSubtype);
               const creatorLabel = localizedCreator(item.work).trim();
               const yearLabel = item.work.releaseYear ? String(item.work.releaseYear) : '';
               const metaDetails = [catLabel, creatorLabel, yearLabel].filter(Boolean).join(' · ');
@@ -175,13 +199,13 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                   : '';
               return `<li class="tp-track-row" data-topic-track-work="${escapeHtml(item.workId)}"${isPrivateItem ? ' data-track-private="true"' : ''}>
                 <span class="tp-track-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span>
-                <a href="${escapeHtml(workHref)}" class="tp-track-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, wNsfw))}" alt="${escapeHtml(fullTitle)}" width="80" height="120" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}</a>
+                <a href="${escapeHtml(workHref)}" class="tp-track-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullTitle)}" width="80" height="120" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</a>
                 <div class="tp-track-main">
                   <div class="tp-track-head">
                     <div class="tp-track-title-wrap">
                       <a href="${escapeHtml(workHref)}" class="tp-track-title">${escapeHtml(cleanTitle)}${cleanTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : ''}</a>
                       ${isPrivateItem ? renderPrivateLockBadgeHtml(t('private'), { attrs: 'data-work-visibility="private"' }) : ''}
-                      ${renderNsfwBadgeHtml(wNsfw)}
+                      ${renderNsfwBadgeHtml(effNsfw)}
                     </div>
                     ${collectHtml ? `<div class="tp-track-action">${collectHtml}</div>` : ''}
                   </div>
@@ -217,17 +241,22 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                 <div class="tp-topic-tier-track">${row.list
                   .map(item => {
                     const fullTitle = localizedWorkTitle(item.work) || item.work.primaryTitle;
-                    const cleanTitle = item.ownerState?.sortTitle || cleanWorkTitle(fullTitle);
+                    const cleanTitle = resolvePersonalTitle(item.ownerState, cleanWorkTitle(fullTitle));
+                    const effCat = resolvePersonalCategory(item.ownerState, item.work);
                     const cov =
-                      item.ownerState?.customCoverUrl ||
-                      item.work.coverUrl ||
-                      makeEditorialCoverDataUri(cleanTitle, item.work.category.toUpperCase());
-                    const wNsfw = isWorkNsfw(item.work);
-                    const nc = buildNsfwCoverPresentation(wNsfw, { ...nsfwLabels, compact: true });
+                      resolvePersonalCoverUrl({
+                        customCoverUrl: item.ownerState?.customCoverUrl,
+                        globalCoverUrl: item.work.coverUrl,
+                        isOwner,
+                      }) || makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
+                    const globalNsfw = isWorkNsfw(item.work);
+                    const effNsfw = resolvePersonalNsfw({ state: item.ownerState, work: item.work, isOwner });
+                    const noProxy = globalNsfw || effNsfw;
+                    const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                     const workHref = `/works/${encodeURIComponent(item.workId)}`;
                     const isPrivateItem = isOwner && item.ownerState?.visibility === 'private';
                     return `<article class="tp-topic-tier-card" data-work-id="${escapeHtml(item.workId)}">
-                      <a href="${escapeHtml(workHref)}" class="tp-topic-tier-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, wNsfw))}" alt="${escapeHtml(fullTitle)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}${isPrivateItem ? `<span class="tp-topic-tier-lock" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}">${LOCK_ICON_SVG}</span>` : ''}</a>
+                      <a href="${escapeHtml(workHref)}" class="tp-topic-tier-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}${isPrivateItem ? `<span class="tp-topic-tier-lock" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}">${LOCK_ICON_SVG}</span>` : ''}</a>
                       <a href="${escapeHtml(workHref)}" class="tp-topic-tier-title">${escapeHtml(cleanTitle)}</a>
                     </article>`;
                   })

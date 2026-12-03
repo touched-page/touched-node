@@ -165,7 +165,7 @@ describe('@touched/web — SSR work editor, RSS sync, image proxy, and disk snap
       doc.body.innerHTML = await (await app.request(path)).text();
       const config = { i18nStrings: { saved: 'Saved', saveFailed: 'Failed', sourceNames: {} } } as Parameters<typeof renderLibraryWorkbenchEvents>[0];
       const reset = new Function('document', 'rebuildCustomSelectMenu', renderLibraryWorkbenchEvents(config) + '\nreturn resetWorkEditPanelInputs;')(doc, () => {});
-      const input = doc.querySelector('input[name="sortTitle"]') as HappyInput;
+      const input = doc.querySelector('input[name="customTitle"]') as HappyInput;
       input.value = title;
       input.dispatchEvent(new window.Event('input', { bubbles: true }));
       expect(doc.querySelector('[data-edit-title-text]')?.textContent).toBe(title);
@@ -178,9 +178,9 @@ describe('@touched/web — SSR work editor, RSS sync, image proxy, and disk snap
       expect(open).toHaveBeenCalledWith(doc.getElementById('pn-edit-confirm-dialog'));
       expect((doc.getElementById('pn-edit-confirm-dialog') as any)._pendingSwitchTab).toBe('media');
       reset(doc.querySelector('[data-work-edit-panel="media"]'));
-      expect(doc.querySelector('[data-edit-title-text]')?.textContent).toBe(input.getAttribute('data-default-value'));
+      expect(doc.querySelector('[data-edit-title-text]')?.textContent).toBe(input.getAttribute('data-fallback-title'));
       expect(tab.classList.contains('is-dirty')).toBe(false);
-      expect((await app.request(path, jsonPost({ activeTab: 'media', sortTitle: title }))).status).toBe(200);
+      expect((await app.request(path, jsonPost({ activeTab: 'media', customTitle: title }))).status).toBe(200);
       doc.body.innerHTML = await (await app.request(path)).text();
       expect(doc.querySelector('[data-edit-title-text]')?.textContent).toBe(title);
       doc.removeEventListener('click', editClick);

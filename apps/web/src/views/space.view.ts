@@ -3,6 +3,7 @@ import { makeEditorialCoverDataUri, type DemoArticle, type DemoUserState, type D
 import { isQualifyingReviewState, stateToReview } from '../data/review-mapper.js';
 import { proxyImageUrl, workImageUrl, cleanWorkTitle, cleanPersonName, t, getSystemList, localizedPersonName, localizedWorkTitle, localizedCreator, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getAuthorMonogram, renderUserAvatarHtml, resolveUserAvatarUrl, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
 import { renderArticleCard, renderPosterCard, renderHomeTimelineItem, computeHeatmapActivity, renderCheckinCalendarHtml, formatArticleDate, estimateReadingMinutes } from './cards.view.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
@@ -96,7 +97,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
     const statusFilter = query.status || 'all';
 
     const filteredStates = study.states.filter((st) => {
-      if (categoryFilter !== 'all' && st.category !== categoryFilter) return false;
+      if (categoryFilter !== 'all' && resolvePersonalCategory(st, works[st.workId]) !== categoryFilter) return false;
       if (statusFilter !== 'all' && st.status !== statusFilter) return false;
       if (query.tag && !st.tags?.includes(query.tag)) return false;
       return true;
@@ -220,16 +221,20 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
             .map((st) => {
               const w = works[st.workId];
               const fullTitle = localizedWorkTitle(w) || st.workTitle;
-              const displayTitle = st.sortTitle || cleanWorkTitle(fullTitle);
-              const cov = st.customCoverUrl || w?.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle), st.category.toUpperCase());
-              const wNsfw = isWorkNsfw(w);
-              const blurThumb = wNsfw && shouldBlurNsfwCover();
+              const displayTitle = resolvePersonalTitle(st, cleanWorkTitle(fullTitle));
+              const effCat = resolvePersonalCategory(st, w);
+              const effSubtype = effCat === (w?.category || st.category) ? st.subtype : undefined;
+              const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle), effCat.toUpperCase());
+              const globalNsfw = isWorkNsfw(w);
+              const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner });
+              const noProxy = globalNsfw || effNsfw;
+              const blurThumb = effNsfw && shouldBlurNsfwCover();
               const inViewerLib = viewerWorkIdsSet.has(st.workId);
               const isSharedRated = Boolean(/^[1-5]$/.test(getSystemList(st)) && viewerRatedWorkIdsSet.has(st.workId));
               const sidebarResonance = isSharedRated ? 'shared' : inViewerLib ? 'collected' : 'unseen';
               const thumbHtml = blurThumb
                 ? renderNsfwMiniThumbHtml('pn-list-thumb')
-                : `<img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, wNsfw))}" alt="" class="pn-list-thumb" loading="lazy"${wNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : ''} />`;
+                : `<img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="" class="pn-list-thumb" loading="lazy"${noProxy ? ' data-no-proxy="1"' : ''}${effNsfw ? ' data-nsfw-img="1"' : ''} />`;
               const privLockHtml = isOwner && st.visibility === 'private'
                 ? `<span class="pn-list-private-icon" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>`
                 : '';
@@ -247,7 +252,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                    ${titleHtml}
                 </button>`;
               }
-              const { backdropSrc: bdrop, hasDedicatedBackdrop: hasBackdrop } = resolveStageHeroBackdrop(st, w, cov);
+              const { backdropSrc: bdrop, hasDedicatedBackdrop: hasBackdrop } = resolveStageHeroBackdrop(st, w, cov, isOwner);
               const tLabel = st.rating ? (study.tierLabels?.[String(st.rating) as '5'] || getRatingSemanticLabel(st.rating) || t('unforgettable')) : t('saved');
               const stLabel = sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext);
               const workTopics = topicIdsByWorkId.get(st.workId) ?? [];
@@ -262,17 +267,17 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                   data-pn-title="${escapeHtml(displayTitle)}"
                   data-pn-full-title="${escapeHtml(fullTitle)}"
                   data-pn-aliases="${escapeHtml(workAliases)}"
-                  data-pn-category="${escapeHtml(st.category)}"
+                  data-pn-category="${escapeHtml(effCat)}"
                   data-pn-tier="${getSystemList(st)}"
                   data-pn-topics="${escapeHtml(JSON.stringify(workTopics))}"
-                  data-pn-cover="${escapeHtml(workImageUrl(cov, wNsfw))}"
-                  data-pn-backdrop="${escapeHtml(workImageUrl(bdrop, wNsfw))}"
-                  data-pn-nsfw="${wNsfw ? 'true' : 'false'}"
+                  data-pn-cover="${escapeHtml(workImageUrl(cov, noProxy))}"
+                  data-pn-backdrop="${escapeHtml(workImageUrl(bdrop, noProxy))}"
+                  data-pn-nsfw="${effNsfw ? 'true' : 'false'}"
                   data-pn-has-backdrop="${hasBackdrop ? 'true' : 'false'}"
                   data-pn-tier-label="${escapeHtml(tLabel)}"
                   data-pn-status="${escapeHtml(stLabel)}"
                   data-pn-creator="${escapeHtml(w ? localizedCreator(w) : '')}"
-                  data-pn-cat="${escapeHtml(getCategoryBadgeLabel(st.category, st.subtype))}"
+                  data-pn-cat="${escapeHtml(getCategoryBadgeLabel(effCat, effSubtype))}"
                   data-pn-note="${escapeHtml(st.summaryNote)}"
                   data-pn-updated="${escapeHtml(formatEditorialDate(st.updatedAt))}"
                   data-pn-tags="${escapeHtml(JSON.stringify(st.tags || []))}"
@@ -419,7 +424,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                 ? `<div class="gh-carousel-shell ${tier5List.length > 2 ? 'has-carousel-nav' : 'is-centered-static'} ${tier5List.length <= 6 ? 'is-desktop-static' : ''}" data-carousel-root>
                 ${tier5List.length > 2 ? `<button type="button" class="gh-carousel-btn gh-carousel-prev" data-carousel-prev aria-label="${t('previous')}">‹</button>` : ''}
                 <div class="poster-grid gh-carousel-track" data-carousel-track>
-                  ${tier5List.map((st,i) => renderPosterCard(st,works,i)).join('')}
+                  ${tier5List.map((st,i) => renderPosterCard(st, works, i, { isOwner })).join('')}
                 </div>
                 ${tier5List.length > 2 ? `<button type="button" class="gh-carousel-btn gh-carousel-next" data-carousel-next aria-label="${t('next')}">›</button><div class="gh-carousel-dots"><button type="button" class="gh-carousel-dot is-active" data-carousel-dot="0" aria-label="1"></button><button type="button" class="gh-carousel-dot" data-carousel-dot="1" aria-label="2"></button></div>` : ''}
               </div>`
@@ -431,7 +436,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
               <h2 class="serif-heading tp-me-onboarding-title">${escapeHtml(t('profile.emptyOwnerTitle'))}</h2>
               <p class="tp-me-onboarding-desc">${escapeHtml(t('profile.emptyOwnerDesc'))}</p>
               <div class="tp-me-onboarding-actions">
-                <a href="/@${escapeHtml(study.handle)}?tab=library&amp;add=1" class="tp-btn-solid" data-me-onboarding-add-work>${escapeHtml(t('profile.emptyOwnerAddWork'))}</a>
+                <a href="/works/search?from=library" class="tp-btn-solid" data-add-work-link data-me-onboarding-add-work>${escapeHtml(t('profile.emptyOwnerAddWork'))}</a>
                 <a href="/@${escapeHtml(study.handle)}/blog/new" class="tp-btn-outline" data-me-onboarding-write-post>${escapeHtml(t('profile.emptyOwnerWritePost'))}</a>
                 <a href="/" class="tp-link-muted tp-me-onboarding-discover" data-me-onboarding-discover>${escapeHtml(t('profile.emptyOwnerDiscover'))}</a>
               </div>

@@ -11,6 +11,7 @@ import {
   normalizeExternalNodeUrl,
   normalizeIsoTimestamp,
   normalizeNsfwMode,
+  parseCustomCategory,
   POST_MARKDOWN_MAX,
   POST_SUMMARY_MAX,
   POST_TITLE_MAX,
@@ -83,6 +84,13 @@ const backupStateSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(60)).max(50).optional().default([]),
   tierOrder: z.number().int().min(0).max(100_000).optional().default(0),
   sortTitle: z.string().max(SORT_TITLE_MAX * 2).optional().nullable(),
+  customTitle: z.string().max(SORT_TITLE_MAX * 2).optional().nullable(),
+  customCategory: z
+    .preprocess(
+      v => (typeof v === 'string' && (!v.trim() || v.trim().toLowerCase() === 'default') ? null : v),
+      z.enum(['book', 'screen', 'game', 'audio', 'other']).optional().nullable(),
+    ),
+  customNsfw: z.boolean().optional().nullable(),
   customCoverUrl: z.string().trim().max(2048).optional().nullable(),
   customBackdropUrl: z.string().trim().max(2048).optional().nullable(),
   language: z.string().max(20).optional().default('zh'),
@@ -288,7 +296,7 @@ export async function importBackupV1(
         const prev = await tx.queryOne<WorkStateRow>(`SELECT * FROM work_states WHERE work_id = $1 LIMIT 1`, [entry.workRow.id]);
         if (prev && Date.parse(incomingAt) < Date.parse(prev.updated_at)) continue;
       }
-      await upsertWorkState(tx, entry.workRow, entry.primaryRef, {
+      const savedRow = await upsertWorkState(tx, entry.workRow, entry.primaryRef, {
         systemList: st.systemList,
         rating: st.rating ?? null,
         statusText: truncateCodePoints((st.statusText || '').trim(), STATUS_TEXT_MAX),
@@ -304,6 +312,15 @@ export async function importBackupV1(
         reconsumeCount: st.reconsumeCount,
         updatedAt: incomingAt,
       });
+      await tx.query(
+        `UPDATE work_states SET custom_title = $1, custom_category = $2, custom_nsfw = $3 WHERE id = $4`,
+        [
+          st.customTitle?.trim() ? truncateCodePoints(st.customTitle.trim(), SORT_TITLE_MAX) : null,
+          parseCustomCategory(st.customCategory),
+          typeof st.customNsfw === 'boolean' ? st.customNsfw : null,
+          savedRow.id,
+        ],
+      );
       statesCount++;
     }
 

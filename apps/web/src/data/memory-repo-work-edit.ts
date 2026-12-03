@@ -12,6 +12,7 @@ import {
   weightedTextLength,
 } from '../utils/limits.js';
 import { addWorkTitleAlias, removeWorkTitleAlias, titlesI18nEqual } from '../utils/work-titles.js';
+import { parseCustomCategory, parseCustomNsfwMode } from '../utils/personal-overlay.js';
 import type { DemoUserState } from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { getMemoryDefaultWorkVisibility } from './memory-repo-mutes-feed.js';
@@ -263,7 +264,18 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
             : (userState.allowComments ?? true);
         const defaultTitle = cleanWorkTitle(localizedWorkTitle(work) || work.primaryTitle);
         const defaultCover = work.coverUrl || '';
-        const rawSort = body.sortTitle !== undefined ? String(body.sortTitle ?? '').trim() : (userState.sortTitle ?? '');
+        const hasTitleInput = body.customTitle !== undefined || body.sortTitle !== undefined;
+        const rawCustomTitle = hasTitleInput
+          ? String(body.customTitle ?? body.sortTitle ?? '').trim()
+          : (userState.customTitle ?? userState.sortTitle ?? '');
+        const nextCustomCategory =
+          body.customCategory !== undefined
+            ? (parseCustomCategory(body.customCategory) ?? undefined)
+            : userState.customCategory;
+        const nextCustomNsfw =
+          body.customNsfw !== undefined
+            ? parseCustomNsfwMode(body.customNsfw)
+            : userState.customNsfw;
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
         const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
         const rawCover =
@@ -272,7 +284,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           body.customBackdropUrl !== undefined
             ? String(body.customBackdropUrl ?? '').trim()
             : (userState.customBackdropUrl ?? '');
-        if (codePointLength(rawSort) > SORT_TITLE_MAX) {
+        if (codePointLength(rawCustomTitle) > SORT_TITLE_MAX) {
           return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
         }
         if (rawCover.length > URL_MAX || rawBackdrop.length > URL_MAX) {
@@ -303,8 +315,12 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         }
         const defaultBackdrop = work.backdropUrl || '';
         const isDataImageUri = (u: string | null | undefined) => /^data:image\//i.test((u || '').trim());
+        const resolvedCustomTitle = rawCustomTitle && rawCustomTitle !== defaultTitle ? rawCustomTitle : undefined;
         Object.assign(userState, {
-          sortTitle: rawSort && rawSort !== defaultTitle ? rawSort : undefined,
+          customTitle: resolvedCustomTitle,
+          sortTitle: resolvedCustomTitle,
+          customCategory: nextCustomCategory,
+          customNsfw: nextCustomNsfw ?? null,
           customCoverUrl: rawCover
             ? rawCover !== defaultCover && !isDataImageUri(rawCover)
               ? rawCover
