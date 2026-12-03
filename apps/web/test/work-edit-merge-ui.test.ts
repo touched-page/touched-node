@@ -81,13 +81,15 @@ function setup(restored?: string, active = true, pageWork = current, showRegion 
     </section>${renderWorkEditMergeDialog('/@lin/works/' + pageWork.id)}`);
   if (restored) win.sessionStorage.setItem('tp-editor-merge-toast-v1', restored);
   const location = { search: '?tab=media', assign: vi.fn(), reload: vi.fn() };
+  const clearCache = vi.fn();
+  Object.assign(win, { __tpClearSoftNavCache: clearCache });
   const fetch = vi.fn();
   const toast = vi.fn();
   new Function('window', 'document', 'location', 'fetch', 'showToast', renderWorkEditMergeScript())(
     win, win.document, location, fetch, toast,
   );
   const click = (selector: string) => win.document.querySelector<import('happy-dom').HTMLElement>(selector)!.click();
-  return { win, doc: win.document, click, fetch, toast, location };
+  return { win, doc: win.document, click, fetch, toast, location, clearCache };
 }
 
 describe('Wave 5 editor merge interactions', () => {
@@ -147,6 +149,8 @@ describe('Wave 5 editor merge interactions', () => {
       ui.fetch.mockResolvedValueOnce(Response.json({ workId: 'split-work' }));
       ui.click('[data-source-split="vndb-source"]');
       await vi.waitFor(() => expect(ui.location.assign).toHaveBeenCalledWith(base + '/edit?tab=media'));
+      expect(ui.clearCache).toHaveBeenCalledOnce();
+      expect(ui.clearCache.mock.invocationCallOrder[0]).toBeLessThan(ui.location.assign.mock.invocationCallOrder[0]);
       expect(ui.fetch.mock.calls[1][0]).toBe(base + '/source-split');
       expect(JSON.parse(ui.fetch.mock.calls[1][1].body)).toEqual({ sourceRefId: 'vndb-source' });
     } finally {

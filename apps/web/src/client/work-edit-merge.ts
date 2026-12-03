@@ -53,7 +53,6 @@ export function renderWorkEditMergeScript(): string {
             busy = true;
             try {
               await post(notice.undoBase, 'merge-undo', { revisionId: notice.revisionId });
-              clearCache();
               navigate(notice.undoBase, { key: 'undone' }, labels);
             } catch (error) {
               if (error.status === 404 || error.status === 409) refreshNotice(labels, 'undoStale');
@@ -71,6 +70,7 @@ export function renderWorkEditMergeScript(): string {
         } else show(labels, notice.key, notice.key === 'pending' ? 'info' : 'success');
       };
       const navigate = (base, notice, labels) => {
+        clearCache();
         try {
           window.sessionStorage.setItem(storageKey, JSON.stringify({ ...notice, base, expires: Date.now() + 30000 }));
         } catch (error) {
@@ -254,7 +254,6 @@ export function renderWorkEditMergeScript(): string {
             const target = base.slice(0, base.lastIndexOf('/') + 1) + encodeURIComponent(nextWorkId);
             navigate(target, { key, undoBase: base, revisionId }, labels);
           }
-          clearCache();
         } catch (error) {
           if (error.code === 'merge_topic_privacy_conflict' || error.code === 'split_topic_privacy_conflict') {
             show(labels, 'topicPrivacy', 'error');

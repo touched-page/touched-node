@@ -10,8 +10,14 @@ import {
   hasWorkReference, moveMemoryFootprint, planMemoryMerge, referencesWork, reviewConflicts, reviewHidden, selectedNote,
   type MemoryMergePlan,
 } from './memory-repo-merge-plan.js';
+import { getMemoryDefaultWorkVisibility } from './memory-repo-mutes-feed.js';
 import { getSystemList, type DemoSourceRef, type DemoUserState, type DemoUserStudy, type DemoWork } from './types.js';
 import type { WorkMergeRepository, WorkMergeResult } from './work-merge.js';
+
+interface SplitSnapshot {
+  sourceIds: Set<string>;
+  states: Map<DemoUserStudy, DemoUserState>;
+}
 
 interface Revision {
   handle: string;
@@ -19,6 +25,7 @@ interface Revision {
   primaryId: string;
   secondaryId: string;
   passive: Set<string>;
+  splitSnapshot?: SplitSnapshot;
   undo: () => boolean;
 }
 
@@ -132,36 +139,52 @@ function splitMemorySource(
   while (Object.hasOwn(works, id) || data.mergedAliases.has(id)) id = generateShortId();
   const title = ref.extractedTitle || work.primaryTitle;
   const remaining = work.sourceRefs.filter(r => r.id !== ref.id);
-  const fallback = remaining.find(r => r.namespace !== 'web') ?? remaining[0];
-  if (!fallback) return fail(400, 'work_merge_last_source');
+  if (!remaining.length) return fail(400, 'work_merge_last_source');
+  const fallback = remaining.find(r => r.canonicalUrl && !isInternalManualSourceRef(r)) ?? remaining.find(r => r.canonicalUrl);
+  // Only active global revisions can own a source on this work. Use the newest
+  // matching revision even after its secondary state has already been restored.
+  const splitSnapshot = [...data.revisions.values()].reverse().find(revision =>
+    revision.primaryId === work.id && data.mergedAliases.get(revision.secondaryId) === work.id &&
+    revision.splitSnapshot?.sourceIds.has(ref.id),
+  )?.splitSnapshot;
+  const previous = splitSnapshot?.states.get(study);
+  const detachedRef = {
+    ...ref, workId: id,
+    canonicalUrl: isInternalManualSourceRef(ref) || !ref.canonicalUrl ? `https://touched.page/works/${id}` : ref.canonicalUrl,
+  };
+  const detachedState: DemoUserState = {
+    ...(previous ?? {
+      systemList: 'ready', status: '', summaryNote: '', reconsumeCount: 0, updatedAt: new Date().toISOString(),
+      visibility: store.canPublish(handle) ? getMemoryDefaultWorkVisibility(store, handle) : 'private',
+    }),
+    id: randomUUID(), workId: id, workTitle: title, category: work.category, subtype: work.subtype,
+    workUrl: detachedRef.canonicalUrl, discussUrl: `/works/${id}`,
+  };
+  const movesTopicItem = (item: { workId: string; sourceRefId?: string }) =>
+    item.workId === work.id && item.sourceRefId === ref.id;
+  if (reviewHidden(state) && !reviewHidden(detachedState) &&
+      study.topics.some(topic => topic.visibility !== 'private' && topic.items.some(movesTopicItem))) {
+    return fail(409, 'split_topic_privacy_conflict');
+  }
   const matchesSource = (fp: { workId: string; sourceRef: DemoSourceRef }) => fp.workId === work.id && fp.sourceRef.id === ref.id;
   const independent: DemoWork = {
     id, primaryTitle: title,
     titlesI18n: mergeTitlesI18n({}, collectTitleEntriesFromSource({ title, namespace: ref.namespace, externalId: ref.externalId })),
     category: work.category, subtype: work.subtype, releaseYear: 0, creatorText: '',
     isNsfw: isWorkNsfw(work) || isAdultNamespace(ref.namespace), ratingAverage: '', ratingCount: 0,
-    sourceRefs: [{ ...ref, workId: id }], topicTags: [], impressions: [], articles: [],
+    sourceRefs: [detachedRef], topicTags: [], impressions: [], articles: [],
   };
   independent.impressions = work.impressions.filter(matchesSource).map(fp => moveMemoryFootprint(fp, independent));
-  const safeVisibility = reviewHidden(state) || !store.canPublish(handle) ? 'private' : 'public';
-  const readyFor = (target: DemoWork, url: string): DemoUserState => ({
-    id: randomUUID(), workId: target.id, workTitle: target.primaryTitle, category: target.category, subtype: target.subtype,
-    workUrl: url, discussUrl: `/works/${target.id}`, visibility: safeVisibility, systemList: 'ready',
-    status: '', summaryNote: '', reconsumeCount: 0, updatedAt: new Date().toISOString(), language: state.language,
-  });
-  const stateMoved = work.sourceRefs.find(source => source.canonicalUrl === state.workUrl)?.id === ref.id;
-  if (stateMoved) {
-    Object.assign(state, { workId: id, workTitle: title, discussUrl: `/works/${id}`, updatedAt: new Date().toISOString() });
-    study.states.push(readyFor(work, fallback.canonicalUrl));
-  } else {
-    study.states.push(readyFor(independent, ref.canonicalUrl));
+  if (state.workUrl === ref.canonicalUrl && !remaining.some(r => r.canonicalUrl === state.workUrl)) {
+    state.workUrl = fallback?.canonicalUrl || `https://touched.page/works/${work.id}`;
   }
+  study.states.push(detachedState);
   study.footprints = study.footprints.map(fp => matchesSource(fp) ? moveMemoryFootprint(fp, independent) : fp);
   store.state.discoverImpressions = store.state.discoverImpressions.map(fp =>
     fp.userHandle === handle && matchesSource(fp) ? moveMemoryFootprint(fp, independent) : fp);
   for (const tp of study.topics) {
-    tp.items = tp.items.map(i => i.workId === work.id && i.sourceRefId === ref.id
-      ? { ...i, workId: id, workTitle: title, globalRating: study.states.find(st => st.workId === id)?.rating ?? 0 }
+    tp.items = tp.items.map(i => movesTopicItem(i)
+      ? { ...i, workId: id, workTitle: title, globalRating: detachedState.rating ?? 0 }
       : i);
   }
   work.sourceRefs = remaining;
@@ -170,7 +193,8 @@ function splitMemorySource(
   data.blockedWorks.add(pairKey(work.id, id));
   for (const other of remaining) data.blockedSources.add(pairKey(sourceKey(ref), sourceKey(other)));
   store.save();
-  return { ok: true, workId: id, stateMoved };
+  if (previous) splitSnapshot?.states.delete(study);
+  return { ok: true, workId: id, stateMoved: false };
 }
 
 export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMergeRepository {
@@ -184,13 +208,13 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
       store.state.discoverImpressions.some(fp => fp.workId === id && fp.userHandle !== handle));
   const remember = (handle: string, requestId: string, primary: DemoWork, secondary: DemoWork,
     plan: MemoryMergePlan, owners: DemoUserStudy[], passive: Set<string>, global: boolean,
-    removeVote: () => void,
+    removeVote: () => void, splitSnapshot?: SplitSnapshot,
   ) => {
     const revisionId = randomUUID();
     const ids = new Set([primary.id, secondary.id]);
     const pairAfter = global ? pairFingerprint(store, ids) : undefined;
     data.revisions.set(revisionId, {
-      handle, requestId, primaryId: primary.id, secondaryId: secondary.id, passive,
+      handle, requestId, primaryId: primary.id, secondaryId: secondary.id, passive, splitSnapshot,
       undo() {
         if (owners.some(owner => studies[owner.handle] !== owner) || !plan.matches()) return false;
         if (global && (mergedAliases.get(secondary.id) !== primary.id || !isDeepStrictEqual(pairAfter, pairFingerprint(store, ids)))) return false;
@@ -264,9 +288,18 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
       const vote = shared ? recordMemoryProposal(store, data, handle, primary, secondary) : { consensus: false, undoVote: () => {} };
       const global = !shared || vote.consensus;
       const merge = planMemoryMerge(store, handle, primary, secondary, global, note);
+      const splitSnapshot = global ? {
+        sourceIds: new Set(secondary.sourceRefs
+          .filter(ref => !primary.sourceRefs.some(existing => sourceKey(existing) === sourceKey(ref)))
+          .map(ref => ref.id)),
+        states: new Map(merge.owners.flatMap(owner => {
+          const previous = owner.states.find(st => st.workId === secondary.id);
+          return previous ? [[owner, structuredClone(previous)] as const] : [];
+        })),
+      } : undefined;
       merge.plan.apply();
       if (global) mergedAliases.set(secondary.id, primary.id);
-      const revisionId = remember(handle, workId, primary, secondary, merge.plan, merge.owners, merge.passive, global, vote.undoVote);
+      const revisionId = remember(handle, workId, primary, secondary, merge.plan, merge.owners, merge.passive, global, vote.undoVote, splitSnapshot);
       store.save();
       return { ok: true, revisionId, workId: primary.id, ...(global ? { mergedWorkId: primary.id } : { pending: true }) };
     },

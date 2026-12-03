@@ -1,11 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import {
   collectTitleEntriesFromSource, isAdultNamespace, mergeTitlesI18n, REVIEW_NOTE_MAX_WEIGHT, weightedTextLength,
   type WorkMergeAction, type WorkMergeContext, type WorkMergeRepository, type WorkMergeResult,
 } from '@touched/web';
 import type { PersonalNodeDb, QueryRunner } from './db.js';
 import { generateUniqueWorkPublicId, loadOwnerConfig } from './repo-loader.js';
-import { insertSnapshotRows, readMergeSnapshot, recordMergeRevision, restoreMergeSnapshot, type MergeRevision } from './repo-work-merge-snapshot.js';
-import { safeJsonParse, type WorkRow } from './repo-types.js';
+import {
+  findSecondaryStateForSplit, insertSnapshotRows, readMergeSnapshot, recordMergeRevision, restoreMergeSnapshot, type MergeRevision,
+} from './repo-work-merge-snapshot.js';
+import { safeJsonParse, type OwnerConfig, type WorkRow } from './repo-types.js';
 import { upsertWorkState } from './repo-work-upsert.js';
 
 type ErrorStatus = Extract<WorkMergeResult, { ok: false }>['status'];
@@ -126,7 +129,7 @@ async function undo(tx: QueryRunner, handle: string, workId: string, revisionId:
   return { ok: true, workId: revision.request_public_id };
 }
 
-async function splitSource(tx: QueryRunner, handle: string, work: WorkRow, sourceId: string): Promise<WorkMergeResult> {
+async function splitSource(tx: QueryRunner, owner: OwnerConfig, work: WorkRow, sourceId: string): Promise<WorkMergeResult> {
   const before = await readMergeSnapshot(tx, [work.id]);
   const state = before.work_states[0];
   if (!state) return fail(403, 'work_merge_requires_ownership');
@@ -135,6 +138,7 @@ async function splitSource(tx: QueryRunner, handle: string, work: WorkRow, sourc
   const fallback = before.source_refs.find(r => r.id !== sourceId && r.namespace !== 'web')
     ?? before.source_refs.find(r => r.id !== sourceId);
   if (!fallback) return fail(400, 'work_merge_last_source');
+  const secondaryState = await findSecondaryStateForSplit(tx, owner.handle, work.id, ref.id);
   const id = await generateUniqueWorkPublicId(tx);
   const now = new Date().toISOString();
   const title = ref.extracted_title || work.primary_title;
@@ -153,13 +157,17 @@ async function splitSource(tx: QueryRunner, handle: string, work: WorkRow, sourc
 
   // Collection and post links have no source anchor in the node schema. Keep
   // them on the original work instead of guessing a new destination.
-  const keptVisibility = state.visibility === 'private' || state.system_list === 'archive' ? 'private' : 'public';
-  const stateMoved = state.primary_source_ref_id === ref.id;
-  if (stateMoved) {
-    await tx.query(`UPDATE work_states SET work_id = $2, updated_at = $3 WHERE id = $1`, [state.id, id, now]);
-    await upsertWorkState(tx, work, fallback, { visibility: keptVisibility, language: state.language });
+  if (state.primary_source_ref_id === ref.id) {
+    await tx.query(`UPDATE work_states SET primary_source_ref_id = $2 WHERE id = $1`, [state.id, fallback.id]);
+  }
+  if (secondaryState) {
+    await insertSnapshotRows(tx, 'work_states', [{
+      ...secondaryState, id: `st-${randomUUID().slice(0, 12)}`, work_id: id, primary_source_ref_id: ref.id,
+    }]);
   } else {
-    await upsertWorkState(tx, separated, ref, { visibility: keptVisibility, language: state.language });
+    await upsertWorkState(tx, separated, ref, {
+      defaultVisibility: owner.defaultWorkVisibility, language: owner.preferredLanguage, updatedAt: now,
+    });
   }
   await decidePair(tx, work.id, id, 'do_not_merge');
   await tx.query(
@@ -167,8 +175,8 @@ async function splitSource(tx: QueryRunner, handle: string, work: WorkRow, sourc
      SELECT LEAST($1::text, id), GREATEST($1::text, id) FROM source_refs WHERE work_id = $2
      ON CONFLICT DO NOTHING`, [ref.id, work.id],
   );
-  await recordMergeRevision(tx, handle, work.public_id, [work.id, id], 'split', before);
-  return { ok: true, workId: id, stateMoved };
+  await recordMergeRevision(tx, owner.handle, work.public_id, [work.id, id], 'split', before);
+  return { ok: true, workId: id, stateMoved: false };
 }
 
 export function createWorkMergeOperations(db: PersonalNodeDb): WorkMergeRepository {
@@ -192,7 +200,8 @@ export function createWorkMergeOperations(db: PersonalNodeDb): WorkMergeReposito
     },
     async mutateWorkMerge(handle, workId, action) {
       return db.transaction<WorkMergeResult>(async tx => {
-        if (handle !== (await loadOwnerConfig(tx)).handle) return fail(403, 'work_merge_requires_ownership');
+        const owner = await loadOwnerConfig(tx);
+        if (handle !== owner.handle) return fail(403, 'work_merge_requires_ownership');
         // PostgreSQL permits concurrent node writers; serialize against all
         // snapshot tables while checking/restoring, including child inserts.
         // PGlite already serializes transactions on its single connection.
@@ -203,7 +212,7 @@ export function createWorkMergeOperations(db: PersonalNodeDb): WorkMergeReposito
         if (action.kind === 'undo') return undo(tx, handle, workId, action.revisionId);
         const work = await activeWork(tx, workId);
         if (!work) return fail(404, 'work_merge_not_found');
-        if (action.kind === 'split') return splitSource(tx, handle, work, action.sourceRefId);
+        if (action.kind === 'split') return splitSource(tx, owner, work, action.sourceRefId);
         if (workId === action.otherWorkId) return fail(400, 'work_merge_same_work');
         const other = await activeWork(tx, action.otherWorkId);
         if (!other) return fail(404, 'work_merge_not_found');

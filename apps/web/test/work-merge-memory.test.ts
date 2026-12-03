@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryWebRepository } from '../src/data/memory-repository.js';
 import { createWebApp } from '../src/index.js';
 import { createWebStore } from '../src/persistence.js';
@@ -125,25 +125,46 @@ describe('memory duplicate work operations', () => {
     expect(store.studyFor('dana')).toEqual(originalDana);
   });
 
-  it('splits the anchored state once and blocks direct and legacy source remerge', async () => {
-    const { store, repo, a, b, mutate, context, mark } = await setup();
+  it('keeps and re-anchors the original state when splitting a linked work without a snapshot', async () => {
+    const { store, repo, a, mutate, context, mark } = await setup();
     await mark('alice', a, 5, 'original review', 'private');
-    await mark('alice', b, 2);
-    store.studyFor('alice').topics.push({
+    const owner = store.studyFor('alice');
+    const original = structuredClone(owner.states[0]);
+    const detachedSource = a.sourceRefs[0];
+    owner.topics.push({
       id: 'split-topic', title: 'Split topic', description: '', items: [{
         workId: a.id, workTitle: a.primaryTitle, category: 'game', globalRating: 5, topicScore: 3, contextNote: 'kept private',
       }],
     });
-    expect(await mutate('alice', a.id, { kind: 'merge', otherWorkId: b.id, primaryWorkId: a.id })).toMatchObject({ ok: true });
-    const split = await mutate('alice', a.id, { kind: 'split', sourceRefId: a.sourceRefs[0].id });
-    expect(split).toMatchObject({ ok: true, stateMoved: true, workId: expect.any(String) });
+    const link = await repo.linkWorkSource('alice', a.id, { sourceInput: 'bangumi:456' });
+    if (!link.ok || link.status !== 'linked' || !link.sourceRef) throw new Error('Expected linked source');
+    const save = vi.spyOn(store, 'save').mockImplementationOnce(() => {
+      expect(owner.states).toHaveLength(2);
+      expect(store.state.works[owner.states[1].workId]).toBeDefined();
+    });
+    const pending = mutate('alice', a.id, { kind: 'split', sourceRefId: detachedSource.id });
+    expect(save).toHaveBeenCalledTimes(1);
+    const split = await pending;
+    expect(split).toMatchObject({ ok: true, stateMoved: false, workId: expect.any(String) });
     if (!split.ok || !split.workId) throw new Error('Expected split');
     const newId = split.workId;
-    expect(store.studyFor('alice').states.filter(st => st.summaryNote === 'original review').map(st => st.workId)).toEqual([newId]);
-    expect(store.studyFor('alice').states.find(st => st.workId === a.id)).toMatchObject({ visibility: 'private', systemList: 'ready' });
+    expect(owner.states).toEqual([
+      { ...original, workUrl: link.sourceRef.canonicalUrl },
+      {
+        id: expect.not.stringMatching(original.id), workId: newId, workTitle: detachedSource.extractedTitle,
+        category: a.category, subtype: a.subtype, systemList: 'ready', visibility: 'public',
+        workUrl: detachedSource.canonicalUrl, discussUrl: `/works/${newId}`, summaryNote: '', status: '',
+        reconsumeCount: 0, updatedAt: expect.any(String),
+      },
+    ]);
+    const space = await repo.getSpacePageData('alice', 'alice');
+    expect(space?.study.states.map(st => st.workId)).toEqual(expect.arrayContaining([a.id, newId]));
+    expect((await repo.searchWorks('Title for primary', { viewerHandle: 'alice' })).map(w => w.id).sort())
+      .toEqual([a.id, newId].sort());
     expect((await repo.getTopicPageData('split-topic', null))?.items).toEqual([]);
-    const lookup = await repo.resolveWorkKey('steam:123');
-    expect(lookup?.canonicalKey).toBe(newId);
+    expect(await repo.resolveWorkKey('steam:123')).toEqual({ matchedVia: 'alias', canonicalKey: newId });
+    expect(await repo.resolveWorkKey('bangumi:456')).toEqual({ matchedVia: 'alias', canonicalKey: a.id });
+    expect((await repo.findWorkBySourceUrl(detachedSource.canonicalUrl))?.id).toBe(newId);
     expect(await context('alice', a.id, [newId])).toMatchObject({ lockedWorkIds: [newId] });
     const app = createWebApp({ repo, defaultUserHandle: 'alice', allowLiveFetch: false });
     const post = (route: string, input: unknown) => app.request(`/@alice/works/${a.id}/${route}`, {
@@ -151,5 +172,117 @@ describe('memory duplicate work operations', () => {
     });
     expect((await post('merge', { otherWorkId: newId, primaryWorkId: a.id })).status).toBe(409);
     expect((await post('sources', { sourceInput: 'steam:123' })).status).toBe(409);
+  });
+
+  it('restores the pre-merge secondary metadata once without changing the current primary state', async () => {
+    const { store, repo, a, b, mutate, mark } = await setup();
+    await mark('alice', a, 5, 'primary note');
+    await mark('alice', b, 2, 'secondary note', 'private');
+    const owner = store.studyFor('alice');
+    const secondary = owner.states.find(st => st.workId === b.id)!;
+    Object.assign(secondary, {
+      statusText: 'Paused after chapter two', partContext: 'Chapter 2', language: 'ja', reconsumeCount: 3,
+      tierOrder: 2, sortTitle: 'Secondary sort', customTitle: 'My secondary title', customCategory: 'book',
+      customNsfw: true, customCoverUrl: 'https://example.com/cover', customBackdropUrl: 'https://example.com/backdrop',
+    });
+    const before = structuredClone(secondary);
+    const extra = await repo.linkWorkSource('alice', b.id, { sourceInput: 'steam:789' });
+    if (!extra.ok || extra.status !== 'linked' || !extra.sourceRef) throw new Error('Expected linked source');
+    const source = b.sourceRefs[0];
+    const merged = await mutate('alice', a.id, { kind: 'merge', otherWorkId: b.id, primaryWorkId: a.id, reviewChoice: 'primary' });
+    if (!merged.ok || !merged.revisionId) throw new Error('Expected revision');
+    const current = owner.states.find(st => st.workId === a.id)!;
+    current.summaryNote = 'primary note saved after merge';
+    const primaryBefore = structuredClone(current);
+    const split = await mutate('alice', a.id, { kind: 'split', sourceRefId: source.id });
+    if (!split.ok || !split.workId) throw new Error('Expected split');
+    expect(split.stateMoved).toBe(false);
+    const detached = owner.states.find(st => st.workId === split.workId)!;
+    expect(detached.id).not.toBe(before.id);
+    expect(detached.id).not.toBe(current.id);
+    expect(detached).toEqual({
+      ...before, id: detached.id, workId: split.workId, workTitle: source.extractedTitle,
+      workUrl: source.canonicalUrl, discussUrl: `/works/${split.workId}`,
+    });
+    expect(owner.states.find(st => st.workId === a.id)).toEqual(primaryBefore);
+    const space = await repo.getSpacePageData('alice', 'alice');
+    expect(space?.study.states).toEqual(expect.arrayContaining([primaryBefore, detached]));
+    expect((await repo.searchWorks(a.primaryTitle, { viewerHandle: 'alice' })).map(w => w.id)).toContain(a.id);
+    expect((await repo.searchWorks(source.extractedTitle!, { viewerHandle: 'alice' })).map(w => w.id)).toContain(split.workId);
+    expect(await repo.resolveWorkKey('steam:123')).toEqual({ matchedVia: 'alias', canonicalKey: a.id });
+    expect(await repo.resolveWorkKey('bangumi:123')).toEqual({ matchedVia: 'alias', canonicalKey: split.workId });
+    expect(await mutate('alice', a.id, { kind: 'undo', revisionId: merged.revisionId })).toMatchObject({ ok: false, status: 409 });
+
+    const secondSplit = await mutate('alice', a.id, { kind: 'split', sourceRefId: extra.sourceRef.id });
+    if (!secondSplit.ok || !secondSplit.workId) throw new Error('Expected second split');
+    expect(owner.states.find(st => st.workId === secondSplit.workId)).toMatchObject({
+      summaryNote: '', systemList: 'ready', visibility: 'public',
+    });
+    expect(owner.states.find(st => st.workId === secondSplit.workId)?.rating).toBeUndefined();
+  });
+
+  it('ignores an undone revision even if legacy source linking later merges the same pair', async () => {
+    const { store, repo, a, b, mutate, mark } = await setup();
+    await mark('alice', a, 5);
+    await mark('alice', b, 2, 'do not restore this from the undone revision');
+    const merged = await mutate('alice', a.id, { kind: 'merge', otherWorkId: b.id, primaryWorkId: a.id });
+    if (!merged.ok || !merged.revisionId) throw new Error('Expected revision');
+    expect(await mutate('alice', a.id, { kind: 'undo', revisionId: merged.revisionId })).toMatchObject({ ok: true });
+    expect(await repo.linkWorkSource('alice', a.id, { sourceInput: 'bangumi:123' })).toMatchObject({
+      ok: true, status: 'merged', mergedWorkId: b.id,
+    });
+    const split = await mutate('alice', a.id, { kind: 'split', sourceRefId: b.sourceRefs[0].id });
+    if (!split.ok || !split.workId) throw new Error('Expected split');
+    const detached = store.studyFor('alice').states.find(st => st.workId === split.workId);
+    expect(detached).toMatchObject({ systemList: 'ready', summaryNote: '' });
+    expect(detached?.rating).toBeUndefined();
+  });
+
+  it.each(['manual', 'unverified'] as const)('re-anchors to a remaining %s source', async kind => {
+    const { store, repo, a, mutate, mark } = await setup();
+    await mark('alice', a, 3, 'keep this');
+    const workUrl = kind === 'manual' ? `/works/${a.id}` : 'https://example.com/works/123';
+    a.sourceRefs.push({
+      id: 'fallback', workId: a.id, namespace: 'web', externalId: a.id, canonicalUrl: workUrl, label: 'Web',
+      extractedTitle: a.primaryTitle,
+    });
+    expect(await mutate('alice', a.id, { kind: 'split', sourceRefId: a.sourceRefs[0].id })).toMatchObject({
+      ok: true, stateMoved: false,
+    });
+    expect(store.studyFor('alice').states.find(st => st.workId === a.id)).toMatchObject({
+      workUrl, summaryNote: 'keep this', rating: 3,
+    });
+    expect((await repo.searchWorks(a.primaryTitle, { viewerHandle: 'alice' })).map(w => w.id)).toContain(a.id);
+  });
+
+  it.each(['public', 'unlisted'] as const)('does not expose hidden context in a %s topic', async visibility => {
+    const { store, repo, a, mutate, mark } = await setup();
+    await mark('alice', a, 5, 'hidden review', visibility === 'public' ? 'private' : 'public');
+    const owner = store.studyFor('alice');
+    if (visibility === 'unlisted') owner.states[0].systemList = 'archive';
+    const source = a.sourceRefs[0];
+    await repo.linkWorkSource('alice', a.id, { sourceInput: 'bangumi:456' });
+    owner.topics.push({
+      id: 'hidden-topic', title: 'Hidden topic context', description: '', visibility, items: [{
+        workId: a.id, sourceRefId: source.id, workTitle: a.primaryTitle, category: a.category,
+        globalRating: 5, topicScore: 3, contextNote: 'hidden context',
+      }],
+    });
+    const before = structuredClone(owner);
+    const action = { kind: 'split', sourceRefId: source.id } as const;
+    expect(await mutate('alice', a.id, action)).toEqual({ ok: false, status: 409, error: 'split_topic_privacy_conflict' });
+    expect(owner).toEqual(before);
+    expect(await repo.resolveWorkKey('steam:123')).toEqual({ matchedVia: 'alias', canonicalKey: a.id });
+    expect((await repo.getTopicPageData('hidden-topic', null))?.items).toEqual([]);
+
+    if (visibility === 'public') {
+      await repo.updateUserPreferences('alice', { defaultWorkVisibility: 'private' });
+    } else {
+      store.profileFor('alice').canPublishPublicly = false;
+    }
+    const split = await mutate('alice', a.id, action);
+    if (!split.ok || !split.workId) throw new Error('Expected private split');
+    expect(owner.states.find(st => st.workId === split.workId)).toMatchObject({ systemList: 'ready', visibility: 'private' });
+    expect((await repo.getTopicPageData('hidden-topic', null))?.items).toEqual([]);
   });
 });

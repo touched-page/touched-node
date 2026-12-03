@@ -54,6 +54,38 @@ export interface MergeRevision extends Record<string, unknown> {
   reverted_at: string | null;
 }
 
+export async function findSecondaryStateForSplit(
+  tx: QueryRunner, handle: string, workId: string, sourceId: string,
+): Promise<WorkStateRow | undefined> {
+  // Reject stale reattachments and allow each merge's secondary state to be restored only once.
+  const revision = await tx.queryOne<MergeRevision>(
+    `SELECT m.* FROM work_revisions m
+      WHERE m.primary_work_id = $1 AND m.actor_handle = $2
+        AND m.action = 'merge' AND m.reverted_at IS NULL
+        AND m.before_json->'source_refs' @> jsonb_build_array(
+          jsonb_build_object('id', $3::text, 'work_id', m.secondary_work_id)
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM work_revisions s
+           WHERE s.action = 'split' AND s.created_at >= m.created_at AND (
+             s.after_json->'source_refs' @> jsonb_build_array(
+               jsonb_build_object('id', $3::text, 'work_id', s.secondary_work_id)
+             )
+             OR (s.primary_work_id = m.primary_work_id AND s.actor_handle = m.actor_handle AND EXISTS (
+               SELECT 1 FROM jsonb_array_elements(m.before_json->'source_refs') AS source(ref)
+                WHERE source.ref->>'work_id' = m.secondary_work_id
+                  AND s.after_json->'source_refs' @> jsonb_build_array(
+                    jsonb_build_object('id', source.ref->>'id', 'work_id', s.secondary_work_id)
+                  )
+             ))
+           )
+        )
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 1`,
+    [workId, handle, sourceId],
+  );
+  return revision?.before_json.work_states.find(state => state.work_id === revision.secondary_work_id);
+}
+
 export async function restoreMergeSnapshot(tx: QueryRunner, revision: MergeRevision) {
   const ids = [revision.primary_work_id, revision.secondary_work_id];
   const before = revision.before_json;

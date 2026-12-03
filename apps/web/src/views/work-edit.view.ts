@@ -148,7 +148,15 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
   const customTitleValue = (userState.customTitle || userState.sortTitle || '').trim();
   const displaySidebarTitle = resolvePersonalTitle(userState, cleanTitle);
   const customCategoryVal = userState.customCategory || '';
-  const customNsfwVal = userState.customNsfw === true ? 'true' : userState.customNsfw === false ? 'false' : 'default';
+  const oppositeNsfwVal = workNsfw ? 'false' : 'true';
+  const defaultNsfwLabel = workNsfw ? t('workEdit.customNsfwDefaultNsfw') : t('workEdit.customNsfwDefaultSafe');
+  const oppositeNsfwLabel = workNsfw ? t('workEdit.customNsfwForceFalse') : t('workEdit.customNsfwForceTrue');
+  const customNsfwVal =
+    (workNsfw && userState.customNsfw === false)
+      ? 'false'
+      : (!workNsfw && userState.customNsfw === true)
+        ? 'true'
+        : '';
   const sanitizeEditableMediaUrl = (raw?: string | null): string => {
     const trimmed = (raw || '').trim();
     return trimmed && !/^data:image\//i.test(trimmed) ? trimmed : '';
@@ -371,9 +379,8 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
               <div class="pn-edit-field pn-edit-nsfw-field" data-work-nsfw-field>
                 <label class="pn-edit-label" for="pn-edit-custom-nsfw">${escapeHtml(t('workEdit.customNsfwLabel'))}</label>
                 <select id="pn-edit-custom-nsfw" name="customNsfw" class="pn-edit-select" data-tp-select data-edit-custom-nsfw aria-label="${escapeHtml(t('workEdit.customNsfwLabel'))}">
-                  <option value="default"${customNsfwVal === 'default' ? ' selected' : ''}>${escapeHtml(workNsfw ? t('workEdit.customNsfwDefaultNsfw') : t('workEdit.customNsfwDefaultSafe'))}</option>
-                  <option value="true"${customNsfwVal === 'true' ? ' selected' : ''}>${escapeHtml(t('workEdit.customNsfwForceTrue'))}</option>
-                  <option value="false"${customNsfwVal === 'false' ? ' selected' : ''}>${escapeHtml(t('workEdit.customNsfwForceFalse'))}</option>
+                  <option value=""${customNsfwVal === '' ? ' selected' : ''}>${escapeHtml(defaultNsfwLabel)}</option>
+                  <option value="${oppositeNsfwVal}"${customNsfwVal === oppositeNsfwVal ? ' selected' : ''}>${escapeHtml(oppositeNsfwLabel)}</option>
                 </select>
                 ${sharedMetaNoticeHtml}
               </div>

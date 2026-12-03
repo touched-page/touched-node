@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createPersonalNode } from '../src/index.js';
+import type { WorkStateRow } from '../src/repo-types.js';
 
 const ownerKey = 'tp_live_test_owner_merge_case';
 const origin = 'http://127.0.0.1:4411';
@@ -71,7 +72,7 @@ describe('personal node duplicate work operations', () => {
     }
   }, 30_000);
 
-  it('splits only the chosen source, moves its anchored review, and prevents immediate remerge', async () => {
+  it('re-anchors the original review on a link-only split and adds a clean library entry', async () => {
     const node = await createPersonalNode({ dataDir: ':memory:', ownerKey });
     try {
       const a = await node.repo.captureWork({
@@ -82,25 +83,115 @@ describe('personal node duplicate work operations', () => {
         isJson: true, body: { title: 'Split topic', workIds: [a.work.id], [`topicNote_${a.work.id}`]: 'kept private' },
       });
       if (topic.kind !== 'saved_topic') throw new Error('Expected topic');
-      await node.repo.linkWorkSource('owner', a.work.id, { sourceInput: 'bangumi:456', title: 'Other title' });
-      expect(await node.repo.mutateWorkMerge('owner', a.work.id, { kind: 'split', sourceRefId: 'missing' })).toMatchObject({ ok: false, status: 404 });
-      const result = await node.repo.mutateWorkMerge('owner', a.work.id, { kind: 'split', sourceRefId: a.sourceRef.id });
-      expect(result).toMatchObject({ ok: true, stateMoved: true });
-      if (!result.ok || !result.workId) throw new Error('Expected split');
-      const id = result.workId;
-      const space = await node.repo.getSpacePageData('owner', 'owner');
-      expect(space?.works[id].sourceRefs.map(r => r.id)).toEqual([a.sourceRef.id]);
-      expect(space?.study.states.filter(st => st.summaryNote === 'Only one review').map(st => st.workId)).toEqual([id]);
-      expect(space?.study.states.find(st => st.workId === a.work.id)).toMatchObject({ visibility: 'private', systemList: 'ready' });
-      expect((await node.repo.getTopicPageData(topic.topic.id, null))?.items).toEqual([]);
-      expect(await node.repo.getWorkMergeContext('owner', a.work.id, [id])).toMatchObject({ lockedWorkIds: [id] });
+      const linked = await node.repo.linkWorkSource('owner', a.work.id, { sourceInput: 'bangumi:456', title: 'Other title' });
+      if (!linked.ok) throw new Error('Expected linked source');
+      const original = await node.db.queryOne<WorkStateRow>(`SELECT * FROM work_states WHERE work_id = $1`, [a.work.id]);
+      if (!original) throw new Error('Expected original state');
+      expect(original).toMatchObject({ primary_source_ref_id: a.sourceRef.id, visibility: 'private' });
       const post = (route: string, input: unknown) => node.app.request(`${origin}/@owner/works/${a.work.id}/${route}`, {
         method: 'POST', headers: { Authorization: `Bearer ${ownerKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(input),
       });
+      expect(await node.repo.mutateWorkMerge('owner', a.work.id, { kind: 'split', sourceRefId: 'missing' })).toMatchObject({ ok: false, status: 404 });
+      const response = await post('source-split', { sourceRefId: a.sourceRef.id });
+      expect(response.status).toBe(200);
+      const result = await response.json() as { ok: boolean; workId?: string; stateMoved?: boolean };
+      expect(result).toMatchObject({ ok: true, stateMoved: false });
+      if (!result.ok || !result.workId) throw new Error('Expected split');
+      const id = result.workId;
+      const space = await node.repo.getSpacePageData('owner', 'owner');
+      expect(space?.works[id].sourceRefs.map(r => r.id)).toEqual([a.sourceRef.id]);
+      expect(space?.works[a.work.id].sourceRefs.map(r => r.id)).toEqual([linked.sourceRef.id]);
+      expect(space?.study.states).toHaveLength(2);
+      expect(space?.study.states.find(st => st.workId === a.work.id)).toMatchObject({
+        id: original.id, rating: 5, summaryNote: 'Only one review', visibility: 'private', workUrl: linked.sourceRef.canonicalUrl,
+      });
+      expect(await node.db.queryOne(`SELECT * FROM work_states WHERE work_id = $1`, [a.work.id])).toEqual({
+        ...original, primary_source_ref_id: linked.sourceRef.id,
+      });
+      const detached = await node.db.queryOne<WorkStateRow>(`SELECT * FROM work_states WHERE work_id = $1`, [id]);
+      expect(detached?.id).not.toBe(original.id);
+      expect(detached).toMatchObject({
+        primary_source_ref_id: a.sourceRef.id,
+        visibility: 'public', system_list: 'ready', rating: null, summary_note: '', status_text: '', tags_json: '[]',
+      });
+      expect((await node.repo.searchWorks('', { viewerHandle: 'owner' })).map(work => work.id).sort()).toEqual([a.work.id, id].sort());
+      expect((await node.repo.getTopicPageData(topic.topic.id, null))?.items).toEqual([]);
+      expect(await node.repo.getWorkMergeContext('owner', a.work.id, [id])).toMatchObject({ lockedWorkIds: [id] });
       expect((await post('merge', { otherWorkId: id, primaryWorkId: a.work.id })).status).toBe(409);
       expect((await post('sources', { sourceInput: 'steam:123' })).status).toBe(409);
       expect(await node.repo.mutateWorkMerge('owner', id, { kind: 'split', sourceRefId: a.sourceRef.id })).toMatchObject({ ok: false, status: 400 });
+    } finally {
+      await node.close();
+    }
+  }, 30_000);
+
+  it('restores a merged secondary review with a new ID only on the first split', async () => {
+    const node = await createPersonalNode({ dataDir: ':memory:', ownerKey });
+    try {
+      const a = await node.repo.captureWork({ namespace: 'steam', externalId: '123', title: 'Title A', rating: 5, note: 'Primary review' });
+      const b = await node.repo.captureWork({
+        namespace: 'bangumi', externalId: '456', title: 'Title B', rating: 2, note: 'Secondary review', tags: ['second'],
+      });
+      if (!a.ok || !b.ok) throw new Error('Expected works');
+      const primary = a.work.id;
+      const secondary = b.work.id;
+      const linked = await node.repo.linkWorkSource('owner', secondary, { sourceInput: 'steam:789', title: 'Secondary alias' });
+      if (!linked.ok) throw new Error('Expected linked source');
+      await node.db.query(`UPDATE work_states SET status_text = 'Completed', tier_order = 7, sort_title = 'Sort B',
+        custom_title = 'Custom B', custom_category = 'screen', custom_nsfw = FALSE,
+        custom_cover_url = 'https://example.com/b-cover.jpg', custom_backdrop_url = 'https://example.com/b-backdrop.jpg',
+        language = 'ja', visibility = 'private', allow_comments = FALSE, reconsume_count = 3 WHERE work_id = $1`, [secondary]);
+      await node.repo.saveTopic('owner', undefined, { isJson: true, body: { title: 'Keep on original', workIds: [secondary] } });
+      await node.repo.saveOrPublishArticle('owner', {
+        title: 'Keep on original', workId: secondary, workIds: [secondary],
+        visibility: 'private', contentMarkdown: 'body', originalUrl: '', allowComments: false,
+      });
+      const readState = (workId: string) => node.db.queryOne<WorkStateRow>(`SELECT * FROM work_states WHERE work_id = $1`, [workId]);
+      const beforeSecondary = await readState(secondary);
+      expect(beforeSecondary).toMatchObject({ primary_source_ref_id: b.sourceRef.id, rating: 2, summary_note: 'Secondary review' });
+      expect(await node.repo.mutateWorkMerge('owner', primary, {
+        kind: 'merge', otherWorkId: secondary, primaryWorkId: primary, reviewChoice: 'primary',
+      })).toMatchObject({ ok: true });
+      await node.repo.saveWorkEdit('owner', primary, {
+        isJson: true, body: { activeTab: 'general', rating: 4, note: 'Current primary review' },
+      });
+      const beforePrimary = await readState(primary);
+      const split = () => node.repo.mutateWorkMerge('owner', primary, { kind: 'split', sourceRefId: linked.sourceRef.id });
+      const result = await split();
+      if (!result.ok || !result.workId) throw new Error('Expected split');
+      const id = result.workId;
+      expect(result.stateMoved).toBe(false);
+      expect(await readState(primary)).toEqual(beforePrimary);
+      const restored = await readState(id);
+      expect(restored?.id).not.toBe(beforeSecondary?.id);
+      expect(restored).toEqual({ ...beforeSecondary, id: restored?.id, work_id: id, primary_source_ref_id: linked.sourceRef.id });
+      expect((await node.repo.getSpacePageData('owner', 'owner'))?.study.states).toEqual(expect.arrayContaining([
+        expect.objectContaining({ workId: primary, rating: 4, summaryNote: 'Current primary review' }),
+        expect.objectContaining({ workId: id, rating: 2, summaryNote: 'Secondary review' }),
+      ]));
+      expect((await node.repo.searchWorks('', { viewerHandle: 'owner' })).map(work => work.id).sort()).toEqual([primary, id].sort());
+      expect(await node.db.queryAll('SELECT work_id FROM topic_items')).toEqual([{ work_id: primary }]);
+      expect(await node.db.queryAll('SELECT work_id FROM article_works')).toEqual([{ work_id: primary }]);
+
+      // The non-anchor source already restored the review; splitting the old anchor must not duplicate it.
+      await node.repo.updateUserPreferences('owner', { defaultWorkVisibility: 'private' });
+      const anchorSplit = await node.repo.mutateWorkMerge('owner', primary, { kind: 'split', sourceRefId: b.sourceRef.id });
+      if (!anchorSplit.ok || !anchorSplit.workId) throw new Error('Expected anchor split');
+      expect(await readState(anchorSplit.workId)).toMatchObject({
+        primary_source_ref_id: b.sourceRef.id, system_list: 'ready', rating: null,
+        summary_note: '', custom_title: null, visibility: 'private',
+      });
+
+      // Simulate reattachment retaining the same source ID, bypassing the intentional merge block.
+      await node.db.query(`UPDATE source_refs SET work_id = $1 WHERE id = $2`, [primary, linked.sourceRef.id]);
+      await node.db.query(`DELETE FROM works WHERE id = $1`, [id]);
+      const resplit = await split();
+      if (!resplit.ok || !resplit.workId) throw new Error('Expected second split');
+      expect(await readState(resplit.workId)).toMatchObject({
+        primary_source_ref_id: linked.sourceRef.id, system_list: 'ready', rating: null,
+        summary_note: '', custom_title: null, visibility: 'private',
+      });
     } finally {
       await node.close();
     }
