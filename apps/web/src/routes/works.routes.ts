@@ -116,6 +116,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
       limit,
       hideNsfw: shouldHideNsfwOnDiscover(viewerSummary),
       category,
+      viewerHandle: viewer,
     });
     let inLibIds = new Set<string>();
     if (viewer && matches.length > 0) {

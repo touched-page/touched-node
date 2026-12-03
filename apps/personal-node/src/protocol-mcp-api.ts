@@ -57,9 +57,14 @@ export function mountMcpAndApiRoutes(
     const category = (c.req.query('category') || '').trim().toLowerCase();
     const limit = Math.min(24, Math.max(1, Number(c.req.query('limit')) || 12));
     const hideNsfw = shouldHideNsfwOnDiscover(isOwner ? { nsfwMode: owner.nsfwMode } : null);
-    const matches = (await repo.searchWorks(q, { limit: category ? 24 : limit, hideNsfw }))
-      .filter(w => !category || w.category === category)
-      .slice(0, limit);
+    const matches = (
+      await repo.searchWorks(q, {
+        limit,
+        hideNsfw,
+        category: category || undefined,
+        viewerHandle: isOwner ? owner.handle : null,
+      })
+    ).slice(0, limit);
     c.header('Cache-Control', 'no-store');
     return c.json({
       works: matches.map(w => ({

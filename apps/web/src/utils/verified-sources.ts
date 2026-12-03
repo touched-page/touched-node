@@ -328,6 +328,28 @@ export function isVerifiedSourceRef(ref?: SourceRefLike | null): boolean {
   return Boolean(ns && VERIFIED_BY_NAMESPACE.has(ns));
 }
 
+/**
+ * Recognizes the synthetic internal `web` anchor automatically synthesized for manually
+ * created works with no external URL (`https://touched.page/works/<slug>` or `/works/<slug>`).
+ */
+export function isInternalManualSourceRef(ref?: SourceRefLike | null): boolean {
+  if (!ref) return false;
+  if ((ref.namespace ?? '').trim().toLowerCase() !== 'web') return false;
+  const candidateUrl = (ref.canonicalUrl ?? ref.url ?? ref.rawUrl ?? '').trim();
+  return !candidateUrl || /^https:\/\/touched\.page\/works\//i.test(candidateUrl) || /^\/works\//i.test(candidateUrl);
+}
+
+/**
+ * Public catalog search gate:
+ * - Works with 0 external source_refs (manually created works) pass once they have public activity.
+ * - Works with >= 1 external source_ref pass ONLY if at least one external ref is on a verified domain.
+ */
+export function passesPublicCatalogSourceGate(refs: readonly SourceRefLike[]): boolean {
+  const externalRefs = refs.filter(ref => !isInternalManualSourceRef(ref));
+  if (externalRefs.length === 0) return true;
+  return externalRefs.some(ref => isVerifiedSourceRef(ref));
+}
+
 export function filterPublicSourceRefs<T extends SourceRefLike>(
   refs: readonly T[],
   options: { includeUnverified?: boolean } = {},

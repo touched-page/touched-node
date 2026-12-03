@@ -6,6 +6,7 @@ import { resolveMediaTypeSelection } from '../utils/footprint-fold.js';
 import { codePointLength, REVIEW_NOTE_MAX_WEIGHT, URL_MAX, weightedTextLength, WORK_TITLE_MAX } from '../utils/limits.js';
 import { isAdultNamespace, isWorkNsfw } from '../utils/nsfw.js';
 import { extractTouchedWorkKeyFromUrl, workMatchesSourceUrl } from '../utils/pwa-share-parse.js';
+import { filterPublicSourceRefs, passesPublicCatalogSourceGate } from '../utils/verified-sources.js';
 import { getAllWorkTitleAliases, matchesWorkSearchQuery, mergeTitlesI18n } from '../utils/work-titles.js';
 import { getSystemList, type DemoFootprint, type DemoUserState, type DemoWork } from './types.js';
 import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stateToReview } from './review-mapper.js';
@@ -56,18 +57,33 @@ export function createMemoryWorksMethods(
       return Object.values(works).find(w => workMatchesSourceUrl(w, trimmed, extraction)) ?? null;
     },
 
-    async searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean; category?: string }): Promise<DemoWork[]> {
+    async searchWorks(
+      query: string,
+      opts?: { limit?: number; hideNsfw?: boolean; category?: string; viewerHandle?: string | null },
+    ): Promise<DemoWork[]> {
       const q = (query || '').trim();
       const limit = Math.min(24, Math.max(1, opts?.limit ?? 12));
-      const all = Object.values(works).filter(
-        w => (!opts?.hideNsfw || !isWorkNsfw(w)) && (!opts?.category || w.category === opts.category),
-      );
+      const viewerStudy = opts?.viewerHandle && Object.hasOwn(studies, opts.viewerHandle) ? studies[opts.viewerHandle] : null;
+      const viewerWorkIds = new Set((viewerStudy?.states ?? []).map(st => st.workId));
+      const publicStateWorkIds = new Set<string>();
+      for (const study of Object.values(studies)) {
+        for (const st of study.states) {
+          if (st.visibility !== 'private' && getSystemList(st) !== 'archive') publicStateWorkIds.add(st.workId);
+        }
+      }
+      const all = Object.values(works).filter(w => {
+        if ((opts?.hideNsfw && isWorkNsfw(w)) || (opts?.category && w.category !== opts.category)) return false;
+        if (viewerWorkIds.has(w.id)) return true;
+        const hasPublicActivity = publicStateWorkIds.has(w.id) || w.articles.some(art => art.visibility !== 'private');
+        return hasPublicActivity && passesPublicCatalogSourceGate(w.sourceRefs);
+      });
       const matches = q
         ? all.filter(w => {
+            const refs = viewerWorkIds.has(w.id) ? w.sourceRefs : filterPublicSourceRefs(w.sourceRefs);
             const fields = [
               ...getAllWorkTitleAliases(w),
               w.creatorText,
-              ...w.sourceRefs.flatMap(sr => [sr.canonicalUrl, `${sr.namespace}:${sr.externalId}`, sr.extractedTitle]),
+              ...refs.flatMap(sr => [sr.canonicalUrl, `${sr.namespace}:${sr.externalId}`, sr.extractedTitle]),
             ];
             return matchesWorkSearchQuery(fields, q);
           })

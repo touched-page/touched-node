@@ -3,6 +3,7 @@ import {
   codePointLength,
   extractFromHtmlAndUrl,
   fetchWorkHtml,
+  filterPublicSourceRefs,
   getAllWorkTitleAliases,
   getSystemList,
   httpUrl,
@@ -11,6 +12,7 @@ import {
   isWorkNsfw,
   matchesWorkSearchQuery,
   parseLangFilter,
+  passesPublicCatalogSourceGate,
   resolveMediaTypeSelection,
   REVIEW_NOTE_MAX_WEIGHT,
   STATUS_TEXT_MAX,
@@ -121,20 +123,30 @@ export function createWorksOperations(db: PersonalNodeDb) {
       ) ?? null;
     },
 
-    async searchWorks(query: string, opts?: { limit?: number; hideNsfw?: boolean; category?: string }): Promise<DemoWork[]> {
+    async searchWorks(
+      query: string,
+      opts?: { limit?: number; hideNsfw?: boolean; category?: string; viewerHandle?: string | null },
+    ): Promise<DemoWork[]> {
       const q = (query || '').trim();
       const limit = Math.min(24, Math.max(1, opts?.limit ?? 12));
       const snap = await loadFullSnapshot(db);
-      const all = Object.values(snap.worksMap).filter(
-        w => (!opts?.hideNsfw || !isWorkNsfw(w)) && (!opts?.category || w.category === opts.category),
-      );
+      const isOwner = Boolean(opts?.viewerHandle && opts.viewerHandle === snap.owner.handle);
+      const all = Object.values(snap.worksMap).filter(w => {
+        if ((opts?.hideNsfw && isWorkNsfw(w)) || (opts?.category && w.category !== opts.category)) return false;
+        const st = snap.stateByPublicWorkId.get(w.id);
+        if (isOwner && st) return true;
+        const hasPublicState = Boolean(st && st.visibility !== 'private' && getSystemList(st) !== 'archive');
+        const hasPublicArticle = w.articles.some(art => art.visibility !== 'private');
+        return (hasPublicState || hasPublicArticle) && passesPublicCatalogSourceGate(w.sourceRefs);
+      });
       const matched = q
-        ? all.filter(w =>
-            matchesWorkSearchQuery(
-              [...getAllWorkTitleAliases(w), w.creatorText, ...w.sourceRefs.flatMap(sr => [sr.canonicalUrl, `${sr.namespace}:${sr.externalId}`, sr.extractedTitle])],
+        ? all.filter(w => {
+            const refs = isOwner ? w.sourceRefs : filterPublicSourceRefs(w.sourceRefs);
+            return matchesWorkSearchQuery(
+              [...getAllWorkTitleAliases(w), w.creatorText, ...refs.flatMap(sr => [sr.canonicalUrl, `${sr.namespace}:${sr.externalId}`, sr.extractedTitle])],
               q,
-            ),
-          )
+            );
+          })
         : all;
       return matched.slice(0, limit);
     },

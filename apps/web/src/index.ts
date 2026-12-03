@@ -149,6 +149,8 @@ export {
   matchVerifiedSourceByUrl,
   isVerifiedSourceUrl,
   isVerifiedSourceRef,
+  isInternalManualSourceRef,
+  passesPublicCatalogSourceGate,
   filterPublicSourceRefs,
   filterOwnerVisibleSourceRefs,
   getVerifiedSourceDisplayName,

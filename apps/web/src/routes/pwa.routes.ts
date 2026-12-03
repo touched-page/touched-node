@@ -114,7 +114,7 @@ export function registerPwaRoutes(ctx: WebAppContext) {
 
     let candidates: ShareCaptureCandidate[] = [];
     if (!matchedWork && !forceNew && parsed.title) {
-      const localMatches = await repo.searchWorks(parsed.title, { limit: 3 });
+      const localMatches = await repo.searchWorks(parsed.title, { limit: 3, viewerHandle: handle });
       candidates = localMatches.map(work => ({ work, inLibrary: inLibSet.has(work.id) }));
     }
 
