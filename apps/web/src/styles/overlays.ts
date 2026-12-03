@@ -1,4 +1,24 @@
 export const OVERLAYS_CSS = `
+  /* Opt-in mobile sheet. Keep geometry together, after the dialog skins. */
+  @media (max-width: 768px) {
+    dialog.pn-mob-dialog {
+      position: fixed;
+      inset: auto 0 0 0;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100vw;
+      margin: 0;
+      border-radius: 20px 20px 0 0;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+    dialog.pn-mob-dialog { animation: mobSheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+  }
+
   /* Unified Restrained Global Toast (Light & Dark, Safe Above Mobile Dock) */
   .tp-global-toast {
     position: fixed;

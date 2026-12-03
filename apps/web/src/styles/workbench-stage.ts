@@ -63,17 +63,6 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
     html[data-theme="light"] .pn-mob-collected-tag {
       color: #047857; border-color: rgba(4, 120, 87, 0.36); background: rgba(16, 185, 129, 0.12);
     }
-    .pn-mob-dialog {
-      margin: auto 0 0 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0;
-      border: 1px solid var(--tp-border-strong); border-bottom: none;
-      background: var(--tp-bg-solid); color: var(--tp-ink); padding: 0.65rem 1.15rem 1.4rem;
-      box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.55); animation: mobSheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    html[data-theme="light"] .pn-mob-dialog { box-shadow: 0 -14px 36px rgba(15, 23, 42, 0.16); }
-    .pn-mob-dialog::backdrop {
-      background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(6px);
-    }
-    html[data-theme="light"] .pn-mob-dialog::backdrop { background: rgba(15, 23, 42, 0.28); }
     .pn-sheet-grabber {
       width: 38px; height: 4px; border-radius: 999px; background: var(--tp-border-strong);
       margin: 0 auto 0.75rem;
