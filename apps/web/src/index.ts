@@ -78,12 +78,14 @@ export type {
   DiscoverFeedQueryInput,
   AddUserMuteInput,
   ArticleReaderData,
+  AuthorWorkStateSummary,
   WriterPageDataResult,
   PublishArticleInput,
   PublishArticleResult,
 } from './data/repository.js';
 export type { WebUserProfile, LinkedOAuthAccount, OAuthProviderAvailability } from './persistence.js';
 export { fetchPublic, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorruptedText } from './persistence-net.js';
+export { collectInlineWorkCardKeys, extractWorkKeyFromCardUrl, resolveWorkForCard } from './utils/work-card-match.js';
 export { normalizeDateIso, calcReadingMinutes, networkErrorText } from './persistence-rss.js';
 export {
   t,

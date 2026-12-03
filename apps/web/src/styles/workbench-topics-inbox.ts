@@ -93,6 +93,7 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   .pn-topic-card-bar {
     grid-column: 2; grid-row: 1;
     display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.55rem;
+    padding: 0 0 0.72rem; border-bottom: 1px solid var(--tp-border);
   }
   .pn-topic-card-bar-actions {
     display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; margin-left: auto;
@@ -241,4 +242,8 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
     height: 34px; padding: 0 0.65rem; font-size: 0.8rem; border-radius: 8px;
   }
 
-${WORKBENCH_TIMELINE_INBOX_CSS}`;
+${WORKBENCH_TIMELINE_INBOX_CSS}
+  .pn-edit-footer.pn-topic-edit-footer {
+    grid-column: 2; grid-row: 3;
+    padding: 0.85rem 0 0.25rem;
+  }`;

@@ -2,7 +2,14 @@ import { escapeHtml } from '@touched/widgets';
 import { makeEditorialCoverDataUri, type DemoTopic, type DemoUserState } from '../data.js';
 import { workImageUrl, cleanWorkTitle, t, getSystemList, localizedWorkTitle, localizedCreator, getRatingSemanticLabel, getCategoryBadgeLabel } from '../i18n.js';
 import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
-import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalCreator,
+  resolvePersonalNsfw,
+  resolvePersonalSubtype,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { renderPosterCard } from './cards.view.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { buildDiscourseExportPayload } from '../utils/discourse-markdown.js';
@@ -122,7 +129,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
   const stageFullTitle = localizedWorkTitle(stageWork) || stageState.workTitle;
   const stageDisplayTitle = resolvePersonalTitle(stageState, cleanWorkTitle(stageFullTitle));
   const stageCat = resolvePersonalCategory(stageState, stageWork);
-  const stageSubtype = stageCat === (stageWork?.category || stageState.category) ? stageState.subtype : undefined;
+  const stageSubtype = resolvePersonalSubtype(stageState, stageWork);
   const stageCoverSrc = resolvePersonalCoverUrl({ customCoverUrl: stageState.customCoverUrl, globalCoverUrl: stageWork.coverUrl, isOwner }) || makeEditorialCoverDataUri(stageDisplayTitle, stageCat.toUpperCase());
   const nsfwLabels = { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') };
   const stageNsfw = resolvePersonalNsfw({ state: stageState, work: stageWork, isOwner });
@@ -172,7 +179,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
   };
   const stageSourceRefs = filterPublicSourceRefs(stageWork.sourceRefs, { includeUnverified: isOwner });
   const stageCatText = getCategoryBadgeLabel(stageCat, stageSubtype).trim();
-  const stageCreatorText = localizedCreator(stageWork).trim();
+  const stageCreatorText = (resolvePersonalCreator(stageState, stageWork, localizedCreator(stageWork)) || '').trim();
   const stageUpdatedText = formatEditorialDate(stageState.updatedAt).trim();
   const showDotCreator = Boolean(stageCatText && stageCreatorText);
   const showDotUpdated = Boolean((stageCatText || stageCreatorText) && stageUpdatedText);

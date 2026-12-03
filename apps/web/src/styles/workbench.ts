@@ -166,7 +166,8 @@ const WORKBENCH_RESPONSIVE_CSS = `
       order: 0; grid-column: auto; grid-row: auto;
       display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end;
       box-sizing: border-box; width: auto; align-self: stretch;
-      margin-top: -0.85rem; margin-bottom: -0.2rem; padding-bottom: 0.36rem;
+      margin-top: -0.85rem; margin-bottom: -0.2rem; padding-bottom: 0.48rem;
+      border-bottom: 1px solid var(--tp-border);
     }
     .pn-topic-card-bar .pn-topic-save-rank-btn {
       display: none !important;

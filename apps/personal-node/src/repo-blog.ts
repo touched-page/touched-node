@@ -1,6 +1,8 @@
 import {
   calcReadingMinutes,
   codePointLength,
+  collectInlineWorkCardKeys,
+  getSystemList,
   httpUrl,
   POST_MARKDOWN_MAX,
   POST_SUMMARY_MAX,
@@ -34,16 +36,39 @@ export function createBlogOperations(db: PersonalNodeDb) {
       const article = snap.articles.find(a => a.id === (artRow.slug || artRow.id));
       if (!article) return null;
       const work = article.workId ? (snap.worksMap[article.workId] ?? null) : null;
+      const workKeyAliases: Record<string, string> = {};
+      const inlineWorkIds: string[] = [];
+      for (const rawKey of collectInlineWorkCardKeys(article.contentMarkdown || '')) {
+        let matchedRow = snap.workRowByPublicId.get(rawKey) ?? snap.workRowByInternalId.get(rawKey);
+        if (!matchedRow) {
+          const found = await findWorkRowByAnyKey(db, rawKey);
+          if (found) matchedRow = found.row;
+        }
+        if (matchedRow) {
+          const canonicalKey = matchedRow.public_id;
+          if (rawKey !== canonicalKey) workKeyAliases[rawKey] = canonicalKey;
+          inlineWorkIds.push(canonicalKey);
+        }
+      }
+      for (const matchedWork of resolveArticleLinkedWorks(snap.worksMap, article.contentMarkdown || '', article.workId, article.workIds ?? [], workKeyAliases)) {
+        inlineWorkIds.push(matchedWork.id);
+      }
       const authorWorkStates: NonNullable<ArticleReaderData['authorWorkStates']> = {};
-      for (const wid of new Set([article.workId, ...(article.workIds ?? [])].filter(Boolean))) {
+      for (const wid of new Set([article.workId, ...(article.workIds ?? []), ...inlineWorkIds].filter(Boolean))) {
         const st = snap.stateByPublicWorkId.get(wid);
-        if (!st || (st.visibility === 'private' && !isOwner)) continue;
+        const sysList = st ? getSystemList(st) : undefined;
+        if (!st || (!isOwner && (st.visibility === 'private' || sysList === 'archive'))) continue;
         authorWorkStates[wid] = {
           rating: st.rating,
-          systemList: st.systemList,
+          systemList: sysList,
           statusText: st.statusText,
           partContext: st.partContext,
           summaryNote: st.summaryNote || undefined,
+          visibility: st.visibility,
+          customTitle: st.customTitle,
+          customCoverUrl: st.customCoverUrl,
+          customCategory: st.customCategory,
+          customNsfw: typeof st.customNsfw === 'boolean' ? st.customNsfw : undefined,
         };
       }
       const avatars: Record<string, string> = snap.owner.avatarUrl
@@ -59,6 +84,7 @@ export function createBlogOperations(db: PersonalNodeDb) {
           avatarUrl: snap.owner.avatarUrl || undefined,
         },
         authorWorkStates,
+        ...(Object.keys(workKeyAliases).length > 0 ? { workKeyAliases } : {}),
         viewerFollowingAuthor: false,
         worksMap: snap.worksMap,
         tierLabels: snap.owner.tierLabels,

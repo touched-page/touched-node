@@ -237,6 +237,9 @@ export interface DemoUserState {
   sortTitle?: string;
   customTitle?: string;
   customCategory?: WorkCategory;
+  customSubtype?: string | null;
+  customCreator?: string | null;
+  customReleaseYear?: number | null;
   customNsfw?: boolean | null;
   customCoverUrl?: string;
   customBackdropUrl?: string;
@@ -284,12 +287,8 @@ export function isQualifyingReviewState(
   st: Pick<DemoUserState, 'systemList' | 'rating' | 'summaryNote'>,
 ): boolean {
   const sys = getSystemList(st as DemoUserState);
-  if (sys === 'archive') return false;
-  const hasNote = Boolean((st.summaryNote || '').trim());
-  const hasRating =
-    (typeof st.rating === 'number' && st.rating >= 1 && st.rating <= 5) ||
-    /^[1-5]$/.test(sys);
-  return hasNote || hasRating;
+  if (sys === 'ready' || sys === 'archive') return false;
+  return typeof st.rating === 'number' && st.rating >= 1 && st.rating <= 5;
 }
 
 export interface CommunityWorkTag {

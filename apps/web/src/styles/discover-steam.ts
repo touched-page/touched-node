@@ -32,7 +32,7 @@ export const DISCOVER_STEAM_CSS = `
   }
   .tp-feed-action-headline {
     display: block;
-    line-height: 1.44;
+    line-height: 1.32;
     overflow-wrap: anywhere;
   }
   .tp-feed-action-headline > strong,
@@ -47,8 +47,9 @@ export const DISCOVER_STEAM_CSS = `
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.35rem 0.45rem;
-    margin-top: 0.24rem;
+    gap: 0.3rem 0.45rem;
+    margin-top: 0.15rem;
+    line-height: 1.2;
     min-width: 0;
   }
   .tp-feed-review-subline .rating {
@@ -101,8 +102,15 @@ export const DISCOVER_STEAM_CSS = `
     font-variant-numeric: tabular-nums;
     margin-top: 0.22rem;
   }
+  .tp-steam-review-card .tp-review-card-content {
+    margin-top: 0;
+  }
+  .tp-steam-review-card .feed-media-copy > .impression-body:first-child,
+  .tp-steam-review-card .feed-media-copy > .tp-review-lead:first-child {
+    margin-top: 0;
+  }
   .tp-card-expand-wrap > .tp-review-card-footer {
-    margin-top: 0.55rem;
+    margin-top: 0.5rem;
     width: 100%;
   }
   .tp-review-card-footer.has-right-action {

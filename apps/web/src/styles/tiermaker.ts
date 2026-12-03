@@ -175,22 +175,6 @@ export const TIERMAKER_CSS = `
     align-items: center; min-height: calc(var(--tm-poster-h, 104px) + 20px) !important; border-radius: 0;
     transition: min-height 0.18s ease, padding 0.18s ease;
   }
-  /* Collapsed empty dropzones (~50px) on Owner Draggable TierMaker so all 5 tiers fit 1440×900 at 100% scale */
-  .tm-board .tm-row.is-empty {
-    min-height: 50px;
-  }
-  .tm-board .tm-row.is-empty .tm-label {
-    padding: 6px 8px; gap: 0.22rem;
-  }
-  .tm-board .tm-row.is-empty .tm-tier-name {
-    min-height: 22px; padding: 2px 0.55rem; font-size: 0.74rem;
-  }
-  .tm-board .tm-row.is-empty .tm-label-sub {
-    font-size: 0.6875rem; opacity: 0.78;
-  }
-  .tm-board .tm-row.is-empty .tm-track.poster-grid {
-    min-height: 50px !important; padding: 6px 14px !important;
-  }
   .tm-board .tm-row:not(.is-expanded) .tm-track.poster-grid { flex-wrap: nowrap !important; overflow: hidden !important; }
   .tm-board .tm-row:not(.is-expanded) .tm-track.poster-grid::-webkit-scrollbar { display: none; }
   .tm-board .tm-row .tm-track.poster-grid > .poster-card {

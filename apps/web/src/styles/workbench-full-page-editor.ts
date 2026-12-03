@@ -5,7 +5,7 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   }
   .pn-edit-card-bar {
     display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between;
-    gap: 0.75rem; padding: 0.95rem 1.5rem 0; border-bottom: none;
+    gap: 0.75rem; padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--tp-border);
   }
   .pn-edit-card-bar-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
   .pn-edit-card-bar-right { display: inline-flex; align-items: center; gap: 0.55rem; flex-shrink: 0; margin-left: auto; }
@@ -151,7 +151,7 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   }
 
   .pn-edit-panel {
-    display: flex; flex-direction: column; padding: 0.45rem 1.5rem 1.35rem;
+    display: flex; flex-direction: column; padding: 1.15rem 1.5rem 1.35rem;
   }
   .pn-edit-panel[hidden] {
     display: none !important;

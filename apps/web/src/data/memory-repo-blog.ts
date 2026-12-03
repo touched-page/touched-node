@@ -2,7 +2,9 @@ import { t } from '../i18n.js';
 import { resolveArticleLinkedWorks } from '../persistence.js';
 import { stripArticlePlainText } from '../utils/article-text.js';
 import { codePointLength, POST_MARKDOWN_MAX, POST_SUMMARY_MAX, POST_TITLE_MAX, URL_MAX } from '../utils/limits.js';
+import { collectInlineWorkCardKeys } from '../utils/work-card-match.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
+import { getSystemList } from './types.js';
 import type {
   ArticleReaderData,
   PublishArticleInput,
@@ -26,7 +28,10 @@ const ARTICLE_ALIASES: Record<string, string> = {
   'art-calvino-1': 'art-cities-1',
 };
 
-export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
+export function createMemoryBlogMethods(
+  store: WebStoreInstance,
+  mergedAliases: Map<string, string> = new Map(),
+): BlogMethods {
   const studies = store.state.studiesByHandle;
   const works = store.state.works;
   const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -44,18 +49,36 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
       const work = art.workId && Object.hasOwn(works, art.workId) ? works[art.workId] : null;
       const authorStudy = Object.hasOwn(studies, art.userHandle) ? studies[art.userHandle] : null;
 
+      const isAuthorViewer = viewerHandle === art.userHandle;
+      const workKeyAliases: Record<string, string> = {};
+      for (const rawKey of collectInlineWorkCardKeys(art.contentMarkdown || '')) {
+        if (!Object.hasOwn(works, rawKey) && mergedAliases.has(rawKey)) {
+          let cursor = rawKey;
+          for (let hop = 0; hop < 10 && mergedAliases.has(cursor); hop++) {
+            cursor = mergedAliases.get(cursor)!;
+          }
+          if (Object.hasOwn(works, cursor)) workKeyAliases[rawKey] = cursor;
+        }
+      }
       const authorWorkStates: NonNullable<ArticleReaderData['authorWorkStates']> = {};
       if (authorStudy) {
-        const linkedIds = new Set([art.workId, ...(art.workIds ?? [])].filter(Boolean));
+        const inlineWorks = resolveArticleLinkedWorks(works, art.contentMarkdown || '', art.workId, art.workIds ?? [], workKeyAliases);
+        const linkedIds = new Set([art.workId, ...(art.workIds ?? []), ...inlineWorks.map(w => w.id)].filter(Boolean));
         for (const st of authorStudy.states) {
           if (!linkedIds.has(st.workId)) continue;
-          if (st.visibility === 'private' && viewerHandle !== art.userHandle) continue;
+          const sysList = getSystemList(st);
+          if (!isAuthorViewer && (st.visibility === 'private' || sysList === 'archive')) continue;
           authorWorkStates[st.workId] = {
             rating: st.rating,
-            systemList: st.systemList,
+            systemList: sysList,
             statusText: st.statusText,
             partContext: st.partContext,
             summaryNote: st.summaryNote || undefined,
+            visibility: st.visibility,
+            customTitle: st.customTitle,
+            customCoverUrl: st.customCoverUrl,
+            customCategory: st.customCategory,
+            customNsfw: typeof st.customNsfw === 'boolean' ? st.customNsfw : undefined,
           };
         }
       }
@@ -81,6 +104,7 @@ export function createMemoryBlogMethods(store: WebStoreInstance): BlogMethods {
             }
           : null,
         authorWorkStates,
+        ...(Object.keys(workKeyAliases).length > 0 ? { workKeyAliases } : {}),
         viewerFollowingAuthor,
         worksMap: { ...works },
         tierLabels: authorStudy?.tierLabels,

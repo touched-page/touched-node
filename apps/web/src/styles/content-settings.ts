@@ -136,8 +136,9 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
     color: var(--tp-ink-secondary); font-size: 0.8rem;
   }
   .tp-meta-status {
-    display: inline-flex; align-items: center; height: 22px; padding: 0 0.54rem;
-    border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-badge-h, 22px); padding: 0 0.54rem;
+    border-radius: 999px; font-size: 0.74rem; font-weight: 600; line-height: 1; white-space: nowrap;
     background: var(--tp-bg-inset); color: var(--tp-ink-secondary); border: 1px solid var(--tp-border);
   }
   .tp-meta-status.is-ok {

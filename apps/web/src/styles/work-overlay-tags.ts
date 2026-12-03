@@ -77,6 +77,12 @@ export const WORK_OVERLAY_TAGS_CSS = `  /* Community Consensus #tag Pills on /wo
   .pn-edit-nsfw-field .tp-custom-select-form {
     max-width: calc(50% - 0.45rem);
   }
+  .pn-edit-subtype-custom-wrap {
+    margin-top: 0.42rem;
+  }
+  .pn-edit-subtype-custom-wrap[hidden] {
+    display: none !important;
+  }
   .pn-edit-global-meta-sec {
     margin-bottom: 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--tp-border);
     display: flex; flex-direction: column; gap: 0.75rem;

@@ -252,7 +252,7 @@ export function renderFootprintCard(
 ): string {
   const showWorkTitle = options.showWorkTitle ?? true;
   const tierLabel = fp.ratingAtLog ? getRatingSemanticLabel(fp.ratingAtLog) : undefined;
-  const { statusText, showFallback } = resolveFootprintBadges(fp, tierLabel, t('saved4'));
+  const { statusText } = resolveFootprintBadges(fp, tierLabel);
   const work = worksMap[fp.workId];
   const nsfw = isWorkNsfw(work);
   const nc = buildNsfwCoverPresentation(nsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
@@ -285,7 +285,7 @@ export function renderFootprintCard(
         <div class="tp-card-meta-main">
           <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
             <strong><a href="/@${escapeHtml(fp.userHandle)}" style="color:var(--tp-ink);font-size:0.9rem;">${escapeHtml(cleanPersonName(localizedPersonName(fp.userName, fp.userHandle)))}<span class="sr-only"> ${escapeHtml(localizedPersonName(fp.userName, fp.userHandle))}</span></a></strong>
-            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
             ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
           </div>
           <span style="font-size:0.74rem;color:var(--tp-ink-muted);margin-top:0.15rem;">${escapeHtml(formatEditorialDate(fp.createdAt))}</span>
@@ -316,7 +316,7 @@ export function renderFootprintCard(
 }
 export function renderHomeTimelineItem(fp: DemoFootprint, worksMap: Record<string, DemoWork>): string {
   const tierLabel = fp.ratingAtLog ? getRatingSemanticLabel(fp.ratingAtLog) : undefined;
-  const { statusText, showFallback } = resolveFootprintBadges(fp, tierLabel, t('saved4'));
+  const { statusText } = resolveFootprintBadges(fp, tierLabel);
   const work = worksMap[fp.workId];
   const fullTitle = localizedWorkTitle(work) || fp.workTitle;
   const clean = cleanWorkTitle(fullTitle);
@@ -328,7 +328,7 @@ export function renderHomeTimelineItem(fp: DemoFootprint, worksMap: Record<strin
       <div class="gh-timeline-meta">
         <span class="badge-mono">${escapeHtml(formatEditorialDate(fp.createdAt))}</span>
         ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
-        ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+        ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
         ${privHtml}
       </div>
        <div><a href="/works/${escapeHtml(fp.workId)}" class="gh-timeline-work">${wrapWorkTitleHtml(escapeHtml(clean), sr)}</a>${renderNsfwBadgeHtml(isWorkNsfw(work))}</div>

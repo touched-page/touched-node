@@ -20,6 +20,7 @@ export function workImageUrl(url?: string | null, isNsfw?: boolean | null): stri
 import {
   type WorkCategory,
   escapeHtml,
+  getSubtypeLabel as baseSubtypeLabel,
   getCategoryBadgeLabel as baseCategoryBadgeLabel,
   getRatingSemanticLabel as baseRatingSemanticLabel,
   renderRatingStars as baseRenderRating,
@@ -68,6 +69,7 @@ export const renderRatingStars = (rating?: number) => {
     `<span class="rating-score" data-tier="${rating}">${escapeHtml(customLabel)}<span class="sr-only"> ${escapeHtml(baseLabel)}</span></span>`,
   );
 };
+export const getSubtypeLabel = (subtype?: string | null) => baseSubtypeLabel(subtype, currentLocale());
 export const getCategoryBadgeLabel = (category: WorkCategory, subtype?: string | null) => baseCategoryBadgeLabel(category, subtype, currentLocale());
 export const renderWorkCardMarkup = (props: Parameters<typeof baseRenderWorkCard>[0] & { isNsfw?: boolean }) => {
   const { isNsfw, ...cardProps } = props;

@@ -7,7 +7,6 @@ import {
   getSystemList,
   httpUrl,
   isArticleNsfw,
-  isQualifyingReviewState,
   isWorkNsfw,
   normalizeNsfwMode,
   normalizeTopicVisibility,
@@ -303,7 +302,15 @@ export class PersonalNodeRepository implements WebRepository {
       tierLabels: snap.owner.tierLabels,
       articles: snap.articles.filter(a => a.visibility !== 'private' && (!a.workId || !privateWorkIds.has(a.workId))),
       marks: snap.study.states
-        .filter(st => st.visibility !== 'private' && getSystemList(st) !== 'archive' && isQualifyingReviewState(st))
+        .filter(
+          st =>
+            st.visibility !== 'private' &&
+            getSystemList(st) !== 'ready' &&
+            getSystemList(st) !== 'archive' &&
+            typeof st.rating === 'number' &&
+            st.rating >= 1 &&
+            st.rating <= 5,
+        )
         .map(st => ({
           id: st.id, workId: st.workId, workTitle: snap.worksMap[st.workId]?.primaryTitle || st.workTitle,
           rating: st.rating, statusText: sanitizeEditorialStatus(st.statusText), note: (st.summaryNote || '').trim(),
@@ -327,7 +334,15 @@ export class PersonalNodeRepository implements WebRepository {
       preferredLanguage: snap.owner.preferredLanguage,
       tierLabels: snap.owner.tierLabels,
       reviews: snap.study.states
-        .filter(st => st.visibility !== 'private' && getSystemList(st) !== 'archive' && isQualifyingReviewState(st))
+        .filter(
+          st =>
+            st.visibility !== 'private' &&
+            getSystemList(st) !== 'ready' &&
+            getSystemList(st) !== 'archive' &&
+            typeof st.rating === 'number' &&
+            st.rating >= 1 &&
+            st.rating <= 5,
+        )
         .map(st => {
           const w = snap.worksMap[st.workId];
           return {

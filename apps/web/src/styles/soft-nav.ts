@@ -146,8 +146,10 @@ export const SOFT_NAV_CSS = `
   }
 
   .tp-skel-shell { width: 100%; max-width: 1080px; margin: 0 auto; min-width: 0; overflow-x: hidden; }
-  .tp-skel-library, .tp-skel-blog { max-width: 1320px; }
-  .tp-skel-work { max-width: 980px; }
+  .tp-skel-library, .tp-skel-blog, .tp-skel-profile { max-width: 1320px; margin: 0 auto; }
+  .tp-skel-article { max-width: 1060px; margin: 0 auto; }
+  .tp-skel-settings { max-width: 1020px; margin: 0 auto; }
+  .tp-skel-work, .tp-skel-topic { max-width: 960px; margin: 0 auto; }
   .tp-skel-card {
     background: var(--tp-skel-card-bg); border: 1px solid var(--tp-skel-card-border);
     box-shadow: var(--tp-skel-card-shadow); border-radius: 14px; padding: 1rem 1.05rem;
@@ -184,12 +186,12 @@ export const SOFT_NAV_CSS = `
   .tp-skel-poster.is-sm { width: 56px; height: 84px; border-radius: 7px; }
   .tp-skel-poster.is-md { width: 80px; height: 120px; border-radius: 9px; }
   .tp-skel-poster.is-hero { width: 168px; height: 252px; border-radius: 12px; }
-  .tp-skel-work .tp-skel-poster.is-hero { width: 220px; height: 330px; }
+  .tp-skel-work .tp-skel-poster.is-hero { width: 240px; height: 360px; border-radius: 14px; }
   .tp-skel-poster.is-grid { width: 100%; aspect-ratio: 2 / 3; border-radius: 9px; }
-  .tp-skel-poster.is-strip { width: 112px; height: 168px; border-radius: 10px; }
+  .tp-skel-poster.is-strip { width: 100%; max-width: 204px; height: auto; aspect-ratio: 2 / 3; border-radius: 10px; }
 
   /* 1. Discover 2-Column Skeleton */
-  .tp-skel-discover { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; align-items: start; }
+  .tp-skel-discover { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.75rem; align-items: start; }
   .tp-skel-discover-main { display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; }
   .tp-skel-mob-search { display: none; width: 100%; height: 36px; border-radius: 10px; }
   .tp-skel-filter-row {
@@ -206,7 +208,7 @@ export const SOFT_NAV_CSS = `
   .tp-skel-mob-only { display: none; }
   .tp-skel-desk-only { display: block; }
   .tp-skel-workbench, .tp-skel-blog-grid {
-    display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.35rem; align-items: start;
+    display: grid; grid-template-columns: 284px minmax(0, 1fr); gap: 1.15rem; align-items: start;
   }
   .tp-skel-sidebar {
     display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem;
@@ -226,16 +228,37 @@ export const SOFT_NAV_CSS = `
   }
 
   /* 4. Space Profile Skeleton */
-  .tp-skel-profile { display: flex; flex-direction: column; gap: 1.15rem; }
-  .tp-skel-profile-head { display: flex; flex-direction: column; gap: 0.9rem; }
-  .tp-skel-profile-top { display: flex; align-items: center; gap: 0.9rem; }
+  .tp-skel-profile { display: flex; flex-direction: column; gap: 1.5rem; }
+  .tp-skel-profile-head {
+    display: grid; grid-template-columns: 396px minmax(0, 1fr); gap: 1.75rem;
+    align-items: stretch; padding: 1.35rem 1.5rem; border-radius: 20px;
+  }
+  .tp-skel-profile-id-col {
+    display: flex; flex-direction: column; gap: 0.85rem; padding-right: 1.5rem;
+    border-right: 1px solid var(--tp-border); min-width: 0;
+  }
+  .tp-skel-profile-about-col {
+    display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; justify-content: center;
+  }
+  .tp-skel-profile-top { display: flex; align-items: center; gap: 0.85rem; }
   .tp-skel-profile-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.48rem; }
-  .tp-skel-strip { display: flex; gap: 0.75rem; overflow: hidden; }
+  .tp-skel-strip {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.15rem;
+    width: 100%; justify-items: center; margin: 0 auto;
+  }
+  .tp-skel-profile-split {
+    display: grid; grid-template-columns: 3fr 7fr; gap: 2.35rem; align-items: start;
+  }
+  .tp-skel-profile-timeline {
+    display: flex; flex-direction: column; gap: 1rem; padding-left: 1rem;
+    border-left: 1.5px solid var(--tp-border);
+  }
+  .tp-skel-profile-tl-item { display: flex; flex-direction: column; gap: 0.42rem; }
 
   /* 5. Work Detail Skeleton */
   .tp-skel-work { display: flex; flex-direction: column; gap: 1.25rem; }
   .tp-skel-work-hero {
-    display: flex; align-items: flex-start; gap: 1.65rem; padding: 0.5rem 0 1.25rem;
+    display: flex; align-items: flex-start; gap: 2.25rem; padding: 0.5rem 0 1.25rem;
     border-bottom: 1px solid var(--tp-border);
   }
   .tp-skel-work-hero-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.72rem; padding-top: 0.35rem; }
@@ -244,29 +267,42 @@ export const SOFT_NAV_CSS = `
 
   /* 6. Article Reader Skeleton */
   .tp-skel-article-col {
-    max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.85rem; padding-top: 0.5rem;
+    width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.85rem; padding-top: 0.5rem;
   }
   .tp-skel-article-author { padding: 0.35rem 0 0.9rem; border-bottom: 1px solid var(--tp-border); }
   .tp-skel-para { display: flex; flex-direction: column; gap: 0.58rem; padding-top: 0.45rem; }
 
   /* 7. Topic Share Page Skeleton */
-  .tp-skel-topic { display: flex; flex-direction: column; gap: 1.1rem; max-width: 920px; }
-  .tp-skel-topic-head { display: flex; align-items: center; gap: 1.15rem; }
+  .tp-skel-topic { display: flex; flex-direction: column; gap: 1.15rem; }
+  .tp-skel-topic-head { display: flex; align-items: center; gap: 1.35rem; padding: 1.35rem 1.5rem; border-radius: 18px; }
   .tp-skel-mosaic { width: 128px; height: 128px; border-radius: 14px; flex-shrink: 0; }
   .tp-skel-topic-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.65rem; }
   .tp-skel-track-row { display: flex; align-items: flex-start; gap: 0.95rem; }
 
   /* 8. Settings Skeleton */
   .tp-skel-settings-mob { display: none; }
-  .tp-skel-settings-desk { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .tp-skel-settings-desk { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
   .tp-skel-settings-rail { display: flex; flex-direction: column; gap: 0.48rem; }
   .tp-skel-settings-panel { display: flex; flex-direction: column; gap: 1rem; }
   .tp-skel-form-row { display: flex; flex-direction: column; gap: 0.45rem; }
+
+  @media (max-width: 1180px) {
+    .tp-skel-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.1rem; }
+    .tp-skel-strip > :nth-child(n+6) { display: none; }
+  }
+
+  @media (max-width: 960px) {
+    .tp-skel-profile-head { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.1rem 1.15rem; }
+    .tp-skel-profile-id-col { padding-right: 0; border-right: none; padding-bottom: 0.85rem; border-bottom: 1px solid var(--tp-border); }
+    .tp-skel-profile-split { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  }
 
   @media (max-width: 860px) {
     .tp-skel-discover { grid-template-columns: minmax(0, 1fr); }
     .tp-skel-discover-rail { display: none; }
     .tp-skel-mob-search { display: block; }
+    .tp-skel-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .tp-skel-strip > :nth-child(n+5) { display: none; }
     .tp-skel-settings-desk { display: none; }
     .tp-skel-settings-mob { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 2rem; }
     .tp-skel-settings-acct { display: flex; align-items: center; gap: 0.85rem; }
@@ -287,9 +323,13 @@ export const SOFT_NAV_CSS = `
     .tp-skel-work-hero { flex-direction: column; align-items: flex-start; gap: 0.95rem; padding: 0 0 1rem; }
     .tp-skel-work-hero-meta { width: 100%; padding-top: 0; }
     .tp-skel-poster.is-hero,
-    .tp-skel-work .tp-skel-poster.is-hero { width: 118px; height: 177px; }
+    .tp-skel-work .tp-skel-poster.is-hero { width: 118px; height: 177px; border-radius: 10px; }
     .tp-skel-work-grid { grid-template-columns: minmax(0, 1fr); }
+    .tp-skel-topic-head { padding: 1rem; gap: 0.95rem; border-radius: 14px; }
     .tp-skel-mosaic { width: 100px; height: 100px; }
-    .tp-skel-poster.is-strip { width: 96px; height: 144px; }
+    .tp-skel-profile { gap: 1.1rem; }
+    .tp-skel-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+    .tp-skel-strip > :nth-child(n+4) { display: none; }
+    .tp-skel-poster.is-strip { max-width: 118px; border-radius: 8px; }
   }
 `;

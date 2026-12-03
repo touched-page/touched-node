@@ -85,6 +85,9 @@ export interface WorkStateRow extends Record<string, unknown> {
   sort_title: string | null;
   custom_title?: string | null;
   custom_category?: string | null;
+  custom_subtype?: string | null;
+  custom_creator?: string | null;
+  custom_release_year?: number | null;
   custom_nsfw?: boolean | null;
   custom_cover_url: string | null;
   custom_backdrop_url: string | null;
@@ -296,6 +299,9 @@ export function mapUserState(row: WorkStateRow, work: DemoWork, primaryRef?: Dem
     sortTitle: row.sort_title || undefined,
     customTitle: row.custom_title || undefined,
     customCategory: row.custom_category ? normalizeCategory(row.custom_category) : undefined,
+    customSubtype: row.custom_subtype || undefined,
+    customCreator: row.custom_creator || undefined,
+    customReleaseYear: typeof row.custom_release_year === 'number' ? row.custom_release_year : null,
     customNsfw: typeof row.custom_nsfw === 'boolean' ? row.custom_nsfw : null,
     customCoverUrl: row.custom_cover_url || undefined,
     customBackdropUrl: row.custom_backdrop_url || undefined,

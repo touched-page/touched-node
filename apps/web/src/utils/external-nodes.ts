@@ -218,7 +218,7 @@ export function parseExternalTouchedPayload(raw: unknown, sourceUrl: string): Pa
         ? (obj.rating as 1 | 2 | 3 | 4 | 5)
         : null;
     const note = cleanStr(obj.note, 4000);
-    if (rating === null && !note) continue;
+    if (rating === null) continue;
     const updatedAt = normalizeIsoTimestamp(typeof obj.updatedAt === 'string' ? obj.updatedAt : '');
     const publicId = cleanStr(rawWork.publicId, 64);
     const sources = sanitizeSources(rawWork.sources);

@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import {
   generateShortId,
   getSystemList,
-  isQualifyingReviewState,
   parseSourceAlias,
   type DemoArticle,
   type DemoFootprint,
@@ -236,7 +235,14 @@ export async function loadFullSnapshot(db: PersonalNodeDb): Promise<LoadedNodeSn
     stateByInternalWorkId.set(row.work_id, mapped);
     stateByPublicWorkId.set(work.id, mapped);
     states.push(mapped);
-    if (getSystemList(mapped) !== 'archive' && isQualifyingReviewState(mapped)) {
+    const sys = getSystemList(mapped);
+    if (
+      sys !== 'ready' &&
+      sys !== 'archive' &&
+      typeof mapped.rating === 'number' &&
+      mapped.rating >= 1 &&
+      mapped.rating <= 5
+    ) {
       const fp = stateToFootprint(mapped, owner, work);
       footprints.push(fp);
       if (mapped.visibility !== 'private') {

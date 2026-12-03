@@ -10,6 +10,8 @@ import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
 import type { DefaultWorkVisibility } from '../utils/work-visibility.js';
 import type { AdminInviteCodeItem, CreateAdminInviteInput, CreateAdminInviteResult, RedeemInviteResult, RevokeAdminInviteResult } from '../utils/invite-codes.js';
+import type { ArticleReaderData, AuthorWorkStateSummary } from './article-reader-types.js';
+export type { ArticleReaderData, AuthorWorkStateSummary };
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
 import type { WorkMergeRepository } from './work-merge.js';
 export type { TopicPageData, TopicPageItemData };
@@ -354,25 +356,6 @@ export interface DiscoverFeedQueryInput {
 export type AddUserMuteInput =
   | { targetType: 'work'; workId: string }
   | { targetType: 'user'; handle: string };
-
-export interface AuthorWorkStateSummary {
-  rating?: number;
-  systemList?: DemoUserState['systemList'];
-  statusText?: string;
-  partContext?: string;
-  summaryNote?: string;
-}
-
-export interface ArticleReaderData {
-  article: DemoArticle;
-  work: DemoWork | null;
-  author: { handle: string; displayName: string; bio: string; avatarUrl?: string } | null;
-  authorWorkStates?: Record<string, AuthorWorkStateSummary>;
-  viewerFollowingAuthor?: boolean;
-  worksMap: Record<string, DemoWork>;
-  tierLabels?: CustomTierLabels;
-  avatars: Record<string, string>;
-}
 
 export type WriterPageDataResult =
   | { kind: 'not_found' }

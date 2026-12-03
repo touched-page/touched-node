@@ -48,20 +48,27 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
   }
 
   /* Connected OAuth Account Row — Unbind Action & Sole-Method Hint */
-  .tp-oauth-unbind-btn {
-    height: var(--tp-ctrl-xs);
-    min-height: var(--tp-ctrl-xs);
+  .tp-oauth-unbind-btn,
+  .tp-btn-outline.tp-btn-xs.tp-oauth-unbind-btn {
+    box-sizing: border-box;
+    height: var(--tp-badge-h, 22px);
+    min-height: var(--tp-badge-h, 22px);
     padding: 0 0.58rem;
     font-size: 0.74rem;
-    border-radius: 7px;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 999px;
   }
   .tp-oauth-unbind-btn:disabled,
-  .tp-oauth-unbind-btn:disabled:hover {
+  .tp-oauth-unbind-btn:disabled:hover,
+  .tp-btn-outline.tp-btn-xs.tp-oauth-unbind-btn:disabled,
+  .tp-btn-outline.tp-btn-xs.tp-oauth-unbind-btn:disabled:hover {
     border-color: var(--tp-border);
     color: var(--tp-ink-secondary);
   }
   .tp-oauth-sole-hint {
     margin: -0.14rem 0 0;
+    padding: 0 calc(0.65rem + 1px);
     font-size: 0.74rem;
     line-height: 1.48;
     color: var(--tp-ink-secondary);
@@ -386,6 +393,10 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     }
     .tp-oauth-account-top {
       gap: 0.42rem 0.55rem;
+    }
+    .tp-settings-shell .tp-oauth-account-top,
+    .tp-settings-shell .tp-oauth-sole-hint {
+      padding-inline: 0;
     }
     .tp-account-modal {
       width: min(92vw, 420px);

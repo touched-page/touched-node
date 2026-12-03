@@ -3,7 +3,14 @@ import { makeEditorialCoverDataUri, type DemoArticle, type DemoUserState, type D
 import { isQualifyingReviewState, stateToReview } from '../data/review-mapper.js';
 import { proxyImageUrl, workImageUrl, cleanWorkTitle, cleanPersonName, t, getSystemList, localizedPersonName, localizedWorkTitle, localizedCreator, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getAuthorMonogram, renderUserAvatarHtml, resolveUserAvatarUrl, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
-import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalCreator,
+  resolvePersonalNsfw,
+  resolvePersonalSubtype,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { renderArticleCard, renderPosterCard, renderHomeTimelineItem, computeHeatmapActivity, renderCheckinCalendarHtml, formatArticleDate, estimateReadingMinutes } from './cards.view.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
@@ -176,7 +183,10 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
       : isZeroOverlapDiscovery
         ? t('wave2.exploreUnseenGems', { handle: study.handle, count: unseenCount })
         : t('worksRatedInCommonWithSharedUnforgettableWorks', { viewerhandle: viewer.handle, overlaplength: overlap.length, sharedFavoriteslength: sharedFavorites.length, tier5Label: getBaseRatingSemanticLabel(5) || 'S' });
-    const recentReviews = [...study.footprints].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,4);
+    const recentReviews = [...study.footprints]
+      .filter(fp => typeof fp.ratingAtLog === 'number' && fp.ratingAtLog >= 1 && fp.ratingAtLog <= 5)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 4);
     const selectedWorkId = query.work || '';
     const defaultVisitorState =
       tier5States[0] ??
@@ -223,7 +233,8 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
               const fullTitle = localizedWorkTitle(w) || st.workTitle;
               const displayTitle = resolvePersonalTitle(st, cleanWorkTitle(fullTitle));
               const effCat = resolvePersonalCategory(st, w);
-              const effSubtype = effCat === (w?.category || st.category) ? st.subtype : undefined;
+              const effSubtype = resolvePersonalSubtype(st, w);
+              const effCreator = resolvePersonalCreator(st, w, w ? localizedCreator(w) : undefined) || '';
               const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle), effCat.toUpperCase());
               const globalNsfw = isWorkNsfw(w);
               const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner });
@@ -276,7 +287,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                   data-pn-has-backdrop="${hasBackdrop ? 'true' : 'false'}"
                   data-pn-tier-label="${escapeHtml(tLabel)}"
                   data-pn-status="${escapeHtml(stLabel)}"
-                  data-pn-creator="${escapeHtml(w ? localizedCreator(w) : '')}"
+                  data-pn-creator="${escapeHtml(effCreator)}"
                   data-pn-cat="${escapeHtml(getCategoryBadgeLabel(effCat, effSubtype))}"
                   data-pn-note="${escapeHtml(st.summaryNote)}"
                   data-pn-updated="${escapeHtml(formatEditorialDate(st.updatedAt))}"

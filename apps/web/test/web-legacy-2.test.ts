@@ -286,7 +286,7 @@ it('renders complete literary essays with inline work cards and a first-class bl
     expect(html).toContain('essay-quote');
     expect(html).toContain('伊苏林迪竹节虫出现在芦苇间时');
     expect(html).toContain('data-embedded-work-card');
-    expect(html).toContain('二周目 · 内陆帝国拉满');
+    expect(html).toContain('二周目通关');
     expect(html.indexOf('data-embedded-work-card')).toBeGreaterThan(html.indexOf('金·曷城的笔记本'));
     expect(html.indexOf('data-embedded-work-card')).toBeLessThan(html.indexOf('二、失败检定才是真正的人性入口'));
     expect(html).toContain('href="/@lin/rss.xml"');
@@ -471,7 +471,7 @@ it('isolates multi-user sessions and keeps gated marks and essays private', asyn
     const settings = await (await multiApp.request('/settings', { headers: { cookie: haruka } })).text();
     expect(settings).toContain('GitHub 高权重认证');
     expect(settings).toContain('已解锁公开发布');
-    await post('/works/disco-elysium/mark', { status: 'done', note: '遥的公开读书手记' }, haruka);
+    await post('/works/disco-elysium/mark', { status: 'done', rating: 5, note: '遥的公开读书手记' }, haruka);
     expect(await (await multiApp.request('/discover')).text()).toContain('遥的公开读书手记');
     const guest = await switchTo('guest');
     expect(await (await multiApp.request('/discover', { headers: { cookie: guest } })).text()).toContain('登录 / 注册');

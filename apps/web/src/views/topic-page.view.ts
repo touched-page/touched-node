@@ -25,7 +25,10 @@ import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../
 import {
   resolvePersonalCategory,
   resolvePersonalCoverUrl,
+  resolvePersonalCreator,
   resolvePersonalNsfw,
+  resolvePersonalReleaseYear,
+  resolvePersonalSubtype,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { buildTopicOpenGraph } from '../utils/opengraph.js';
@@ -173,7 +176,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
               const fullTitle = localizedWorkTitle(item.work) || item.work.primaryTitle;
               const cleanTitle = resolvePersonalTitle(item.ownerState, cleanWorkTitle(fullTitle));
               const effCat = resolvePersonalCategory(item.ownerState, item.work);
-              const effSubtype = effCat === item.work.category ? item.work.subtype : undefined;
+              const effSubtype = resolvePersonalSubtype(item.ownerState, item.work);
               const cov =
                 resolvePersonalCoverUrl({
                   customCoverUrl: item.ownerState?.customCoverUrl,
@@ -187,8 +190,9 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
               const workHref = `/works/${encodeURIComponent(item.workId)}`;
               const isPrivateItem = isOwner && item.ownerState?.visibility === 'private';
               const catLabel = getCategoryBadgeLabel(effCat, effSubtype);
-              const creatorLabel = localizedCreator(item.work).trim();
-              const yearLabel = item.work.releaseYear ? String(item.work.releaseYear) : '';
+              const creatorLabel = (resolvePersonalCreator(item.ownerState, item.work, localizedCreator(item.work)) || '').trim();
+              const yearNum = resolvePersonalReleaseYear(item.ownerState, item.work);
+              const yearLabel = yearNum ? String(yearNum) : '';
               const metaDetails = [catLabel, creatorLabel, yearLabel].filter(Boolean).join(' · ');
               const noteText = resolveNoteExcerpt(item);
               const inViewerLib = viewerLibSet.has(item.workId);

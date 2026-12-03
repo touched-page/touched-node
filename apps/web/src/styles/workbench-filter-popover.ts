@@ -12,10 +12,10 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     font-variant-numeric: tabular-nums; color: var(--tp-ink-secondary); line-height: 1; flex-shrink: 0;
   }
   .pn-sidebar-actions {
-    display: inline-flex; align-items: center; gap: 0.26rem; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 0.26rem; margin: 0; padding: 0; flex-shrink: 0;
   }
   .pn-sidebar-rank-btn {
-    height: 32px; padding: 0 0.54rem; border-radius: 8px;
+    box-sizing: border-box; height: 32px; padding: 0 0.54rem; margin: 0; border-radius: 8px;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.34rem;
     font-family: var(--tp-font-sans); font-size: 0.76rem; font-weight: 600; line-height: 1;
     white-space: nowrap; text-decoration: none; cursor: pointer;
@@ -36,7 +36,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.2);
   }
   .pn-sidebar-add-btn {
-    width: 32px; height: 32px; padding: 0; border-radius: 8px; flex-shrink: 0;
+    box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 8px; flex-shrink: 0;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: var(--tp-btn-solid-bg); color: #FFFFFF;
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -56,7 +56,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
   .pn-sidebar-ghost-btn {
-    width: 32px; height: 32px; padding: 0; border-radius: 8px; flex-shrink: 0;
+    box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 8px; flex-shrink: 0;
     border: 1px solid transparent; background: transparent; color: var(--tp-ink-secondary);
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; text-decoration: none;

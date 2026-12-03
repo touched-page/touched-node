@@ -36,9 +36,7 @@ function parseSortTime(raw: string): number {
 }
 
 function isQualifyingRssMark(mark: RssMarkItem): boolean {
-  const hasRating = typeof mark.rating === 'number' && mark.rating >= 1 && mark.rating <= 5;
-  const hasNote = Boolean((mark.note || '').trim());
-  return hasRating || hasNote;
+  return typeof mark.rating === 'number' && mark.rating >= 1 && mark.rating <= 5;
 }
 
 export function renderRssFeedXml(
@@ -68,11 +66,10 @@ export function renderRssFeedXml(
       for (const mark of data.marks) {
         if (!isQualifyingRssMark(mark)) continue;
         const cleanTitle = cleanWorkTitle(mark.workTitle);
-        const tierLabel = mark.rating
-          ? (data.tierLabels?.[String(mark.rating) as '5'] || getRatingSemanticLabel(mark.rating))
-          : undefined;
+        const tierLabel = data.tierLabels?.[String(mark.rating) as '5'] || getRatingSemanticLabel(mark.rating);
         const cleanStatus = sanitizeEditorialStatus(mark.statusText);
-        const badgePrefix = tierLabel || cleanStatus || t('saved');
+        const badgePrefix = tierLabel || cleanStatus;
+        if (!badgePrefix) continue;
         const itemTitle = `[${badgePrefix}] 《${cleanTitle}》`;
         const workUrl = `${origin}/works/${encodeURIComponent(mark.workId)}`;
         const guid = mark.kind === 'log'

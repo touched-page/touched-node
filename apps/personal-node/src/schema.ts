@@ -75,6 +75,9 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
     sort_title TEXT,
     custom_title TEXT,
     custom_category TEXT,
+    custom_subtype TEXT,
+    custom_creator TEXT,
+    custom_release_year INTEGER,
     custom_nsfw BOOLEAN,
     custom_cover_url TEXT,
     custom_backdrop_url TEXT,
@@ -171,6 +174,9 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
   `ALTER TABLE node_config ADD COLUMN IF NOT EXISTS default_work_visibility TEXT NOT NULL DEFAULT 'public'`,
   `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_title TEXT`,
   `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_category TEXT`,
+  `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_subtype TEXT`,
+  `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_creator TEXT`,
+  `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_release_year INTEGER`,
   `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_nsfw BOOLEAN`,
 ];
 

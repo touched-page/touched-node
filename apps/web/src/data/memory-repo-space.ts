@@ -269,9 +269,10 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
       >();
       for (const study of Object.values(studies)) {
         for (const st of study.states) {
-          if (st.visibility === 'private' || getSystemList(st) === 'archive' || !showWork(st.workId)) continue;
-          const existing = byWork.get(st.workId);
+          const sys = getSystemList(st);
           const hasRating = typeof st.rating === 'number' && st.rating >= 1 && st.rating <= 5;
+          if (st.visibility === 'private' || sys === 'archive' || sys === 'ready' || !hasRating || !showWork(st.workId)) continue;
+          const existing = byWork.get(st.workId);
           if (!existing) {
             byWork.set(st.workId, {
               count: 1,

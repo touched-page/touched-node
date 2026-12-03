@@ -11,16 +11,12 @@ import {
   isQualifyingReviewState,
   isWorkNsfw,
   matchesWorkSearchQuery,
-  parseCustomCategory,
-  parseCustomNsfwMode,
   parseLangFilter,
   passesPublicCatalogSourceGate,
   resolveMediaTypeSelection,
   REVIEW_NOTE_MAX_WEIGHT,
-  SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
   t,
-  truncateCodePoints,
   URL_MAX,
   weightedTextLength,
   WORK_TITLE_MAX,
@@ -54,6 +50,7 @@ import {
   type WorkRow,
   type WorkStateRow,
 } from './repo-types.js';
+import { applyWorkStateOverlayColumns, resolveCaptureOverlayFields } from './repo-work-edit-overlay.js';
 import { upsertWorkAndSource, upsertWorkState } from './repo-work-upsert.js';
 
 export { upsertWorkAndSource, upsertWorkState };
@@ -92,6 +89,9 @@ export interface ExtensionCaptureInput {
   sortTitle?: string | null;
   customTitle?: string | null;
   customCategory?: string | null;
+  customSubtype?: string | null;
+  customCreator?: string | null;
+  customReleaseYear?: number | null;
   customNsfw?: boolean | null;
   customCoverUrl?: string | null;
   customBackdropUrl?: string | null;
@@ -363,21 +363,9 @@ export function createWorksOperations(db: PersonalNodeDb) {
         allowComments: input.allowComments,
         language: input.language ?? owner.preferredLanguage,
       });
-      if (input.customTitle !== undefined || input.customCategory !== undefined || input.customNsfw !== undefined) {
-        const nextCustomTitle =
-          input.customTitle !== undefined
-            ? (input.customTitle?.trim() ? truncateCodePoints(input.customTitle.trim(), SORT_TITLE_MAX) : null)
-            : (stateRow.custom_title ?? null);
-        const nextCustomCategory =
-          input.customCategory !== undefined ? parseCustomCategory(input.customCategory) : (stateRow.custom_category ?? null);
-        const nextCustomNsfw =
-          input.customNsfw !== undefined ? parseCustomNsfwMode(input.customNsfw) : (stateRow.custom_nsfw ?? null);
-        stateRow = (
-          await db.query<WorkStateRow>(
-            `UPDATE work_states SET custom_title = $1, custom_category = $2, custom_nsfw = $3 WHERE id = $4 RETURNING *`,
-            [nextCustomTitle, nextCustomCategory, nextCustomNsfw, stateRow.id],
-          )
-        ).rows[0] ?? stateRow;
+      const overlay = resolveCaptureOverlayFields(input as Record<string, unknown>, stateRow);
+      if (overlay) {
+        stateRow = await applyWorkStateOverlayColumns(db, stateRow.id, overlay, stateRow);
       }
       if (input.topicIds?.length) {
         const now = new Date().toISOString();

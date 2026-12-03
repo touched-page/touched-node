@@ -2,26 +2,25 @@ import { lookup } from 'node:dns/promises';
 import { isIP, setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { parseWorkCards } from './site-rules/index.js';
 import { DEMO_WORKS, type DemoWork } from './data.js';
+import { resolveWorkForCard } from './utils/work-card-match.js';
 try { setDefaultAutoSelectFamilyAttemptTimeout(5000); } catch (err) { console.warn('[touched.page] net timeout:', err); }
 export function resolveArticleLinkedWorks(
   works: Record<string, DemoWork>,
   markdown: string,
   workId = '',
   extraWorkIds: string[] = [],
+  workKeyAliases?: Record<string, string>,
 ): DemoWork[] {
-  const normalizeUrl = (url: string) => url.split(/[?#]/)[0].replace(/\/+$/, '');
-  const allWorks = Object.values(works);
   const embeddedWorks: DemoWork[] = [];
   for (const card of parseWorkCards(markdown)) {
-    const url = normalizeUrl(card['work-url'] || '');
-    const title = card['work-title'];
-    const work = works[card['work-id'] || '']
-      || (url ? allWorks.find(w => w.sourceRefs.some(s => normalizeUrl(s.canonicalUrl) === url)) : undefined)
-      || (title ? allWorks.find(w => w.primaryTitle === title || Object.values(w.titlesI18n).flat().includes(title)) : undefined);
+    const work = resolveWorkForCard(card, works, workKeyAliases);
     if (work && !embeddedWorks.includes(work)) embeddedWorks.push(work);
   }
   const explicitWorks = [workId, ...extraWorkIds]
-    .map(id => (id && works[id] ? works[id] : undefined))
+    .map(id => {
+      const resolved = (id && workKeyAliases?.[id]) || id;
+      return resolved && works[resolved] ? works[resolved] : undefined;
+    })
     .filter((w): w is DemoWork => Boolean(w));
   return [...new Set([...explicitWorks, ...embeddedWorks])];
 }

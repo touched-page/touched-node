@@ -83,10 +83,11 @@ export const ONBOARDING_CSS = `
     flex-direction: column; align-items: stretch; gap: 0.52rem; padding: 0.72rem 0;
   }
   .tp-oauth-account-top {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.55rem;
+    box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.55rem; padding: 0 calc(0.65rem + 1px);
   }
   .tp-oauth-consent-bar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 0.5rem 0.75rem; padding: 0.42rem 0.65rem; border-radius: 9px;
     background: var(--tp-bg-inset); border: 1px solid var(--tp-border);
   }
@@ -163,6 +164,7 @@ export const ONBOARDING_CSS = `
 
   @media (max-width: 680px) {
     .tp-onboarding-shell { gap: 1rem; padding-bottom: 5.5rem; }
+    .tp-oauth-account-top { padding: 0 calc(0.6rem + 1px); }
     .tp-oauth-consent-bar { padding: 0.48rem 0.6rem; }
   }
 `;

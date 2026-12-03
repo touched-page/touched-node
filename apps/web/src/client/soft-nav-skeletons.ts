@@ -149,31 +149,55 @@ const SPACE_BLOG_SKELETON = `<div class="tp-skel-shell tp-skel-blog" data-soft-n
 
 const SPACE_PROFILE_SKELETON = `<div class="tp-skel-shell tp-skel-profile" data-soft-nav-skeleton="space-profile" aria-hidden="true">
   <div class="tp-skel-card tp-skel-profile-head">
-    <div class="tp-skel-profile-top">
-      <span class="tp-skel-avatar is-lg tp-skel-shimmer"></span>
-      <div class="tp-skel-profile-id">
-        <span class="tp-skel-line is-hero-title is-w44 tp-skel-shimmer"></span>
-        <span class="tp-skel-line is-w28 tp-skel-shimmer"></span>
-        <span class="tp-skel-line is-w76 tp-skel-shimmer"></span>
+    <div class="tp-skel-profile-id-col">
+      <div class="tp-skel-profile-top">
+        <span class="tp-skel-avatar is-lg tp-skel-shimmer"></span>
+        <div class="tp-skel-profile-id">
+          <span class="tp-skel-line is-hero-title is-w58 tp-skel-shimmer"></span>
+          <span class="tp-skel-line is-w36 tp-skel-shimmer"></span>
+        </div>
+        <span class="tp-skel-pill is-narrow tp-skel-shimmer"></span>
       </div>
-      <span class="tp-skel-pill tp-skel-shimmer"></span>
+      <span class="tp-skel-line is-w84 tp-skel-shimmer"></span>
+      <div class="tp-skel-meta-row">
+        <span class="tp-skel-line is-w62 tp-skel-shimmer"></span>
+      </div>
     </div>
-    <div class="tp-skel-meta-row">
-      <span class="tp-skel-line is-w48 tp-skel-shimmer"></span>
+    <div class="tp-skel-profile-about-col">
+      <span class="tp-skel-line is-w36 tp-skel-shimmer"></span>
+      <span class="tp-skel-line is-w94 tp-skel-shimmer"></span>
+      <span class="tp-skel-line is-w76 tp-skel-shimmer"></span>
+      <div class="tp-skel-pill-group">
+        <span class="tp-skel-chip tp-skel-shimmer"></span>
+        <span class="tp-skel-chip tp-skel-shimmer"></span>
+        <span class="tp-skel-chip tp-skel-shimmer"></span>
+      </div>
     </div>
   </div>
   <div class="tp-skel-strip">
-    ${repeatHtml(5, () => `<span class="tp-skel-poster is-strip tp-skel-shimmer"></span>`)}
+    ${repeatHtml(6, () => `<span class="tp-skel-poster is-strip tp-skel-shimmer"></span>`)}
   </div>
-  <div class="tp-skel-stack">
-    ${repeatHtml(2, () => `<div class="tp-skel-card tp-skel-feed-card">
-      <div class="tp-skel-feed-body">
-        <span class="tp-skel-line is-title is-w60 tp-skel-shimmer"></span>
-        <span class="tp-skel-line is-w90 tp-skel-shimmer"></span>
-        <span class="tp-skel-line is-w54 tp-skel-shimmer"></span>
-      </div>
-      <span class="tp-skel-poster is-md tp-skel-shimmer"></span>
-    </div>`)}
+  <div class="tp-skel-profile-split">
+    <div class="tp-skel-profile-timeline">
+      ${repeatHtml(3, () => `<div class="tp-skel-profile-tl-item">
+        <div class="tp-skel-meta-row">
+          <span class="tp-skel-chip tp-skel-shimmer"></span>
+          <span class="tp-skel-line is-w28 tp-skel-shimmer"></span>
+        </div>
+        <span class="tp-skel-line is-title is-w68 tp-skel-shimmer"></span>
+        <span class="tp-skel-line is-w92 tp-skel-shimmer"></span>
+      </div>`)}
+    </div>
+    <div class="tp-skel-stack">
+      ${repeatHtml(2, () => `<div class="tp-skel-card tp-skel-feed-card">
+        <div class="tp-skel-feed-body">
+          <span class="tp-skel-line is-title is-w60 tp-skel-shimmer"></span>
+          <span class="tp-skel-line is-w90 tp-skel-shimmer"></span>
+          <span class="tp-skel-line is-w54 tp-skel-shimmer"></span>
+        </div>
+        <span class="tp-skel-poster is-md tp-skel-shimmer"></span>
+      </div>`)}
+    </div>
   </div>
 </div>`;
 
@@ -239,7 +263,7 @@ const ARTICLE_SKELETON = `<div class="tp-skel-shell tp-skel-article" data-soft-n
 </div>`;
 
 const TOPIC_SKELETON = `<div class="tp-skel-shell tp-skel-topic" data-soft-nav-skeleton="topic" aria-hidden="true">
-  <div class="tp-skel-topic-head">
+  <div class="tp-skel-card tp-skel-topic-head">
     <span class="tp-skel-mosaic tp-skel-shimmer"></span>
     <div class="tp-skel-topic-meta">
       <span class="tp-skel-line is-hero-title is-w62 tp-skel-shimmer"></span>

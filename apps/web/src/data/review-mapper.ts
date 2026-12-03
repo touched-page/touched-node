@@ -1,4 +1,12 @@
-import { getSystemList, isQualifyingReviewState, type DemoFootprint, type DemoUserState, type DemoUserStudy, type DemoWork } from './types.js';
+import { getSystemList, type DemoFootprint, type DemoUserState, type DemoUserStudy, type DemoWork } from './types.js';
+
+export function isQualifyingReviewState(
+  st: Pick<DemoUserState, 'systemList' | 'rating' | 'summaryNote'>,
+): boolean {
+  const sys = getSystemList(st as DemoUserState);
+  if (sys === 'ready' || sys === 'archive') return false;
+  return typeof st.rating === 'number' && st.rating >= 1 && st.rating <= 5;
+}
 
 export function resolveStateLanguage(
   st: DemoUserState,
@@ -48,5 +56,3 @@ export function stateToReview(
     comments: st.comments ?? [],
   };
 }
-
-export { isQualifyingReviewState };

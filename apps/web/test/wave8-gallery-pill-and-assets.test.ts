@@ -32,12 +32,13 @@ describe('Wave 8 — Gallery Pill Tier Walls (Desktop Left-Lane + 88×132 + Hove
     expect(GLOBAL_STUDY_CSS).not.toContain('grid-template-columns: 58px minmax(0, 1fr)');
     expect(GLOBAL_STUDY_CSS).toContain('.tm-label-5 .tm-tier-name { background: var(--tp-tier-5-badge-bg);');
 
-    // Desktop horizontal 96px transparent left pill lane across all 3 tier views + empty-row collapse
+    // Desktop horizontal 96px transparent left pill lane across all 3 tier views + uniform empty-row height
     expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: 96px minmax(0, 1fr);');
     expect(GLOBAL_STUDY_CSS).toContain('background: rgba(255, 255, 255, 0.018); border-right: 1px solid var(--tp-border);');
     expect(GLOBAL_STUDY_CSS).toContain('background: rgba(15, 23, 42, 0.02); border-right-color: var(--tp-border);');
-    expect(GLOBAL_STUDY_CSS).toContain('.tm-board .tm-row.is-empty {');
-    expect(GLOBAL_STUDY_CSS).toContain('min-height: 50px;');
+    expect(GLOBAL_STUDY_CSS).toContain('min-height: calc(var(--tm-poster-h, 104px) + 20px) !important;');
+    expect(GLOBAL_STUDY_CSS).not.toContain('.tm-board .tm-row.is-empty {');
+    expect(GLOBAL_STUDY_CSS).not.toContain('min-height: 50px');
 
     // Desktop read-only compact 88×132px poster width on BOTH Visitor Wall and /t/:id?view=tier
     expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: repeat(auto-fill, calc(var(--tm-poster-h, 104px) * 88 / 104)) !important;');

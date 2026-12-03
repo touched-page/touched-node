@@ -217,19 +217,20 @@ export function buildTouchedProtocolPayload(
       ...(publicBindings.length > 0 ? { publicBindings } : {}),
       tierLabels,
     },
-    reviews: data.reviews.map(review => {
+    reviews: data.reviews.flatMap(review => {
       const rating =
         typeof review.rating === 'number' && review.rating >= 1 && review.rating <= 5
           ? review.rating
           : null;
-      const tierLabel = rating ? tierLabels[String(rating) as '5' | '4' | '3' | '2' | '1'] : null;
+      if (rating === null) return [];
+      const tierLabel = tierLabels[String(rating) as '5' | '4' | '3' | '2' | '1'] ?? null;
       const isNsfw =
         typeof review.isNsfw === 'boolean'
           ? review.isNsfw
           : typeof review.work.isNsfw === 'boolean'
             ? review.work.isNsfw
             : review.work.sources.some(src => isAdultNamespace(src.namespace));
-      return {
+      return [{
         id: review.id,
         rating,
         tierLabel,
@@ -257,7 +258,7 @@ export function buildTouchedProtocolPayload(
             label: src.label || src.namespace,
           })),
         },
-      };
+      }];
     }),
     posts: data.posts.map(post => {
       const routeKey = post.slug?.trim() || post.id;

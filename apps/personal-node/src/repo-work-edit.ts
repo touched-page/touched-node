@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   addWorkTitleAlias, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
-  httpUrl, isAdultNamespace, isVerifiedSourceRef, localizedWorkTitle, mergeTitlesI18n, normalizeRating, parseCustomCategory,
-  parseCustomNsfwMode, parseSourceShorthand, removeWorkTitleAlias, resolveSourceBadge, REVIEW_NOTE_MAX_WEIGHT,
+  httpUrl, isAdultNamespace, isVerifiedSourceRef, localizedWorkTitle, mergeTitlesI18n, normalizeRating,
+  parseSourceShorthand, removeWorkTitleAlias, resolveSourceBadge, REVIEW_NOTE_MAX_WEIGHT,
   SORT_TITLE_MAX, STATUS_TEXT_MAX, t, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
   truncateCodePoints, URL_MAX, weightedTextLength,
   type AddWorkAliasResult, type DeleteWorkAliasResult, type LinkWorkSourceInput, type LinkWorkSourceResult,
@@ -14,6 +14,7 @@ import {
   canonicalUrlForSource, mapSourceRef, mapUserState, mapWork, safeJsonParse,
   type SourceRefRow, type WorkRow, type WorkStateRow,
 } from './repo-types.js';
+import { applyWorkStateOverlayColumns, resolveWorkEditOverlayFields, type PersonalOverlayPatch } from './repo-work-edit-overlay.js';
 import { upsertWorkState } from './repo-works.js';
 
 function aliasErrorMessage(reason: 'empty' | 'too_long' | 'placeholder' | 'cap_exceeded'): string {
@@ -92,10 +93,7 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         return { kind: 'error', status: 403, error: t('workEdit.mustOwnToEditMedia') };
       }
       const patch: Parameters<typeof upsertWorkState>[3] = {};
-      let overlayChanged = false;
-      let nextCustomTitle: string | null = prevState?.custom_title ?? null;
-      let nextCustomCategory: string | null = prevState?.custom_category ?? null;
-      let nextCustomNsfw: boolean | null = typeof prevState?.custom_nsfw === 'boolean' ? prevState.custom_nsfw : null;
+      let overlayPatch: PersonalOverlayPatch | null = null;
 
       if (!isScopedTab || activeTab === 'general') {
         const rawPlacement = String(body.placement ?? '').trim();
@@ -220,28 +218,15 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
 
       if (!isScopedTab || activeTab === 'media') {
         const defaultTitle = cleanWorkTitle(localizedWorkTitle(mapWork(workRow, [])) || workRow.primary_title);
+        const overlayRes = resolveWorkEditOverlayFields(body, prevState, defaultTitle);
+        if (!overlayRes.ok) return { kind: 'error', status: 400, error: overlayRes.error };
+        if (overlayRes.changed) overlayPatch = overlayRes.values;
         if (body.customTitle !== undefined) {
-          const rawCustomTitle = String(body.customTitle ?? '').trim();
-          if (codePointLength(rawCustomTitle) > SORT_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
-          nextCustomTitle = rawCustomTitle && rawCustomTitle !== defaultTitle ? rawCustomTitle : null;
-          patch.sortTitle = nextCustomTitle;
-          overlayChanged = true;
+          patch.sortTitle = overlayRes.values.customTitle;
         } else if (body.sortTitle !== undefined) {
           const rawSort = String(body.sortTitle ?? '').trim();
           if (codePointLength(rawSort) > SORT_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.sortTitleTooLong') };
           patch.sortTitle = rawSort && rawSort !== defaultTitle ? rawSort : null;
-        }
-
-        if (body.customCategory !== undefined) {
-          const rawCat = String(body.customCategory ?? '').trim().toLowerCase();
-          if (!rawCat || rawCat === 'default') {
-            nextCustomCategory = null;
-          } else {
-            const parsedCat = parseCustomCategory(rawCat);
-            if (!parsedCat) return { kind: 'error', status: 400, error: 'Invalid category' };
-            nextCustomCategory = parsedCat;
-          }
-          overlayChanged = true;
         }
 
         const coverRes = parsePersonalMediaUrl(body.customCoverUrl, prevState?.custom_cover_url, workRow.cover_url || '');
@@ -253,15 +238,6 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         patch.customBackdropUrl = backdropRes.value;
 
         const hasCustomNsfw = body.customNsfw !== undefined;
-        if (hasCustomNsfw) {
-          const rawVal = Array.isArray(body.customNsfw) ? body.customNsfw[body.customNsfw.length - 1] : body.customNsfw;
-          if (typeof rawVal === 'string' && !['', 'default', 'true', 'false', '1', '0'].includes(rawVal.trim().toLowerCase())) {
-            return { kind: 'error', status: 400, error: 'Invalid customNsfw value' };
-          }
-          nextCustomNsfw = parseCustomNsfwMode(rawVal);
-          overlayChanged = true;
-        }
-
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
         const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
         let nextNsfw = Boolean(workRow.is_nsfw);
@@ -299,13 +275,8 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
 
       patch.defaultVisibility = owner.defaultWorkVisibility;
       let savedRow = await upsertWorkState(db, workRow, refRow, patch);
-      if (overlayChanged) {
-        savedRow = (
-          await db.query<WorkStateRow>(
-            `UPDATE work_states SET custom_title = $1, custom_category = $2, custom_nsfw = $3 WHERE id = $4 RETURNING *`,
-            [nextCustomTitle, nextCustomCategory, nextCustomNsfw, savedRow.id],
-          )
-        ).rows[0] ?? savedRow;
+      if (overlayPatch) {
+        savedRow = await applyWorkStateOverlayColumns(db, savedRow.id, overlayPatch, savedRow);
       }
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [workRow.id]);
       const updatedWork = (await db.queryOne<WorkRow>(`SELECT * FROM works WHERE id = $1`, [workRow.id])) ?? workRow;

@@ -12,7 +12,13 @@ import {
   weightedTextLength,
 } from '../utils/limits.js';
 import { addWorkTitleAlias, removeWorkTitleAlias, titlesI18nEqual } from '../utils/work-titles.js';
-import { parseCustomCategory, parseCustomNsfwMode } from '../utils/personal-overlay.js';
+import {
+  parseCustomCategory,
+  parseCustomNsfwMode,
+  parseSubmittedCustomCreator,
+  parseSubmittedCustomReleaseYear,
+  parseSubmittedCustomSubtype,
+} from '../utils/personal-overlay.js';
 import { isVerifiedSourceRef } from '../utils/verified-sources.js';
 import type { DemoUserState } from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
@@ -279,6 +285,15 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           body.customCategory !== undefined
             ? (parseCustomCategory(body.customCategory) ?? undefined)
             : userState.customCategory;
+        const subtypeRes = parseSubmittedCustomSubtype(body, t('limits.customSubtypeTooLong'));
+        if (!subtypeRes.ok) return { kind: 'error', status: 400, error: subtypeRes.error };
+        const nextCustomSubtype = subtypeRes.provided ? (subtypeRes.value ?? undefined) : userState.customSubtype;
+        const creatorRes = parseSubmittedCustomCreator(body, t('limits.customCreatorTooLong'));
+        if (!creatorRes.ok) return { kind: 'error', status: 400, error: creatorRes.error };
+        const nextCustomCreator = creatorRes.provided ? (creatorRes.value ?? undefined) : userState.customCreator;
+        const yearRes = parseSubmittedCustomReleaseYear(body, t('limits.customReleaseYearInvalid'));
+        if (!yearRes.ok) return { kind: 'error', status: 400, error: yearRes.error };
+        const nextCustomReleaseYear = yearRes.provided ? yearRes.value : (userState.customReleaseYear ?? null);
         const nextCustomNsfw =
           body.customNsfw !== undefined
             ? parseCustomNsfwMode(body.customNsfw)
@@ -327,6 +342,9 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           customTitle: resolvedCustomTitle,
           sortTitle: resolvedCustomTitle,
           customCategory: nextCustomCategory,
+          customSubtype: nextCustomSubtype,
+          customCreator: nextCustomCreator,
+          customReleaseYear: nextCustomReleaseYear,
           customNsfw: nextCustomNsfw ?? null,
           customCoverUrl: rawCover
             ? rawCover !== defaultCover && !isDataImageUri(rawCover)

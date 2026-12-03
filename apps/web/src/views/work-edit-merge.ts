@@ -2,7 +2,14 @@ import { escapeHtml } from '@touched/widgets';
 import { makeEditorialCoverDataUri, type DemoUserState, type DemoWork } from '../data.js';
 import { getCategoryBadgeLabel, getRatingSemanticLabel, getSystemList, localizedWorkTitle, t, workImageUrl } from '../i18n.js';
 import { currentNsfwMode, isWorkNsfw } from '../utils/nsfw.js';
-import { resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCoverUrl,
+  resolvePersonalNsfw,
+  resolvePersonalReleaseYear,
+  resolvePersonalSubtype,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { normalizeMergeTitle } from '../utils/work-merge-title.js';
 import { getSourcePlatformName } from './space-library.view.js';
 
@@ -36,6 +43,9 @@ function entryFor(work: DemoWork, state: DemoUserState, tierLabel: (rating: numb
     ? ''
     : workImageUrl(resolvePersonalCoverUrl({ customCoverUrl: state.customCoverUrl, globalCoverUrl: work.coverUrl, isOwner: true }), noProxy);
   const title = resolvePersonalTitle(state, localizedWorkTitle(work) || work.primaryTitle);
+  const effCat = resolvePersonalCategory(state, work);
+  const effSubtype = resolvePersonalSubtype(state, work);
+  const effYear = resolvePersonalReleaseYear(state, work);
   const review = (state.summaryNote || '').trim();
   const rated = /^[1-5]$/.test(tier) || (state.rating != null && state.rating >= 1 && state.rating <= 5);
   return {
@@ -44,11 +54,11 @@ function entryFor(work: DemoWork, state: DemoUserState, tierLabel: (rating: numb
     keys: [...new Set([...normalizedTitles(work), normalizeMergeTitle(title)])],
     meta: [
       source && (getSourcePlatformName(source.namespace.toLowerCase(), source.canonicalUrl) || source.label || source.namespace),
-      getCategoryBadgeLabel(work.category, work.subtype).trim() || t('wave2.mediaTypeOther'),
-      work.releaseYear > 0 ? work.releaseYear : '',
+      getCategoryBadgeLabel(effCat, effSubtype).trim() || t('wave2.mediaTypeOther'),
+      effYear ? effYear : '',
       /^[1-5]$/.test(tier) ? tierLabel(Number(tier)) : tier === 'archive' ? t('archive') : t('saved'),
     ].filter(Boolean).join(' · '),
-    cover: cover || makeEditorialCoverDataUri(title, work.category.toUpperCase()),
+    cover: cover || makeEditorialCoverDataUri(title, effCat.toUpperCase()),
     noProxy,
     blurred: Boolean(cover && nsfw && currentNsfwMode() === 'blur'),
     review,

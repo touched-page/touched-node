@@ -23,6 +23,7 @@ import {
   resolvePersonalCategory,
   resolvePersonalCoverUrl,
   resolvePersonalNsfw,
+  resolvePersonalSubtype,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
@@ -95,7 +96,7 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     const fullTitle = localizedWorkTitle(w) || st.workTitle;
     const cleanTitle = resolvePersonalTitle(st, cleanWorkTitle(fullTitle));
     const effCat = resolvePersonalCategory(st, w);
-    const effSubtype = effCat === (w?.category || st.category) ? st.subtype : undefined;
+    const effSubtype = resolvePersonalSubtype(st, w);
     const cov =
       resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner: true }) ||
       makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());

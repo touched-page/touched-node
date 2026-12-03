@@ -18,6 +18,9 @@ const limitsZhCN = {
   'limits.apiKeyNameTooLong': '密钥名称最多 60 个字符',
   'limits.workTitleTooLong': '作品标题最多 300 个字符',
   'limits.sortTitleTooLong': '排序名称最多 200 个字符',
+  'limits.customSubtypeTooLong': '二级分类最多 40 个字符',
+  'limits.customCreatorTooLong': '作者或制作方最多 120 个字符',
+  'limits.customReleaseYearInvalid': '发行年份须为 1000 至 2100 之间的整数',
 } as const;
 
 export type LimitsMessageKey = keyof typeof limitsZhCN;
@@ -45,6 +48,9 @@ export const LIMITS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Lim
     'limits.apiKeyNameTooLong': '金鑰名稱最多 60 個字元',
     'limits.workTitleTooLong': '作品標題最多 300 個字元',
     'limits.sortTitleTooLong': '排序名稱最多 200 個字元',
+    'limits.customSubtypeTooLong': '二級分類最多 40 個字元',
+    'limits.customCreatorTooLong': '作者或製作方最多 120 個字元',
+    'limits.customReleaseYearInvalid': '發行年份須為 1000 至 2100 之間的整數',
   },
   ja: {
     'limits.reviewNoteTooLong': 'レビューは全角1000文字（半角2000文字）までです。より長い内容は関連投稿として書いてください',
@@ -66,6 +72,9 @@ export const LIMITS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Lim
     'limits.apiKeyNameTooLong': 'APIキー名は60文字までです',
     'limits.workTitleTooLong': '作品タイトルは300文字までです',
     'limits.sortTitleTooLong': '並び替え名は200文字までです',
+    'limits.customSubtypeTooLong': 'サブジャンルは40文字までです',
+    'limits.customCreatorTooLong': '作者・制作は120文字までです',
+    'limits.customReleaseYearInvalid': '公開・発売年は1000〜2100の整数で入力してください',
   },
   ko: {
     'limits.reviewNoteTooLong': '평가는 한글 1000자(영문 2000자)까지 작성할 수 있습니다. 더 긴 글은 포스트로 작성해 주세요',
@@ -87,6 +96,9 @@ export const LIMITS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Lim
     'limits.apiKeyNameTooLong': 'API 키 이름은 최대 60자까지 가능합니다',
     'limits.workTitleTooLong': '작품 제목은 최대 300자까지 가능합니다',
     'limits.sortTitleTooLong': '정렬 제목은 최대 200자까지 가능합니다',
+    'limits.customSubtypeTooLong': '세부 분류는 최대 40자까지 가능합니다',
+    'limits.customCreatorTooLong': '작가·제작사는 최대 120자까지 가능합니다',
+    'limits.customReleaseYearInvalid': '출시·발행 연도는 1000에서 2100 사이의 정수여야 합니다',
   },
   en: {
     'limits.reviewNoteTooLong': 'Reviews are limited to 2,000 characters (1,000 CJK) — write a linked post for longer essays',
@@ -108,5 +120,8 @@ export const LIMITS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Lim
     'limits.apiKeyNameTooLong': 'API key name must be 60 characters or fewer',
     'limits.workTitleTooLong': 'Work title must be 300 characters or fewer',
     'limits.sortTitleTooLong': 'Sort title must be 200 characters or fewer',
+    'limits.customSubtypeTooLong': 'Subtype must be 40 characters or fewer',
+    'limits.customCreatorTooLong': 'Creator must be 120 characters or fewer',
+    'limits.customReleaseYearInvalid': 'Release year must be an integer between 1000 and 2100',
   },
 };

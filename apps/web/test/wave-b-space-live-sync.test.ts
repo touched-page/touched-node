@@ -173,10 +173,12 @@ describe('Wave B Commit 3 — Client Owner-Only Space Live Sync & Idempotent <ma
 
         tmPanel.removeAttribute('data-tm-dirty');
         win.dispatchEvent(new win.Event('tp:space-idle'));
-        await waitMs(400);
-
-        expect(fetchSpy).toHaveBeenCalledTimes(1);
-        expect(doc.querySelector('main.page-container')?.innerHTML).toContain('UPDATED_VIA_WS_LIVE_SYNC_999');
+        await vi.waitFor(() => {
+          expect(fetchSpy).toHaveBeenCalledTimes(1);
+        }, { timeout: 2000, interval: 25 });
+        await vi.waitFor(() => {
+          expect(doc.querySelector('main.page-container')?.innerHTML).toContain('UPDATED_VIA_WS_LIVE_SYNC_999');
+        }, { timeout: 2000, interval: 25 });
         const nextSearch = doc.querySelector('[data-pn-search]') as (HappyElement & { value: string }) | null;
         expect(nextSearch?.value).toBe('disco');
         expect(syncApi.getState().pendingSync).toBe(false);

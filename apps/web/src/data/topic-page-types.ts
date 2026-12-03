@@ -15,6 +15,9 @@ export interface TopicPageItemData {
     summaryNote: string;
     customTitle?: string;
     customCategory?: WorkCategory;
+    customSubtype?: string | null;
+    customCreator?: string | null;
+    customReleaseYear?: number | null;
     customNsfw?: boolean | null;
     customCoverUrl?: string;
     sortTitle?: string;

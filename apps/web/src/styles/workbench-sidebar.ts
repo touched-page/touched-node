@@ -18,22 +18,23 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .pn-sidebar {
     position: sticky; top: 74px; max-height: calc(100vh - 90px); display: flex;
     flex-direction: column; background: var(--tp-bg-card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--tp-border); border-radius: 14px; box-shadow: var(--tp-shadow); padding: 0.72rem 0.62rem 0.58rem;
+    border: 1px solid var(--tp-border); border-radius: 14px; box-shadow: var(--tp-shadow); padding: 0.72rem 0.75rem 0.58rem;
     color: var(--tp-ink); z-index: 30;
   }
   .pn-sidebar-header {
-    display: flex; flex-direction: column; gap: 0.52rem; padding: 0 0.14rem;
+    display: flex; flex-direction: column; gap: 0.52rem; padding: 0;
     margin-bottom: 0.42rem;
   }
   .pn-sidebar-toprow {
-    display: flex; align-items: center; justify-content: space-between; gap: 0.45rem;
-    min-height: 28px;
+    width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between;
+    gap: 0.45rem; padding: 0; min-height: 32px;
   }
   .pn-sidebar-searchrow {
-    position: relative; display: flex; align-items: center; gap: 0.38rem;
+    position: relative; width: 100%; box-sizing: border-box; display: flex; align-items: center;
+    gap: 0.38rem; padding: 0;
   }
   .pn-new-topic-bar {
-    display: flex; align-items: center; gap: 0.35rem; margin: 0 0.15rem 0.45rem;
+    display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.45rem;
   }
   .pn-new-topic-input {
     flex: 1; min-width: 0; height: 28px; padding: 0 0.55rem; border-radius: 6px;
@@ -105,6 +106,13 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .tp-custom-select.is-open .tp-select-trigger {
     border-color: var(--tp-accent); box-shadow: 0 0 0 2px var(--tp-accent-soft);
   }
+  .tp-select-trigger:focus-visible {
+    border-color: var(--tp-accent); outline: 2px solid var(--tp-accent); outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--tp-accent-soft);
+  }
+  html[data-theme="light"] .tp-select-trigger:focus-visible {
+    border-color: #2563EB; outline-color: #2563EB;
+  }
   .tp-select-label {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
   }
@@ -115,7 +123,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
     transform: rotate(180deg); color: var(--tp-accent);
   }
   .tp-select-popover {
-    position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 208px); max-width: 280px;
+    position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 208px); max-width: calc(100vw - 24px);
     max-height: 310px; overflow-y: auto; z-index: 160; padding: 0.35rem; border-radius: 12px;
     background: var(--tp-surface-popover); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--tp-border-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 18px 42px rgba(0, 0, 0, 0.72);
@@ -145,14 +153,41 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .tp-select-option.tp-select-option-sub {
     padding-left: 1.35rem; font-size: 0.75rem;
   }
+  .tp-select-option:focus {
+    outline: none;
+  }
   .tp-select-option:hover {
     background: rgba(255, 255, 255, 0.07); color: var(--tp-ink);
   }
+  .tp-select-option:focus-visible,
+  .tp-select-option.is-focused {
+    background: rgba(96, 165, 250, 0.16); color: var(--tp-ink);
+    outline: 2px solid var(--tp-accent); outline-offset: -2px;
+  }
+  html[data-theme="light"] .tp-select-option {
+    color: #334155;
+  }
   html[data-theme="light"] .tp-select-option:hover {
-    background: var(--tp-bg-inset);
+    background: var(--tp-bg-inset); color: #0F172A;
+  }
+  html[data-theme="light"] .tp-select-option:focus-visible,
+  html[data-theme="light"] .tp-select-option.is-focused {
+    background: rgba(37, 99, 235, 0.1); color: #0F172A;
+    outline: 2px solid #2563EB; outline-offset: -2px;
   }
   .tp-select-option.is-selected {
     background: var(--tp-accent-soft); color: var(--tp-accent); font-weight: 700;
+  }
+  .tp-select-option.is-selected:focus-visible,
+  .tp-select-option.is-selected.is-focused {
+    background: rgba(96, 165, 250, 0.22); color: #93C5FD;
+  }
+  html[data-theme="light"] .tp-select-option.is-selected {
+    background: rgba(37, 99, 235, 0.12); color: #1D4ED8; font-weight: 700;
+  }
+  html[data-theme="light"] .tp-select-option.is-selected:focus-visible,
+  html[data-theme="light"] .tp-select-option.is-selected.is-focused {
+    background: rgba(37, 99, 235, 0.18); color: #1E40AF;
   }
   .tp-select-check {
     flex-shrink: 0; opacity: 0; color: var(--tp-accent); transition: opacity 0.12s ease;
@@ -160,12 +195,15 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .tp-select-option.is-selected .tp-select-check {
     opacity: 1;
   }
+  html[data-theme="light"] .tp-select-option.is-selected .tp-select-check {
+    color: #1D4ED8;
+  }
 
   select.sr-only {
     display: none !important;
   }
   .pn-search-box {
-    flex: 1; min-width: 0; height: 32px; display: flex;
+    box-sizing: border-box; flex: 1; min-width: 0; height: 32px; display: flex;
     align-items: center; gap: 0.42rem; padding: 0 0.6rem; border-radius: 8px;
     border: 1px solid var(--tp-border); background: var(--tp-bg-inset); color: var(--tp-ink-secondary);
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
@@ -197,7 +235,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
     color: var(--tp-ink);
   }
   .pn-filter-trigger {
-    position: relative; width: 32px; height: 32px; flex-shrink: 0;
+    position: relative; box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; flex-shrink: 0;
     border-radius: 8px; border: 1px solid var(--tp-border); background: var(--tp-bg-inset); color: var(--tp-ink-secondary);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
@@ -235,7 +273,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
   /* Collapsible Steam / Media Library Tree Groups & High-Density Rows */
   .pn-sidebar-scroll {
     flex: 1; min-height: 0; max-height: 670px; overflow-y: auto;
-    scrollbar-width: thin; scrollbar-color: var(--tp-border-strong) transparent; padding-right: 2px;
+    scrollbar-width: thin; scrollbar-color: var(--tp-border-strong) transparent; padding-right: 0;
   }
   details.pn-tree-group {
     margin-bottom: 2px;

@@ -4,6 +4,7 @@ import { cleanPersonName, cleanWorkTitle, formatWorkTitleRef, localizedWorkTitle
 import { isArticleNsfw, isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
+import type { RenderArticleMarkdownOptions } from '../utils/article-markdown.js';
 import { formatArticleDate, renderArticleCard, renderArticleMarkdownHtml } from './cards.view.js';
 import { FILTER_SLIDERS_SVG, MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.js';
 import { getArticleLinkedWorkIds, renderBlogFilterPopover } from './blog-filter-popover.js';
@@ -420,7 +421,7 @@ export function renderArticleBodyWithToc(
   _articleTitle: string,
   displayMode: DemoArticle['displayMode'] = 'full_text',
   summary = '',
-  opts?: { hideNsfwCovers?: boolean },
+  opts?: RenderArticleMarkdownOptions,
 ): { html: string; tocItems: ArticleTocItem[] } {
   if (displayMode === 'title_only') return { html: '', tocItems: [] };
   const rawHtml = displayMode === 'summary' ? `<p class="essay-p">${escapeHtml(summary)}</p>` : renderArticleMarkdownHtml(markdown || summary, worksMap, opts);

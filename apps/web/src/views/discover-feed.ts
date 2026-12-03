@@ -114,7 +114,7 @@ export function renderSteamReviewCard(
   },
 ): string {
   const tierLabel = fp.ratingAtLog ? getRatingSemanticLabel(fp.ratingAtLog) : undefined;
-  const { statusText, showFallback } = resolveFootprintBadges(fp, tierLabel, t('saved4'));
+  const { statusText } = resolveFootprintBadges(fp, tierLabel);
   const work = worksMap[fp.workId];
   const fullTitle = localizedWorkTitle(work) || fp.workTitle;
   const cleanTitle = cleanWorkTitle(fullTitle);
@@ -173,7 +173,7 @@ export function renderSteamReviewCard(
               ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar' })}
               <div class="tp-micro-copy">
                 <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
-                <span class="tp-feed-action-verb">${ratedSentence}</span>${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+                <span class="tp-feed-action-verb">${ratedSentence}</span>${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
               </div>
             </div>
             ${muteMenuHtml}
@@ -225,7 +225,7 @@ export function renderSteamReviewCard(
               ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
               <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
             </div>
-            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : showFallback ? `<span class="badge-mono badge-accent">${escapeHtml(t('saved4'))}</span>` : ''}
+            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
           </div>
         </div>
         ${muteMenuHtml}

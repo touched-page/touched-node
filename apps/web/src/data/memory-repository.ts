@@ -76,7 +76,7 @@ export function createMemoryWebRepository(
     ...createMemoryTopicTierMethods(store),
     ...createMemoryWorksMethods(store, allowLiveFetch, mergedAliases),
     ...createMemoryMarkMethods(store),
-    ...createMemoryBlogMethods(store),
+    ...createMemoryBlogMethods(store, mergedAliases),
     async fetchPublic(url: string) {
       return store.fetchPublic(url);
     },

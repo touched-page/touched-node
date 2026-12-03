@@ -17,6 +17,7 @@ import { buildLoginHref } from '../utils/auth-path.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
+import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
 import { buildArticleOpenGraph } from '../utils/opengraph.js';
 import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 import { renderArticleBodyWithToc, renderArticleTocMobile, renderArticleTocSidebar } from './blog-index.view.js';
@@ -30,6 +31,7 @@ export interface ArticleReaderViewModel {
   work: DemoWork | null;
   author: { handle: string; displayName: string; bio?: string; avatarUrl?: string } | null;
   authorWorkStates?: Record<string, AuthorWorkStateSummary>;
+  workKeyAliases?: Record<string, string>;
   viewerFollowingAuthor?: boolean;
   worksMap: Record<string, DemoWork>;
   siteOrigin: string;
@@ -56,20 +58,41 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
 
     const buildEmbedCard = (targetWork: DemoWork) => {
       const fullTitle = localizedWorkTitle(targetWork);
-      const cleanTitle = cleanWorkTitle(fullTitle);
-      const targetNsfw = isWorkNsfw(targetWork);
+      const cleanGlobal = cleanWorkTitle(fullTitle);
+      const authorState = vm.authorWorkStates?.[targetWork.id];
+      const canShowAuthorState = Boolean(
+        authorState &&
+        (isAuthorViewer || (authorState.visibility !== 'private' && authorState.systemList !== 'archive')),
+      );
+      const displayTitle = canShowAuthorState ? resolvePersonalTitle(authorState, cleanGlobal) : cleanGlobal;
+      const effectiveCategory = canShowAuthorState ? resolvePersonalCategory(authorState, targetWork) : targetWork.category;
+      const targetNsfw = canShowAuthorState
+        ? resolvePersonalNsfw({ state: authorState, work: targetWork, isOwner: isAuthorViewer })
+        : isWorkNsfw(targetWork);
       const omitCover = hideLinkedNsfwCover && targetNsfw;
+      const rawCover = canShowAuthorState
+        ? resolvePersonalCoverUrl({
+            customCoverUrl: authorState!.customCoverUrl,
+            globalCoverUrl: targetWork.coverUrl,
+            isOwner: isAuthorViewer,
+          })
+        : (targetWork.coverUrl || '');
       const coverUrl = omitCover
         ? ''
-        : (targetWork.coverUrl || makeEditorialCoverDataUri(cleanTitle, targetWork.category.toUpperCase()));
-      const authorState = vm.authorWorkStates?.[targetWork.id];
+        : (rawCover || makeEditorialCoverDataUri(displayTitle, effectiveCategory.toUpperCase()));
       const authorRating =
-        typeof authorState?.rating === 'number' && authorState.rating >= 1 && authorState.rating <= 5
+        canShowAuthorState &&
+        typeof authorState?.rating === 'number' &&
+        authorState.rating >= 1 &&
+        authorState.rating <= 5 &&
+        authorState.systemList !== 'ready' &&
+        authorState.systemList !== 'archive'
           ? authorState.rating
           : undefined;
-      const authorStatusText =
-        sanitizeEditorialStatus(authorState?.statusText) || sanitizeEditorialStatus(authorState?.partContext);
-      const rawAuthorNote = (authorState?.summaryNote || '').trim();
+      const authorStatusText = canShowAuthorState
+        ? sanitizeEditorialStatus(authorState?.statusText) || sanitizeEditorialStatus(authorState?.partContext)
+        : '';
+      const rawAuthorNote = canShowAuthorState ? (authorState?.summaryNote || '').trim() : '';
       const authorReviewQuote = rawAuthorNote ? splitReviewQuoteAndBody(rawAuthorNote).quote : '';
       const verifiedRefs = filterPublicSourceRefs(targetWork.sourceRefs);
       const workSources = verifiedRefs
@@ -78,8 +101,8 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       return renderInSiteWorkCardMarkup({
         workUrl: verifiedRefs[0]?.canonicalUrl ?? `/works/${encodeURIComponent(targetWork.id)}`,
         sources: workSources.length > 0 ? workSources : undefined,
-        workTitle: fullTitle,
-        category: targetWork.category,
+        workTitle: displayTitle,
+        category: effectiveCategory,
         subtype: targetWork.subtype,
         coverUrl,
         isNsfw: omitCover ? false : targetNsfw,
@@ -137,7 +160,13 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       pageTitle,
       art.displayMode,
       art.summary,
-      { hideNsfwCovers: hideLinkedNsfwCover },
+      {
+        hideNsfwCovers: hideLinkedNsfwCover,
+        authorWorkStates: vm.authorWorkStates ?? {},
+        isAuthorViewer,
+        tierLabels: vm.display.tierLabels,
+        workKeyAliases: vm.workKeyAliases,
+      },
     );
 
     const backAuthorLabel = t('backToAuthorBlog', { name: authorDisplay });

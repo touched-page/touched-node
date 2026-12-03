@@ -205,6 +205,7 @@ export function registerBlogRoutes(ctx: WebAppContext) {
         work: data.work,
         author: data.author,
         authorWorkStates: data.authorWorkStates,
+        workKeyAliases: data.workKeyAliases,
         viewerFollowingAuthor: data.viewerFollowingAuthor,
         worksMap: data.worksMap,
         siteOrigin: resolveSiteOrigin(ctx, c),

@@ -19,6 +19,7 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
     const restoreCustomSelectPopover = (wrap) => {
       const pop = getCustomSelectPopover(wrap);
       if (!pop) return;
+      pop.querySelectorAll('.tp-select-option.is-focused').forEach((el) => el.classList.remove('is-focused'));
       pop.hidden = true;
       pop.classList.remove('is-portaled');
       pop.style.cssText = '';
@@ -38,7 +39,8 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
       const vh = window.innerHeight || document.documentElement.clientHeight || 700;
       const bottomReserve = vw <= 768 ? 78 : 16;
       const minPopW = wrap.classList.contains('tp-custom-select-compact') ? 136 : 208;
-      const popW = Math.min(Math.max(Math.ceil(rect.width), minPopW), Math.min(280, vw - 24));
+      const maxPopW = Math.max(120, vw - 24);
+      const popW = Math.min(Math.max(Math.ceil(rect.width), minPopW), maxPopW);
       const left = Math.max(12, Math.min(rect.left, vw - popW - 12));
       const spaceBelow = Math.max(0, vh - rect.bottom - bottomReserve - 8);
       const spaceAbove = Math.max(0, rect.top - 16);
@@ -49,7 +51,7 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
       pop.style.right = 'auto';
       pop.style.width = Math.round(popW) + 'px';
       pop.style.minWidth = Math.round(popW) + 'px';
-      pop.style.maxWidth = Math.round(vw - 24) + 'px';
+      pop.style.maxWidth = Math.round(maxPopW) + 'px';
       pop.style.maxHeight = Math.round(maxH) + 'px';
       pop.style.zIndex = '420';
       if (openDown) {
@@ -71,18 +73,23 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
     };
     function rebuildCustomSelectMenu(select) {
       if (!select) return;
-      const wrapper = select.nextElementSibling;
+      const wrapper = select._tpCustomWrap || select.nextElementSibling;
       if (!wrapper || !wrapper.classList.contains('tp-custom-select')) return;
+      select._tpCustomWrap = wrapper;
+      wrapper._tpOwnerSelect = select;
       const labelEl = wrapper.querySelector('.tp-select-label');
       const popover = getCustomSelectPopover(wrapper);
       const selectedOpt = select.options[select.selectedIndex] || select.options[0];
       if (labelEl && selectedOpt) labelEl.textContent = selectedOpt.getAttribute('data-trigger-label') || selectedOpt.textContent || '';
       if (!popover) return;
+      wrapper._tpPopover = popover;
+      popover._tpOwnerWrap = wrapper;
+      popover._tpOwnerSelect = select;
       let html = '';
       const renderOpt = (opt) => {
         const isSel = opt.value === select.value;
         const isSub = opt.hasAttribute('data-sub-opt');
-        return '<button type="button" class="tp-select-option' + (isSel ? ' is-selected' : '') + (isSub ? ' tp-select-option-sub' : '') + '" role="option" aria-selected="' + (isSel ? 'true' : 'false') + '" data-val="' + escapeClientHtml(opt.value) + '"><span>' + escapeClientHtml(opt.textContent || '') + '</span><svg class="tp-select-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg></button>';
+        return '<button type="button" class="tp-select-option' + (isSel ? ' is-selected' : '') + (isSub ? ' tp-select-option-sub' : '') + '" role="option" tabindex="-1" aria-selected="' + (isSel ? 'true' : 'false') + '" data-val="' + escapeClientHtml(opt.value) + '"><span>' + escapeClientHtml(opt.textContent || '') + '</span><svg class="tp-select-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg></button>';
       };
       Array.from(select.children).forEach((child) => {
         if (child.tagName === 'OPTGROUP') {
@@ -109,7 +116,10 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
         sel.value = mode;
       });
       document.querySelectorAll('[data-tm-scope-select], [data-theme-select], [data-tp-select], .pn-edit-select').forEach((select) => {
-        if (select.nextElementSibling?.classList.contains('tp-custom-select')) {
+        const existingWrap = select._tpCustomWrap || select.nextElementSibling;
+        if (existingWrap?.classList.contains('tp-custom-select')) {
+          select._tpCustomWrap = existingWrap;
+          existingWrap._tpOwnerSelect = select;
           rebuildCustomSelectMenu(select);
           return;
         }
@@ -122,6 +132,8 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
         const selectedOpt = select.options[select.selectedIndex] || select.options[0];
         const trigText = selectedOpt ? (selectedOpt.getAttribute('data-trigger-label') || selectedOpt.textContent) : '';
         wrapper.innerHTML = '<button type="button" class="tp-select-trigger" aria-haspopup="listbox" aria-expanded="false"><span class="tp-select-label">' + escapeClientHtml(trigText) + '</span><svg class="tp-select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></button><div class="tp-select-popover" role="listbox" hidden></div>';
+        select._tpCustomWrap = wrapper;
+        wrapper._tpOwnerSelect = select;
         select.insertAdjacentElement('afterend', wrapper);
         rebuildCustomSelectMenu(select);
       });

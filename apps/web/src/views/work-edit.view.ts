@@ -3,10 +3,8 @@ import { makeEditorialCoverDataUri, type DemoUserState, type DemoUserStudy, type
 import {
   cleanWorkTitle,
   workImageUrl,
-  getCategoryBadgeLabel,
   getRatingSemanticLabel,
   getSystemList,
-  localizedCreator,
   localizedWorkTitle,
   t,
   withDisplayContext,
@@ -26,11 +24,11 @@ import {
   formatReviewCounter,
   REVIEW_NOTE_MAX_WEIGHT,
   REVIEW_QUOTE_MAX_WEIGHT,
-  SORT_TITLE_MAX,
   STATUS_TEXT_MAX,
   URL_MAX,
 } from '../utils/limits.js';
 import { renderSourcePillHtml } from './space-library.view.js';
+import { buildWorkEditMetaPreview, renderWorkEditMediaOverlayCluster } from './work-edit-metadata.js';
 import { renderWorkEditAliasField, renderWorkEditCoverPicker, renderWorkEditCurationPanel } from './work-edit-sections.js';
 import { renderWorkEditSourcesSection, type WorkEditSourceFeedback } from './work-edit-sources.js';
 import { renderWorkEditMergeDialog, renderWorkEditMergeRegion } from './work-edit-merge.js';
@@ -144,17 +142,14 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
   const statusVal = sanitizeEditorialStatus(userState.statusText) || sanitizeEditorialStatus(userState.partContext);
   const noteCounter = formatReviewCounter(userState.summaryNote || '', vm.display.locale || 'zh-CN');
   const effectiveCategory = resolvePersonalCategory(userState, work);
-  const effectiveSubtype = effectiveCategory === work.category ? work.subtype : undefined;
-  const defaultCategoryLabel = getCategoryBadgeLabel(work.category, work.subtype).trim() || t('wave2.mediaTypeOther');
+  const { metaHtml: workMetaHtml } = buildWorkEditMetaPreview(work, userState);
   const effectiveNsfw = resolvePersonalNsfw({ state: userState, work, isOwner: true });
   const coverNoProxy = workNsfw || effectiveNsfw;
   const nc = buildNsfwCoverPresentation(effectiveNsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
   const coverSrc =
     resolvePersonalCoverUrl({ customCoverUrl: userState.customCoverUrl, globalCoverUrl: work.coverUrl, isOwner: true }) ||
     makeEditorialCoverDataUri(cleanTitle, effectiveCategory.toUpperCase());
-  const customTitleValue = (userState.customTitle || userState.sortTitle || '').trim();
   const displaySidebarTitle = resolvePersonalTitle(userState, cleanTitle);
-  const customCategoryVal = userState.customCategory || '';
   const oppositeNsfwVal = workNsfw ? 'false' : 'true';
   const defaultNsfwLabel = workNsfw ? t('workEdit.customNsfwDefaultNsfw') : t('workEdit.customNsfwDefaultSafe');
   const oppositeNsfwLabel = workNsfw ? t('workEdit.customNsfwForceFalse') : t('workEdit.customNsfwForceTrue');
@@ -238,18 +233,6 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
     },
   ];
 
-  const effectiveCatLabel = getCategoryBadgeLabel(effectiveCategory, effectiveSubtype).trim();
-  const workMetaTail = [
-    localizedCreator(work).trim(),
-    work.releaseYear && work.releaseYear > 0 ? String(work.releaseYear) : '',
-  ].filter(Boolean);
-  const workMetaHtml = [
-    effectiveCatLabel ? `<span data-edit-cat-text data-default-cat="${escapeHtml(defaultCategoryLabel)}">${escapeHtml(effectiveCatLabel)}</span>` : '',
-    ...workMetaTail.map((part) => escapeHtml(part)),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
   const bodyHtml = `
     <div class="pn-edit-shell">
       <h1 class="sr-only">${escapeHtml(t('workEdit.pageTitle'))} · ${escapeHtml(fullTitle)}</h1>
@@ -265,7 +248,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
           </a>
           <div class="pn-edit-sidebar-info">
             <h2 class="serif-heading pn-edit-work-title" data-edit-title-preview><a href="/works/${escapeHtml(work.id)}" class="pn-edit-title-link" data-work-edit-leave-link title="${escapeHtml(t('library.openWorkPage'))}"><span data-edit-title-text>${escapeHtml(displaySidebarTitle)}</span>${displaySidebarTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : ''}<svg class="pn-edit-title-ext-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a></h2>
-            ${workMetaHtml ? `<div class="pn-edit-work-sub">${workMetaHtml}</div>` : ''}
+            <div class="pn-edit-work-sub" data-edit-meta-preview${workMetaHtml ? '' : ' hidden'}>${workMetaHtml}</div>
             <div class="pn-edit-live-badges">
               <span id="pn-edit-tier-preview" class="np-ruby-badge" data-tier="${escapeHtml(ratingChoiceVal)}">${escapeHtml(tierLabel)}</span>
               <span id="pn-edit-placement-preview" class="pn-meta-pill"${sysTier === 'archive' ? '' : ' hidden'}>${t('archive')}</span>
@@ -346,59 +329,24 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
               ${renderWorkEditAliasField({ handle, work, canManageGlobalMeta })}
             </div>
 
-            <div class="pn-edit-meta-cluster">
-              <p class="pn-edit-overlay-hint">${escapeHtml(t('workEdit.overlayScopeHint'))}</p>
-
-              <div class="pn-edit-overlay-grid">
-                <div class="pn-edit-field">
-                  <label class="pn-edit-label" for="pn-edit-custom-title">${escapeHtml(t('workEdit.customTitleLabel'))}</label>
-                  <div class="pn-edit-input-with-reset">
-                    <input id="pn-edit-custom-title" type="text" name="customTitle" maxlength="${SORT_TITLE_MAX}" value="${escapeHtml(customTitleValue)}" data-default-value="" data-fallback-title="${escapeHtml(cleanTitle)}" placeholder="${escapeHtml(t('workEdit.followDefaultPrefix', { value: cleanTitle }))}" class="pn-edit-input" data-edit-custom-title-input />
-                    <button type="button" class="pn-input-reset-btn" data-reset-field-btn title="${escapeHtml(t('library.reset'))}" aria-label="${escapeHtml(t('library.reset'))}">${resetIconSvg}</button>
-                  </div>
-                </div>
-
-                <div class="pn-edit-field">
-                  <label class="pn-edit-label" for="pn-edit-custom-category">${escapeHtml(t('workEdit.customCategoryLabel'))}</label>
-                  <select id="pn-edit-custom-category" name="customCategory" class="pn-edit-select" data-tp-select data-edit-custom-category aria-label="${escapeHtml(t('workEdit.customCategoryLabel'))}">
-                    <option value=""${!customCategoryVal ? ' selected' : ''}>${escapeHtml(t('workEdit.followDefaultPrefix', { value: defaultCategoryLabel }))}</option>
-                    <option value="game"${customCategoryVal === 'game' ? ' selected' : ''}>${escapeHtml(t('games'))}</option>
-                    <option value="screen"${customCategoryVal === 'screen' ? ' selected' : ''}>${escapeHtml(t('screen'))}</option>
-                    <option value="book"${customCategoryVal === 'book' ? ' selected' : ''}>${escapeHtml(t('books'))}</option>
-                    <option value="audio"${customCategoryVal === 'audio' ? ' selected' : ''}>${escapeHtml(t('audio'))}</option>
-                    <option value="other"${customCategoryVal === 'other' ? ' selected' : ''}>${escapeHtml(t('wave2.mediaTypeOther'))}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="pn-edit-media-url-grid">
-                <div class="pn-edit-field">
-                  <label class="pn-edit-label" for="pn-edit-custom-cover">${t('workEdit.customCoverUrl')}</label>
-                  <div class="pn-edit-input-with-reset">
-                    <input id="pn-edit-custom-cover" type="url" name="customCoverUrl" maxlength="${URL_MAX}" value="${escapeHtml(customCoverUrl)}" data-default-value="${escapeHtml(defaultCoverUrl)}" data-preview-fallback="${escapeHtml(previewFallbackUrl)}" placeholder="${escapeHtml(coverPlaceholder)}" class="pn-edit-input" data-edit-cover-input />
-                    <button type="button" class="pn-input-reset-btn" data-reset-field-btn title="${escapeHtml(t('library.reset'))}" aria-label="${escapeHtml(t('library.reset'))}">${resetIconSvg}</button>
-                  </div>
-                  ${renderWorkEditCoverPicker({ work, customCoverUrl, defaultCoverUrl, effectiveNsfw, coverNoProxy })}
-                </div>
-
-                <div class="pn-edit-field">
-                  <label class="pn-edit-label" for="pn-edit-custom-backdrop">${t('workEdit.customBackdropUrl')}</label>
-                  <div class="pn-edit-input-with-reset">
-                    <input id="pn-edit-custom-backdrop" type="url" name="customBackdropUrl" maxlength="${URL_MAX}" value="${escapeHtml(customBackdropUrl)}" data-default-value="${escapeHtml(defaultBackdropUrl)}" data-official-backdrop="${escapeHtml(defaultBackdropUrl)}" placeholder="${escapeHtml(backdropPlaceholder)}" class="pn-edit-input" />
-                    <button type="button" class="pn-input-reset-btn" data-reset-field-btn title="${escapeHtml(t('library.reset'))}" aria-label="${escapeHtml(t('library.reset'))}">${resetIconSvg}</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="pn-edit-field pn-edit-nsfw-field" data-work-nsfw-field>
-                <label class="pn-edit-label" for="pn-edit-custom-nsfw">${escapeHtml(t('workEdit.customNsfwLabel'))}</label>
-                <select id="pn-edit-custom-nsfw" name="customNsfw" class="pn-edit-select" data-tp-select data-edit-custom-nsfw aria-label="${escapeHtml(t('workEdit.customNsfwLabel'))}">
-                  <option value=""${customNsfwVal === '' ? ' selected' : ''}>${escapeHtml(defaultNsfwLabel)}</option>
-                  <option value="${oppositeNsfwVal}"${customNsfwVal === oppositeNsfwVal ? ' selected' : ''}>${escapeHtml(oppositeNsfwLabel)}</option>
-                </select>
-                ${sharedMetaNoticeHtml}
-              </div>
-            </div>
+            ${renderWorkEditMediaOverlayCluster({
+              work,
+              userState,
+              resetIconSvg,
+              defaultCoverUrl,
+              customCoverUrl,
+              previewFallbackUrl,
+              coverPlaceholder,
+              defaultBackdropUrl,
+              customBackdropUrl,
+              backdropPlaceholder,
+              coverPickerHtml: renderWorkEditCoverPicker({ work, customCoverUrl, defaultCoverUrl, effectiveNsfw, coverNoProxy }),
+              customNsfwVal,
+              defaultNsfwLabel,
+              oppositeNsfwVal,
+              oppositeNsfwLabel,
+              sharedMetaNoticeHtml,
+            })}
 
             ${canMerge ? renderWorkEditMergeRegion({
               handle, work, state: userState, libraryWorks: vm.mergeLibraryWorks,

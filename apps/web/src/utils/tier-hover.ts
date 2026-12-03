@@ -3,7 +3,13 @@ import type { DemoWork } from '../data.js';
 import { cleanWorkTitle, getCategoryBadgeLabel, localizedCreator, localizedWorkTitle } from '../i18n.js';
 import { sanitizeEditorialStatus } from './format-editorial.js';
 import { splitReviewQuoteAndBody, truncateToVisualWeight } from './limits.js';
-import { resolvePersonalCategory, resolvePersonalTitle } from './personal-overlay.js';
+import {
+  resolvePersonalCategory,
+  resolvePersonalCreator,
+  resolvePersonalReleaseYear,
+  resolvePersonalSubtype,
+  resolvePersonalTitle,
+} from './personal-overlay.js';
 
 export interface TierHoverStateInput {
   workTitle?: string;
@@ -15,6 +21,9 @@ export interface TierHoverStateInput {
   visibility?: 'public' | 'private';
   customTitle?: string;
   customCategory?: WorkCategory;
+  customSubtype?: string | null;
+  customCreator?: string | null;
+  customReleaseYear?: number | null;
 }
 
 export interface TierHoverAttrsInput {
@@ -31,11 +40,12 @@ export function buildTierHoverMeta(
   work: DemoWork | undefined,
   category: WorkCategory,
   subtype?: string | null,
+  state?: TierHoverStateInput | null,
 ): string {
   const catLabel = getCategoryBadgeLabel(category, subtype).trim();
-  const creatorLabel = work ? localizedCreator(work).trim() : '';
-  const yearNum = work?.releaseYear != null ? Number(work.releaseYear) : 0;
-  const yearLabel = Number.isFinite(yearNum) && yearNum > 0 ? String(yearNum) : '';
+  const creatorLabel = (resolvePersonalCreator(state ?? undefined, work, work ? localizedCreator(work) : undefined) || '').trim();
+  const yearNum = resolvePersonalReleaseYear(state ?? undefined, work);
+  const yearLabel = yearNum ? String(yearNum) : '';
   return [catLabel, creatorLabel, yearLabel]
     .map(part => part.trim())
     .filter(Boolean)
@@ -54,9 +64,8 @@ export function buildTierHoverAttrs(input: TierHoverAttrsInput): string {
   const fullTitle = (work ? localizedWorkTitle(work) : '') || state?.workTitle || work?.primaryTitle || '';
   const title = resolvePersonalTitle(state ?? undefined, cleanWorkTitle(fullTitle));
   const effCat = resolvePersonalCategory(state ?? undefined, work);
-  const baseCat = work?.category || state?.category;
-  const effSubtype = effCat === baseCat ? (work?.subtype || state?.subtype) : undefined;
-  const meta = buildTierHoverMeta(work, effCat, effSubtype);
+  const effSubtype = resolvePersonalSubtype(state ?? undefined, work);
+  const meta = buildTierHoverMeta(work, effCat, effSubtype, state);
   const canExposeState = isOwner || state?.visibility !== 'private';
   const status = canExposeState
     ? (sanitizeEditorialStatus(state?.statusText) || sanitizeEditorialStatus(state?.partContext))

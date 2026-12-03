@@ -4,11 +4,12 @@ import { proxyImageUrl } from '../i18n.js';
 import { renderSettingsProfileEvents } from './settings-profile.js';
 import { renderLibraryFilterPillsClicks } from './library-filter-pills.js';
 import { renderCollectWorkClickHandler } from './collect-work.js';
+import { renderCustomSelectA11yEvents, renderCustomSelectClickHandlers } from './custom-select-a11y.js';
 
 export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string {
   const savedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saved || ""', config.i18nStrings.saved);
   const saveFailedJs = cfgJs(config, 'TP_CFG.i18nStrings?.saveFailed || ""', config.i18nStrings.saveFailed);
-  return `${renderSettingsProfileEvents()}    const proxyEditImageUrl = ${proxyImageUrl.toString()};
+  return `${renderSettingsProfileEvents()}${renderCustomSelectA11yEvents()}    const proxyEditImageUrl = ${proxyImageUrl.toString()};
     const refreshWorkEditCoverPreview = (coverIn = document.querySelector('[data-edit-cover-input]')) => {
       const coverPreview = document.getElementById('pn-edit-cover-preview');
       if (!coverIn || !coverPreview) return;
@@ -314,45 +315,7 @@ export function renderLibraryWorkbenchFilters(config: ClientScriptConfig): strin
     `TP_CFG.locale === 'zh-TW' ? ${JSON.stringify(litZhTw)} : TP_CFG.locale === 'ja' ? ${JSON.stringify(litJa)} : TP_CFG.locale === 'ko' ? ${JSON.stringify(litKo)} : TP_CFG.locale === 'en' ? ${JSON.stringify(litEn)} : ${JSON.stringify(litZhCn)}`,
     config.locale === 'zh-TW' ? litZhTw : config.locale === 'ja' ? litJa : config.locale === 'ko' ? litKo : config.locale === 'en' ? litEn : litZhCn,
   );
-  return `      const customSelectTrigger = e.target.closest('.tp-select-trigger');
-      if (customSelectTrigger) {
-        e.preventDefault();
-        const wrap = customSelectTrigger.closest('.tp-custom-select');
-        const pop = getCustomSelectPopover(wrap);
-        if (wrap && pop) {
-          const nextOpen = pop.hidden;
-          closeAllCustomSelects(wrap);
-          if (nextOpen) {
-            pop.hidden = false;
-            wrap.classList.add('is-open');
-            customSelectTrigger.setAttribute('aria-expanded', 'true');
-            positionCustomSelectPopover(wrap, pop);
-          } else {
-            wrap.classList.remove('is-open');
-            customSelectTrigger.setAttribute('aria-expanded', 'false');
-            restoreCustomSelectPopover(wrap);
-          }
-        }
-        return;
-      }
-      const customSelectOpt = e.target.closest('.tp-select-option');
-      if (customSelectOpt) {
-        e.preventDefault();
-        const pop = customSelectOpt.closest('.tp-select-popover');
-        const wrap = pop?._tpOwnerWrap || customSelectOpt.closest('.tp-custom-select');
-        const select = pop?._tpOwnerSelect || wrap?.previousElementSibling;
-        if (select && select.tagName === 'SELECT') {
-          select.value = customSelectOpt.getAttribute('data-val') || '';
-          rebuildCustomSelectMenu(select);
-          closeAllCustomSelects();
-          select.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        return;
-      }
-      if (!e.target.closest('.tp-custom-select') && !e.target.closest('.tp-select-popover')) {
-        closeAllCustomSelects();
-      }
-${renderLibraryFilterPillsClicks()}      const searchClear = e.target.closest('[data-pn-search-clear]');
+  return `${renderCustomSelectClickHandlers()}${renderLibraryFilterPillsClicks()}      const searchClear = e.target.closest('[data-pn-search-clear]');
       if (searchClear) {
         const searchIn = document.querySelector('[data-pn-search]');
         if (searchIn) { searchIn.value = ''; applyLibraryFilters(); }
