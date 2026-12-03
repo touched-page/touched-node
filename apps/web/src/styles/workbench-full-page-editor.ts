@@ -86,12 +86,9 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
   #pn-edit-tier-preview[data-tier="3"] { background: var(--tp-tier-3-badge-bg); color: var(--tp-tier-3-badge-ink); border-color: var(--tp-tier-3-badge-border); }
   #pn-edit-tier-preview[data-tier="2"] { background: var(--tp-tier-2-badge-bg); color: var(--tp-tier-2-badge-ink); border-color: var(--tp-tier-2-badge-border); }
   #pn-edit-tier-preview[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
-  #pn-edit-tier-preview[data-tier="ready"] {
-    background: var(--tp-accent-soft); color: var(--tp-accent); border-color: var(--tp-accent-border);
-  }
-  #pn-edit-tier-preview[data-tier="archive"] {
-    background: var(--tp-bg-inset); color: var(--tp-ink-secondary); border-color: var(--tp-border-strong);
-  }
+  #pn-edit-tier-preview[data-tier="ready"] { background: var(--tp-accent-soft); color: var(--tp-accent); border-color: var(--tp-accent-border); box-shadow: none; }
+  html[data-theme="light"] #pn-edit-tier-preview[data-tier="ready"] { color: #1D4ED8; box-shadow: none; }
+  #pn-edit-tier-preview[data-tier="archive"] { background: var(--tp-bg-inset); color: var(--tp-ink-secondary); border-color: var(--tp-border-strong); box-shadow: none; }
   .pn-edit-sidebar .pn-meta-pill {
     height: 22px; padding: 0 0.6rem; border-radius: 999px; font-size: 0.72rem;
     display: inline-flex; align-items: center;

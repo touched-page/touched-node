@@ -175,5 +175,17 @@ describe('Light Theme Reload & Anti-Mixed-State Hardening', () => {
     expect(GLOBAL_STUDY_CSS).not.toMatch(
       /html\[data-theme="light"\]\s+\.pn-hero-banner\s+\.pn-stage-collect-btn\[data-collected="true"\]\s*\{[^}]*#A7F3D0/i,
     );
+    // Light mode rose glow must only apply to tier 5, never bleed onto base .np-ruby-badge / ready / archive / tier 2
+    expect(GLOBAL_STUDY_CSS).not.toMatch(
+      /html\[data-theme="light"\]\s+\.np-ruby-badge\s*\{[^}]*225,\s*29,\s*72/i,
+    );
+    expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .np-ruby-badge { box-shadow: none; }');
+    expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .np-ruby-badge[data-tier="5"] { box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25); }');
+    expect(GLOBAL_STUDY_CSS).toMatch(
+      /html\[data-theme="light"\]\s+\.np-ruby-badge\[data-tier="ready"\]\s*\{[^}]*box-shadow:\s*none/i,
+    );
+    expect(GLOBAL_STUDY_CSS).toMatch(
+      /html\[data-theme="light"\]\s+#pn-edit-tier-preview\[data-tier="ready"\]\s*\{[^}]*box-shadow:\s*none/i,
+    );
   });
 });
