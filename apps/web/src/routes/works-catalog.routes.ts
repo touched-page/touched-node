@@ -220,7 +220,7 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
     const media = normalizeCatalogMedia(c.req.query('media'));
     const limit = Math.min(24, Math.max(1, Number(c.req.query('limit')) || 16));
     const locale = String(c.req.query('locale') || currentLocale()).trim() || currentLocale();
-    if (ctx.options.apiFetch) {
+    if (!ctx.catalogEdgeUrl && ctx.options.apiFetch) {
       const qsParams = new URLSearchParams({ q, media, limit: String(limit), locale });
       if (parsedProviders.providers?.length) qsParams.set('providers', parsedProviders.providers.join(','));
       const upstreamReq = new Request(`http://127.0.0.1/api/catalog/search?${qsParams.toString()}`, {
@@ -237,7 +237,7 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
         },
       });
     }
-    if (ctx.options.catalogSearch) {
+    if (!ctx.catalogEdgeUrl && ctx.options.catalogSearch) {
       const viewerSummary = await repo.getViewerSummary(viewer);
       const nsfwMode = viewerSummary?.nsfwMode ?? 'blur';
       const payload = await ctx.options.catalogSearch({

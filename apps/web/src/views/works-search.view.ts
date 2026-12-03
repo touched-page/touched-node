@@ -31,6 +31,7 @@ export interface WorksSearchPageInput {
   tab?: WorksSearchStudioTab;
   from?: string;
   viewerHandle?: string | null;
+  catalogEdgeUrl?: string;
   tierLabels?: Partial<Record<'5' | '4' | '3' | '2' | '1', string>>;
 }
 
@@ -218,7 +219,8 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
         })
       : '';
 
-    return `<section class="tp-works-search-page" data-works-search-page data-ws-signed-in="${isSignedIn ? 'true' : 'false'}" data-ws-active-tab="${escapeHtml(activeTab)}" data-ws-media="${escapeHtml(media)}" data-ws-ext-active="0">
+    const edgeAttr = isSignedIn && input.catalogEdgeUrl ? ` data-catalog-edge-url="${escapeHtml(input.catalogEdgeUrl)}"` : '';
+    return `<section class="tp-works-search-page" data-works-search-page data-ws-signed-in="${isSignedIn ? 'true' : 'false'}" data-ws-active-tab="${escapeHtml(activeTab)}" data-ws-media="${escapeHtml(media)}" data-ws-ext-active="0"${edgeAttr}>
       <header class="tp-ws-head">
         ${isSignedIn && backHref ? `<a href="${escapeHtml(backHref)}" class="pill pn-edit-back tp-ws-back-btn" data-ws-back-library>← ${escapeHtml(t('catalog.backToLibrary'))}</a>` : ''}
         <h1 class="serif-heading tp-ws-title">${escapeHtml(headingText)}</h1>

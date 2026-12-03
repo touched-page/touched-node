@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPersonalNode } from '../src/index.js';
 
 const jsonPost = (body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) => ({
@@ -16,10 +16,27 @@ describe('Personal Node — Offline Catalog Overlay & Multi-Source Materialize (
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     while (cleanups.length > 0) {
       await cleanups.pop()!();
     }
   });
+
+  it('renders edge config for its owner and suppresses cloud fallback even when linked', async () => {
+    vi.stubEnv('CATALOG_EDGE_URL', 'https://node-edge.example');
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => { throw new Error('Unexpected catalog outbound'); });
+    const node = await createPersonalNode({
+      dataDir: ':memory:', ownerKey: 'test-node-owner', fetch,
+      cloudApiUrl: 'https://mock-cloud.example', cloudApiKey: 'tp_live_test_cloud_key',
+    });
+    cleanups.push(() => node.close());
+    const auth = { authorization: 'Bearer test-node-owner', accept: 'text/html' };
+    const page = await node.app.request('/works/search', { headers: auth });
+    expect(await page.text()).toContain('data-catalog-edge-url="https://node-edge.example"');
+    const legacy = await node.app.request('/works/catalog-search?q=test&providers=steam,bangumi', { headers: auth });
+    expect(await legacy.json()).toMatchObject({ unavailable: true, candidates: [] });
+    expect(fetch).not.toHaveBeenCalled();
+  }, 30_000);
 
   it('supports authenticated /works/catalog-overlay and exact-namespace materialize without cloud bridge', async () => {
     const node = await createPersonalNode({

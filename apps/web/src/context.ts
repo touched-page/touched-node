@@ -10,6 +10,7 @@ import { localeContext, themeContext, currentLocale, t, type CustomTierLabels, t
 import { resolvePublicOrigin } from './utils/opengraph.js';
 import type { ImageCacheOptions } from './utils/image-cache.js';
 import { isSignupAllowedForUserCount, type StorageEngine } from './utils/self-host.js';
+import { resolveCatalogEdgeUrl } from './utils/catalog-edge-config.js';
 
 export const EXTENSION_STARTER_RULES_PATH = '/api/extension/rules/starter.json';
 
@@ -45,6 +46,7 @@ export interface CreateWebAppOptions {
   registerExtraRoutes?: (ctx: WebAppContext) => void;
   authFetch?: typeof fetch;
   apiFetch?: (req: Request) => Response | Promise<Response>;
+  catalogEdgeUrl?: string;
   catalogSearch?: (input: {
     q: string;
     media: string;
@@ -94,6 +96,7 @@ const MUTATING_ROUTE_PATTERN =
   /^(?:\/share|\/api\/users\/[^/]+\/follow|\/works\/catalog-materialize|\/works\/[^/]+\/(?:mark|quick-action)|\/@[^/]+\/(?:blog|checkin|tier-move|tier-reset|tier-batch|tier-save|follow|topics(?:\/[^/]+\/(?:edit|delete))?|works\/[^/]+\/(?:edit|delete|sources(?:\/[^/]+\/delete)?))|\/write\/publish|\/articles\/[^/]+\/(?:delete|edit)|\/settings\/)/;
 
 export function createWebAppContext(options: CreateWebAppOptions = {}) {
+  const catalogEdgeUrl = resolveCatalogEdgeUrl(options.catalogEdgeUrl ?? process.env.CATALOG_EDGE_URL);
   const singleTenantHandle = options.singleTenantHandle || process.env.TOUCHED_SINGLE_HANDLE;
   const app = new Hono();
   const injectedRepo = options.repo ?? options.repository;
@@ -343,6 +346,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
     store,
     repo,
     options,
+    catalogEdgeUrl,
     singleTenantHandle,
     loginPath,
     currentHandle,

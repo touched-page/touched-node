@@ -11,6 +11,7 @@ services:
       OWNER_KEY: ${OWNER_KEY:-}
       DATABASE_URL: ${DATABASE_URL:-}
       TOUCHED_PUBLIC_ORIGIN: ${TOUCHED_PUBLIC_ORIGIN:-}
+      CATALOG_EDGE_URL: ${CATALOG_EDGE_URL:-}
     ports:
       - "${BIND_IP:-127.0.0.1}:${HOST_PORT:-4411}:4411"
     volumes:

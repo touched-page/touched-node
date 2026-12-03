@@ -10,6 +10,7 @@ import type { FollowedDirectNode } from '../utils/direct-node-dedup.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
 import type { DefaultWorkVisibility } from '../utils/work-visibility.js';
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
+import type { WorkMergeRepository } from './work-merge.js';
 export type { TopicPageData, TopicPageItemData };
 import type {
   CommunityWorkTag, DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
@@ -104,6 +105,7 @@ export interface WorkEditPageData {
   work: DemoWork;
   tierLabels?: CustomTierLabels;
   avatars: Record<string, string>;
+  mergeLibraryWorks?: readonly DemoWork[];
   workEditGuard?: {
     isSharedWork: boolean;
     canManageGlobalMeta: boolean;
@@ -117,7 +119,7 @@ export interface WorkEditMutationInput {
 
 export type WorkEditMutationResult =
   | { kind: 'not_found' }
-  | { kind: 'error'; status: 400 | 403; error: string }
+  | { kind: 'error'; status: 400 | 403 | 409; error: string }
   | { kind: 'deleted_footprint'; footprintId: string }
   | { kind: 'saved_footprint'; footprintId: string }
   | { kind: 'saved_state'; state: DemoUserState };
@@ -396,7 +398,7 @@ export type PublishArticleResult =
   | { kind: 'error'; error: string }
   | { kind: 'ok'; article: DemoArticle };
 
-export interface WebRepository {
+export interface WebRepository extends Partial<WorkMergeRepository> {
   // Auth, sessions & profile settings
   resolveSession(token: string): Promise<string | null>;
   createSession(handle: string, demo?: boolean): Promise<string>;
@@ -439,7 +441,7 @@ export interface WebRepository {
   toggleFollow(viewerHandle: string, targetHandle: string): Promise<{ ok: true; following: boolean } | { ok: false; status: 400 | 404; error: string }>;
 
   // Work Edit, Poster, Topics & TierMaker
-  getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null>;
+  getWorkEditPageData(handle: string, workId: string, options?: { media?: boolean }): Promise<WorkEditPageData | null>;
   saveWorkEdit(handle: string, workId: string, input: WorkEditMutationInput): Promise<WorkEditMutationResult>;
   addWorkAlias?(handle: string, workId: string, input: { title: string; locale?: string }): Promise<AddWorkAliasResult>;
   deleteWorkAlias?(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult>;

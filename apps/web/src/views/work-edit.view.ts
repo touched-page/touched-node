@@ -31,6 +31,7 @@ import {
 import { renderSourcePillHtml } from './space-library.view.js';
 import { renderWorkEditAliasField, renderWorkEditCurationPanel } from './work-edit-sections.js';
 import { renderWorkEditSourcesSection, type WorkEditSourceFeedback } from './work-edit-sources.js';
+import { renderWorkEditMergeDialog, renderWorkEditMergeRegion } from './work-edit-merge.js';
 
 export type WorkEditTab = 'general' | 'curation' | 'media';
 
@@ -77,6 +78,12 @@ export interface WorkEditViewModel {
   fromPage?: string;
   saved?: boolean;
   sourceFeedback?: WorkEditSourceFeedback;
+  duplicateDismissedWorkIds?: string[];
+  mergeBlockedWorkIds?: string[];
+  hasMergeSnapshot?: boolean;
+  mergeLibraryWorks?: readonly DemoWork[];
+  workMergeEnabled?: boolean;
+  mergeLibraryStates?: readonly DemoUserState[];
   workEditGuard?: {
     isSharedWork: boolean;
     canManageGlobalMeta: boolean;
@@ -173,7 +180,11 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
     ['ready', t('saved')],
   ];
 
-  const baseEditHref = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/edit`;
+  const baseWorkHref = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}`;
+  const baseEditHref = `${baseWorkHref}/edit`;
+  const isEditorOwner = vm.display.viewer?.handle === handle;
+  const mergeEnabled = isEditorOwner && vm.workMergeEnabled !== false;
+  const canMerge = Boolean(existingState && mergeEnabled);
   const fromQs = fromPage && fromPage !== 'library' ? `&from=${encodeURIComponent(fromPage)}` : '';
   const customSpaceTabs: CustomSpaceTabItem[] = [
     {
@@ -221,11 +232,11 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
     <div class="pn-edit-shell">
       <header class="pn-edit-topbar">
         <div class="pn-edit-topbar-left">
-          <a href="${escapeHtml(backHref)}" class="pill pn-edit-back" data-work-edit-leave-link>← ${t('workEdit.back')}</a>
           ${saved ? `<span class="pn-edit-saved-toast" role="status" data-work-edit-saved>✓ ${t('workEdit.savedToast')}</span>` : ''}
         </div>
         <div class="pn-edit-topbar-right">
           <span class="pn-edit-dirty-hint" role="status" data-work-edit-dirty-hint hidden>${t('workEdit.unsavedHint')}</span>
+          <a href="${escapeHtml(backHref)}" class="tp-btn-outline tp-icon-btn tp-btn-sm pn-work-edit-back" data-work-edit-leave-link title="${escapeHtml(t('workEdit.back'))}" aria-label="${escapeHtml(t('workEdit.back'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span class="sr-only">${escapeHtml(t('workEdit.back'))}</span></a>
           <button type="submit" form="pn-work-edit-form" class="tp-btn-solid tp-btn-sm pn-edit-save-btn" data-work-edit-save-btn><span class="pn-save-dirty-dot" data-work-edit-dirty-dot aria-hidden="true" hidden></span><span>${t('save')}</span></button>
         </div>
       </header>
@@ -310,6 +321,10 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
           ${renderWorkEditCurationPanel({ handle, work, study, userState, normalizedTab, getStudyTierLabel })}
 
           <section class="pn-edit-panel" data-work-edit-panel="media"${normalizedTab === 'media' ? '' : ' hidden'}>
+            <div class="pn-edit-global-meta-sec">
+              ${renderWorkEditAliasField({ handle, work, canManageGlobalMeta })}
+            </div>
+
             <div class="pn-edit-meta-cluster">
               <p class="pn-edit-overlay-hint">${escapeHtml(t('workEdit.overlayScopeHint'))}</p>
 
@@ -364,11 +379,13 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
               </div>
             </div>
 
-            <div class="pn-edit-global-meta-sec">
-              ${renderWorkEditAliasField({ handle, work, canManageGlobalMeta })}
-            </div>
-
-            ${renderWorkEditSourcesSection({ handle, work, feedback: vm.sourceFeedback })}
+            ${canMerge ? renderWorkEditMergeRegion({
+              handle, work, state: userState, libraryWorks: vm.mergeLibraryWorks,
+              libraryStates: vm.mergeLibraryStates ?? study.states, dismissed: vm.duplicateDismissedWorkIds,
+              blocked: vm.mergeBlockedWorkIds, hasSnapshot: vm.hasMergeSnapshot,
+              active: normalizedTab === 'media', tierLabel: getStudyTierLabel,
+            }) : ''}
+            ${renderWorkEditSourcesSection({ handle, work, feedback: vm.sourceFeedback, canMerge })}
           </section>
 
           ${existingState ? `<footer class="pn-edit-footer" data-work-edit-footer>
@@ -377,6 +394,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
         </div>
       </form>
       ${renderEditConfirmDialog()}
+      ${mergeEnabled ? renderWorkEditMergeDialog(baseWorkHref) : ''}
     </div>
   `;
 

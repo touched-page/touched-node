@@ -3,6 +3,7 @@ import { WORKBENCH_FILTER_POPOVER_CSS } from './workbench-filter-popover';
 import { WORKBENCH_STAGE_CSS } from './workbench-stage';
 import { WORKBENCH_EDITORS_CSS } from './workbench-editors';
 import { WORKBENCH_TOPICS_INBOX_CSS } from './workbench-topics-inbox';
+import { WORK_EDIT_MERGE_CSS } from './work-edit-merge';
 
 const WORKBENCH_RESPONSIVE_CSS = `
   [data-inbox-status][hidden], [data-inbox-status]:empty {
@@ -238,4 +239,5 @@ export const WORKBENCH_CSS = [
   WORKBENCH_EDITORS_CSS,
   WORKBENCH_TOPICS_INBOX_CSS,
   WORKBENCH_RESPONSIVE_CSS,
+  WORK_EDIT_MERGE_CSS,
 ].join('\n');

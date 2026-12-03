@@ -211,7 +211,7 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
 
         const localeSel = composer.querySelector('select.pn-edit-select.pn-alias-locale-select[data-edit-alias-locale]') as unknown as HappySelect;
         expect(localeSel).not.toBeNull();
-        expect(Array.from(localeSel.options).map((o) => o.value)).toEqual(['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko']);
+        expect(Array.from(localeSel.options).map((o) => o.value)).toEqual(['auto', 'zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
         expect(localeSel.value).toBe('auto');
 
         const aliasInput = composer.querySelector('input[data-edit-alias-input][name="aliasTitle"]') as unknown as HappyInput;

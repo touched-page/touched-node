@@ -1,0 +1,9 @@
+{
+  "name": "touched-catalog-edge",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/catalog-edge.node.mjs"
+  }
+}

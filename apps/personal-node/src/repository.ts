@@ -36,12 +36,14 @@ import {
   type WebMarkWorkInput,
   type WebRepository,
   type WorkEditMutationInput,
+  type WorkMergeAction,
 } from '@touched/web';
 import type { PersonalNodeDb } from './db.js';
 import { loadFullSnapshot, loadOwnerConfig } from './repo-loader.js';
 import { computeActiveDays, type OwnerConfig } from './repo-types.js';
 import { createWorksOperations, type ExtensionCaptureInput } from './repo-works.js';
 import { createWorkEditOperations } from './repo-work-edit.js';
+import { createWorkMergeOperations } from './repo-work-merge.js';
 import { createTopicsOperations } from './repo-topics.js';
 import { createBlogOperations } from './repo-blog.js';
 import { applyCloudPublicIds, buildExtensionSpaceSnapshot, exportBackupV1 } from './repo-backup-export.js';
@@ -52,6 +54,7 @@ export type CloudDiscoverFeedProvider = (opts: DiscoverFeedQueryInput) => Promis
 export class PersonalNodeRepository implements WebRepository {
   private readonly worksOps;
   private readonly workEditOps;
+  private readonly workMergeOps;
   private readonly topicsOps;
   private readonly blogOps;
   private cloudFeedProvider: CloudDiscoverFeedProvider | null = null;
@@ -59,6 +62,7 @@ export class PersonalNodeRepository implements WebRepository {
   constructor(readonly db: PersonalNodeDb) {
     this.worksOps = createWorksOperations(db);
     this.workEditOps = createWorkEditOperations(db);
+    this.workMergeOps = createWorkMergeOperations(db);
     this.topicsOps = createTopicsOperations(db);
     this.blogOps = createBlogOperations(db);
   }
@@ -360,8 +364,10 @@ export class PersonalNodeRepository implements WebRepository {
   async toggleArticleLike() { return { ok: false as const, status: 404 as const, error: 'Single-owner node' }; }
 
   // Delegations
-  getWorkEditPageData(h: string, w: string) { return this.workEditOps.getWorkEditPageData(h, w); }
+  getWorkEditPageData(h: string, w: string, options?: { media?: boolean }) { return this.workEditOps.getWorkEditPageData(h, w, options); }
   saveWorkEdit(h: string, w: string, i: WorkEditMutationInput) { return this.workEditOps.saveWorkEdit(h, w, i); }
+  getWorkMergeContext(h: string, w: string, candidates: string[]) { return this.workMergeOps.getWorkMergeContext(h, w, candidates); }
+  mutateWorkMerge(h: string, w: string, action: WorkMergeAction) { return this.workMergeOps.mutateWorkMerge(h, w, action); }
   addWorkAlias(h: string, w: string, i: { title: string; locale?: string }) { return this.workEditOps.addWorkAlias(h, w, i); }
   deleteWorkAlias(h: string, w: string, i: { locale: string; title: string }) { return this.workEditOps.deleteWorkAlias(h, w, i); }
   deleteWorkFromLibrary(h: string, w: string) { return this.workEditOps.deleteWorkFromLibrary(h, w); }

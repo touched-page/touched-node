@@ -9,6 +9,7 @@ import { renderStudyPage } from '../views/space.view.js';
 import { registerSpaceTopicPageRoutes, registerSpaceTopicMutationRoutes } from './space-topics.routes.js';
 import { handleGetWriterPage, handlePostPublishArticle } from './blog.routes.js';
 import { renderWorkEditPage } from '../views/work-edit.view.js';
+import { registerWorkEditMergeRoutes } from './work-edit-merge.routes.js';
 import type { WebAppContext } from '../context.js';
 
 export function registerSpaceRoutes(ctx: WebAppContext) {
@@ -168,6 +169,7 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
     const resolved = await repo.resolveWorkKey(workId);
     const qs = new URL(c.req.url).search;
     if (resolved?.matchedVia === 'merged') {
+      c.header('Cache-Control', 'no-store');
       return c.redirect(
         `/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(resolved.canonicalKey)}/edit${qs}`,
         301,
@@ -179,8 +181,12 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
         302,
       );
     }
-    const data = await repo.getWorkEditPageData(rawHandle, workId);
+    const activeTab = c.req.query('tab') || 'general';
+    const data = await repo.getWorkEditPageData(rawHandle, workId, { media: activeTab === 'media' });
     if (!data) return c.notFound();
+    const merge = data.mergeLibraryWorks && await repo.getWorkMergeContext?.(
+      rawHandle, data.work.id, data.mergeLibraryWorks.map(work => work.id),
+    );
     const sourceStatus = (c.req.query('sourceStatus') ?? '').trim();
     const sourceMsg = (c.req.query('sourceMsg') ?? '').trim();
     const sourceFeedback = sourceStatus && sourceMsg ? { status: sourceStatus, message: sourceMsg } : undefined;
@@ -191,16 +197,22 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
         handle: data.handle,
         study: data.study,
         work: data.work,
-        activeTab: c.req.query('tab') || 'general',
+        activeTab,
         fromPage: c.req.query('from') || 'library',
         saved: c.req.query('saved') === '1',
         sourceFeedback,
         workEditGuard: data.workEditGuard,
+        workMergeEnabled: Boolean(repo.mutateWorkMerge),
+        mergeLibraryWorks: merge ? data.mergeLibraryWorks : undefined,
+        duplicateDismissedWorkIds: merge?.duplicateDismissedWorkIds,
+        mergeBlockedWorkIds: merge?.lockedWorkIds,
+        hasMergeSnapshot: merge?.hasMergeSnapshot,
       }),
     );
   };
   app.get('/@:handle/works/:workId/edit', handleGetWorkEdit);
   app.get('/:handle{@[^/]+}/works/:workId/edit', handleGetWorkEdit);
+  registerWorkEditMergeRoutes(ctx);
 
   registerSpaceTopicPageRoutes(ctx);
 

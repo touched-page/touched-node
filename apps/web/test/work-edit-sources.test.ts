@@ -76,7 +76,9 @@ describe('@touched/web — work edit multi-platform sources management', () => {
       expect(submitBtns).toHaveLength(1);
       expect(submitBtns[0].textContent?.trim()).toBe('关联来源');
       expect(EXTENDED_PICT_RE.test(submitBtns[0].outerHTML)).toBe(false);
-      expect(section.querySelectorAll('.pn-source-link-composer button')).toHaveLength(1);
+      expect(section.querySelectorAll('.pn-source-link-composer button[type="submit"]')).toHaveLength(1);
+      expect(section.querySelector('[data-merge-search]')).toBeNull();
+      expect(section.previousElementSibling?.querySelector('[data-merge-search]')).toBeTruthy();
 
       const frierenRes = await app.request('/@lin/works/frieren/edit?tab=media');
       expect(frierenRes.status).toBe(200);

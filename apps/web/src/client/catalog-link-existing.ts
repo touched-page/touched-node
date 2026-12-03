@@ -322,7 +322,7 @@ ${renderCatalogLinkRankingScript()}
             altTitles: candidate.altTitles,
             localizedTitles: candidate.localizedTitles || candidate.altTitles,
             coverUrl,
-            isNsfw: Boolean(candidate.isNsfw),
+            isNsfw: isCatalogCandidateNsfw(candidate),
           }),
         })
           .then(async (res) => {

@@ -440,10 +440,10 @@ ${WORK_OVERLAY_TAGS_CSS}
     display: flex; align-items: center; gap: 0.45rem; max-width: 540px; width: 100%;
   }
   .pn-edit-shell .pn-alias-composer-row .tp-custom-select-compact {
-    flex: 0 0 auto; width: 88px; min-width: 82px;
+    flex: 0 0 auto; width: 96px;
   }
-  .pn-edit-shell .pn-alias-composer-row .tp-select-trigger,
-  .pn-edit-shell .pn-alias-composer-row > select.pn-alias-locale-select {
+  .pn-edit-shell .pn-alias-composer-row > select.pn-alias-locale-select { display: none; }
+  .pn-edit-shell .pn-alias-composer-row .tp-select-trigger {
     box-sizing: border-box; height: var(--tp-ctrl-md, 36px); padding: 0 0.6rem;
     border-radius: 8px; font-size: 0.8rem; line-height: 1;
   }
@@ -480,7 +480,7 @@ ${WORK_OVERLAY_TAGS_CSS}
       gap: 0.35rem;
     }
     .pn-edit-shell .pn-alias-composer-row .tp-custom-select-compact {
-      width: 78px; min-width: 74px;
+      width: 84px;
     }
     .pn-edit-shell .pn-alias-composer-row .tp-select-trigger {
       padding: 0 0.48rem; font-size: 0.76rem;

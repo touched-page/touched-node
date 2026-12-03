@@ -2,6 +2,7 @@ import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import { renderCatalogClientProvidersScript } from './catalog-client-providers.js';
 import { renderCatalogRenderHelpersScript } from './catalog-render-helpers.js';
 import { renderCatalogLinkExistingScript } from './catalog-link-existing.js';
+import { renderCatalogEdgeClientScript } from './catalog-edge.js';
 
 export function renderCatalogSearchSharedScript(config: ClientScriptConfig): ClientScriptParts {
   const cat = {
@@ -38,7 +39,7 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
     const TP_CATALOG_NSFW_STR = ${JSON.stringify({ reveal: nsfwStrings.veilRevealAria, hide: nsfwStrings.veilHideAria })};
     const TP_CATALOG_PROXY_RE = /^https?:\\/\\/[^/]*\\.(?:doubanio\\.com|pximg\\.net|hdslb\\.com)\\//i;
     const TP_CATALOG_EYE_OFF_SVG = '<svg class="tp-nsfw-eye-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-${renderCatalogClientProvidersScript()}
+${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
     const tpCatalogCandidates = new Map();
     let tpCatalogCandidateSeq = 0, tpWsLocalTimer = null, tpWsLocalAbort = null, tpWsExternalAbort = null;
 
@@ -69,7 +70,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
     };
 
     const fetchExternalCatalog = async (opts) => {
-      const { query, media, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;
+      const { query, media, edgeUrl, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;
       if (sectionEl) sectionEl.hidden = false;
       if (loadingEl) loadingEl.hidden = false;
       if (resultsEl) resultsEl.innerHTML = '';
@@ -82,6 +83,9 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
       const locale = document.documentElement.getAttribute('data-hl') || ${JSON.stringify(config.locale)};
       const byok = typeof readCatalogByok === 'function' ? readCatalogByok() : { tmdbToken: '', omdbKey: '', googleBooksKey: '' };
       const plan = planClientCatalogProviders(media || 'all', byok);
+      const requestCatalogProviders = (providers, fallback = false) => edgeUrl
+        ? requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, providers, signal, fallback)
+        : requestServerCatalogProviders(query, media || 'all', locale, providers, signal);
       const lists = [];
       const degraded = new Set();
       let directSucceededCount = 0;
@@ -100,7 +104,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
             .catch((error) => ({ pid, ok: false, error })),
         );
         const serverTask = plan.serverProviders.length > 0
-          ? requestServerCatalogProviders(query, media || 'all', locale, plan.serverProviders, signal)
+          ? requestCatalogProviders(plan.serverProviders)
               .then((data) => ({ ok: true, data }))
               .catch((error) => ({ ok: false, error }))
           : Promise.resolve({ ok: true, skipped: true, data: null });
@@ -112,6 +116,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
         ]);
         if (typeof isCurrent === 'function' && !isCurrent()) return;
 
+        const browserCandidates = [];
         if (serverSettled.ok && serverSettled.data && serverSettled.data.unauthorized) {
           location.href = ${JSON.stringify(loginBase)} + encodeURIComponent(location.pathname + location.search);
           return;
@@ -120,6 +125,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
           if (serverSettled.data.unavailable) serverUnavailable = true;
           if (Array.isArray(serverSettled.data.candidates) && serverSettled.data.candidates.length > 0) {
             lists.push(serverSettled.data.candidates);
+            if (edgeUrl) browserCandidates.push(...serverSettled.data.candidates);
           }
           if (Array.isArray(serverSettled.data.degradedProviders)) {
             serverSettled.data.degradedProviders.forEach((p) => degraded.add(p));
@@ -130,7 +136,6 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
           console.warn('[touched.page] Server catalog provider fetch failed:', serverSettled.error);
         }
 
-        const browserCandidates = [];
         const failedDirectFree = [];
         for (const r of freeSettled) {
           if (r.ok) {
@@ -155,7 +160,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
         const postTasks = [];
         if (failedDirectFree.length > 0 && !serverUnavailable) {
           postTasks.push(
-            requestServerCatalogProviders(query, media || 'all', locale, failedDirectFree, signal)
+            requestCatalogProviders(failedDirectFree, true)
               .then((fbData) => {
                 if (!fbData) return;
                 if (fbData.unauthorized) {
@@ -163,7 +168,10 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
                   return { unauthorized: true };
                 }
                 if (fbData.unavailable) { serverUnavailable = true; return; }
-                if (Array.isArray(fbData.candidates) && fbData.candidates.length > 0) lists.push(fbData.candidates);
+                if (Array.isArray(fbData.candidates) && fbData.candidates.length > 0) {
+                  lists.push(fbData.candidates);
+                  if (edgeUrl) browserCandidates.push(...fbData.candidates);
+                }
                 if (Array.isArray(fbData.degradedProviders)) fbData.degradedProviders.forEach((p) => degraded.add(p));
               })
               .catch((error) => {
@@ -173,13 +181,17 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
               }),
           );
         }
-        if (browserCandidates.length > 0) {
+        if (!edgeUrl && browserCandidates.length > 0) {
           postTasks.push(fetchCatalogOverlayClient(browserCandidates, signal));
         }
         if (postTasks.length > 0) {
           const postRes = await Promise.all(postTasks);
           if (typeof isCurrent === 'function' && !isCurrent()) return;
           if (postRes.some((x) => x && x.unauthorized)) return;
+        }
+        if (edgeUrl && browserCandidates.length > 0) {
+          await fetchCatalogOverlayClient(browserCandidates, signal);
+          if (typeof isCurrent === 'function' && !isCurrent()) return;
         }
 
         if (loadingEl) loadingEl.hidden = true;
@@ -254,7 +266,8 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       tpWsExternalAbort = ctrl;
       fetchExternalCatalog({
-        query: q, media, abortCtrl: ctrl, variant: 'page', localResultsEl: root.querySelector('[data-ws-local-results]'),
+        query: q, media, edgeUrl: root.getAttribute('data-catalog-edge-url'), abortCtrl: ctrl,
+        variant: 'page', localResultsEl: root.querySelector('[data-ws-local-results]'),
         sectionEl: root.querySelector('[data-ws-external-section]'), loadingEl: root.querySelector('[data-ws-external-loading]'),
         resultsEl: root.querySelector('[data-ws-external-results]'), statusEl: root.querySelector('[data-ws-external-status]'),
         noteEl: root.querySelector('[data-ws-external-note]'), chipsEl: root.querySelector('[data-ws-external-chips]'),

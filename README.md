@@ -87,6 +87,7 @@ Open `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. For Caddy HTT
 | `PGLITE_DATA_DIR` | Embedded PGlite storage path (used when `DATABASE_URL` is unset) | `/data/pglite` |
 | `DATABASE_URL` | External PostgreSQL connection string (overrides PGlite) | empty |
 | `TOUCHED_PUBLIC_ORIGIN` | Public HTTPS origin for RSS, `touched.json`, and canonical links | auto |
+| `CATALOG_EDGE_URL` | Optional HTTPS origin of a self-hosted [Catalog Edge Worker](./workers/catalog-edge/README.md) | empty |
 | `BIND_IP` / `HOST_PORT` | Host interface & port mapped by Compose | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | Optional preconfigured Cloud Bridge settings | `https://touched.page` / empty |
 

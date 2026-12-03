@@ -6,6 +6,7 @@ import { resolveSourceBadge } from '../utils/verified-sources.js';
 import { collectTitleEntriesFromSource, mergeTitlesI18n, type WorkTitleEntryInput } from '../utils/work-titles.js';
 import type { DemoSourceRef, DemoWork } from './types.js';
 import { httpUrl, type WebStoreInstance } from './memory-repository.js';
+import { isMemorySplitPairBlocked } from './memory-repo-work-merge.js';
 import type {
   LinkWorkSourceInput,
   LinkWorkSourceResult,
@@ -298,6 +299,7 @@ export function createMemoryWorkSourcesMethods(
       );
       if (otherWork) {
         if (input.attachOnly) return { ok: false, status: 409, error: 'source_conflict' };
+        if (isMemorySplitPairBlocked(store, targetWork, otherWork)) return { ok: false, status: 409, error: 'work_merge_blocked' };
         const referencedByOtherUser = Object.entries(studies).some(([studyHandle, study]) => {
           if (studyHandle === handle) return false;
           return (
@@ -345,6 +347,7 @@ export function createMemoryWorkSourcesMethods(
           };
         }
 
+        if (store.fileBacked) return { ok: false, status: 409, error: 'source_conflict' };
         const mergedWorkId = otherWork.id;
         const movedRef = mergeMemoryWorkIntoTarget(
           store,

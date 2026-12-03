@@ -253,7 +253,7 @@ export function renderCatalogRenderHelpersScript(): string {
         const key = 'cat_' + tpCatalogCandidateSeq;
         tpCatalogCandidates.set(key, c);
         const title = cleanCatalogTitle(c.title || c.primaryTitle || '');
-        const isNsfw = Boolean(c.isNsfw);
+        const isNsfw = isCatalogCandidateNsfw(c);
         const showNsfwTag = isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
         const existingId = String(c.existingPublicId || c.existingWorkId || '').trim();
         const existingHref = existingId ? ('/works/' + encodeURIComponent(existingId)) : '';

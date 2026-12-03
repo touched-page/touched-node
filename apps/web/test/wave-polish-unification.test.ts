@@ -27,7 +27,7 @@ function parseDoc(html: string, url = 'http://localhost/') {
 }
 
 describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
-  it('1. Work Editor Option 1: topbar has ← 返回 + 32px 保存 (dirty dot), clickable hero link, no duplicate open-work CTA or sticky mobile footer', async () => {
+  it('1. Work Editor topbar pairs icon-only Back with 32px Save, preserves the hero link, and keeps the mobile footer in flow', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const html = await (await app.request('/@lin/works/disco-elysium/edit?from=work')).text();
@@ -37,13 +37,18 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
         expect(topbar).not.toBeNull();
         const backLinks = Array.from(topbar.querySelectorAll('a[data-work-edit-leave-link]'));
         expect(backLinks).toHaveLength(1);
-        expect(backLinks[0].textContent?.trim()).toBe('← 返回');
+        expect(backLinks[0].getAttribute('aria-label')).toBe('返回');
+        expect(backLinks[0].getAttribute('title')).toBe('返回');
+        expect(backLinks[0].querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+        expect(backLinks[0].querySelector('.sr-only')?.textContent).toBe('返回');
+        expect(backLinks[0].classList.contains('tp-icon-btn')).toBe(true);
         expect(backLinks[0].getAttribute('href')).toBe('/works/disco-elysium');
 
         const saveBtn = topbar.querySelector('button[type="submit"][data-work-edit-save-btn]') as unknown as HappyButton;
         expect(saveBtn).not.toBeNull();
         expect(saveBtn.textContent?.trim()).toBe('保存');
         expect(saveBtn.getAttribute('form')).toBe('pn-work-edit-form');
+        expect(backLinks[0].nextElementSibling).toBe(saveBtn);
         const dirtyDot = saveBtn.querySelector('[data-work-edit-dirty-dot]')!;
         expect(dirtyDot).not.toBeNull();
         expect(dirtyDot.hasAttribute('hidden')).toBe(true);

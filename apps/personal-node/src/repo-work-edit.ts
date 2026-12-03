@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   addWorkTitleAlias, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
-  httpUrl, isAdultNamespace, localizedWorkTitle, mergeTitlesI18n, normalizeRating, parseCustomCategory,
+  httpUrl, isAdultNamespace, isVerifiedSourceRef, localizedWorkTitle, mergeTitlesI18n, normalizeRating, parseCustomCategory,
   parseCustomNsfwMode, parseSourceShorthand, removeWorkTitleAlias, resolveSourceBadge, REVIEW_NOTE_MAX_WEIGHT,
   SORT_TITLE_MAX, STATUS_TEXT_MAX, t, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
   truncateCodePoints, URL_MAX, weightedTextLength,
@@ -51,7 +51,7 @@ function parsePersonalMediaUrl(
 
 export function createWorkEditOperations(db: PersonalNodeDb) {
   return {
-    async getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null> {
+    async getWorkEditPageData(handle: string, workId: string, options?: { media?: boolean }): Promise<WorkEditPageData | null> {
       const snap = await loadFullSnapshot(db);
       if (handle !== snap.owner.handle) return null;
       const found = await findWorkRowByAnyKey(db, workId);
@@ -67,6 +67,11 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         work,
         tierLabels: snap.owner.tierLabels,
         avatars,
+        mergeLibraryWorks: options?.media && snap.study.states.some(st => st.workId === work.id)
+          ? snap.study.states
+            .filter(st => st.workId !== work.id && Object.hasOwn(snap.worksMap, st.workId))
+            .map(st => snap.worksMap[st.workId])
+          : undefined,
         workEditGuard: { isSharedWork: false, canManageGlobalMeta: true },
       };
     },
@@ -361,11 +366,36 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
     async deleteWorkFromLibrary(handle: string, workId: string): Promise<void> {
       const owner = await loadOwnerConfig(db);
       if (handle !== owner.handle) return;
-      const found = await findWorkRowByAnyKey(db, workId);
-      if (!found) return;
       await db.transaction(async tx => {
-        await tx.query(`DELETE FROM topic_items WHERE work_id = $1`, [found.row.id]);
-        await tx.query(`DELETE FROM work_states WHERE work_id = $1`, [found.row.id]);
+        // Match the merge writer's table order before touching child tables.
+        if (tx.kind === 'postgres') await tx.query(`LOCK TABLE works IN ROW EXCLUSIVE MODE`);
+        const found = await findWorkRowByAnyKey(tx, workId);
+        if (!found || found.matchedVia === 'merged') return;
+        const id = found.row.id;
+        // Hold the FK parent lock before checking whether any anchors remain.
+        const locked = await tx.queryOne(`SELECT id FROM works WHERE id = $1 FOR UPDATE`, [id]);
+        if (!locked) return;
+        await tx.query(`DELETE FROM topic_items WHERE work_id = $1`, [id]);
+        const removed = await tx.queryOne(`DELETE FROM work_states WHERE work_id = $1 RETURNING id`, [id]);
+        if (!removed) return;
+        const anchors = await tx.queryOne(`SELECT 1 FROM work_states WHERE work_id = $1
+          UNION ALL SELECT 1 FROM article_works WHERE work_id = $1
+          UNION ALL SELECT 1 FROM topic_items WHERE work_id = $1
+          UNION ALL SELECT 1 FROM work_merge_redirects WHERE work_id = $1
+          UNION ALL SELECT 1 FROM work_revisions WHERE action = 'merge' AND reverted_at IS NULL
+            AND (primary_work_id = $1 OR secondary_work_id = $1)
+          LIMIT 1`, [id]);
+        if (anchors) return;
+        const refs = await tx.queryAll<SourceRefRow>(
+          `SELECT * FROM source_refs WHERE work_id = $1 ORDER BY id FOR UPDATE`, [id],
+        );
+        if (refs.some(ref => isVerifiedSourceRef({ namespace: ref.namespace, canonicalUrl: ref.canonical_url }))) return;
+        // Legacy cross-work primary refs must not be silently nulled by the cascade.
+        if (refs.length && await tx.queryOne(
+          `SELECT 1 FROM work_states WHERE primary_source_ref_id = ANY($1::text[]) LIMIT 1`,
+          [refs.map(ref => ref.id)],
+        )) return;
+        await tx.query(`DELETE FROM works WHERE id = $1`, [id]); // cascades orphan source_refs
       });
     },
 

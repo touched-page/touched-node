@@ -115,6 +115,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           tab,
           from,
           viewerHandle: viewer,
+          catalogEdgeUrl: ctx.catalogEdgeUrl,
           tierLabels: viewerSummary?.tierLabels ?? display.tierLabels,
         }),
       );
@@ -205,6 +206,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
     const resolved = await repo.resolveWorkKey(id);
     const qs = querySearch(c);
     if (resolved?.matchedVia === 'merged') {
+      c.header('Cache-Control', 'no-store');
       return c.redirect(`/works/${encodeURIComponent(resolved.canonicalKey)}${qs}`, 301);
     }
     if (resolved?.matchedVia === 'alias') {

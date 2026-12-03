@@ -40,6 +40,12 @@ export function renderCatalogClientProvidersScript(): string {
 
     const isClientNsfwHidden = () =>
       (document.documentElement.getAttribute('data-nsfw-mode') || '').trim().toLowerCase() === 'hide';
+    const isCatalogCandidateNsfw = (candidate) => Boolean(candidate.isNsfw || candidate.overlayIsNsfw);
+    const markCatalogCandidateNsfw = (candidate) => {
+      // WorkDB/dedup flags affect presentation, not the provider value covered by the signature.
+      if (candidate.catalogSig) candidate.overlayIsNsfw = true;
+      else candidate.isNsfw = true;
+    };
 
     const fetchProviderJsonDirect = async (url, init, timeoutMs, outerSignal) => {
       if (outerSignal && outerSignal.aborted) {
@@ -394,7 +400,7 @@ export function renderCatalogClientProvidersScript(): string {
             if (!prev.existingWorkId && raw.existingWorkId) prev.existingWorkId = raw.existingWorkId;
             if (!prev.existingPublicId && raw.existingPublicId) prev.existingPublicId = raw.existingPublicId;
             if (!prev.inLibrary && raw.inLibrary) prev.inLibrary = true;
-            if (!prev.isNsfw && raw.isNsfw) prev.isNsfw = true;
+            if (isCatalogCandidateNsfw(raw)) markCatalogCandidateNsfw(prev);
             if (!prev.coverUrl && raw.coverUrl) prev.coverUrl = raw.coverUrl;
             continue;
           }
@@ -412,7 +418,7 @@ export function renderCatalogClientProvidersScript(): string {
       }
       const buckets = new Map();
       for (const item of order) {
-        if (hideNsfw && item.isNsfw) continue;
+        if (hideNsfw && isCatalogCandidateNsfw(item)) continue;
         const eid = String(item.existingPublicId || item.existingWorkId || '').trim();
         if (localIds && eid && localIds.has(eid)) continue;
         if (!buckets.has(item.namespace)) buckets.set(item.namespace, []);
@@ -457,7 +463,7 @@ export function renderCatalogClientProvidersScript(): string {
           c.existingWorkId = hit.existingWorkId;
           c.existingPublicId = hit.existingPublicId;
           c.inLibrary = Boolean(hit.inLibrary);
-          if (hit.isNsfw) c.isNsfw = true;
+          if (hit.isNsfw) markCatalogCandidateNsfw(c);
         }
       } catch (error) {
         if (!error || error.name !== 'AbortError') {

@@ -13,9 +13,11 @@ import {
 } from '../utils/limits.js';
 import { addWorkTitleAlias, removeWorkTitleAlias, titlesI18nEqual } from '../utils/work-titles.js';
 import { parseCustomCategory, parseCustomNsfwMode } from '../utils/personal-overlay.js';
+import { isVerifiedSourceRef } from '../utils/verified-sources.js';
 import type { DemoUserState } from './types.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { getMemoryDefaultWorkVisibility } from './memory-repo-mutes-feed.js';
+import { hasMemoryMergeAnchor } from './memory-repo-work-merge.js';
 import type {
   AddWorkAliasResult,
   DeleteWorkAliasResult,
@@ -56,7 +58,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
   };
 
   return {
-    async getWorkEditPageData(handle: string, workId: string): Promise<WorkEditPageData | null> {
+    async getWorkEditPageData(handle: string, workId: string, options): Promise<WorkEditPageData | null> {
       if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) return null;
       const study = studies[handle];
       const isSharedWork = countWorkUsers(workId) >= 2;
@@ -66,6 +68,11 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         work: works[workId],
         tierLabels: study.tierLabels,
         avatars: collectAvatars(studies),
+        mergeLibraryWorks: options?.media && study.states.some(st => st.workId === workId)
+          ? [...new Set(study.states.map(st => st.workId))]
+            .filter(id => id !== workId && Object.hasOwn(works, id))
+            .map(id => works[id])
+          : undefined,
         workEditGuard: { isSharedWork, canManageGlobalMeta: !isSharedWork },
       };
     },
@@ -403,19 +410,26 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
     },
 
     async deleteWorkFromLibrary(handle: string, workId: string): Promise<void> {
-      const study = store.studyFor(handle);
+      if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) return;
+      const study = studies[handle];
+      const removedState = study.states.some(st => st.workId === workId);
       study.states = study.states.filter(st => st.workId !== workId);
       for (const tp of study.topics) {
         tp.items = tp.items.filter(i => i.workId !== workId);
       }
       study.footprints = study.footprints.filter(fp => fp.workId !== workId);
       const work = works[workId];
-      if (work) {
-        work.impressions = work.impressions.filter(fp => fp.userHandle !== handle);
-      }
+      work.impressions = work.impressions.filter(fp => fp.userHandle !== handle);
       store.state.discoverImpressions = store.state.discoverImpressions.filter(
         fp => !(fp.userHandle === handle && fp.workId === workId),
       );
+      if (removedState && !work.sourceRefs.some(isVerifiedSourceRef) &&
+          !work.articles.length && !countWorkUsers(workId) &&
+          !hasMemoryMergeAnchor(store, workId) &&
+          // Synthetic manual source keys include this ID; don't orphan a portable mute.
+          !Object.values(store.state.mutesByHandle ?? {}).some(list => list.some(mute => mute.targetWorkId === workId))) {
+        delete works[workId];
+      }
       store.save();
     },
   };

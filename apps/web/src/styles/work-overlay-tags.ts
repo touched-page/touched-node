@@ -76,7 +76,7 @@ export const WORK_OVERLAY_TAGS_CSS = `  /* Community Consensus #tag Pills on /wo
     max-width: calc(50% - 0.45rem);
   }
   .pn-edit-global-meta-sec {
-    margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--tp-border);
+    margin-bottom: 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--tp-border);
     display: flex; flex-direction: column; gap: 0.75rem;
   }
   @media (max-width: 640px) {

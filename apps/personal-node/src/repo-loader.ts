@@ -64,7 +64,8 @@ export async function generateUniqueWorkPublicId(runner: QueryRunner): Promise<s
   for (let i = 0; i < 16; i++) {
     const candidate = generateShortId();
     const existing = await runner.query<{ id: string }>(
-      `SELECT id FROM works WHERE public_id = $1 OR id = $1 LIMIT 1`,
+      `SELECT id FROM works WHERE public_id = $1 OR id = $1
+       UNION ALL SELECT work_id FROM work_merge_redirects WHERE alias_key = $1 LIMIT 1`,
       [candidate],
     );
     if (existing.rows.length === 0) return candidate;
@@ -90,7 +91,7 @@ export async function generateUniqueSlug(
 export async function findWorkRowByAnyKey(
   runner: QueryRunner,
   rawKey: string,
-): Promise<{ row: WorkRow; matchedVia: 'canonical' | 'alias' } | null> {
+): Promise<{ row: WorkRow; matchedVia: 'canonical' | 'alias' | 'merged' } | null> {
   let decoded = (rawKey || '').trim();
   if (!decoded) return null;
   if (decoded.includes('%')) {
@@ -103,13 +104,22 @@ export async function findWorkRowByAnyKey(
   if (!decoded) return null;
 
   const direct = await runner.query<WorkRow>(
-    `SELECT * FROM works WHERE public_id = $1 OR id = $1 OR cloud_public_id = $1 LIMIT 1`,
+    `SELECT * FROM works WHERE public_id = $1 OR id = $1 LIMIT 1`,
     [decoded],
   );
   if (direct.rows[0]) {
     const row = direct.rows[0];
     return { row, matchedVia: row.public_id === decoded ? 'canonical' : 'alias' };
   }
+
+  const redirect = await runner.query<WorkRow>(
+    `SELECT w.* FROM work_merge_redirects r JOIN works w ON w.id = r.work_id WHERE r.alias_key = $1`,
+    [decoded],
+  );
+  if (redirect.rows[0]) return { row: redirect.rows[0], matchedVia: 'merged' };
+
+  const cloud = await runner.query<WorkRow>(`SELECT * FROM works WHERE cloud_public_id = $1 LIMIT 1`, [decoded]);
+  if (cloud.rows[0]) return { row: cloud.rows[0], matchedVia: 'alias' };
 
   const alias = parseSourceAlias(decoded);
   if (alias) {

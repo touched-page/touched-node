@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import { GLOBAL_STUDY_CSS } from './styles/index.js';
 import { renderClientScript } from './client/index.js';
+import { LANGUAGE_OPTIONS } from './locales/language-options.js';
 import { cleanPersonName, currentThemeMode, getAuthorMonogram, getRatingSemanticLabel, proxyImageUrl, resolveUserAvatarUrl, t, withDisplayContext, type CustomTierLabels, type ThemePreference } from './i18n.js';
 import { renderOpenGraphHeadTags, type PageOpenGraphMeta } from './utils/opengraph.js';
 import { normalizeNsfwMode, type NsfwDisplayMode } from './utils/nsfw.js';
@@ -434,7 +435,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                   <span>${language}</span>
                 </span>
-                <select name="lang" class="hl-selector dropdown-lang-select" data-hl-select data-tp-select aria-label="${language}">${[['zh-CN', '简体'], ['zh-TW', '繁體'], ['ja', '日本語'], ['ko', '한국어'], ['en', 'EN']].map(([value, label]) => `<option value="${value}" ${value === locale ? 'selected' : ''}>${label}</option>`).join('')}</select>
+                <select name="lang" class="hl-selector dropdown-lang-select" data-hl-select data-tp-select aria-label="${language}">${LANGUAGE_OPTIONS.map(([value, label]) => `<option value="${value}" ${value === locale ? 'selected' : ''}>${label}</option>`).join('')}</select>
               </div>
               <button type="button" class="dropdown-menu-item" data-pwa-install-menu-item data-pwa-install-btn hidden>
                 <span class="dropdown-item-left">

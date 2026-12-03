@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
 import { t } from '../i18n.js';
+import { LANGUAGE_OPTIONS } from '../locales/language-options.js';
 import { TOPIC_CONTEXT_NOTE_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { formatAliasLocaleBadge } from '../utils/work-titles.js';
 import type { WorkEditTab } from './work-edit.view.js';
@@ -194,13 +195,9 @@ export function renderWorkEditAliasField(options: RenderWorkEditAliasFieldOption
                 data-alias-remove-aria-tpl="${escapeHtml(t('workEdit.removeAliasAria', { title: '{title}' }))}">
                 <label class="pn-edit-label" for="pn-edit-alias-title">${t('workEdit.aliasTitle')}</label>
                 <div class="pn-alias-composer-row" data-work-alias-composer>
-                  <select id="pn-edit-alias-locale" name="aliasLocale" class="pn-edit-select pn-alias-locale-select" data-edit-alias-locale aria-label="${escapeHtml(t('workEdit.aliasLocaleLabel'))}">
-                    <option value="auto" selected>${escapeHtml(t('workEdit.aliasLocaleAuto'))}</option>
-                    <option value="zh-CN">${escapeHtml(t('workEdit.aliasLocaleZhCN'))}</option>
-                    <option value="zh-TW">${escapeHtml(t('workEdit.aliasLocaleZhTW'))}</option>
-                    <option value="en">EN</option>
-                    <option value="ja">JA</option>
-                    <option value="ko">KO</option>
+                   <select id="pn-edit-alias-locale" name="aliasLocale" class="pn-edit-select pn-alias-locale-select" data-edit-alias-locale data-tp-select aria-label="${escapeHtml(t('workEdit.aliasLocaleLabel'))}">
+                     <option value="auto" selected>${escapeHtml(t('workEdit.aliasLocaleAuto'))}</option>
+                     ${LANGUAGE_OPTIONS.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
                   </select>
                   <input type="text" id="pn-edit-alias-title" name="aliasTitle" maxlength="${WORK_TITLE_MAX}" value="" placeholder="${escapeHtml(t('workEdit.aliasTitlePlaceholder'))}" class="pn-edit-input" data-edit-alias-input />
                   <button type="button" class="tp-btn-outline pn-alias-add-btn" data-work-alias-add>+ ${escapeHtml(t('workEdit.addTagBtn'))}</button>

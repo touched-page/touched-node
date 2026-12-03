@@ -86,11 +86,24 @@ describe('Personal Node ⇄ Personal Node Peer-to-Peer Direct Pull', () => {
     });
 
     try {
-      // Confirm strictly 8 tables in Personal Node schema (0 multi-user tables).
+      // Confirm strictly 12 single-owner tables in Personal Node schema (0 multi-user tables).
       const tblRes = await nodeB.db.query<{ tablename: string }>(
         `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`,
       );
-      expect(tblRes.rows).toHaveLength(8);
+      expect(tblRes.rows.map(r => r.tablename)).toEqual([
+        'article_works',
+        'articles',
+        'node_config',
+        'source_refs',
+        'topic_items',
+        'topics',
+        'work_merge_pairs',
+        'work_merge_redirects',
+        'work_revisions',
+        'work_source_merge_blocks',
+        'work_states',
+        'works',
+      ]);
 
       const authHeaders = {
         Authorization: `Bearer ${OWNER_KEY}`,

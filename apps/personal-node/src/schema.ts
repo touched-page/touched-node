@@ -8,7 +8,7 @@ export interface SchemaQueryable {
 }
 
 /**
- * Minimal 8-table single-owner schema for @touched/personal-node.
+ * Single-owner schema for @touched/personal-node.
  * Intentionally excludes all multi-user platform tables.
  */
 export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
@@ -128,6 +128,37 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
     position INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (article_id, work_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS work_merge_redirects (
+    alias_key TEXT PRIMARY KEY,
+    work_id TEXT NOT NULL REFERENCES works(id) ON DELETE RESTRICT
+  )`,
+  `CREATE TABLE IF NOT EXISTS work_merge_pairs (
+    work_a_id TEXT NOT NULL,
+    work_b_id TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('dismissed', 'do_not_merge')),
+    PRIMARY KEY (work_a_id, work_b_id),
+    CHECK (work_a_id < work_b_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS work_source_merge_blocks (
+    source_a_id TEXT NOT NULL,
+    source_b_id TEXT NOT NULL,
+    PRIMARY KEY (source_a_id, source_b_id),
+    CHECK (source_a_id < source_b_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS work_revisions (
+    id TEXT PRIMARY KEY,
+    actor_handle TEXT NOT NULL,
+    request_public_id TEXT NOT NULL,
+    primary_work_id TEXT NOT NULL,
+    secondary_work_id TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('merge', 'split')),
+    before_json JSONB NOT NULL,
+    after_json JSONB NOT NULL,
+    created_at TEXT NOT NULL,
+    reverted_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_work_merge_redirects_work ON work_merge_redirects(work_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_work_revisions_primary ON work_revisions(primary_work_id)`,
   `CREATE INDEX IF NOT EXISTS idx_works_cloud_public_id ON works(cloud_public_id)`,
   `CREATE INDEX IF NOT EXISTS idx_source_refs_work_id ON source_refs(work_id)`,
   `CREATE INDEX IF NOT EXISTS idx_work_states_list_updated ON work_states(system_list, updated_at)`,

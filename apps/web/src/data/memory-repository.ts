@@ -8,6 +8,7 @@ import { createMemoryProtocolMethods } from './memory-repo-protocol.js';
 import { createMemorySpaceMethods } from './memory-repo-space.js';
 import { createMemoryTopicTierMethods } from './memory-repo-topics.js';
 import { createMemoryWorkEditMethods } from './memory-repo-work-edit.js';
+import { createMemoryWorkMergeMethods, memoryMergedAliases } from './memory-repo-work-merge.js';
 import { createMemoryWorkSourcesMethods } from './memory-repo-sources.js';
 import { createMemoryWorksMethods } from './memory-repo-works.js';
 import { createMemoryMutesFeedMethods } from './memory-repo-mutes-feed.js';
@@ -62,13 +63,15 @@ export function createMemoryWebRepository(
   options: MemoryRepoOptions = {},
 ): WebRepository {
   const allowLiveFetch = options.allowLiveFetch !== false;
-  const mergedAliases = new Map<string, string>();
+  const mergedAliases = memoryMergedAliases(store);
   return {
     ...createMemoryAuthMethods(store),
     ...createMemorySpaceMethods(store),
     ...createMemoryMutesFeedMethods(store),
     ...createMemoryProtocolMethods(store),
     ...createMemoryWorkEditMethods(store),
+    // The JSON-backed adapter cannot persist revisions or redirects safely.
+    ...(store.fileBacked ? {} : createMemoryWorkMergeMethods(store)),
     ...createMemoryWorkSourcesMethods(store, mergedAliases),
     ...createMemoryTopicTierMethods(store),
     ...createMemoryWorksMethods(store, allowLiveFetch, mergedAliases),

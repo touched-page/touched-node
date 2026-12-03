@@ -26,6 +26,7 @@ export {
 } from '@touched/widgets';
 export * from './data.js';
 export * from './layout.js';
+export type { WorkMergeAction, WorkMergeContext, WorkMergeRepository, WorkMergeResult, WorkMergeReviewChoice } from './data/work-merge.js';
 export { renderArticleMarkdownHtml, renderCommentInlineHtml } from './views/cards.view.js';
 export { renderDiscoverFeedItemsHtml } from './views/discover-infinite-cards.js';
 export { renderDiscoverPage, type DiscoverViewModel } from './views/discover.view.js';
@@ -253,6 +254,7 @@ export {
 } from './utils/taste-affinity.js';
 export * from './utils/verified-image-hosts.js';
 export { matchesCatalogSourceIdentity } from './utils/catalog-source-identity.js';
+export { resolveCatalogEdgeUrl } from './utils/catalog-edge-config.js';
 export * from './utils/personal-overlay.js';
 export {
   validateAndNormalizeEmail,

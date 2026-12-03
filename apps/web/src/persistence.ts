@@ -87,6 +87,7 @@ export interface WebPersistentState {
 }
 const todayIso = () => new Date().toISOString().slice(0, 10);
 export function createWebStore(persistFilePath?: string, options?: { seedDemo?: boolean; enableDemoAuth?: boolean }) {
+  if (persistFilePath === ':memory:') persistFilePath = undefined;
   const { state, seedStudy } = initialWebState(persistFilePath, options);
   function cleanRssLogs() {
     let changed = false;
@@ -391,7 +392,7 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
   const unbindOAuthAccount = (handle: string, input: UnbindOAuthInput) => unbindMemoryOAuthAccount(state, handle, input, save);
   const changeHandle = (handle: string, newHandle: unknown) => changeMemoryHandle(state, handle, newHandle, save);
   const { syncRssFeed, syncAllRssFeeds } = rssActions({ studyFor, profileFor, save, canPublish, resolveOrCreateWork, fetchPublic: (url: string): Promise<Response> => api.fetchPublic(url) }, () => state.profilesByHandle);
-  const api = { state, save, fetchPublic, resolveOrCreateWork, studyFor, profileFor, canPublish, registerStudy, createSession, resolveSession, revokeSession, addOrUpdateWorkFromExtraction, performQuickWorkAction, performDailyCheckin, updateProfileSettings, setOAuthAccountVisibility, unbindOAuthAccount, changeHandle, verifyBlogDomain, generateApiKey, resolveApiKey, revokeApiKey, publishArticle, syncRssFeed, syncAllRssFeeds };
+  const api = { state, fileBacked: Boolean(persistFilePath), save, fetchPublic, resolveOrCreateWork, studyFor, profileFor, canPublish, registerStudy, createSession, resolveSession, revokeSession, addOrUpdateWorkFromExtraction, performQuickWorkAction, performDailyCheckin, updateProfileSettings, setOAuthAccountVisibility, unbindOAuthAccount, changeHandle, verifyBlogDomain, generateApiKey, resolveApiKey, revokeApiKey, publishArticle, syncRssFeed, syncAllRssFeeds };
   if (cleanRssLogs()) save();
   return api;
 }

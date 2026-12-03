@@ -87,6 +87,7 @@ curl -sI http://127.0.0.1:4411/touched.json | grep -iE 'HTTP/|access-control-all
 | `PGLITE_DATA_DIR` | 嵌入式 PGlite 数据目录（未配 `DATABASE_URL` 时生效） | `/data/pglite` |
 | `DATABASE_URL` | 外接 PostgreSQL 连接串（配置后优先于 PGlite） | 空 |
 | `TOUCHED_PUBLIC_ORIGIN` | 对外 HTTPS 域名（用于生成 RSS、`touched.json` 与标准链接） | 自动推断 |
+| `CATALOG_EDGE_URL` | 可选的自建 [目录边缘 Worker](./workers/catalog-edge/README.zh-CN.md) HTTPS 地址 | 空 |
 | `BIND_IP` / `HOST_PORT` | Compose 宿主机监听地址与端口 | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | 可选预置云端桥接地址与密钥 | `https://touched.page` / 空 |
 
