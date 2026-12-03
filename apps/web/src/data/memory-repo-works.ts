@@ -13,11 +13,12 @@ import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stat
 import { computeTasteAffinityScore, pairRatingAffinity, resolveWorkSortParam, sortWorkArticles, sortWorkReviews } from '../utils/taste-affinity.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { createMemoryMarkMethods } from './memory-repo-marks.js';
+import { buildMemoryPovPageData, lookupMemoryCatalogOverlay } from './memory-repo-works-helpers.js';
 import type {
+  CatalogOverlayEntry,
   CreateWorkFromWebInput,
   CreateWorkFromWebResult,
   PovPageData,
-  PovRankedItem,
   ReviewerSocialContext,
   WebRepository,
   WorkKeyResolution,
@@ -29,6 +30,7 @@ type WorksMethods = Pick<
   | 'resolveWorkKey'
   | 'findWorkBySourceUrl'
   | 'searchWorks'
+  | 'lookupCatalogOverlay'
   | 'createOrResolveWorkAndMark'
   | 'resolveOrCreateWorkFromUrl'
   | 'getWorkPageData'
@@ -93,6 +95,10 @@ export function createMemoryWorksMethods(
         .slice(0, limit);
     },
 
+    async lookupCatalogOverlay(handle: string, keys: string[]): Promise<Record<string, CatalogOverlayEntry>> {
+      return lookupMemoryCatalogOverlay(works, studies, handle, keys);
+    },
+
     async createOrResolveWorkAndMark(handle: string, input: CreateWorkFromWebInput): Promise<CreateWorkFromWebResult> {
       const title = (input.title || '').trim();
       const sourceUrl = (input.sourceUrl || '').trim();
@@ -115,6 +121,9 @@ export function createMemoryWorksMethods(
       if (sourceUrl) {
         const html = input.allowLiveFetch === false ? '' : (await fetchWorkHtml(sourceUrl, input.allowLiveFetch ?? defaultAllowLiveFetch)).html;
         const extraction = await extractFromHtmlAndUrl({ url: sourceUrl, html });
+        if (input.sourceNamespace?.trim()) extraction.namespace = input.sourceNamespace.trim().toLowerCase();
+        if (input.sourceExternalId?.trim()) extraction.externalId = input.sourceExternalId.trim();
+        if (input.localizedTitles) extraction.localizedTitles = input.localizedTitles;
         isNsfw ||= extraction.isNsfw === true || isAdultNamespace(extraction.namespace);
         const scrapedTitle = extraction.extractedTitle?.trim();
         if (title) {
@@ -393,102 +402,7 @@ export function createMemoryWorksMethods(
     },
 
     async getPovPageData(rawTag: string): Promise<PovPageData> {
-      const tag = decodeURIComponent(rawTag || '').trim();
-      let description = '';
-      const rankedByWork = new Map<string, PovRankedItem>();
-      const taggedStatesByWork = new Map<string, DemoUserState>();
-
-      const hasPublicState = new Set<string>();
-      const hasPrivateState = new Set<string>();
-      for (const study of Object.values(studies)) {
-        const hiddenIds = new Set(
-          study.states
-            .filter(st => st.visibility === 'private' || getSystemList(st) === 'archive')
-            .map(st => st.workId),
-        );
-        for (const st of study.states) {
-          if (st.visibility === 'private') hasPrivateState.add(st.workId);
-          else if (getSystemList(st) !== 'archive') hasPublicState.add(st.workId);
-        }
-        for (const topic of study.topics) {
-          if (topic.title !== tag) continue;
-          if (!description && topic.description) description = topic.description;
-          for (const item of topic.items) {
-            if (hiddenIds.has(item.workId)) continue;
-            const prev = rankedByWork.get(item.workId);
-            if (
-              !prev ||
-              (item.topicScore ?? 0) > prev.topicScore ||
-              ((item.topicScore ?? 0) === prev.topicScore && Boolean(item.contextNote) && !prev.contextNote)
-            ) {
-              rankedByWork.set(item.workId, {
-                workId: item.workId,
-                workTitle: item.workTitle,
-                topicScore: item.topicScore,
-                globalRating: item.globalRating,
-                contextNote: item.contextNote,
-              });
-            }
-          }
-        }
-        for (const st of study.states) {
-          if (hiddenIds.has(st.workId)) continue;
-          if (!st.tags?.includes(tag)) continue;
-          const prev = taggedStatesByWork.get(st.workId);
-          if (!prev || (st.rating ?? 0) > (prev.rating ?? 0)) {
-            taggedStatesByWork.set(st.workId, st);
-          }
-        }
-      }
-
-      const rankedItems = [...rankedByWork.values()].sort(
-        (a, b) => (b.topicScore || 0) - (a.topicScore || 0) || (b.globalRating || 0) - (a.globalRating || 0),
-      );
-
-      const matchedWorkIds = new Set<string>();
-      for (const w of Object.values(works)) {
-        if (w.topicTags.includes(tag) && !(hasPrivateState.has(w.id) && !hasPublicState.has(w.id))) {
-          matchedWorkIds.add(w.id);
-        }
-      }
-      for (const workId of taggedStatesByWork.keys()) matchedWorkIds.add(workId);
-      for (const item of rankedItems) matchedWorkIds.add(item.workId);
-
-      const posterStates: DemoUserState[] = [];
-      for (const workId of matchedWorkIds) {
-        const existingState = taggedStatesByWork.get(workId);
-        if (existingState) {
-          posterStates.push(existingState);
-          continue;
-        }
-        const w = works[workId];
-        if (!w) continue;
-        const avgNum = Number(w.ratingAverage);
-        posterStates.push({
-          id: `pov-${w.id}`,
-          workId: w.id,
-          workTitle: w.primaryTitle,
-          category: w.category,
-          subtype: w.subtype,
-          status: '',
-          rating: avgNum >= 1 && avgNum <= 5 ? Math.round(avgNum) : undefined,
-          summaryNote: w.creatorText,
-          partContext: w.releaseYear ? `${w.releaseYear}` : '',
-          workUrl: `/works/${w.id}`,
-          discussUrl: `/works/${w.id}`,
-          reconsumeCount: 0,
-          updatedAt: '',
-        });
-      }
-
-      return {
-        tag,
-        description,
-        rankedItems,
-        posterStates,
-        worksMap: { ...works },
-        avatars: collectAvatars(studies),
-      };
+      return buildMemoryPovPageData(works, studies, rawTag);
     },
   };
 }

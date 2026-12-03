@@ -132,6 +132,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof clearTocClickLock === 'function') clearTocClickLock();
         if (typeof syncEssayTocScrollSpy === 'function') syncEssayTocScrollSpy();
         if (typeof window.__tpMountSettingsNav === 'function') window.__tpMountSettingsNav(signal);
+        if (typeof initCatalogByokSettingsMount === 'function') initCatalogByokSettingsMount();
         if (typeof syncSettingsExternalNodesSummary === 'function') syncSettingsExternalNodesSummary();
         if (typeof window.__tpReadSettingsFlashToast === 'function') window.__tpReadSettingsFlashToast();
         if (typeof initLibraryAddWorkMount === 'function') initLibraryAddWorkMount();

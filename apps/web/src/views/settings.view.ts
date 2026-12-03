@@ -13,6 +13,7 @@ import { isSyntheticOAuthEmail } from '../auth-utils.js';
 import { API_KEY_NAME_MAX, BIO_MAX, DISPLAY_NAME_MAX, URL_MAX } from '../utils/limits.js';
 import { renderSettingsProtocolSection } from './settings-protocol.js';
 import { renderSettingsMcpSection } from './settings-mcp.js';
+import { renderSettingsCatalogByokSection } from './settings-catalog-byok.js';
 import { renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
 import {
   providerLabel,
@@ -275,6 +276,7 @@ export function renderSettings(vm: SettingsViewModel): string {
         </div>`}
       </section>
       ${renderSettingsMcpSection({ origin: vm.publicOrigin || 'https://touched.page', isPersonalNode })}
+      ${renderSettingsCatalogByokSection()}
           </div>
           <div id="settings-protocol" class="tp-settings-anchor" data-settings-section="settings-protocol">
       <section class="tp-settings-group" data-settings-outbound-section>

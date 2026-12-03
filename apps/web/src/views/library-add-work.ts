@@ -79,8 +79,11 @@ export function renderAddWorkDialog(
         </div>
       </div>
       <section class="tp-catalog-ext-section" data-add-work-external-section aria-live="polite" hidden>
-        <div class="tp-catalog-sec-head">
-          <span class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</span>
+        <div class="tp-catalog-sec-head tp-catalog-ext-head">
+          <div class="tp-catalog-sec-head-main">
+            <span class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</span>
+            <div class="tp-catalog-source-chips" data-add-work-external-chips data-catalog-source-chips role="group" aria-label="${escapeHtml(t('catalog.sourceChipsAria'))}" hidden></div>
+          </div>
           <span class="tp-catalog-sec-note" data-add-work-external-note hidden></span>
         </div>
         <div class="tp-catalog-skeleton-list" data-add-work-external-loading aria-hidden="true" hidden>

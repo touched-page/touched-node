@@ -21,6 +21,7 @@ import {
   weightedTextLength,
   WORK_TITLE_MAX,
   workMatchesSourceUrl,
+  type CatalogOverlayEntry,
   type CreateWorkFromWebInput,
   type CreateWorkFromWebResult,
   type DemoUserState,
@@ -151,6 +152,48 @@ export function createWorksOperations(db: PersonalNodeDb) {
       return matched.slice(0, limit);
     },
 
+    async lookupCatalogOverlay(_handle: string, keys: string[]): Promise<Record<string, CatalogOverlayEntry>> {
+      const overlay: Record<string, CatalogOverlayEntry> = {};
+      if (!keys.length) return overlay;
+      const wanted = new Set<string>();
+      for (const raw of keys) {
+        const trimmed = String(raw || '').trim();
+        const idx = trimmed.indexOf(':');
+        if (idx <= 0 || idx >= trimmed.length - 1) continue;
+        const ns = trimmed.slice(0, idx).trim().toLowerCase();
+        const ext = trimmed.slice(idx + 1).trim();
+        if (!ns || !ext) continue;
+        wanted.add(`${ns}:${ext}`);
+        if (wanted.size >= 60) break;
+      }
+      if (wanted.size === 0) return overlay;
+      const rows = await db.queryAll<{
+        namespace: string;
+        external_id: string;
+        work_id: string;
+        public_id: string;
+        is_nsfw: boolean;
+        system_list: string | null;
+      }>(
+        `SELECT sr.namespace, sr.external_id, w.id AS work_id, w.public_id, w.is_nsfw, ws.system_list
+         FROM source_refs sr
+         INNER JOIN works w ON w.id = sr.work_id
+         LEFT JOIN work_states ws ON ws.work_id = w.id`,
+      );
+      for (const row of rows) {
+        const key = `${row.namespace.toLowerCase()}:${row.external_id}`;
+        if (wanted.has(key) && !overlay[key]) {
+          overlay[key] = {
+            existingWorkId: row.public_id,
+            existingPublicId: row.public_id,
+            inLibrary: Boolean(row.system_list && row.system_list !== 'archive'),
+            isNsfw: Boolean(row.is_nsfw),
+          };
+        }
+      }
+      return overlay;
+    },
+
     async resolveOrCreateWorkFromUrl(url: string, opts?: { html?: string; allowLiveFetch?: boolean }) {
       const html = opts?.html ?? (opts?.allowLiveFetch === false ? '' : (await fetchWorkHtml(url, true)).html);
       const extraction = await extractFromHtmlAndUrl({ url, html });
@@ -194,10 +237,12 @@ export function createWorksOperations(db: PersonalNodeDb) {
       if (sourceUrl) {
         const html = input.allowLiveFetch === false ? '' : (await fetchWorkHtml(sourceUrl, true)).html;
         const ext = await extractFromHtmlAndUrl({ url: sourceUrl, html });
+        const ns = input.sourceNamespace?.trim().toLowerCase() || ext.namespace;
+        const extId = input.sourceExternalId?.trim() || ext.externalId;
         resolved = await upsertWorkAndSource(db, {
-          namespace: ext.namespace,
-          externalId: ext.externalId,
-          canonicalUrl: ext.canonicalUrl || sourceUrl,
+          namespace: ns,
+          externalId: extId,
+          canonicalUrl: input.sourceNamespace && input.sourceExternalId ? sourceUrl : (ext.canonicalUrl || sourceUrl),
           title: title || ext.extractedTitle || sourceUrl,
           originalTitle: input.originalTitle?.trim() || ext.originalTitle,
           localizedTitles: input.localizedTitles ?? ext.localizedTitles,
@@ -206,7 +251,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
           creator: input.creatorText?.trim() || ext.creatorText,
           releaseYear: input.releaseYear ?? ext.releaseYear,
           coverUrl: input.coverUrl?.trim() || ext.extractedCoverUrl,
-          isNsfw: input.isNsfw === true || ext.isNsfw === true || isAdultNamespace(ext.namespace),
+          isNsfw: input.isNsfw === true || ext.isNsfw === true || isAdultNamespace(ns),
         });
       } else {
         const pubId = await generateUniqueWorkPublicId(db);
@@ -226,15 +271,28 @@ export function createWorksOperations(db: PersonalNodeDb) {
         });
       }
 
-      const stateRow = await upsertWorkState(db, resolved.workRow, resolved.sourceRefRow, {
-        systemList: input.rating ? String(input.rating) : (input.systemList || 'ready'),
-        rating: input.rating ?? null,
-        statusText: (input.statusText || '').trim(),
-        summaryNote: (input.note || '').trim(),
-        visibility: input.visibility,
-        defaultVisibility: owner.defaultWorkVisibility,
-        language: owner.preferredLanguage,
-      });
+      const existingState = await db.queryOne<WorkStateRow>(
+        `SELECT * FROM work_states WHERE work_id = $1 LIMIT 1`,
+        [resolved.workRow.id],
+      );
+      const keepActiveState =
+        Boolean(existingState && existingState.system_list !== 'archive') &&
+        input.systemList === undefined &&
+        input.rating === undefined &&
+        !(input.statusText || '').trim() &&
+        !(input.note || '').trim() &&
+        input.visibility === undefined;
+      const stateRow = keepActiveState
+        ? existingState!
+        : await upsertWorkState(db, resolved.workRow, resolved.sourceRefRow, {
+            systemList: input.rating ? String(input.rating) : (input.systemList || 'ready'),
+            rating: input.rating ?? null,
+            statusText: (input.statusText || '').trim(),
+            summaryNote: (input.note || '').trim(),
+            visibility: input.visibility,
+            defaultVisibility: owner.defaultWorkVisibility,
+            language: owner.preferredLanguage,
+          });
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [resolved.workRow.id]);
       const work = mapWork(resolved.workRow, refs, stateRow);
       const state = mapUserState(stateRow, work, mapSourceRef(resolved.sourceRefRow, resolved.workRow.public_id));

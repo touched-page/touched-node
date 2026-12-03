@@ -77,7 +77,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
       allowImageProxyUrl: async url =>
         (await db.query(`SELECT 1 FROM works WHERE is_nsfw = true AND $1 IN (cover_url, backdrop_url) LIMIT 1`, [url]))
           .rows.length === 0,
-      catalogSearch: async ({ q, media, locale, limit }) => {
+      catalogSearch: async ({ q, media, locale, limit, providers }) => {
         const cfg = await repo.getOwnerConfig();
         const base = cfg.cloudApiUrl?.trim().replace(/\/+$/, '');
         const key = cfg.cloudApiKey?.trim();
@@ -86,6 +86,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
         }
         try {
           const qs = new URLSearchParams({ q, media, locale, limit: String(limit) });
+          if (providers?.length) qs.set('providers', providers.join(','));
           const res = await (options.fetch ?? fetch)(`${base}/api/catalog/search?${qs.toString()}`, {
             headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
             signal: AbortSignal.timeout(5000),

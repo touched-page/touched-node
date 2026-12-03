@@ -331,14 +331,21 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         const isNsfw = Boolean(w.isNsfw);
         const showNsfwTag = isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
         const catText = catLabels[w.subtype] || catLabels[w.category] || w.category || '';
-        const subParts = [catText, w.releaseYear > 0 ? String(w.releaseYear) : '', w.creatorText || ''].filter(Boolean);
-        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-add-work-thumb-wrap', imgClass: 'tp-add-work-thumb', coverUrl: w.coverUrl || '', isNsfw, title: clean, subLabel: catText });
+        const subParts = [w.creatorText || '', w.releaseYear > 0 ? String(w.releaseYear) : '', catText].filter(Boolean);
+        const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-add-work-thumb-wrap', imgClass: 'tp-add-work-thumb', coverUrl: w.coverUrl || '', isNsfw, isSquareArtwork: w.category === 'audio', title: clean, subLabel: catText });
         const btnHtml = w.inLibrary
           ? '<span class="tp-add-work-added-tag" data-added="true">' + escapeClientHtml(${JSON.stringify(w2.addedToLib)}) + '</span>'
           : '<button type="button" class="tp-btn-outline tp-btn-sm tp-add-work-pick-btn" data-add-work-collect="' + escapeClientHtml(w.id) + '">' + escapeClientHtml(${JSON.stringify(w2.addToLibBtn)}) + '</button>';
         return '<div class="tp-add-work-row" role="listitem" data-local-work-id="' + escapeClientHtml(w.id) + '">' + coverHtml + '<div class="tp-add-work-meta"><div class="tp-add-work-item-title">' + escapeClientHtml(clean) + (showNsfwTag ? ' <span class="tp-nsfw-tag">NSFW</span>' : '') + '</div>' + (subParts.length ? '<div class="tp-add-work-item-sub">' + escapeClientHtml(subParts.join(' · ')) + '</div>' : '') + '</div>' + btnHtml + '</div>';
       }).join('');
-      if (typeof pruneDuplicateExternalRows === 'function') pruneDuplicateExternalRows(box, dlg.querySelector('[data-add-work-external-results]'), dlg.querySelector('[data-add-work-external-status]'));
+      if (typeof pruneDuplicateExternalRows === 'function') {
+        pruneDuplicateExternalRows(
+          box,
+          dlg.querySelector('[data-add-work-external-results]'),
+          dlg.querySelector('[data-add-work-external-status]'),
+          dlg.querySelector('[data-add-work-external-chips]'),
+        );
+      }
     }
     function loadAddWorkSearchResults(dlg, q) {
       const media = dlg.getAttribute('data-add-work-active-media') || 'all';

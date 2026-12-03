@@ -2,7 +2,7 @@ import { escapeHtml } from '@touched/widgets';
 import { evaluateOAuthAccountHighWeight, getHandleChangeCooldown } from '../auth-utils.js';
 import { t } from '../i18n.js';
 import type { LinkedOAuthAccount } from '../persistence.js';
-import { isPubliclyDisplayableProvider } from '../utils/public-bindings.js';
+import { isPubliclyDisplayableProvider, renderLinuxDoLogoSvg } from '../utils/public-bindings.js';
 import { isSelfHostMode } from '../utils/self-host.js';
 
 export function providerLabel(provider: string): string {
@@ -16,7 +16,7 @@ export function renderProviderIcon(provider: string): string {
   const base =
     'width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   if (provider === 'linuxdo') {
-    return `<svg ${base}><circle cx="12" cy="12" r="9"/><path d="M9.5 7.5v9h5.5"/><circle cx="15.5" cy="8.5" r="1.2"/></svg>`;
+    return renderLinuxDoLogoSvg(16);
   }
   if (provider === 'github') {
     return `<svg ${base}><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>`;

@@ -50,9 +50,10 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
   });
   const nsfwImgAttrs = nsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : '';
   const thumbImg = `<img class="tp-ws-thumb" data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}" referrerpolicy="no-referrer" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"${nsfwImgAttrs} />`;
+  const squareCls = work.category === 'audio' ? ' is-square-artwork' : '';
   const thumbHtml = nc.blurred
-    ? `<div class="tp-ws-thumb-wrap${nc.wrapClass}"${nc.wrapAttrs}>${thumbImg}${nc.veilHtml}</div>`
-    : `<a href="${escapeHtml(workHref)}" class="tp-ws-thumb-wrap"${nc.wrapAttrs}>${thumbImg}</a>`;
+    ? `<div class="tp-ws-thumb-wrap${squareCls}${nc.wrapClass}"${nc.wrapAttrs}>${thumbImg}${nc.veilHtml}</div>`
+    : `<a href="${escapeHtml(workHref)}" class="tp-ws-thumb-wrap${squareCls}"${nc.wrapAttrs}>${thumbImg}</a>`;
 
   const publicSources = filterPublicSourceRefs(work.sourceRefs).slice(0, 3);
   const badgesHtml = publicSources.length
@@ -130,8 +131,11 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
       ${
         isSignedIn
           ? `<section class="tp-ws-section tp-catalog-ext-section" data-ws-external-section aria-live="polite" hidden>
-        <div class="tp-catalog-sec-head">
-          <h2 class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</h2>
+        <div class="tp-catalog-sec-head tp-catalog-ext-head">
+          <div class="tp-catalog-sec-head-main">
+            <h2 class="tp-catalog-sec-title">${escapeHtml(t('catalog.externalSectionTitle'))}</h2>
+            <div class="tp-catalog-source-chips" data-ws-external-chips data-catalog-source-chips role="group" aria-label="${escapeHtml(t('catalog.sourceChipsAria'))}" hidden></div>
+          </div>
           <span class="tp-catalog-sec-note" data-ws-external-note hidden></span>
         </div>
         <div class="tp-catalog-skeleton-list" data-ws-external-loading aria-hidden="true" hidden>

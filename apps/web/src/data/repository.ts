@@ -276,10 +276,20 @@ export type WebMarkWorkResult =
   | { kind: 'error'; status: 400; error: string }
   | { kind: 'ok'; state: DemoUserState; footprint: DemoFootprint | null };
 
+export interface CatalogOverlayEntry {
+  existingWorkId: string;
+  existingPublicId: string;
+  inLibrary: boolean;
+  isNsfw: boolean;
+}
+
 export interface CreateWorkFromWebInput {
   title: string;
   mediaType?: string;
   sourceUrl?: string;
+  sourceNamespace?: string;
+  sourceExternalId?: string;
+  localizedTitles?: Record<string, string[]>;
   systemList?: string;
   rating?: number;
   statusText?: string;
@@ -458,6 +468,7 @@ export interface WebRepository {
     opts?: { limit?: number; hideNsfw?: boolean; category?: string; viewerHandle?: string | null },
   ): Promise<DemoWork[]>;
   getViewerLibraryWorkKeys?(handle: string, workKeys: string[]): Promise<Set<string>>;
+  lookupCatalogOverlay?(handle: string, keys: string[]): Promise<Record<string, CatalogOverlayEntry>>;
   createOrResolveWorkAndMark(handle: string, input: CreateWorkFromWebInput): Promise<CreateWorkFromWebResult>;
   linkWorkSource(handle: string, workId: string, input: LinkWorkSourceInput): Promise<LinkWorkSourceResult>;
   unlinkWorkSource(handle: string, workId: string, sourceRefId: string): Promise<UnlinkWorkSourceResult>;

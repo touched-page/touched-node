@@ -66,6 +66,7 @@ export type {
   PovRankedItem,
   WebMarkWorkInput,
   WebMarkWorkResult,
+  CatalogOverlayEntry,
   CreateWorkFromWebInput,
   CreateWorkFromWebResult,
   DiscoverPageData,
@@ -143,6 +144,7 @@ export {
   type DecodedFeedCursor,
   type TastePeerProfile,
 } from './utils/discover-feed-helpers.js';
+export { renderLinuxDoLogoSvg } from './utils/public-bindings.js';
 export {
   DEFAULT_UNVERIFIED_BADGE,
   VERIFIED_SOURCE_REGISTRY,

@@ -274,6 +274,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         addBtn: t('catalog.addBtn'), addingBtn: t('catalog.addingBtn'), addedBadge: t('catalog.addedBadge'), addedToast: t('catalog.addedToast'), openWorkCta: t('catalog.openWorkCta'),
         externalEmpty: t('catalog.externalEmpty'), externalQueryRequired: t('catalog.externalQueryRequired'), externalFailed: t('catalog.externalFailed'), externalUnavailable: t('catalog.externalUnavailable'),
         materializeFailed: t('catalog.materializeFailed'), partialDegraded: t('catalog.partialDegraded'), localEmpty: t('catalog.localEmpty'), modalExternalPrompt: t('catalog.modalExternalPrompt'),
+        byokStatusEmpty: t('catalog.byokStatusEmpty'), byokStatusActive: t('catalog.byokStatusActive'), byokSavedToast: t('catalog.byokSavedToast'), byokClearedToast: t('catalog.byokClearedToast'),
       },
     },
   });

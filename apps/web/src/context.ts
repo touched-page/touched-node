@@ -17,6 +17,7 @@ export interface WebRateLimitOptions {
   imageProxy?: { limit: number; windowMs: number };
   auth?: { limit: number; windowMs: number };
   apiKeys?: { limit: number; windowMs: number };
+  read?: { limit: number; windowMs: number };
   write?: { limit: number; windowMs: number };
   trustProxy?: boolean;
 }
@@ -49,8 +50,13 @@ export interface CreateWebAppOptions {
     media: string;
     locale: string;
     limit: number;
+    providers?: string[];
     viewerHandle: string;
     nsfwMode: string;
+  }) => Promise<Record<string, unknown>> | Record<string, unknown>;
+  catalogOverlay?: (input: {
+    viewerHandle: string;
+    keys: string[];
   }) => Promise<Record<string, unknown>> | Record<string, unknown>;
   catalogMaterialize?: (input: {
     viewerHandle: string;
