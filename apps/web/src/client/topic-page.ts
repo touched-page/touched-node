@@ -69,6 +69,7 @@ export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptP
         const nextView = topicViewBtn.getAttribute('data-topic-view-btn');
         if (pageRoot && (nextView === 'list' || nextView === 'tier')) {
           e.preventDefault();
+          if (typeof hideTmHoverCard === 'function') hideTmHoverCard(true);
           pageRoot.querySelectorAll('[data-topic-view-btn]').forEach((btn) => {
             const active = btn.getAttribute('data-topic-view-btn') === nextView;
             btn.classList.toggle('is-active', active);

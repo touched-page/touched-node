@@ -19,6 +19,7 @@ import { renderMobileLibraryFilterPopover } from './library-mobile-filter.js';
 import { MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { filterPublicSourceRefs, getVerifiedSourceDisplayName, renderSourcePillHtml as renderVerifiedSourcePillHtml } from '../utils/verified-sources.js';
+import { buildTierHoverAttrs } from '../utils/tier-hover.js';
 
 export function getSourcePlatformName(ns: string, rawUrl?: string): string | undefined {
   switch ((ns || '').toLowerCase()) {
@@ -152,9 +153,10 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
     ? visibleStudyStates.filter(st => !activeTopicItemMap.has(st.workId))
     : [];
   const renderTmPosterCard = (st: DemoUserState, idx: number) => {
+    const hoverAttrs = buildTierHoverAttrs({ work: works[st.workId], state: st, isOwner });
     const base = renderPosterCard(st, works, idx, { hideTierBadge: true, tierLabels: activeTopicObj?.tierLabels || study.tierLabels, isOwner }).replace(
       '<article class="poster-card"',
-      `<article class="poster-card" data-global-tier="${escapeHtml(getSystemList(st))}"`,
+      `<article class="poster-card" data-global-tier="${escapeHtml(getSystemList(st))}" ${hoverAttrs}`,
     );
     return isOwner ? injectTiermakerQuickBtn(base, st.workId) : base.replace(' draggable="true"', '');
   };
@@ -400,8 +402,9 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                     const lbl = getTmTierLabel(tier);
                     const hiddenRow = !isOwner && list.length === 0;
                     const firstCls = tier === firstVisibleTier ? ' is-tm-first-visible' : '';
+                    const emptyCls = isOwner && list.length === 0 ? ' is-empty' : '';
                     const countText = isOwner ? `${list.length} ${t('items')}` : String(list.length);
-                    return `<div class="tm-row${firstCls}" data-tier="${tier}" data-tier-dropzone="${tier}" style="${hiddenRow ? 'display:none;' : ''}">
+                    return `<div class="tm-row${firstCls}${emptyCls}" data-tier="${tier}" data-tier-dropzone="${tier}" style="${hiddenRow ? 'display:none;' : ''}">
                   <div class="tm-label tm-label-${tier}">
                     <span class="tm-tier-name" data-default-label="${escapeHtml(getGlobalTierLabel(tier))}" data-tier-len="${tierLenBucket(lbl)}">${escapeHtml(lbl)}</span>
                     <div class="tm-label-meta">

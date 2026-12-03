@@ -94,18 +94,18 @@ export const OVERLAYS_CSS = `
     }
   }
 
-  /* TierMaker Body-Portaled Floating Hover Preview Card (Owner & Visitor) */
+  /* Shared Floating Glass Hover Info Card across ALL 3 Desktop Tier Views (#tp-tier-hover-card) */
   .tp-tm-hover-card {
     position: fixed;
     z-index: 435;
-    max-width: 260px;
-    min-width: 168px;
-    padding: 0.66rem 0.78rem;
-    border-radius: 12px;
-    border: 1px solid var(--tp-border-strong);
-    background: var(--tp-surface-popover);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    max-width: 280px;
+    min-width: 184px;
+    padding: 0.72rem 0.84rem;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(20, 20, 25, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px -10px rgba(0, 0, 0, 0.68);
     color: var(--tp-ink);
     pointer-events: none;
@@ -117,11 +117,12 @@ export const OVERLAYS_CSS = `
   .tp-tm-hover-card[hidden] { display: none !important; }
   .tp-tm-hover-card.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
   html[data-theme="light"] .tp-tm-hover-card {
     background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.22);
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.06);
   }
   .tp-tm-hover-head {
     display: flex;
@@ -130,7 +131,7 @@ export const OVERLAYS_CSS = `
     gap: 0.5rem;
   }
   .tp-tm-hover-title {
-    font-size: 0.83rem;
+    font-size: 0.84rem;
     font-weight: 700;
     line-height: 1.32;
     color: var(--tp-ink);
@@ -166,9 +167,37 @@ export const OVERLAYS_CSS = `
     color: var(--tp-accent);
     border-color: var(--tp-accent-border);
   }
+  .tp-tm-hover-meta-row {
+    margin-top: 0.34rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.28rem 0.42rem;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--tp-ink-muted);
+    word-break: break-word;
+  }
+  .tp-tm-hover-meta-row[hidden],
+  .tp-tm-hover-meta[hidden],
+  .tp-tm-hover-status[hidden] { display: none !important; }
+  .tp-tm-hover-status {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 0.38rem;
+    border-radius: 5px;
+    border: 1px solid var(--tp-border);
+    background: var(--tp-bg-inset);
+    color: var(--tp-ink-secondary);
+    font-size: 0.67rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
   .tp-tm-hover-quote {
-    margin: 0.44rem 0 0;
-    padding-top: 0.42rem;
+    margin: 0.46rem 0 0;
+    padding-top: 0.44rem;
     border-top: 1px solid var(--tp-border);
     font-size: 0.78rem;
     line-height: 1.52;

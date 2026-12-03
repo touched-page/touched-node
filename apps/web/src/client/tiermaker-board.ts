@@ -107,6 +107,7 @@ ${quickPicker.panelClicks}      }
       const tmPanel = document.querySelector('[data-library-view-panel="tiermaker"]');
       if (!tmPanel) return;
       if (typeof closeTmQuickPopover === 'function') closeTmQuickPopover();
+      if (typeof hideTmHoverCard === 'function') hideTmHoverCard(true);
       const url = new URL(location.href);
       if (topicId) url.searchParams.set('topic', topicId);
       else url.searchParams.delete('topic');
@@ -206,6 +207,7 @@ ${quickPicker.panelClicks}      }
         if (countEl) countEl.textContent = isVisitorReadonly ? String(visibleCards.length) : (visibleCards.length + ${countSuffixExpr});
         if (z.classList.contains('tm-row')) {
           if (isVisitorReadonly) z.style.display = visibleCards.length === 0 ? 'none' : '';
+          else z.classList.toggle('is-empty', visibleCards.length === 0);
           const isVis = z.style.display !== 'none';
           z.classList.toggle('is-tm-first-visible', isVis && !sawFirstVisibleRow);
           if (isVis) sawFirstVisibleRow = true;
@@ -285,10 +287,11 @@ ${quickPicker.panelClicks}      }
       const applicableRows = [];
       let sawFirst = false;
       (tmPanel ? tmPanel.querySelectorAll('.tm-row') : []).forEach((row) => {
-        if (row.style.display === 'none') { row.removeAttribute('data-tm-has-overflow'); row.classList.remove('is-tm-first-visible'); return; }
+        if (row.style.display === 'none') { row.removeAttribute('data-tm-has-overflow'); row.classList.remove('is-tm-first-visible', 'is-empty'); return; }
         row.classList.toggle('is-tm-first-visible', !sawFirst);
         sawFirst = true;
         const cards = Array.from(row.querySelectorAll('.poster-card')).filter((c) => c.style.display !== 'none');
+        row.classList.toggle('is-empty', !isVisitorReadonly && cards.length === 0);
         if (isVisitorReadonly) {
           row.removeAttribute('data-tm-has-overflow');
           cards.forEach((c) => c.classList.remove('is-tm-overflow-hidden'));
@@ -297,7 +300,7 @@ ${quickPicker.panelClicks}      }
           return;
         }
         const track = row.querySelector('.tm-track');
-        const trackW = Math.max(200, (track && track.clientWidth ? track.clientWidth : (isMobile ? 280 : 760)) - 12);
+        const trackW = Math.max(200, (track && track.clientWidth ? track.clientWidth : (isMobile ? 280 : 760)) - 28);
         const maxSingleRow = Math.max(3, Math.floor((trackW + gap) / (cardW + gap)));
         const hasOverflow = cards.length > maxSingleRow;
         if (hasOverflow) row.setAttribute('data-tm-has-overflow', 'true');

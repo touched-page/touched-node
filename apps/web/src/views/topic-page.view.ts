@@ -29,6 +29,7 @@ import {
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { buildTopicOpenGraph } from '../utils/opengraph.js';
+import { buildTierHoverAttrs } from '../utils/tier-hover.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 
 export interface TopicPageViewModel {
@@ -255,7 +256,15 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                     const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                     const workHref = `/works/${encodeURIComponent(item.workId)}`;
                     const isPrivateItem = isOwner && item.ownerState?.visibility === 'private';
-                    return `<article class="tp-topic-tier-card" data-work-id="${escapeHtml(item.workId)}">
+                    const hoverAttrs = buildTierHoverAttrs({
+                      work: item.work,
+                      state: item.ownerState,
+                      isOwner,
+                      tier: row.tier,
+                      tierLabel: row.label,
+                      contextNote: item.contextNote,
+                    });
+                    return `<article class="tp-topic-tier-card" data-work-id="${escapeHtml(item.workId)}" ${hoverAttrs}>
                       <a href="${escapeHtml(workHref)}" class="tp-topic-tier-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}${isPrivateItem ? `<span class="tp-topic-tier-lock" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}">${LOCK_ICON_SVG}</span>` : ''}</a>
                       <a href="${escapeHtml(workHref)}" class="tp-topic-tier-title">${escapeHtml(cleanTitle)}</a>
                     </article>`;

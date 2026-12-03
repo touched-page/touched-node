@@ -270,23 +270,26 @@ describe('Cycle 4 TierMaker P1s', () => {
       expect(hoverCard).not.toBeNull();
       hoverCard.getBoundingClientRect = () => rectOf(0, 0, 240, 96) as DOMRect;
 
-      // 1. Top-row poster must flip BELOW so it never intersects toolbar (bottom=114, safeTop=122)
+      // 1. Top-row poster opens cleanly to the right (+12px) and clamps top below toolbar (bottom=114, safeTop=122)
       hoverApi.showTmHoverCard(topLeftCard);
       expect(hoverCard.hidden).toBe(false);
-      expect(hoverCard.getAttribute('data-placement')).toBe('bottom');
-      const topLeftTop = Number.parseFloat(hoverCard.style.top);
-      expect(topLeftTop).toBeGreaterThanOrEqual(244 + 8);
-      expect(topLeftTop).toBeGreaterThanOrEqual(114 + 8);
+      expect(hoverCard.id).toBe('tp-tier-hover-card');
+      expect(hoverCard.getAttribute('data-placement')).toBe('right');
+      expect(Number.parseFloat(hoverCard.style.left)).toBe(120 + 70 + 12);
+      expect(Number.parseFloat(hoverCard.style.top)).toBeGreaterThanOrEqual(114 + 8);
 
-      // 2. Lower-row poster has plenty of clearance above -> places above cleanly
+      // 2. Lower-row poster places to the right aligned with poster top
       hoverApi.showTmHoverCard(midCard);
       expect(hoverCard.hidden).toBe(false);
-      expect(hoverCard.getAttribute('data-placement')).toBe('top');
-      expect(Number.parseFloat(hoverCard.style.top)).toBe(480 - 96 - 8);
+      expect(hoverCard.getAttribute('data-placement')).toBe('right');
+      expect(Number.parseFloat(hoverCard.style.left)).toBe(420 + 70 + 12);
+      expect(Number.parseFloat(hoverCard.style.top)).toBe(480);
 
-      // 3. Right-edge poster clamps horizontally inside viewport with scrollbar margin
+      // 3. Right-edge poster auto-flips to the left (-12px) so it never clips off-screen
       hoverApi.showTmHoverCard(rightEdgeCard);
-      expect(Number.parseFloat(hoverCard.style.left)).toBeLessThanOrEqual(1440 - 240 - 18);
+      expect(hoverCard.getAttribute('data-placement')).toBe('left');
+      expect(Number.parseFloat(hoverCard.style.left)).toBe(1360 - 240 - 12);
+      expect(Number.parseFloat(hoverCard.style.left) + 240).toBeLessThanOrEqual(1440 - 14);
 
       // 4. Open scope picker prevents hover preview from obscuring it
       const customSelect = doc.querySelector('.tp-custom-select')!;

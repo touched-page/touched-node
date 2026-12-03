@@ -112,10 +112,18 @@ export const TIERMAKER_TOOLBAR_CSS = `
   body > .tp-tm-hover-card[data-tm-hover-card] {
     z-index: 55;
   }
+  body > .tp-tm-hover-card[data-tm-hover-card][data-placement="right"] {
+    transform: translateX(-4px);
+  }
+  body > .tp-tm-hover-card[data-tm-hover-card][data-placement="left"] {
+    transform: translateX(4px);
+  }
   body > .tp-tm-hover-card[data-tm-hover-card][data-placement="bottom"] {
     transform: translateY(-4px);
   }
+  body > .tp-tm-hover-card[data-tm-hover-card][data-placement="right"].is-visible,
+  body > .tp-tm-hover-card[data-tm-hover-card][data-placement="left"].is-visible,
   body > .tp-tm-hover-card[data-tm-hover-card][data-placement="bottom"].is-visible {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 `;

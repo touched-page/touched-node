@@ -11,7 +11,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof closeBlogFilterPopovers === 'function') closeBlogFilterPopovers(null, false);
         if (typeof closeCardMuteMenus === 'function') closeCardMuteMenus();
         if (typeof closeTmQuickPopover === 'function') closeTmQuickPopover();
-        if (typeof hideTmHoverCard === 'function') hideTmHoverCard();
+        if (typeof hideTmHoverCard === 'function') hideTmHoverCard(true);
       };
 
       const cleanupTransientOverlays = () => {
@@ -219,6 +219,7 @@ export function renderSoftNavDomHelpersScript(): string {
         curMain.className = nextMain.className;
         syncElementDataAttrs(curMain, nextMain);
         curMain.innerHTML = nextMain.innerHTML;
+        try { window.dispatchEvent(new Event('tp:soft-nav:swap')); } catch (error) { console.warn('[touched.page] Soft-nav swap event dispatch skipped:', error); }
 
         const nextFooter = nextDoc.querySelector('footer.tp-site-footer');
         const curFooter = document.querySelector('footer.tp-site-footer');
