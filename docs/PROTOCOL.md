@@ -24,7 +24,7 @@ Every public personal space (`/@:handle`) advertises both RSS and `touched.json`
 
 ### Privacy Guarantees
 `touched.json` strictly exposes only public, user-consented content:
-- **Never exposed**: email addresses, password hashes, session tokens, API keys, private reviews (`visibility = "private"`), archived works (`systemList = "archive"`), silent unrated collects (`systemList = "ready"` with empty `summaryNote` and no rating), private posts, unconsented OAuth bindings (`oauth_accounts.is_public = false`), or unconsented personal blog URLs (`blog_url_public = false`).
+- **Never exposed**: email addresses, password hashes, session tokens, API keys, private reviews (`visibility = "private"`), archived works (`systemList = "archive"`), unrated or `ready` works (`rating IS NULL` or `systemList = "ready"`, even when draft `summaryNote` text exists — public reviews strictly require `rating BETWEEN 1 AND 5`), private posts, unconsented OAuth bindings (`oauth_accounts.is_public = false`), or unconsented personal blog URLs (`blog_url_public = false`).
 - Opted-in `blogUrl` is included only when `blog_url_public = true`.
 - Opted-in `publicBindings` is included only when at least one binding has `is_public = true` and contains strictly `{ provider, username, profileUrl }`.
 
@@ -57,7 +57,7 @@ Every public personal space (`/@:handle`) advertises both RSS and `touched.json`
       "rating": 5,
       "tierLabel": "夯",
       "statusText": "二周目通关",
-      "note": "雨停之前，再走一次瑞瓦肖。",
+      "note": "开局摘领带就死了两次，分支对话写得非常扎实，推荐高精神属性开局。",
       "updatedAt": "2026-11-29T10:30:00.000Z",
       "work": {
         "publicId": "k7m4p9x2",
@@ -86,10 +86,10 @@ Every public personal space (`/@:handle`) advertises both RSS and `touched.json`
   "posts": [
     {
       "id": "uuid",
-      "slug": "revachol-in-rain",
-      "title": "雨停之前，再走一次瑞瓦肖",
-      "summary": "在雨声里重访海边。",
-      "url": "https://touched.page/articles/revachol-in-rain",
+      "slug": "disco-elysium-second-run",
+      "title": "极乐迪斯科二周目对话树笔记",
+      "summary": "对比高智力与高精神两套开局的支线差异。",
+      "url": "https://touched.page/articles/disco-elysium-second-run",
       "publishedAt": "2026-11-28T08:00:00.000Z",
       "updatedAt": "2026-11-28T08:00:00.000Z",
       "workPublicIds": ["k7m4p9x2"],
@@ -170,7 +170,7 @@ Valid OPML 2.0 XML compatible with Folo, NetNewsWire, Reeder, Miniflux, and othe
   - `exportedAt`: ISO-8601 timestamp
   - `profile`: `{ handle, displayName, bio, avatarUrl, blogUrl, blogUrlPublic, tierLabels, personalizationEnabled, nsfwMode }` (never includes email, password hashes, OAuth tokens, sessions, or API keys)
   - `works`: all canonical works referenced by the user's states, custom theme lists, or posts, with `titlesI18n`, `isNsfw`, and full `sourceRefs`
-  - `states`: all personal work records (including `ready`, `5`–`1`, `archive`, and `private` records, notes, tags, custom covers/backdrops, and sort titles)
+  - `states`: all personal work records (including `ready`, `5`–`1`, `archive`, and `private` records, notes, tags, `sortTitle`, and Tab 3 personal overlays: `customTitle`, `customCategory`, `customSubtype`, `customCreator`, `customReleaseYear`, `customNsfw`, `customCoverUrl`, and `customBackdropUrl`)
   - `topics`: all custom theme lists (public and private) with ordered items (`workPublicId`, `sources`, `contextNote`, `topicScore`, `position`)
   - `tags`: tag index `{ name, workPublicIds }`
   - `articles`: all owner posts (public and private), full Markdown, metadata (`isNsfw`), and linked work references

@@ -22,8 +22,9 @@ English | [简体中文](./README.zh-CN.md) | [Self-Hosting Guide](https://touch
 
 You should not have to trust a central server to keep decades of reviews, rankings, and posts. `touched-node` is the MIT-licensed single-user runtime behind `touched.page`—giving you a fast cross-medium media library that works offline forever and plugs directly into `touched.json v1` and MCP whenever you choose. See our transparent [Open-Core boundary table](https://touched-page.github.io/guide/architecture#_3-transparent-open-core-boundaries).
 
-- **Personal tool first (`N = 1`)**: Playnite-inspired tree + Emby theater stage, subjective 5-tier TierMaker, Poster Studio, in-app federated official-API catalog search (Bangumi / Steam / VNDB / Apple Music / Google Books with 2-step cover fallback), shareable `/t/:topicId` topics (`public` / `unlisted` / `private`), official Simple Icons + geometric `VN` circular badges, and Markdown posts—zero OAuth required.
-- **Pure Carbon Gallery Dark (`#09090B`) & Porcelain Light (`#F4F5F8`)**: Neutral carbon canvas with `1px` specular highlights so 2:3 artwork leads, `tp_theme` SSR cookie + `color-scheme: only light`, plus a native-feel mobile Soft-Nav shell and iOS-style drill-down `/settings`.
+- **Personal tool first (`N = 1`)**: Playnite-inspired library tree + Emby theater stage, subjective 5-tier TierMaker (`96px` uniform pill lane + `#tp-tier-hover-card` floating glass hover card; 3-col gallery on mobile), Poster Studio, strictly 2 content concepts (**Reviews** + **Posts**, excluding unrated/`ready` works from public reviews), Tab 3 personal metadata overlays (`custom_title`, `custom_category`, `custom_subtype`, `custom_creator`, `custom_release_year`, `custom_cover_url`, `custom_backdrop_url`, `custom_nsfw` + `48×72px` multi-source cover picker + library duplicate merge/undo/split), decoupled personal `#tag` labels, live-hydrated inline `<touched-work-card>` inside native posts, and shareable `/t/:topicId` topics (compact `88×132px` read-only tier wall, `public` / `unlisted` / `private`)—zero OAuth required.
+- **Bundled MIT `workers/catalog-edge` & zero-extension capture**: Includes the standalone [`workers/catalog-edge`](./workers/catalog-edge/README.md) Worker. Set `CATALOG_EDGE_URL` (pointing to your self-hosted Worker or `https://catalog.touched.page` when authorized) to enable zero-extension URL-paste extraction (`/v1/extract` across `84` verified sources covering full NeoDB parity + CN/JP/KR books, web novels & light novel bunkos) and **10 keyless federated search providers** right inside `/works/search` and Mobile PWA `/share`. The core server makes **0 outbound external catalog HTTP requests**; when `CATALOG_EDGE_URL` is unset on offline nodes, browser-direct open CORS APIs (Bangumi, VNDB, iTunes, Google Books, AniList + BYOK TMDB/OMDb) still work while edge providers are gracefully skipped.
+- **Pure Carbon Gallery Dark (`#09090B`) & Porcelain Light (`#F4F5F8`)**: Neutral carbon canvas with `1px` specular highlights so 2:3 artwork leads, `tp_theme` SSR cookie + `color-scheme: only light`, pure-text Liquid-Glass pills (`240ms` Soft-Nav FLIP morph), content-hashed immutable static assets (`/assets/app.<hash>.{css,js}`), and iOS-style drill-down `/settings`.
 - **Single container, embedded PGlite**: Stores data in `./data/pglite` by default. To use PostgreSQL, set `DATABASE_URL` to a running database.
 - **Built-in `/mcp` & Optional Cloud Bridge**: Connect Claude Desktop, Cursor, or OpenCode directly to `/mcp` with your `OWNER_KEY`; optionally sync with a free `touched.page` account at `/cloud` and publish your `/touched.json` URL for zero-SSRF browser Direct Node Pull.
 - **NSFW text/media separation**: Adult covers load browser-direct (`data-no-proxy="1"`) without server image proxy caching or `og:image` leaks.
@@ -33,6 +34,7 @@ You should not have to trust a central server to keep decades of reviews, rankin
 ```mermaid
 flowchart LR
   Browser["Browser / Extension / Android"] --> Node["touched-node :4411"]
+  Browser -- "Zero-Extension URL Paste & Search" --> Edge["workers/catalog-edge (Optional CATALOG_EDGE_URL)"]
   AI["Claude / Cursor / OpenCode"] -- "Streamable HTTP /mcp" --> Node
   Node --> DB["Embedded PGlite or PostgreSQL"]
   Node --> Public["/touched.json (CORS *), /t/:id & /rss.xml"]
@@ -41,9 +43,21 @@ flowchart LR
 ```
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/en/tiermaker-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="https://touched-page.github.io/screenshots/en/tiermaker-light.png" />
+  <img alt="touched-node 96px pill-lane TierMaker with floating glass hover card" src="https://touched-page.github.io/screenshots/en/tiermaker-light.png" />
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/en/url-extract-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="https://touched-page.github.io/screenshots/en/url-extract-light.png" />
+  <img alt="touched-node zero-extension URL-paste extraction inside Add Work Studio" src="https://touched-page.github.io/screenshots/en/url-extract-light.png" />
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://touched-page.github.io/screenshots/en/catalog-search-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="https://touched-page.github.io/screenshots/en/catalog-search-light.png" />
-  <img alt="touched-node in-app federated catalog search across Bangumi, Steam, and Apple Music" src="https://touched-page.github.io/screenshots/en/catalog-search-light.png" />
+  <img alt="touched-node federated catalog search across 10 keyless providers and open CORS APIs" src="https://touched-page.github.io/screenshots/en/catalog-search-light.png" />
 </picture>
 
 <picture>
@@ -87,7 +101,7 @@ Open `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. For Caddy HTT
 | `PGLITE_DATA_DIR` | Embedded PGlite storage path (used when `DATABASE_URL` is unset) | `/data/pglite` |
 | `DATABASE_URL` | External PostgreSQL connection string (overrides PGlite) | empty |
 | `TOUCHED_PUBLIC_ORIGIN` | Public HTTPS origin for RSS, `touched.json`, and canonical links | auto |
-| `CATALOG_EDGE_URL` | Optional HTTPS origin of a self-hosted [Catalog Edge Worker](./workers/catalog-edge/README.md) | empty |
+| `CATALOG_EDGE_URL` | Optional HTTPS origin of a [Catalog Edge Worker](./workers/catalog-edge/README.md) (e.g. self-hosted `workers/catalog-edge` or `https://catalog.touched.page`; unset skips edge routes cleanly) | empty |
 | `BIND_IP` / `HOST_PORT` | Host interface & port mapped by Compose | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | Optional preconfigured Cloud Bridge settings | `https://touched.page` / empty |
 
@@ -96,12 +110,13 @@ Open `http://127.0.0.1:4411/unlock` with your `OWNER_KEY` to edit. For Caddy HTT
 | Endpoint | Description |
 | --- | --- |
 | `GET /healthz` | Runtime mode, storage backend (`pglite` / `postgres`), and cloud link status |
+| `GET /works/search` / `GET /share` | Add Work Studio & Mobile PWA share page (URL-paste `/v1/extract` + 10 keyless search providers + browser CORS APIs) |
 | `GET /touched.json` | Public `touched.page/v1` payload (`Access-Control-Allow-Origin: *`) |
-| `GET /t/:topicId` | Playlist-style shareable topic page (2×2 safe mosaic, `List \| Tier` switch, 3-state visibility) |
+| `GET /t/:topicId` | Playlist-style shareable topic page (2×2 safe mosaic, `List \| Tier` switch with `88×132px` posters, 3-state visibility) |
 | `GET /rss.xml?scope=all\|posts\|reviews` | Standard RSS feed for reviews and posts |
 | `GET /api/export.json` / `POST /api/import` | Authenticated full backup & idempotent restore (`touched.page/backup/v1`) |
 | `GET /mcp` / `POST /mcp` | Built-in stateless Streamable HTTP MCP server (`Authorization: Bearer <OWNER_KEY>`) |
-| `GET /extension.zip` | Downloadable MV3 browser extension package |
+| `GET /extension.zip` | Optional MV3 browser extension package for Cloudflare/login-walled sites & 1-click browsing capture |
 
 ## Local Development (Node 24 + pnpm 10)
 
@@ -117,14 +132,14 @@ pnpm start
 
 | Repository | Role | Docs & Tools |
 | --- | --- | --- |
-| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library, blog, federated catalog search, `/t/:id` topics & `/mcp` node (Docker + embedded PGlite / PostgreSQL) | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) · [Architecture](https://touched-page.github.io/guide/architecture) |
-| [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | Zero-DB Vercel personal blog & library template + `<touched-work-card>` Web Component | [Frontend Guide](https://touched-page.github.io/guide/frontend) |
-| [`touched-page/extension`](https://github.com/touched-page/extension) | Chrome / Edge Manifest V3 1-click capture extension (`defaultVisibility: public`) & `v1.2.0` 12-site starter rule pack with safe circular badges | [Extension Guide](https://touched-page.github.io/guide/extension) · [Rule Validator](https://touched-page.github.io/guide/extension#interactive-rule-pack-validator) |
+| [`touched-page/touched-node`](https://github.com/touched-page/touched-node) | Single-user self-hosted Personal Media Library & blog (Reviews + Posts) with bundled MIT `workers/catalog-edge` (URL-paste `/v1/extract` & 10 keyless search providers), `/t/:id` topics, `/mcp` & embedded PGlite / PostgreSQL | [Self-Hosting](https://touched-page.github.io/guide/self-hosting) · [Architecture](https://touched-page.github.io/guide/architecture) |
+| [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) | Zero-DB Vercel personal blog (`Me · Posts · Library`) & `<touched-work-card>` Web Component | [Frontend Guide](https://touched-page.github.io/guide/frontend) |
+| [`touched-page/extension`](https://github.com/touched-page/extension) | Optional Chrome / Edge (MV3) companion for Cloudflare/login-walled sites & 1-click capture while browsing (`84` verified sources + `v1.2.0` 12-site / 14-rule starter pack with safe circular badges) | [Extension Guide](https://touched-page.github.io/guide/extension) · [Rule Validator](https://touched-page.github.io/guide/extension#interactive-rule-pack-validator) |
 | [`touched-page/extension-store`](https://github.com/touched-page/extension-store) | Community declarative site-rules registry (`registry.json` + automated ReDoS/badge/schema validator) | [Submit Rule PR](https://touched-page.github.io/guide/extension#submit-a-site-rule-pr) |
-| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android thin-shell (`touched`) with `ACTION_SEND` share capture, zero-CORS bridge & native Soft-Nav mobile shell | [Android Shell](https://touched-page.github.io/guide/android) · [Preview APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
+| [`touched-page/touched-android`](https://github.com/touched-page/touched-android) | Lightweight Android thin-shell (`touched`) complementing Mobile PWA `/share` & `catalog.touched.page` with `ACTION_SEND`, zero-CORS on-device bridge & native Soft-Nav shell | [Android Shell](https://touched-page.github.io/guide/android) · [Preview APK](https://github.com/touched-page/touched-android/releases/download/v0.1.0-preview.1/touched-android-v0.1.0-preview.1.apk) |
 | [`touched-page/mcp`](https://github.com/touched-page/mcp) | Official Model Context Protocol (MCP) server (Remote Streamable HTTP `/mcp` + local `stdio` CLI) with 12 safe tools | [MCP Guide](https://touched-page.github.io/guide/mcp) |
 | [`touched-page/touched-page.github.io`](https://github.com/touched-page/touched-page.github.io) | Official site, founder manifesto, Open-Core architecture, `touched.json v1` playground & badge/rule validator | [Live Docs](https://touched-page.github.io/) · [Playground](https://touched-page.github.io/guide/protocol#interactive-protocol-playground) |
-| [`touched-page/.github`](https://github.com/touched-page/.github) | Organization profile, ecosystem index & community standards | [EN Profile](https://github.com/touched-page) · [简体中文](https://github.com/touched-page/.github/blob/main/profile/README.zh-CN.md) |
+| [`touched-page/.github`](https://github.com/touched-page/.github) | Organization profile, 8-repo ecosystem index & community standards | [EN Profile](https://github.com/touched-page) · [简体中文](https://github.com/touched-page/.github/blob/main/profile/README.zh-CN.md) |
 
 ## Contributing & License
 

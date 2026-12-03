@@ -1,6 +1,6 @@
 # 自建部署指南（Self-Hosting）
 
-`touched.page` 提供开源的单人个人节点 **[`touched-page/touched-node`](https://github.com/touched-page/touched-node)**（MIT 协议）。你可以独立部署属于自己的个人媒体库与博客（`我 · 随笔 · 库`），默认内置嵌入式 PGlite 数据库、无需 OAuth 登录，并完整支持浏览器扩展一键收录、`touched.json` / RSS 开放协议、全量备份迁移，以及可选连接 `touched.page` 免费云端账号。
+`touched.page` 提供开源的单人个人节点 **[`touched-page/touched-node`](https://github.com/touched-page/touched-node)**（MIT 协议）。你可以独立部署属于自己的个人媒体库与博客（`我 · 随笔 · 库`），默认内置嵌入式 PGlite 数据库、无需 OAuth 登录，并随仓附带 MIT [`workers/catalog-edge`](../workers/catalog-edge/README.zh-CN.md) 目录边缘 Worker（支持 `/works/search` 与 `/share` 免扩展粘贴 URL 直抓及 10 个免密钥搜索源）、`/t/:topicId` 主题页、内置 `/mcp`、`touched.json` / RSS 开放协议、全量备份迁移，以及可选连接 `touched.page` 免费云端账号。
 
 ---
 
@@ -117,11 +117,17 @@ docker compose up -d node
 
 ---
 
-## 3. 浏览器扩展与全量数据迁移
+## 3. 免扩展目录直抓、可选扩展与全量数据迁移
 
-### 连接官方浏览器扩展与 Android 客户端
+### 站内免扩展直抓（`CATALOG_EDGE_URL`）
 
-1. 从个人节点的 `/extension.zip` 或官方开源扩展仓库 **[`touched-page/extension`](https://github.com/touched-page/extension)** 下载浏览器扩展压缩包（社区站点规则索引见 **[`touched-page/extension-store`](https://github.com/touched-page/extension-store)**）。
+核心服务端本身对外发起 **0 次** 外部目录 HTTP 请求：
+- 在 `/works/search`（新建工作室）与移动端 `/share` 中，浏览器默认直接调用开放 CORS API（Bangumi、VNDB、iTunes、Google Books、AniList + 本地 BYOK TMDB/OMDb）。
+- 若希望启用 **URL 粘贴直抓（`/v1/extract` 覆盖 84 个认证来源）** 以及 **10 个免密钥联邦搜索源**（RanobeDB、小説家になろう、OpenLibrary、MangaUpdates、AniList、IMDb、MAL/Jikan、GOG、Apple Podcasts、MusicBrainz），可部署随仓附带的 MIT [`workers/catalog-edge`](../workers/catalog-edge/README.zh-CN.md) 边缘 Worker（或在允许本节点源站时指向 `https://catalog.touched.page`），并将 `.env` 中的 `CATALOG_EDGE_URL` 设为其 HTTPS Origin；留空时边缘源会静默跳过，不影响离线自建运行。
+
+### 连接可选浏览器扩展与 Android 客户端
+
+1. 遇到 Cloudflare/WAF 或需登录才能查看的作品页（`/v1/extract` 如实返回 `challenge_blocked`）或希望浏览时一键收录，可从个人节点的 `/extension.zip` 或官方开源扩展仓库 **[`touched-page/extension`](https://github.com/touched-page/extension)** 下载可选 MV3 浏览器扩展（社区站点规则索引见 **[`touched-page/extension-store`](https://github.com/touched-page/extension-store)**，官方入门包已含 `v1.2.0` 12 站点 14 条规则）。
 2. 点击扩展图标打开连接设置：
    - **服务器地址**：填写你的节点域名（例如 `https://library.example.com`，不含末尾斜杠）。
    - **API Key**：填写节点 `.env` 中的 `OWNER_KEY`（以 `tp_live_` 开头）。
@@ -185,14 +191,18 @@ curl -X POST https://library.example.com/api/import \
 | `PGLITE_DATA_DIR` | 嵌入式 PGlite 数据目录（未设置 `DATABASE_URL` 时生效；测试可用 `:memory:`） | 容器内 `/data/pglite` |
 | `DATABASE_URL` | 外部 PostgreSQL 连接串（配置后优先于 PGlite） | 空 |
 | `TOUCHED_PUBLIC_ORIGIN` | 对外公开访问地址（用于生成 RSS、`touched.json` 与链接） | 自动推断 |
+| `CATALOG_EDGE_URL` | 可选的 MIT [目录边缘 Worker](../workers/catalog-edge/README.zh-CN.md) HTTPS Origin（自建 Worker 或已授权的 `https://catalog.touched.page`；留空时核心服务端保持 0 次外部目录请求并静默跳过边缘源） | 空 |
 | `HOST` / `PORT` | 服务监听地址与端口 | 容器内 `0.0.0.0` / `4411` |
 | `BIND_IP` / `HOST_PORT` | Compose 宿主机绑定 IP 与端口 | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | 可选预置云端桥接地址与密钥（也可在 `/cloud` 页面配置） | `https://touched.page` / 空 |
 
-主要公开只读端点：
+主要端点：
 - 健康检查：`GET /healthz`
+- 免扩展收录与搜索：`GET /works/search` 与 `GET /share`
+- 歌单式分享主题：`GET /t/:topicId`（支持 `public` / `unlisted` / `private` 与 `?view=list|tier`）
 - 开放协议：`GET /touched.json` 与 `GET /@<handle>/touched.json`（自带 `Access-Control-Allow-Origin: *`）
 - RSS 订阅：`GET /rss.xml` 与 `GET /@<handle>/rss.xml`（支持 `?scope=all|posts|reviews`）
+- MCP 服务端：`GET` / `POST /mcp`（内置无状态 Streamable HTTP MCP，`Authorization: Bearer <OWNER_KEY>`）
 - 扩展下载：`GET /extension.zip`
 
 ---
@@ -213,5 +223,5 @@ curl -X POST https://library.example.com/api/import \
    ```
    To use PostgreSQL instead, set `DATABASE_URL` in `.env` (or start the bundled Postgres 17 profile via `docker compose --profile postgres up -d --wait postgres && docker compose up -d node`).
 3. Verify `GET http://127.0.0.1:4411/healthz` (`{"ok":true,"mode":"personal-node","storage":"pglite","cloudLinked":false}`) and `GET http://127.0.0.1:4411/touched.json` (`200`, `Access-Control-Allow-Origin: *`).
-4. Open `/unlock` with your `OWNER_KEY` to edit, connect the Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rule store at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android shell ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` cloud account at `/cloud` for WorkDB sync and `/discover`.
+4. Open `/unlock` with your `OWNER_KEY` to edit, optionally set `CATALOG_EDGE_URL` to your deployed MIT `workers/catalog-edge` Worker (or leave unset to skip edge providers cleanly while core server keeps 0 outbound catalog HTTP requests), use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rule store at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android shell ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` cloud account at `/cloud` for WorkDB sync and `/discover`.
 5. For a zero-DB frontend on Vercel, create from [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) with `TOUCHED_API_KEY`; for a custom backend, publish `touched.json` (`touched.page/v1`) as specified in `docs/PROTOCOL.md`.
