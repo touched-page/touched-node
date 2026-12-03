@@ -103,9 +103,6 @@ export function renderSettingsMobileOverview(opts: {
   const statusOk = isPersonalNode ? Boolean(cloudLinked) : eligible;
 
   return `<div class="tp-settings-mob-home" data-settings-mob-home>
-    <div class="tp-settings-mob-home-head">
-      <h1 class="serif-heading tp-settings-mob-home-title">${escapeHtml(t('settings'))}</h1>
-    </div>
     <div class="tp-settings-mob-account-card" data-settings-mob-account>
       ${renderUserAvatarHtml({ handle, name: cleanName, avatarUrl, className: 'author-avatar tp-settings-mob-avatar' })}
       <div class="tp-settings-mob-account-info">

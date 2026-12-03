@@ -82,6 +82,32 @@ export const SOFT_NAV_CSS = `
   .header-space-tabs .liquid-nav-glider.is-pill-morph-glider {
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
   }
+  .header-space-tabs.is-scrubbing .np-tab-trigger:active {
+    transform: none;
+  }
+  .header-space-tabs.is-scrubbing.has-scrub-other .np-tab-trigger.is-active {
+    color: var(--tp-ink-secondary);
+  }
+  .header-space-tabs.is-scrubbing .np-tab-trigger.is-scrub-target {
+    color: #F4F4F5;
+    font-weight: 700;
+  }
+  html[data-theme="light"] .header-space-tabs.is-scrubbing .np-tab-trigger.is-scrub-target {
+    color: var(--tp-accent);
+  }
+  .header-space-tabs .liquid-nav-glider.is-scrubbing {
+    top: 3px;
+    bottom: 3px;
+    transition: width 110ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease, top 120ms ease, bottom 120ms ease;
+    background: rgba(96, 165, 250, 0.22);
+    border-color: rgba(147, 197, 253, 0.44);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 14px rgba(59, 130, 246, 0.24);
+  }
+  html[data-theme="light"] .header-space-tabs .liquid-nav-glider.is-scrubbing {
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.48) 0%, rgba(59, 130, 246, 0.3) 55%, rgba(147, 197, 253, 0.44) 100%);
+    border-color: rgba(96, 165, 250, 0.62);
+    box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.72), inset 0 -1px 1.5px rgba(59, 130, 246, 0.38), 0 8px 20px rgba(59, 130, 246, 0.42);
+  }
   .tp-skel-shimmer {
     display: block;
     background: linear-gradient(90deg, var(--tp-skel-base) 25%, var(--tp-skel-highlight) 50%, var(--tp-skel-base) 75%);
@@ -102,9 +128,16 @@ export const SOFT_NAV_CSS = `
     .site-nav.header-space-tabs.is-pill-morphing .np-tab-trigger,
     .site-nav.header-space-tabs.is-pill-items-fading .np-tab-trigger,
     .site-nav.header-space-tabs.is-pill-entering,
-    .header-space-tabs .liquid-nav-glider.is-pill-morph-glider {
+    .header-space-tabs .liquid-nav-glider.is-pill-morph-glider,
+    .header-space-tabs .liquid-nav-glider.is-scrubbing,
+    .header-space-tabs .liquid-nav-glider.is-animating,
+    .header-space-tabs .liquid-nav-glider.is-stretching {
       animation: none !important;
       transition: none !important;
+    }
+    .header-space-tabs .liquid-nav-glider.is-scrubbing {
+      top: 4px;
+      bottom: 4px;
     }
     .header-space-tabs .tp-pill-ghost-layer {
       display: none !important;
@@ -235,7 +268,7 @@ export const SOFT_NAV_CSS = `
     .tp-skel-discover-rail { display: none; }
     .tp-skel-mob-search { display: block; }
     .tp-skel-settings-desk { display: none; }
-    .tp-skel-settings-mob { display: flex; flex-direction: column; gap: 0.9rem; }
+    .tp-skel-settings-mob { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 2rem; }
     .tp-skel-settings-acct { display: flex; align-items: center; gap: 0.85rem; }
     .tp-skel-settings-group { padding: 0; overflow: hidden; }
     .tp-skel-settings-row { display: flex; align-items: center; gap: 0.78rem; padding: 0.78rem 0.9rem; min-height: 60px; }

@@ -285,7 +285,9 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
       expect(html).toContain('activatePillTabByElement');
       expect(html).toContain("(ox === 'auto' || ox === 'scroll')");
       expect(html).toContain('[contenteditable]');
-      expect(html).toContain("observedGliderNav.addEventListener('pointermove'");
+      expect(html).toContain("observedGliderNav.addEventListener('pointerdown'");
+      expect(html).toContain("window.addEventListener('pointermove'");
+      expect(html).toContain("observedGliderNav.addEventListener('dragstart'");
 
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit');
       try {

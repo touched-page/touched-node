@@ -166,8 +166,15 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     <div class="pn-edit-shell">
       <h1 class="sr-only">${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}</h1>
 
-      <form method="POST" action="${formAction}" class="pn-topic-studio-layout" data-topic-edit-form>
+      <form id="pn-topic-edit-form" method="POST" action="${formAction}" class="pn-topic-studio-layout" data-topic-edit-form>
         <input type="hidden" name="returnTo" value="${escapeHtml(backHref)}" />
+
+        <header class="pn-topic-card-bar tp-mobile-smart-sticky" data-topic-edit-bar data-mobile-smart-sticky>
+          <div class="pn-topic-card-bar-actions">
+            <button type="submit" name="afterSave" value="library" class="tp-btn-solid tp-btn-sm pn-topic-save-only-btn" data-topic-save-only-btn>${t('save')}</button>
+            <button type="submit" name="afterSave" value="tiermaker" class="tp-btn-outline tp-btn-sm pn-topic-save-rank-btn" data-topic-save-rank-btn>${t('topicEdit.createAndRank')}</button>
+          </div>
+        </header>
 
         <aside class="pn-topic-studio-sidebar">
           <div class="pn-topic-collage-wrap">
@@ -235,17 +242,6 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
               </div>
             </div>
           </div>
-
-          <div class="pn-topic-studio-actions">
-            <button type="submit" name="afterSave" value="library" class="tp-btn-outline pn-topic-save-only-btn" data-topic-save-only-btn>${t('topicEdit.saveOnly')}</button>
-            <button type="submit" name="afterSave" value="tiermaker" class="tp-btn-solid pn-topic-save-rank-btn" data-topic-save-rank-btn>${t('topicEdit.createAndRank')}</button>
-            <a href="${escapeHtml(backHref)}" class="tp-btn-outline">${t('common.cancel')}</a>
-            ${
-              topic && !topic.isSystem
-                ? `<button type="submit" formaction="/@${escapeHtml(handle)}/topics/${escapeHtml(topic.id)}/delete" formnovalidate class="tp-btn-outline pn-btn-danger" data-delete-topic-btn>${t('topicEdit.deleteBtn')}</button>`
-                : ''
-            }
-          </div>
         </aside>
 
         <div class="pn-topic-studio-main">
@@ -311,6 +307,13 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
               .join('')}
           </div>
         </div>
+        ${
+          topic && !topic.isSystem
+            ? `<footer class="pn-edit-footer pn-topic-edit-footer" data-topic-edit-footer>
+          <button type="submit" formaction="/@${escapeHtml(handle)}/topics/${escapeHtml(topic.id)}/delete" formnovalidate class="tp-btn-outline pn-btn-danger pn-delete-work-btn" data-delete-topic-btn>${t('topicEdit.deleteBtn')}</button>
+        </footer>`
+            : ''
+        }
       </form>
       ${renderEditConfirmDialog()}
     </div>

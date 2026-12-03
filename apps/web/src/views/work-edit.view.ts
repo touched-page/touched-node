@@ -252,6 +252,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
 
   const bodyHtml = `
     <div class="pn-edit-shell">
+      <h1 class="sr-only">${escapeHtml(t('workEdit.pageTitle'))} · ${escapeHtml(fullTitle)}</h1>
       <form id="pn-work-edit-form" method="POST" action="/@${escapeHtml(handle)}/works/${escapeHtml(work.id)}/edit" class="pn-edit-layout" data-work-edit-form data-work-is-nsfw="${workNsfw}">
         <input type="hidden" name="returnTo" value="${escapeHtml(backHref)}" />
         <input type="hidden" name="from" value="${escapeHtml(resolvedFrom)}" />
@@ -280,11 +281,6 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
         <div class="pn-edit-main">
           <header class="pn-edit-card-bar" data-work-edit-bar>
             <div class="pn-edit-card-bar-left">
-              <h1 class="pn-edit-card-title" data-work-edit-panel-title>
-                <span data-work-edit-title-for="general"${normalizedTab === 'general' ? '' : ' hidden'}>${t('workEdit.pillReview')}</span>
-                <span data-work-edit-title-for="curation"${normalizedTab === 'curation' ? '' : ' hidden'}>${t('workEdit.pillThemes')}</span>
-                <span data-work-edit-title-for="media"${normalizedTab === 'media' ? '' : ' hidden'}>${t('workEdit.pillMedia')}</span>
-              </h1>
               ${saved ? `<span class="pn-edit-saved-toast" role="status" data-work-edit-saved>✓ ${t('workEdit.savedToast')}</span>` : ''}
             </div>
             <div class="pn-edit-card-bar-right">

@@ -1,6 +1,7 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import { NAV_SWIPE_SCRIPT } from './nav-swipe.js';
 import { NAV_SCROLLBAR_SCRIPT } from './nav-scrollbar.js';
+import { NAV_PILL_SCRUB_SCRIPT } from './nav-pill-scrub.js';
 
 export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
   return {
@@ -81,7 +82,14 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
     let gliderAnimTimer = 0;
     let gliderDeferredTimer = 0;
     let gliderMorphLocked = false;
+    let gliderScrubbing = false;
+    let pendingScrubFromX = null;
     let lastGliderActiveBtn = null;
+    const prefersReducedNavMotion = () => Boolean(
+      typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    );
     const measureGliderTarget = (nav, btn) => {
       const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
       const btnRect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
@@ -92,7 +100,8 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       };
     };
     const isGliderAnimating = (glider) => Boolean(
-      gliderMorphLocked
+      gliderScrubbing
+      || gliderMorphLocked
       || (glider && (glider.classList.contains('is-stretching') || glider.classList.contains('is-animating')) && Date.now() < gliderAnimatingUntil)
       || Date.now() < gliderAnimatingUntil
     );
@@ -107,15 +116,12 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       if (gliderDeferredTimer) { clearTimeout(gliderDeferredTimer); gliderDeferredTimer = 0; }
       if (resync) syncLiquidGliderPassive();
     };
-    const syncWorkEditCardTitle = () => {
-      const activeBtn = document.querySelector('.header-space-tabs [data-work-edit-tab].is-active');
-      const activeTab = activeBtn ? activeBtn.getAttribute('data-work-edit-tab') : '';
-      if (!activeTab) return;
-      document.querySelectorAll('[data-work-edit-title-for]').forEach((el) => { el.hidden = el.getAttribute('data-work-edit-title-for') !== activeTab; });
-    };
-    const syncLiquidGlider = (fromX = null) => {
-      syncWorkEditCardTitle();
-      if (fromX !== null && typeof window.__tpCancelPillMorph === 'function') {
+    const syncLiquidGlider = (fromX = null, opts = null) => {
+      const fromScrub = Boolean((opts && opts.fromScrub) || pendingScrubFromX !== null);
+      let effectiveFromX = pendingScrubFromX !== null ? pendingScrubFromX : fromX;
+      pendingScrubFromX = null;
+      if (prefersReducedNavMotion()) effectiveFromX = null;
+      if (effectiveFromX !== null && typeof window.__tpCancelPillMorph === 'function') {
         window.__tpCancelPillMorph();
       }
       const nav = document.querySelector('.header-space-tabs');
@@ -123,10 +129,10 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       const activeBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
       if (!nav || !glider || !activeBtn) {
         if (glider) {
-          glider.classList.remove('is-animating', 'is-stretching');
+          glider.classList.remove('is-animating', 'is-stretching', 'is-scrubbing');
           glider.style.opacity = '0';
         }
-        if (nav) nav.classList.remove('has-glider-ready');
+        if (nav) nav.classList.remove('has-glider-ready', 'is-scrubbing', 'has-scrub-other');
         gliderAnimatingUntil = 0;
         lastGliderActiveBtn = null;
         try { sessionStorage.removeItem('tp-glider-x'); } catch (error) { console.warn('[touched.page] Fallback:', error); }
@@ -136,24 +142,25 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       const toX = metrics.x;
       const width = metrics.width;
       lastGliderActiveBtn = activeBtn;
-      if (fromX === null) {
+      if (effectiveFromX === null) {
         if (gliderAnimTimer) { clearTimeout(gliderAnimTimer); gliderAnimTimer = 0; }
         gliderAnimatingUntil = 0;
-        glider.classList.remove('is-animating', 'is-stretching');
+        glider.classList.remove('is-animating', 'is-stretching', 'is-scrubbing');
         glider.style.width = width + 'px';
         glider.style.transform = 'translate3d(' + toX + 'px, 0, 0)';
         glider.style.opacity = '1';
         void glider.offsetWidth;
       } else {
-        gliderAnimatingUntil = Date.now() + 420;
+        const animDuration = fromScrub ? 260 : 420;
+        gliderAnimatingUntil = Date.now() + animDuration;
         if (gliderAnimTimer) clearTimeout(gliderAnimTimer);
+        glider.classList.remove('is-scrubbing', 'is-stretching');
         glider.classList.add('is-animating');
         glider.style.opacity = '1';
         glider.style.width = width + 'px';
-        if (Math.abs(fromX - toX) > 2) {
-          glider.style.setProperty('--glider-from-x', fromX + 'px');
+        if (!fromScrub && Math.abs(effectiveFromX - toX) > 2) {
+          glider.style.setProperty('--glider-from-x', effectiveFromX + 'px');
           glider.style.setProperty('--glider-to-x', toX + 'px');
-          glider.classList.remove('is-stretching');
           void glider.offsetWidth;
           glider.classList.add('is-stretching');
         }
@@ -162,7 +169,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
           gliderAnimTimer = 0;
           gliderAnimatingUntil = 0;
           glider.classList.remove('is-stretching');
-        }, 420);
+        }, animDuration);
       }
       nav.classList.add('has-glider-ready');
       try { sessionStorage.setItem('tp-glider-x', String(toX)); } catch (error) { console.warn('[touched.page] Fallback:', error); }
@@ -210,6 +217,8 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       if (gliderAnimTimer) { clearTimeout(gliderAnimTimer); gliderAnimTimer = 0; }
       if (gliderDeferredTimer) { clearTimeout(gliderDeferredTimer); gliderDeferredTimer = 0; }
       gliderMorphLocked = false;
+      gliderScrubbing = false;
+      pendingScrubFromX = null;
       gliderAnimatingUntil = 0;
     };
     window.addEventListener('load', () => syncLiquidGliderPassive());
@@ -285,13 +294,13 @@ ${NAV_SCROLLBAR_SCRIPT}
     };
     const activatePillTabByElement = (targetBtn) => {
       if (!targetBtn || targetBtn.hasAttribute('data-pill-return-link')) return false;
+      if (targetBtn.hasAttribute('data-discover-tab-switch') || targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-ws-studio-tab')) {
+        targetBtn.click();
+        return true;
+      }
       const npTarget = targetBtn.getAttribute('data-np-tab-btn');
       if (npTarget && document.querySelectorAll('[data-np-tab-panel]').length > 0) {
         return switchSpaceTab(npTarget);
-      }
-      if (targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-discover-tab-switch') || targetBtn.hasAttribute('data-ws-studio-tab')) {
-        targetBtn.click();
-        return true;
       }
       return false;
     };
@@ -299,7 +308,6 @@ ${NAV_SCROLLBAR_SCRIPT}
     const initNavGliderMount = (signal) => {
       teardownNavGliderObservers();
       syncHeaderSettingsHref();
-      syncWorkEditCardTitle();
       syncLiquidGlider(null);
       requestAnimationFrame(syncLiquidGliderPassive);
       const observedGliderNav = document.querySelector('.header-space-tabs');
@@ -311,7 +319,6 @@ ${NAV_SCROLLBAR_SCRIPT}
         }
         if (typeof MutationObserver !== 'undefined') {
           gliderMo = new MutationObserver((records) => {
-            syncWorkEditCardTitle();
             const needsResync = records.some((rec) => {
               if (rec.target === observedGliderNav || (rec.target && rec.target.hasAttribute && (rec.target.hasAttribute('data-liquid-glider') || rec.target.hasAttribute('data-tp-pill-ghost')))) return false;
               if (rec.target && rec.target.closest && rec.target.closest('[data-tp-pill-ghost]')) return false;
@@ -326,111 +333,7 @@ ${NAV_SCROLLBAR_SCRIPT}
           });
           gliderMo.observe(observedGliderNav, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
         }
-        const evOpt = signal ? { signal } : undefined;
-        const capOpt = signal ? { capture: true, signal } : true;
-        let dragPointerId = null;
-        let dragStartX = 0;
-        let isPillDragging = false;
-        let hasPointerCapture = false;
-        let dragHoveredBtn = null;
-        let dragGliderX = 0;
-        let suppressNextPillClick = false;
-        const findTabAtClientX = (clientX, tabs) => {
-          if (!tabs.length) return null;
-          let closest = tabs[0];
-          let bestDist = Infinity;
-          for (let i = 0; i < tabs.length; i++) {
-            const r = tabs[i].getBoundingClientRect();
-            if (clientX >= r.left && clientX <= r.right) return tabs[i];
-            const center = (r.left + r.right) * 0.5;
-            const dist = Math.abs(clientX - center);
-            if (dist < bestDist) { bestDist = dist; closest = tabs[i]; }
-          }
-          return closest;
-        };
-        const releasePillDrag = (ev, commit) => {
-          if (dragPointerId === null) return;
-          const pid = dragPointerId;
-          const wasDragging = isPillDragging;
-          const targetBtn = dragHoveredBtn;
-          const lastX = dragGliderX;
-          dragPointerId = null;
-          isPillDragging = false;
-          dragHoveredBtn = null;
-          if (hasPointerCapture && observedGliderNav.releasePointerCapture) {
-            try { observedGliderNav.releasePointerCapture(pid); } catch (error) { console.warn('[touched.page] Fallback:', error); }
-          }
-          hasPointerCapture = false;
-          if (!wasDragging) return;
-          if (commit && targetBtn) {
-            suppressNextPillClick = true;
-            setTimeout(() => { suppressNextPillClick = false; }, 120);
-            if (!targetBtn.classList.contains('is-active')) {
-              if (targetBtn.hasAttribute('data-pill-return-link')) {
-                targetBtn.click();
-              } else {
-                activatePillTabByElement(targetBtn);
-                if (!targetBtn.classList.contains('is-active')) syncLiquidGlider(lastX);
-              }
-            } else {
-              syncLiquidGlider(lastX);
-            }
-          } else {
-            syncLiquidGlider(null);
-          }
-        };
-        observedGliderNav.addEventListener('click', (ev) => {
-          if (suppressNextPillClick && ev.isTrusted) {
-            suppressNextPillClick = false;
-            ev.preventDefault();
-            ev.stopPropagation();
-          }
-        }, capOpt);
-        observedGliderNav.addEventListener('pointerdown', (ev) => {
-          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-          const tabs = getVisiblePillTabs();
-          if (tabs.length < 2) return;
-          dragPointerId = ev.pointerId;
-          dragStartX = ev.clientX;
-          isPillDragging = false;
-          hasPointerCapture = false;
-          dragHoveredBtn = findTabAtClientX(ev.clientX, tabs);
-        }, evOpt);
-        observedGliderNav.addEventListener('pointermove', (ev) => {
-          if (dragPointerId === null || ev.pointerId !== dragPointerId) return;
-          const tabs = getVisiblePillTabs();
-          const glider = observedGliderNav.querySelector('[data-liquid-glider]');
-          if (tabs.length < 2 || !glider) return;
-          if (!isPillDragging) {
-            if (Math.abs(ev.clientX - dragStartX) <= 6) return;
-            isPillDragging = true;
-            if (typeof window.__tpCancelPillMorph === 'function') window.__tpCancelPillMorph();
-            if (observedGliderNav.setPointerCapture) {
-              try { observedGliderNav.setPointerCapture(ev.pointerId); hasPointerCapture = true; } catch (error) { console.warn('[touched.page] Fallback:', error); }
-            }
-          }
-          const navRect = observedGliderNav.getBoundingClientRect();
-          const hovered = findTabAtClientX(ev.clientX, tabs);
-          dragHoveredBtn = hovered;
-          const hoveredRect = hovered ? hovered.getBoundingClientRect() : tabs[0].getBoundingClientRect();
-          const firstRect = tabs[0].getBoundingClientRect();
-          const lastRect = tabs[tabs.length - 1].getBoundingClientRect();
-          const minX = firstRect.left - navRect.left - (observedGliderNav.clientLeft || 0);
-          const maxX = Math.max(minX, (lastRect.right - navRect.left - (observedGliderNav.clientLeft || 0)) - hoveredRect.width);
-          const rawX = (ev.clientX - navRect.left - (observedGliderNav.clientLeft || 0)) - hoveredRect.width * 0.5;
-          dragGliderX = Math.max(minX, Math.min(maxX, rawX));
-          glider.classList.remove('is-animating', 'is-stretching');
-          glider.style.opacity = '1';
-          glider.style.width = hoveredRect.width + 'px';
-          glider.style.transform = 'translate3d(' + dragGliderX + 'px, 0, 0)';
-        }, evOpt);
-        observedGliderNav.addEventListener('pointerup', (ev) => {
-          if (ev.pointerId === dragPointerId) releasePillDrag(ev, true);
-        }, evOpt);
-        observedGliderNav.addEventListener('pointercancel', (ev) => {
-          if (ev.pointerId === dragPointerId) releasePillDrag(ev, false);
-        }, evOpt);
-      }
+${NAV_PILL_SCRUB_SCRIPT}      }
       if (typeof location !== 'undefined' && location.hash === '#comments' && document.querySelector('.header-space-tabs [data-np-tab-btn="comments"]')) {
         switchSpaceTab('comments');
       }

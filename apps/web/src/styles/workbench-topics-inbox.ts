@@ -2,9 +2,10 @@ import { WORKBENCH_TIMELINE_INBOX_CSS } from './workbench-timeline-inbox';
 
 export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studio (/@handle/topics/new & /@handle/topics/:id/edit) */
   .pn-topic-studio-layout {
-    display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 2rem; align-items: start;
+    display: grid; grid-template-columns: 310px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0.85rem 2rem; align-items: start;
   }
   .pn-topic-studio-sidebar {
+    grid-column: 1; grid-row: 1 / span 3;
     position: sticky; top: 82px; display: flex; flex-direction: column; gap: 1.05rem;
     padding: 1.15rem; border-radius: 16px; background: var(--tp-bg-card);
     border: 1px solid var(--tp-border); box-shadow: var(--tp-shadow);
@@ -89,22 +90,26 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   .pn-tier-label-input {
     height: 30px; padding: 0 0.62rem; font-size: 0.79rem; border-radius: 7px;
   }
-  .pn-topic-studio-actions {
-    display: flex; flex-direction: column; gap: 0.55rem;
-    padding-top: 0.85rem; border-top: 1px solid var(--tp-border);
+  .pn-topic-card-bar {
+    grid-column: 2; grid-row: 1;
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.55rem;
   }
-  .pn-topic-studio-actions .tp-btn-solid,
-  .pn-topic-studio-actions .tp-btn-outline {
-    width: 100%; height: 38px; justify-content: center; text-align: center;
+  .pn-topic-card-bar-actions {
+    display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; margin-left: auto;
   }
-  .pn-topic-studio-actions .pn-topic-save-rank-btn { order: 1; }
-  .pn-topic-studio-actions .pn-topic-save-only-btn { order: 2; }
-  .pn-topic-studio-actions a.tp-btn-outline { order: 3; }
-  .pn-topic-studio-actions .pn-btn-danger {
-    order: 4; margin-right: 0;
+  .pn-topic-card-bar-actions .pn-topic-save-rank-btn {
+    order: 1; height: var(--tp-ctrl-sm, 32px); padding: 0 0.85rem; border-radius: 9px; font-size: 0.8rem; white-space: nowrap;
+  }
+  .pn-topic-card-bar-actions .pn-topic-save-only-btn {
+    order: 2; height: var(--tp-ctrl-sm, 32px); padding: 0 0.95rem; border-radius: 9px; font-size: 0.8rem; white-space: nowrap;
+  }
+  .pn-topic-edit-footer {
+    grid-column: 2; grid-row: 3;
+    padding: 0.9rem 0 0.25rem;
   }
 
   .pn-topic-studio-main {
+    grid-column: 2; grid-row: 2;
     display: flex; flex-direction: column; gap: 1.15rem; min-width: 0;
   }
   .pn-topic-picker-head {

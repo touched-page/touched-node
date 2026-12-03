@@ -4,7 +4,7 @@ export const PROFILE_CSS = `
     position: relative; isolation: isolate; display: inline-flex; align-items: center;
     height: 38px; gap: 0.22rem; padding: 0 0.25rem; box-sizing: border-box; border-radius: 999px; background: var(--tp-surface-glass);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--tp-border-strong); box-shadow: var(--tp-liquid-rim), var(--tp-liquid-shadow);
-    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none;
   }
   html[data-theme="light"] .header-space-tabs { backdrop-filter: blur(28px) saturate(210%) brightness(1.06); -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06); border-color: var(--tp-border-strong); }
   .header-space-tabs.is-global-page { display: none !important; }
@@ -56,7 +56,7 @@ export const PROFILE_CSS = `
     display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-sizing: border-box;
     font-size: 0.86rem; font-weight: 600; color: var(--tp-ink-secondary); border: 1px solid transparent;
     background: transparent; text-decoration: none; transition: color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none;
   }
   .header-space-tabs .np-tab-trigger:focus:not(:focus-visible) {
     outline: none;

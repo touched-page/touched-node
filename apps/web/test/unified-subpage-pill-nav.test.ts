@@ -174,9 +174,10 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
           expect(items[0].getAttribute('href')).toBe(tc.href);
           expect(items[1].getAttribute('aria-current')).toBe('page');
           expect(items[1].hasAttribute('href')).toBe(false);
-          // Desktop banner row retired; Mobile Scheme A Overview & subbar remain intact
+          // Desktop banner row & redundant mobile overview H1 retired; Mobile Scheme A Account Summary & subbar remain intact
           expect(doc.querySelector('.tp-settings-header')).toBeNull();
-          expect(doc.querySelector('.tp-settings-mob-home-title')?.textContent?.trim()).toBe('设置');
+          expect(doc.querySelector('.tp-settings-mob-home-title')).toBeNull();
+          expect(doc.querySelector('.tp-settings-mob-account-card')).not.toBeNull();
           expect(doc.querySelector('[data-settings-mob-subbar] [data-settings-mob-back]')).not.toBeNull();
         } finally {
           await close();
@@ -249,22 +250,31 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
         }
       }
 
-      // Interactive: tab switch syncs card-header title; dirty form + click 库 opens unsaved confirm with _pendingLeaveHref
+      // Interactive: zero redundant card header title; tab switch toggles panels; dirty form + click 库 opens unsaved confirm with _pendingLeaveHref
       const html = await (await app.request('/@lin/works/disco-elysium/edit')).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit');
       try {
         const cardBar = doc.querySelector('.pn-edit-main .pn-edit-card-bar')!;
         expect(cardBar).not.toBeNull();
-        expect((cardBar.querySelector('[data-work-edit-title-for="general"]') as unknown as HappyElement).hidden).toBe(false);
-        expect((cardBar.querySelector('[data-work-edit-title-for="curation"]') as unknown as HappyElement).hidden).toBe(true);
-        expect((cardBar.querySelector('[data-work-edit-title-for="media"]') as unknown as HappyElement).hidden).toBe(true);
+        expect(cardBar.querySelector('.pn-edit-card-title')).toBeNull();
+        expect(doc.querySelector('[data-work-edit-title-for]')).toBeNull();
+        expect(doc.querySelector('.pn-edit-shell > h1.sr-only')).not.toBeNull();
+        expect(cardBar.querySelector('[data-work-edit-save-btn]')).not.toBeNull();
+
+        const generalP = doc.querySelector('[data-work-edit-panel="general"]') as unknown as HappyElement;
+        const curationP = doc.querySelector('[data-work-edit-panel="curation"]') as unknown as HappyElement;
+        const mediaP = doc.querySelector('[data-work-edit-panel="media"]') as unknown as HappyElement;
+        expect(generalP.hidden).toBe(false);
+        expect(curationP.hidden).toBe(true);
+        expect(mediaP.hidden).toBe(true);
 
         (doc.querySelector('.header-space-tabs [data-work-edit-tab="curation"]') as unknown as HappyElement).click();
-        expect((cardBar.querySelector('[data-work-edit-title-for="general"]') as unknown as HappyElement).hidden).toBe(true);
-        expect((cardBar.querySelector('[data-work-edit-title-for="curation"]') as unknown as HappyElement).hidden).toBe(false);
+        expect(generalP.hidden).toBe(true);
+        expect(curationP.hidden).toBe(false);
 
         (doc.querySelector('.header-space-tabs [data-work-edit-tab="general"]') as unknown as HappyElement).click();
-        expect((cardBar.querySelector('[data-work-edit-title-for="general"]') as unknown as HappyElement).hidden).toBe(false);
+        expect(generalP.hidden).toBe(false);
+        expect(curationP.hidden).toBe(true);
 
         // Mobile right-swipe from 评价 does NOT accidentally navigate to 库
         const generalPanel = doc.querySelector('[data-work-edit-panel="general"]') as unknown as HappyElement;

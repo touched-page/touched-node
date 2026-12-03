@@ -205,7 +205,7 @@ export function renderBatchRatingsCard(
 
   return `<article class="study-card tp-feed-batch-card" data-feed-kind="review" data-feed-batch="true" data-feed-entry-id="${escapeHtml(entry.id)}" data-feed-ts="${toEpochMsAttr(entry.timestamp)}" data-feed-day="${escapeHtml(entry.dayKey)}" data-author-handle="${escapeHtml(entry.userHandle)}" data-feed-author-handle="${escapeHtml(entry.userHandle.toLowerCase())}" data-work-ids="${escapeHtml(entry.items.map(i => i.workId).join(','))}" data-work-aliases="${escapeHtml(allAliases)}" data-batch-items="${escapeHtml(JSON.stringify(serializedItems))}">
     <div class="tp-batch-head">
-      ${renderUserAvatarHtml({ handle: entry.userHandle, name: authorFullName, avatarUrl: entry.avatarUrl, className: 'author-avatar tp-micro-avatar' })}
+      ${renderUserAvatarHtml({ handle: entry.userHandle, name: authorFullName, avatarUrl: entry.avatarUrl })}
       <div class="tp-batch-head-copy">
         <strong><a href="${escapeHtml(discoverContentHref('/@', entry.userHandle, opts.cloudContentBase))}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
         <span class="tp-feed-action-verb">${escapeHtml(headlineAction)}</span>

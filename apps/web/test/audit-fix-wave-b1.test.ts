@@ -67,13 +67,12 @@ describe('Live Audit Fix Wave — Bundle 1 (TA + 4 P0s)', () => {
     expect(libHtml).not.toContain('<select name="category"');
   });
 
-  it('renders mobile topic editor actions in normal flow with full 40px height (no sticky crush)', () => {
-    const idx = WORKBENCH_CSS.indexOf('.pn-topic-studio-actions {\n      order: 3;');
-    expect(idx).toBeGreaterThan(-1);
-    const slice = WORKBENCH_CSS.slice(idx, idx + 620);
-    expect(slice).toContain('position: static;');
-    expect(slice).toContain('flex-direction: column;');
-    expect(slice).toContain('min-height: 40px;');
+  it('renders mobile topic editor Save in a compact smart-sticky top-right bar and Delete in a quiet bottom-right footer (zero 100%-width stacked bars)', () => {
+    const mobWorkbench = WORKBENCH_CSS.slice(WORKBENCH_CSS.indexOf('@media (max-width: 768px)'));
+    expect(mobWorkbench).toContain('.pn-topic-card-bar {\n      order: 0;');
+    expect(mobWorkbench).toContain('.pn-topic-card-bar .pn-topic-save-rank-btn {\n      display: none !important;');
+    expect(mobWorkbench).toContain('.pn-topic-edit-footer {\n      order: 4;');
+    expect(mobWorkbench).not.toContain('.pn-topic-studio-actions');
   });
 
   it('gates comment form on /articles/:id when viewer cannot publish publicly and exposes localized 403 map', async () => {

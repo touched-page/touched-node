@@ -209,7 +209,7 @@ export const DISCOVER_INFINITE_CSS = `
   .tp-batch-head {
     display: flex;
     align-items: center;
-    gap: 0.52rem;
+    gap: 0.55rem;
     min-width: 0;
   }
   .tp-batch-head-copy {

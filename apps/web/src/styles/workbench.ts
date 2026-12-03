@@ -161,6 +161,15 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-topic-studio-layout {
       display: flex; flex-direction: column; align-items: stretch; gap: 0.85rem;
     }
+    .pn-topic-card-bar {
+      order: 0; grid-column: auto; grid-row: auto;
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end;
+      box-sizing: border-box; width: auto; align-self: stretch;
+      margin-top: -0.85rem; margin-bottom: -0.2rem; padding-bottom: 0.36rem;
+    }
+    .pn-topic-card-bar .pn-topic-save-rank-btn {
+      display: none !important;
+    }
     .pn-topic-studio-sidebar {
       display: contents;
     }
@@ -171,7 +180,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
       order: 1; padding: 0 0 0.85rem; border-bottom: 1px solid var(--tp-border);
     }
     .pn-topic-studio-main {
-      order: 2; gap: 0.65rem;
+      order: 2; grid-column: auto; grid-row: auto; gap: 0.65rem;
     }
     .pn-topic-picker-head {
       gap: 0.6rem; padding-bottom: 0; border-bottom: none;
@@ -195,36 +204,9 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-topic-work-title {
       white-space: normal; overflow: visible; text-overflow: clip;
     }
-    .pn-topic-studio-actions {
-      order: 3; position: static; bottom: auto; z-index: auto;
-      display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0.55rem;
-      margin-top: 0.35rem;
-      padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom, 0px)); background: transparent;
-      border-top: 1px solid var(--tp-border);
-    }
-    .pn-topic-studio-actions .tp-btn-solid,
-    .pn-topic-studio-actions .tp-btn-outline {
-      flex: 0 0 auto; width: 100%; min-height: 40px; height: 40px;
-    }
-    .pn-topic-studio-actions .pn-topic-save-rank-btn {
-      display: none !important;
-    }
-    .pn-topic-studio-actions .pn-topic-save-only-btn {
-      order: 1;
-      background: var(--tp-btn-solid-bg);
-      border-color: rgba(255, 255, 255, 0.14);
-      color: #FFFFFF;
-      box-shadow: var(--tp-btn-solid-shadow);
-    }
-    .pn-topic-studio-actions .pn-topic-save-only-btn:hover {
-      background: var(--tp-btn-solid-hover);
-      color: #FFFFFF;
-    }
-    .pn-topic-studio-actions a.tp-btn-outline {
-      order: 2;
-    }
-    .pn-topic-studio-actions [data-delete-topic-btn] {
-      order: 3; margin-top: 0.2rem;
+    .pn-topic-edit-footer {
+      order: 4; grid-column: auto; grid-row: auto;
+      margin-top: 0; border-top: none; padding-top: 0.75rem;
     }
   }
 

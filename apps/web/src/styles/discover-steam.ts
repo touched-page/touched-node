@@ -1,5 +1,17 @@
 export const DISCOVER_STEAM_CSS = `
   /* Steam Friend Activity Home / — Date Dividers, Micro-Cards, In-Place Collect & Right Rail */
+  :root {
+    --tp-feed-avatar-size: 34px;
+  }
+  .tp-feed-batch-card .author-avatar,
+  .tp-feed-micro-card .author-avatar,
+  .tp-steam-review-card .author-avatar,
+  article.study-card[data-feed-kind="article"] > .card-meta-row > .author-avatar {
+    width: var(--tp-feed-avatar-size);
+    height: var(--tp-feed-avatar-size);
+    font-size: 0.84rem;
+    flex-shrink: 0;
+  }
   .tp-feed-day-sep {
     display: flex;
     align-items: center;
@@ -197,14 +209,14 @@ export const DISCOVER_STEAM_CSS = `
     display: flex;
     align-items: flex-start;
     flex-wrap: nowrap;
-    gap: 0.45rem;
+    gap: 0.52rem;
     flex: 1 1 0;
     min-width: 0;
   }
   .tp-micro-avatar {
-    width: 22px !important;
-    height: 22px !important;
-    font-size: 0.68rem !important;
+    width: var(--tp-feed-avatar-size, 34px);
+    height: var(--tp-feed-avatar-size, 34px);
+    font-size: 0.84rem;
     flex-shrink: 0;
   }
   .tp-micro-copy {
@@ -212,7 +224,7 @@ export const DISCOVER_STEAM_CSS = `
     flex: 1 1 0;
     min-width: 0;
     font-size: 0.86rem;
-    line-height: 22px;
+    line-height: 1.48;
     color: var(--tp-ink);
     overflow-wrap: anywhere;
   }

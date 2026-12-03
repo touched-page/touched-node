@@ -259,18 +259,23 @@ ${renderSoftNavDomHelpersScript()}
         }
       }
 
+      const prefetchAnchor = (anchor) => {
+        if (!canPrefetch() || hasUnsavedChanges()) return false;
+        const eligible = isEligibleAnchor(anchor);
+        if (!eligible) return false;
+        const relKey = getCacheKey(eligible.url);
+        if (relKey === location.pathname + location.search) return false;
+        fetchSoftNavEntry(relKey);
+        return true;
+      };
+      window.__tpSoftPrefetch = prefetchAnchor;
+
       document.addEventListener('pointerdown', (e) => {
-        if (!canPrefetch()) return;
         if (e.isPrimary === false) return;
         if (typeof e.button === 'number' && e.button !== 0) return;
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        if (hasUnsavedChanges()) return;
         const anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        const eligible = isEligibleAnchor(anchor);
-        if (!eligible) return;
-        const relKey = getCacheKey(eligible.url);
-        if (relKey === location.pathname + location.search) return;
-        fetchSoftNavEntry(relKey);
+        if (anchor) prefetchAnchor(anchor);
       }, { passive: true });
 
       document.addEventListener('click', (e) => {

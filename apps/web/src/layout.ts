@@ -376,13 +376,13 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
           const extraAttrs = tab.attrs ? ` ${tab.attrs.trim()}` : '';
           const hrefAttr = tab.href ? ` href="${escapeHtml(tab.href)}"` : '';
           const badgeHtml = tab.badge !== undefined && String(tab.badge) !== '' ? `<span class="np-tab-count">${escapeHtml(String(tab.badge))}</span>` : '';
-          return `<a${hrefAttr} class="nav-link np-tab-trigger ${tab.active ? 'is-active' : ''}" data-np-tab-btn="${escapeHtml(tab.id)}"${roleAttr}${selectedAttr}${discoverAttr}${extraAttrs}>${escapeHtml(tab.label)}${badgeHtml}</a>`;
+          return `<a${hrefAttr} draggable="false" class="nav-link np-tab-trigger ${tab.active ? 'is-active' : ''}" data-np-tab-btn="${escapeHtml(tab.id)}"${roleAttr}${selectedAttr}${discoverAttr}${extraAttrs}>${escapeHtml(tab.label)}${badgeHtml}</a>`;
         }).join('\n        ')}
       </nav>` : '') : navHandle ? `<nav class="site-nav header-space-tabs ${activeNav === 'study' ? 'is-study-space' : 'is-global-page'}" aria-label="${t('personalSpace')}">
         <span class="liquid-nav-glider" data-liquid-glider aria-hidden="true"></span>
-        <a href="/@${escapeHtml(navHandle)}?tab=me" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'me' ? 'is-active' : ''}" data-np-tab-btn="me"${firstTabAriaAttrs}>${firstTabLabel}</a>
-        <a href="/@${escapeHtml(navHandle)}?tab=blog" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'blog' ? 'is-active' : ''}" data-np-tab-btn="blog">${blogLabel}</a>
-        <a href="/@${escapeHtml(navHandle)}?tab=library" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'library' ? 'is-active' : ''}" data-np-tab-btn="library">${libLabel}</a>
+        <a href="/@${escapeHtml(navHandle)}?tab=me" draggable="false" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'me' ? 'is-active' : ''}" data-np-tab-btn="me"${firstTabAriaAttrs}>${firstTabLabel}</a>
+        <a href="/@${escapeHtml(navHandle)}?tab=blog" draggable="false" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'blog' ? 'is-active' : ''}" data-np-tab-btn="blog">${blogLabel}</a>
+        <a href="/@${escapeHtml(navHandle)}?tab=library" draggable="false" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'library' ? 'is-active' : ''}" data-np-tab-btn="library">${libLabel}</a>
       </nav>` : ''}
       <div class="header-actions">
         <div class="header-user-capsule">

@@ -144,6 +144,11 @@ describe('Infinite Feed UI, Batch Drawer, Personalization Toggle & Mutes', () =>
       try {
         const batchCard = doc.querySelector('.tp-feed-batch-card');
         expect(batchCard).not.toBeNull();
+        const batchAvatar = batchCard!.querySelector('.tp-batch-head .author-avatar');
+        expect(batchAvatar).not.toBeNull();
+        expect(batchAvatar!.classList.contains('tp-micro-avatar')).toBe(false);
+        expect(GLOBAL_STUDY_CSS).toContain('--tp-feed-avatar-size: 34px;');
+        expect(GLOBAL_STUDY_CSS).not.toContain('width: 22px !important;');
         const posters = Array.from(batchCard!.querySelectorAll('[data-batch-poster-idx]'));
         expect(posters).toHaveLength(3);
         expect(posters[0].getAttribute('aria-pressed')).toBe('true');

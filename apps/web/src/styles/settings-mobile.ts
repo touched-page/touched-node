@@ -27,22 +27,11 @@ export const SETTINGS_MOBILE_CSS = `
     }
 
     /* Overview mode (default when no section hash) */
-    .tp-settings-mob-home-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0 0.1rem 0.1rem;
-    }
-    .tp-settings-mob-home-title {
-      font-size: 1.45rem;
-      margin: 0;
-      line-height: 1.25;
-    }
     .tp-settings-shell[data-mobile-view="home"] .tp-settings-mob-home {
       display: flex;
       flex-direction: column;
       gap: 0.9rem;
+      padding-top: 2rem;
     }
     .tp-settings-shell[data-mobile-view="home"] .tp-settings-mob-subbar,
     .tp-settings-shell[data-mobile-view="home"] .tp-settings-layout {

@@ -137,10 +137,10 @@ export const WAVE_B_CSS = `
     }
     .pn-edit-card-bar {
       position: sticky; top: 0; z-index: 45; box-sizing: border-box; width: auto; align-self: stretch;
-      margin: -0.85rem -0.75rem 0.35rem; padding: 0.52rem 0.75rem;
+      margin: -0.85rem -0.75rem 0.2rem; padding: 0.44rem 0.75rem 0.34rem;
       background: color-mix(in srgb, var(--tp-bg-solid) 95%, transparent);
       backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--tp-border);
+      border-bottom: none;
     }
     html[data-theme="light"] .pn-edit-card-bar {
       background: rgba(244, 245, 248, 0.96);
