@@ -281,8 +281,6 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
             if (key !== 'latest' && key !== 'following') return;
             const panel = document.querySelector('[data-tab-panel="' + key + '"]');
             if (!panel || panel.style.display === 'none') return;
-            const searchIn = document.getElementById('np-discover-search');
-            if (searchIn && searchIn.value && searchIn.value.trim()) return;
             if (panel.getAttribute('data-feed-has-more') === 'true') {
               void loadDiscoverFeedPage(key);
             }

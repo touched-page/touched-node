@@ -180,6 +180,9 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
           const tone = data.status === 'proposed' ? 'info' : 'success';
           setFeedback(section, tone, data.message || '');
           input.value = '';
+          if (data.status === 'proposed' && data.proposal && typeof window.__tpUpsertConsensusProposal === 'function') {
+            window.__tpUpsertConsensusProposal(data.proposal);
+          }
 
           const handle = section.getAttribute('data-handle') || '';
           const currentWorkId = section.getAttribute('data-work-id') || '';

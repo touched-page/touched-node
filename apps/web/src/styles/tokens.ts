@@ -208,6 +208,15 @@ export const TOKENS_CSS = `
 
   button, input, select, textarea { font: inherit; }
 
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
   a { color: var(--tp-accent); text-decoration: none; transition: color 0.15s ease; }
   a:hover { color: var(--tp-accent-hover); text-decoration: none; }
 

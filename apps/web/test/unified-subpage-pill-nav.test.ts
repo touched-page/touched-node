@@ -44,8 +44,8 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
         ['ko', ['라이브러리', '검색', '새로 만들기']],
       ];
       for (const [hl, expected] of locales) {
-        const html = await (await app.request(`/works/search?hl=${hl}`, { headers: { accept: 'text/html' } })).text();
-        const { doc, close } = parseDoc(html, `http://localhost/works/search?hl=${hl}`);
+        const html = await (await app.request(`/works/search?from=library&hl=${hl}`, { headers: { accept: 'text/html' } })).text();
+        const { doc, close } = parseDoc(html, `http://localhost/works/search?from=library&hl=${hl}`);
         try {
           assertZeroPillSymbols(doc);
           const items = Array.from(doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
@@ -58,15 +58,17 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
         }
       }
 
-      // Dynamic return context: from=discover & from=space
-      const fromDiscHtml = await (await app.request('/works/search?from=discover', { headers: { accept: 'text/html' } })).text();
-      const fromDisc = parseDoc(fromDiscHtml, 'http://localhost/works/search?from=discover');
-      try {
-        const items = Array.from(fromDisc.doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
-        expect(items.map(el => el.textContent?.trim())).toEqual(['发现', '搜索', '新建']);
-        expect(items[0].getAttribute('href')).toBe('/');
-      } finally {
-        await fromDisc.close();
+      // Default (without from=library) and explicit from=discover both render [ 发现  搜索  新建 ] -> /
+      for (const path of ['/works/search', '/works/search?from=discover']) {
+        const fromDiscHtml = await (await app.request(path, { headers: { accept: 'text/html' } })).text();
+        const fromDisc = parseDoc(fromDiscHtml, `http://localhost${path}`);
+        try {
+          const items = Array.from(fromDisc.doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
+          expect(items.map(el => el.textContent?.trim())).toEqual(['发现', '搜索', '新建']);
+          expect(items[0].getAttribute('href')).toBe('/');
+        } finally {
+          await fromDisc.close();
+        }
       }
 
       const fromSpaceHtml = await (await app.request('/works/search?from=space', { headers: { accept: 'text/html' } })).text();
@@ -96,14 +98,14 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
 
       const evilRefHtml = await (
         await app.request('https://touched.page/works/search', {
-          headers: { accept: 'text/html', referer: 'https://evil.example/?tab=following' },
+          headers: { accept: 'text/html', referer: 'https://evil.example/@lin?tab=library' },
         })
       ).text();
       const evilRef = parseDoc(evilRefHtml, 'https://touched.page/works/search');
       try {
         const first = evilRef.doc.querySelector('.header-space-tabs [data-pill-return-link="works-search"]');
-        expect(first?.textContent?.trim()).toBe('库');
-        expect(first?.getAttribute('href')).toBe('/@lin?tab=library');
+        expect(first?.textContent?.trim()).toBe('发现');
+        expect(first?.getAttribute('href')).toBe('/');
       } finally {
         await evilRef.close();
       }

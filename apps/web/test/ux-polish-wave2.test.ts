@@ -241,33 +241,35 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
     }
   });
 
-  it('P1 #6: hides trending wall on Discover search, updates live tab count, renders empty-search CTA, and wraps mobile poster titles', async () => {
+  it('P1 #6: routes Home / search directly to /works/search?from=discover without local feed filtering, updates live count on kind filter, and wraps mobile poster titles', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const html = await (await app.request('/?tab=latest')).text();
       const { doc, close } = parseDoc(html, 'http://localhost/?tab=latest');
       try {
+        const searchForm = doc.querySelector('.tp-discover-rail [data-discover-search-form]') as HappyElement;
         const searchIn = doc.getElementById('np-discover-search') as HappyInput;
+        const clearBtn = searchForm.querySelector('[data-discover-search-clear]') as HappyElement;
         const trending = doc.querySelector('[data-discover-trending-section]') as HappyElement;
         const latestCount = doc.querySelector('[data-discover-live-count]') as HappyElement;
-        const emptyBox = doc.querySelector('[data-tab-panel="latest"] [data-discover-search-empty]') as HappyElement;
         const initialCount = Number(latestCount.textContent);
+        expect(searchForm.getAttribute('action')).toBe('/works/search');
+        expect(searchForm.querySelector('input[name="from"]')?.getAttribute('value')).toBe('discover');
         expect(initialCount).toBeGreaterThan(0);
         expect(trending.hidden).toBe(false);
-        expect(emptyBox.hidden).toBe(true);
+        expect(clearBtn.hidden).toBe(true);
 
+        // Typing into Home / search box shows single clear button without hiding rail or filtering feed locally
         searchIn.value = 'zzzz-unmatched-query-9999';
         searchIn.dispatchEvent(new doc.defaultView!.Event('input', { bubbles: true }));
-        expect(trending.hidden).toBe(true);
-        expect(latestCount.textContent).toBe('0');
-        expect(emptyBox.hidden).toBe(false);
-
-        const resetBtn = emptyBox.querySelector('[data-discover-search-reset]') as HappyElement;
-        resetBtn.click();
-        expect(searchIn.value).toBe('');
         expect(trending.hidden).toBe(false);
         expect(Number(latestCount.textContent)).toBe(initialCount);
-        expect(emptyBox.hidden).toBe(true);
+        expect(clearBtn.hidden).toBe(false);
+
+        clearBtn.click();
+        expect(searchIn.value).toBe('');
+        expect(clearBtn.hidden).toBe(true);
+        expect(Number(latestCount.textContent)).toBe(initialCount);
       } finally {
         close();
       }

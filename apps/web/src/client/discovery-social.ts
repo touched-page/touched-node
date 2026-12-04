@@ -122,7 +122,23 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
       }
 `,
     },
-    submit: `      const followForm = e.target.closest('[data-inline-subscribe-form], [data-follow-ajax-form]');
+    submit: `      const discoverSearchForm = e.target.closest('[data-discover-search-form]');
+      if (discoverSearchForm) {
+        const qInput = discoverSearchForm.querySelector('input[name="q"]');
+        const qVal = (qInput ? qInput.value : '').trim();
+        const params = new URLSearchParams();
+        if (qVal) params.set('q', qVal);
+        params.set('from', 'discover');
+        const targetHref = '/works/search?' + params.toString();
+        if (typeof window !== 'undefined' && typeof window.__tpSoftNavigate === 'function') {
+          e.preventDefault();
+          if (qInput && typeof qInput.blur === 'function') qInput.blur();
+          void window.__tpSoftNavigate(targetHref, { mode: 'push', routeKind: 'discover' });
+          return;
+        }
+        return;
+      }
+      const followForm = e.target.closest('[data-inline-subscribe-form], [data-follow-ajax-form]');
       if (followForm) {
         e.preventDefault();
         const targetHandle = (followForm.getAttribute('data-target-handle') || '').trim();

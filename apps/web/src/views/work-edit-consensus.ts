@@ -11,7 +11,13 @@ export interface RenderWorkEditConsensusOptions {
 }
 
 function formatTally(proposal: WorkPendingConsensusProposal): string {
-  return t(proposal.kind === 'merge' ? 'consensus.tallyMerge' : 'consensus.tallySplit', {
+  const key =
+    proposal.kind === 'split'
+      ? 'consensus.tallySplit'
+      : proposal.kind === 'link_source'
+        ? 'consensus.tallyLinkSource'
+        : 'consensus.tallyMerge';
+  return t(key, {
     yes: proposal.yesCount,
     no: proposal.noCount,
     quorum: proposal.quorum,
@@ -27,14 +33,23 @@ function renderConsensusRow(proposal: WorkPendingConsensusProposal): string {
   const badgeSvg = renderSourceBadgeSvg(resolved.badge);
   const sourceName =
     getSourcePlatformName(ns, proposal.sourceCanonicalUrl) || resolved.displayName || proposal.sourceNamespace;
+  const linkSourceLabel = proposal.targetWorkTitle ? `${sourceName} · ${proposal.targetWorkTitle}` : sourceName;
   const summaryText =
     proposal.kind === 'merge'
       ? t('consensus.mergeSummary', { title: proposal.targetWorkTitle })
-      : t('consensus.splitSummary', { source: sourceName });
+      : proposal.kind === 'link_source'
+        ? t('consensus.linkSourceSummary', { source: linkSourceLabel })
+        : t('consensus.splitSummary', { source: sourceName });
+  const safeExternalUrl =
+    proposal.sourceCanonicalUrl && /^https?:\/\//i.test(proposal.sourceCanonicalUrl)
+      ? proposal.sourceCanonicalUrl
+      : '';
   const titleHtml =
     proposal.kind === 'merge' && proposal.targetWorkSlug
       ? `<a href="/works/${encodeURIComponent(proposal.targetWorkSlug)}" target="_blank" rel="noopener noreferrer" class="pn-consensus-title-link">${escapeHtml(summaryText)}</a>`
-      : `<strong class="pn-consensus-title">${escapeHtml(summaryText)}</strong>`;
+      : proposal.kind === 'link_source' && safeExternalUrl
+        ? `<a href="${escapeHtml(safeExternalUrl)}" target="_blank" rel="noopener noreferrer" class="pn-consensus-title-link">${escapeHtml(summaryText)}</a>`
+        : `<strong class="pn-consensus-title">${escapeHtml(summaryText)}</strong>`;
   const agreePressed = proposal.viewerVote === 'yes' ? 'true' : 'false';
   const opposePressed = proposal.viewerVote === 'no' ? 'true' : 'false';
   const yesLabel = proposal.kind === 'split' ? t('consensus.splitAgree') : t('consensus.agree');
@@ -66,8 +81,10 @@ export function renderWorkEditConsensusSlot(options: RenderWorkEditConsensusOpti
     sectionTitle: t('consensus.sectionTitle'),
     mergeSummary: t('consensus.mergeSummary'),
     splitSummary: t('consensus.splitSummary'),
+    linkSourceSummary: t('consensus.linkSourceSummary'),
     tallyMerge: t('consensus.tallyMerge'),
     tallySplit: t('consensus.tallySplit'),
+    tallyLinkSource: t('consensus.tallyLinkSource'),
     agree: t('consensus.agree'),
     oppose: t('consensus.oppose'),
     splitAgree: t('consensus.splitAgree'),
@@ -77,6 +94,7 @@ export function renderWorkEditConsensusSlot(options: RenderWorkEditConsensusOpti
     voteDisputed: t('consensus.voteDisputed'),
     mergedDone: t('consensus.mergedDone'),
     splitDone: t('consensus.splitDone'),
+    linkedDone: t('consensus.linkedDone'),
     splitProposed: t('consensus.splitProposed'),
     ineligible: t('consensus.ineligible'),
     openWork: t('merge.openWork'),

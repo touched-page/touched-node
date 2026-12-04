@@ -139,6 +139,7 @@ export function renderWorkEditMergeDialog(base: string): string {
     splitProposed: t('consensus.splitProposed'),
     consensusMerged: t('consensus.mergedDone'),
     consensusSplit: t('consensus.splitDone'),
+    consensusLinked: t('consensus.linkedDone'),
     openWork: t('merge.openWork'),
     failed: t('merge.failed'),
     refreshFailed: t('merge.refreshFailed'),

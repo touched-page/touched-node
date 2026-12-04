@@ -69,10 +69,10 @@ describe('Wave 22 — Part 1: Mobile bidirectional swipe & Tab 3 dock clearance'
       expect(tabs[1].classList.contains('is-active')).toBe(true);
       dispatchTouch(win, surface, 120, 200, 170, 210);
       expect(tabs[0].classList.contains('is-active')).toBe(true);
-      // Too short (dx = -38) or too vertical (dx = -50, dy = 45) -> ignored
+      // Too short (dx = -18) or vertical scroll (dx = -20, dy = 45) -> ignored
       activate.mockClear();
-      dispatchTouch(win, surface, 200, 200, 162, 200);
-      dispatchTouch(win, surface, 200, 200, 150, 245);
+      dispatchTouch(win, surface, 200, 200, 182, 200);
+      dispatchTouch(win, surface, 200, 200, 180, 245);
       expect(activate).not.toHaveBeenCalled();
     } finally {
       await win.happyDOM.close();

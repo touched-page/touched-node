@@ -334,6 +334,16 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       const input = root.querySelector('[data-ws-search-input]'), clearBtn = root.querySelector('[data-ws-search-clear]');
       if (input && clearBtn) clearBtn.hidden = !input.value.trim();
       root.querySelectorAll('img[data-catalog-cover]').forEach((img) => { if (img.complete && img.naturalWidth === 0) recoverCatalogCoverImg(img); });
+      const initialQ = input ? input.value.trim() : '';
+      if (
+        initialQ &&
+        root.getAttribute('data-ws-active-tab') !== 'create' &&
+        root.getAttribute('data-ws-signed-in') === 'true' &&
+        root.getAttribute('data-catalog-edge-url') &&
+        isCatalogUrlQuery(initialQ)
+      ) {
+        void runWsUrlExtract(root, initialQ);
+      }
     };
 `,
   };

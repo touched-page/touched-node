@@ -25,10 +25,18 @@ export const DISCOVERY_CSS = `
     display: flex; flex-direction: column; gap: 0.95rem; min-width: 0;
   }
   .tp-discover-search-wrap {
-    width: 100%; flex: none; padding: 0.52rem 0.85rem;
+    width: 100%; flex: none; margin: 0; padding: 0.52rem 0.85rem;
     background: var(--tp-bg-elevated);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   }
+  .tp-discover-search-submit {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; margin: 0; border: none; background: transparent;
+    color: inherit; cursor: pointer; flex-shrink: 0; line-height: 1;
+    transition: color 0.14s ease;
+  }
+  .tp-discover-search-submit:hover,
+  .tp-discover-search-submit:focus-visible { color: var(--tp-ink); }
   .tp-discover-works-card {
     padding: 1rem 1.05rem; margin-bottom: 0;
     background: var(--tp-bg-card);
@@ -112,12 +120,10 @@ export const DISCOVERY_CSS = `
   .tp-discover-works-grid .poster-sub { font-size: 0.68rem; }
 
   /* Discover Search Clear & Empty State */
-  #np-discover-search::-webkit-search-cancel-button,
-  [data-mob-lib-search]::-webkit-search-cancel-button,
-  [data-add-work-search]::-webkit-search-cancel-button {
-    -webkit-appearance: none; appearance: none;
+  .tp-discover-search-clear {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
   }
-  .tp-discover-search-clear { flex-shrink: 0; }
   [data-discover-trending-section][hidden],
   .tp-discover-search-empty[hidden] { display: none !important; }
   .tp-discover-search-empty {

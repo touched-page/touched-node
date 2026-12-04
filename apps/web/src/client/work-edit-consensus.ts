@@ -85,7 +85,9 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
 
       const updateRowState = (row, state, labels) => {
         const kind = row.getAttribute('data-consensus-kind') || state.kind || 'merge';
-        const tallyTpl = kind === 'split' ? labels.tallySplit : labels.tallyMerge;
+        const tallyTpl = kind === 'split'
+          ? labels.tallySplit
+          : (kind === 'link_source' ? (labels.tallyLinkSource || labels.tallyMerge) : labels.tallyMerge);
         const tallyEl = row.querySelector('[data-consensus-tally]');
         if (tallyEl) {
           tallyEl.textContent = fmt(tallyTpl, {
@@ -120,9 +122,12 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
         const ns = String(proposal.sourceNamespace || '').toLowerCase();
         const srcRow = sourceRefId ? document.querySelector('[data-source-ref-id="' + escAttr(sourceRefId) + '"]') : null;
         const sourceName = srcRow?.getAttribute('data-source-name') || srcNames[ns] || proposal.sourceNamespace || '';
+        const linkSourceLabel = proposal.targetWorkTitle ? (sourceName + ' · ' + proposal.targetWorkTitle) : sourceName;
         const summaryText = proposal.kind === 'split'
           ? fmt(labels.splitSummary, { source: sourceName })
-          : fmt(labels.mergeSummary, { title: proposal.targetWorkTitle || '' });
+          : proposal.kind === 'link_source'
+            ? fmt(labels.linkSourceSummary, { source: linkSourceLabel })
+            : fmt(labels.mergeSummary, { title: proposal.targetWorkTitle || '' });
 
         row = document.createElement('div');
         row.className = 'pn-consensus-row';
@@ -142,8 +147,18 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
         meta.className = 'pn-consensus-meta';
         const titleLine = document.createElement('div');
         titleLine.className = 'pn-consensus-title-line';
-        const titleEl = document.createElement('strong');
-        titleEl.className = 'pn-consensus-title';
+        const extHref = proposal.kind === 'link_source' && /^https?:\\/\\//i.test(String(proposal.sourceCanonicalUrl || ''))
+          ? String(proposal.sourceCanonicalUrl)
+          : '';
+        const titleEl = extHref ? document.createElement('a') : document.createElement('strong');
+        if (extHref) {
+          titleEl.href = extHref;
+          titleEl.target = '_blank';
+          titleEl.rel = 'noopener noreferrer';
+          titleEl.className = 'pn-consensus-title-link';
+        } else {
+          titleEl.className = 'pn-consensus-title';
+        }
         titleEl.textContent = summaryText;
         const disputedPill = document.createElement('span');
         disputedPill.className = 'pn-consensus-disputed-pill';
@@ -240,6 +255,10 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
           }
           if (data.status === 'split') {
             navigateToWork(base, data.splitWorkSlug || data.workId || '', 'consensusSplit', labels);
+            return;
+          }
+          if (data.status === 'linked') {
+            navigateToWork(base, data.canonicalWorkSlug || data.workId || '', 'consensusLinked', labels);
             return;
           }
           updateRowState(row, data, labels);

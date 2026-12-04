@@ -168,6 +168,7 @@ export function resolveWorksSearchReturnContext(opts: {
   if (refTarget?.kind === 'discover') return { kind: 'discover', label: t('discover'), href: refTarget.href };
   if (refTarget?.kind === 'space') return { kind: 'space', label: t('nav.pillSpace'), href: refTarget.href };
   if (refTarget?.kind === 'library') return { kind: 'library', label: t('library'), href: refTarget.href };
+  if (!isPn) return { kind: 'discover', label: t('discover'), href: discoverHref(isPn) };
   return { kind: 'library', label: t('library'), href: ownSpaceHref(opts.viewerHandle, isPn, 'library') };
 }
 

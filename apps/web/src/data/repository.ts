@@ -210,10 +210,12 @@ export type LinkWorkSourceResult =
       mergedWorkId?: string;
       proposalId?: string;
       deduplicated?: boolean;
+      proposal?: import('./work-merge.js').WorkPendingConsensusProposal;
       consensus?: {
         yesCount: number;
         noCount: number;
         total: number;
+        quorum?: number;
         disputed?: boolean;
         blockedDoNotMerge?: boolean;
       };

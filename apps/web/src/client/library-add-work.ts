@@ -143,11 +143,23 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
         });
         return;
       }
-      const discoverClearBtn = e.target.closest('[data-discover-search-clear], [data-discover-search-reset]');
+      const discoverClearBtn = e.target.closest('[data-discover-search-clear]');
       if (discoverClearBtn) {
         e.preventDefault();
-        const input = document.getElementById('np-discover-search');
-        if (input) input.value = '';
+        const form = discoverClearBtn.closest('[data-discover-search-form]');
+        const formInput = form ? form.querySelector('input[name="q"]') : null;
+        const deskInput = document.getElementById('np-discover-search');
+        const mobInput = document.querySelector('[data-discover-search-mob]');
+        if (deskInput) deskInput.value = '';
+        if (mobInput) mobInput.value = '';
+        document.querySelectorAll('[data-discover-search-clear]').forEach((btn) => { btn.hidden = true; });
+        const focusTarget = formInput || deskInput || mobInput;
+        if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
+        return;
+      }
+      const discoverResetBtn = e.target.closest('[data-discover-search-reset]');
+      if (discoverResetBtn) {
+        e.preventDefault();
         const allFilterBtn = document.querySelector('[data-feed-filter="all"]');
         if (allFilterBtn) {
           document.querySelectorAll('[data-feed-filter]').forEach((b) => {
@@ -157,7 +169,6 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
           });
         }
         applyDiscoverFilters();
-        if (input) input.focus();
         return;
       }
       const feedFilterBtnW2 = e.target.closest('[data-feed-filter]');
@@ -174,15 +185,11 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
     },
     submit: '',
     after: `    function applyDiscoverFilters() {
-      const searchIn = document.getElementById('np-discover-search');
-      if (!searchIn) return;
-      const q = (searchIn.value || '').trim().toLowerCase();
-      const clearBtn = document.querySelector('[data-discover-search-clear]');
-      if (clearBtn) clearBtn.hidden = !q;
-      const trendingSec = document.querySelector('[data-discover-trending-section]');
-      if (trendingSec) trendingSec.hidden = Boolean(q);
+      const discoverLayout = document.querySelector('.tp-discover-layout');
+      if (!discoverLayout) return;
       const activeFilterBtn = document.querySelector('[data-feed-filter].is-active');
       const kind = activeFilterBtn ? (activeFilterBtn.getAttribute('data-feed-filter') || 'all') : 'all';
+      const normalizedKind = kind === 'footprint' ? 'review' : kind;
       let activeCount = null;
       ['latest', 'following'].forEach((panelName) => {
         const panel = document.querySelector('[data-tab-panel="' + panelName + '"]');
@@ -196,12 +203,7 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
           }
           const rawKind = card.getAttribute('data-feed-kind') || (card.hasAttribute('data-article-id') ? 'article' : 'review');
           const cardKind = rawKind === 'footprint' ? 'review' : rawKind;
-          const normalizedKind = kind === 'footprint' ? 'review' : kind;
-          const matchKind = normalizedKind === 'all' || cardKind === normalizedKind;
-          const hay = ((card.textContent || '') + ' ' + (card.getAttribute('data-work-aliases') || '')).toLowerCase();
-          const qCompact = q.replace(/\\s+/g, '');
-          const matchQ = !q || hay.includes(q) || (qCompact && hay.replace(/\\s+/g, '').includes(qCompact));
-          const vis = matchKind && matchQ;
+          const vis = normalizedKind === 'all' || cardKind === normalizedKind;
           card.style.display = vis ? '' : 'none';
           if (vis) visCount += 1;
         });
@@ -215,7 +217,6 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
         const badge = document.querySelector('[data-discover-tab-count="' + panelName + '"]');
         if (badge) badge.textContent = String(visCount);
         if (panel.style.display !== 'none') activeCount = visCount;
-        const normalizedKind = kind === 'footprint' ? 'review' : kind;
         const emptyBox = panel.querySelector('[data-discover-search-empty]');
         const emptyBoxText = emptyBox ? emptyBox.querySelector('.tp-discover-search-empty-text') : null;
         if (panelName === 'following') {
@@ -232,15 +233,12 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
           if (subsEmpty) {
             const titleEl = subsEmpty.querySelector('.tp-subs-empty-title');
             if (titleEl && emptyMsg) titleEl.textContent = emptyMsg;
-            subsEmpty.hidden = visCount > 0 || Boolean(q);
-            if (emptyBox) {
-              if (emptyBoxText) emptyBoxText.textContent = emptyBoxText.getAttribute('data-default-text') || emptyBoxText.textContent || '';
-              emptyBox.hidden = !(visCount === 0 && Boolean(q));
-            }
+            subsEmpty.hidden = visCount > 0;
+            if (emptyBox) emptyBox.hidden = true;
           } else if (emptyBox) {
-            const showEmpty = cards.length > 0 && visCount === 0 && (Boolean(q) || normalizedKind !== 'all');
+            const showEmpty = cards.length > 0 && visCount === 0 && normalizedKind !== 'all';
             if (emptyBoxText) {
-              emptyBoxText.textContent = !q && normalizedKind !== 'all' && emptyMsg
+              emptyBoxText.textContent = normalizedKind !== 'all' && emptyMsg
                 ? emptyMsg
                 : (emptyBoxText.getAttribute('data-default-text') || emptyBoxText.textContent || '');
             }
@@ -248,7 +246,7 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
           }
         } else if (emptyBox) {
           if (emptyBoxText) emptyBoxText.textContent = emptyBoxText.getAttribute('data-default-text') || emptyBoxText.textContent || '';
-          emptyBox.hidden = !(cards.length > 0 && visCount === 0 && (Boolean(q) || normalizedKind !== 'all'));
+          emptyBox.hidden = !(cards.length > 0 && visCount === 0 && normalizedKind !== 'all');
         }
       });
       const liveCountEl = document.querySelector('[data-discover-live-count]');
@@ -264,9 +262,6 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
         if (clearBtn) clearBtn.hidden = !e.target.value.trim();
         if (typeof applyMobileStreamFilters === 'function') applyMobileStreamFilters();
         return;
-      }
-      if (e.target && e.target.id === 'np-discover-search') {
-        applyDiscoverFilters();
       }
     });
     document.addEventListener('keydown', (e) => {

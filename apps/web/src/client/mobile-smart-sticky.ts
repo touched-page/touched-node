@@ -85,21 +85,13 @@ export function renderMobileSmartStickyScript(): string {
       document.addEventListener('click', (e) => {
         const bar = e.target && e.target.closest ? e.target.closest('[data-mobile-smart-sticky]') : null;
         if (bar) requestAnimationFrame(() => { if (isBarLocked(bar)) bar.classList.remove('is-sticky-hidden'); });
-        if (e.target && e.target.closest && e.target.closest('[data-discover-search-clear], [data-discover-search-reset]')) {
-          const mobSearch = document.querySelector('[data-discover-search-mob]');
-          if (mobSearch) mobSearch.value = '';
-          syncClearBtns('');
-        }
       });
       document.addEventListener('input', (e) => {
         const t = e.target;
         if (!t || !t.matches) return;
         if (t.matches('[data-discover-search-mob]')) {
           const deskSearch = document.getElementById('np-discover-search');
-          if (deskSearch && deskSearch.value !== t.value) {
-            deskSearch.value = t.value;
-            deskSearch.dispatchEvent(new Event('input', { bubbles: true }));
-          }
+          if (deskSearch && deskSearch.value !== t.value) deskSearch.value = t.value;
           syncClearBtns(t.value);
         } else if (t.id === 'np-discover-search') {
           const mobSearch = document.querySelector('[data-discover-search-mob]');

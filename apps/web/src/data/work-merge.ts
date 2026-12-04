@@ -4,7 +4,7 @@ export type ConsensusVoteChoice = 'yes' | 'no';
 
 export interface WorkPendingConsensusProposal {
   id: string;
-  kind: 'merge' | 'split';
+  kind: 'merge' | 'split' | 'link_source';
   sourceNamespace: string;
   sourceExternalId: string;
   sourceCanonicalUrl?: string;
@@ -27,7 +27,7 @@ export type WorkMergeAction =
 export type WorkMergeResult =
   | {
       ok: true;
-      status?: 'merged' | 'split' | 'split_proposed' | 'pending' | 'disputed';
+      status?: 'merged' | 'split' | 'split_proposed' | 'linked' | 'pending' | 'disputed';
       revisionId?: string;
       mergedWorkId?: string;
       canonicalWorkSlug?: string;

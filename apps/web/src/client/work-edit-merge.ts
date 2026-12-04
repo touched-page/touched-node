@@ -90,7 +90,7 @@ export function renderWorkEditMergeScript(): string {
           window.sessionStorage.removeItem(storageKey);
           const notice = JSON.parse(raw);
           if (notice.base === dlg.dataset.base && notice.expires > Date.now()
-            && (region || notice.key === 'splitSuccess' || notice.key === 'consensusMerged' || notice.key === 'consensusSplit')) showNotice(notice, readLabels(dlg));
+            && (region || notice.key === 'splitSuccess' || notice.key === 'consensusMerged' || notice.key === 'consensusSplit' || notice.key === 'consensusLinked')) showNotice(notice, readLabels(dlg));
         } catch (error) {
           console.warn('[touched.page] Editor notice read failed:', error);
         }

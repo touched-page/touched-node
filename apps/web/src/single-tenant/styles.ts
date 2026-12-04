@@ -81,8 +81,10 @@ const BASE_STYLES = `
   a:hover { color: var(--tp-accent-hover); }
   button, input, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
+  input[type="search"]::-webkit-search-cancel-button,
   input[type="search"]::-webkit-search-decoration,
-  input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration { -webkit-appearance: none; appearance: none; display: none; }
   :focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
 
   h1, h2, h3, p { margin: 0; }
