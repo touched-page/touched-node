@@ -1,6 +1,6 @@
 # 自建部署指南（Self-Hosting）
 
-`touched.page` 提供开源的单人个人节点 **[`touched-page/touched-node`](https://github.com/touched-page/touched-node)**（MIT 协议）。你可以独立部署属于自己的个人媒体库与博客（`我 · 随笔 · 库`），默认内置嵌入式 PGlite 数据库、无需 OAuth 登录，并随仓附带 MIT [`workers/catalog-edge`](../workers/catalog-edge/README.zh-CN.md) 目录边缘 Worker（支持 `/works/search` 与 `/share` 免扩展粘贴 URL 直抓及 10 个免密钥搜索源）、`/t/:topicId` 主题页、内置 `/mcp`、`touched.json` / RSS 开放协议、全量备份迁移，以及可选连接 `touched.page` 免费云端账号。
+`touched.page` 提供开源的单人个人节点 **[`touched-page/touched-node`](https://github.com/touched-page/touched-node)**（`AGPL-3.0-only` + `NOTICE`）。你可以独立部署属于自己的个人媒体库与博客（`我 · 随笔 · 库`），默认内置嵌入式 PGlite 数据库、无需 OAuth 登录，并可按需搭配独立开源的 **[`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge)** Cloudflare Worker（支持 `/works/search` 与 `/share` 免扩展粘贴 URL 直抓及 15 个免密钥与中日韩书库源）、`/t/:topicId` 主题页、内置 `/mcp`、`touched.json` / RSS 开放协议、全量备份迁移，以及可选连接 `touched.page` 免费云端账号。
 
 ---
 
@@ -123,7 +123,7 @@ docker compose up -d node
 
 核心服务端本身对外发起 **0 次** 外部目录 HTTP 请求：
 - 在 `/works/search`（新建工作室）与移动端 `/share` 中，浏览器默认直接调用开放 CORS API（Bangumi、VNDB、iTunes、Google Books、AniList + 本地 BYOK TMDB/OMDb）。
-- 若希望启用 **URL 粘贴直抓（`/v1/extract` 覆盖 84 个认证来源）** 以及 **10 个免密钥联邦搜索源**（RanobeDB、小説家になろう、OpenLibrary、MangaUpdates、AniList、IMDb、MAL/Jikan、GOG、Apple Podcasts、MusicBrainz），可部署随仓附带的 MIT [`workers/catalog-edge`](../workers/catalog-edge/README.zh-CN.md) 边缘 Worker：
+- 若希望启用 **URL 粘贴直抓（`/v1/extract` 覆盖 84 个认证来源）** 以及 **15 个免密钥与中日韩书库联邦搜索源**（RanobeDB、小説家になろう、OpenLibrary、MangaUpdates、AniList、IMDb、MAL/Jikan、GOG、Apple Podcasts、MusicBrainz + 微信读书、起点、Naver Series、Novelpia、BookWalker），可通过 Cloudflare Workers 一键部署独立的 AGPL-3.0 **[`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge)**（[一键部署](https://deploy.workers.cloudflare.com/?url=https://github.com/touched-page/catalog-edge)）：
   1. 在 Worker 的 `wrangler.toml` 将本节点的浏览器 Origin 加入 `ALLOWED_ORIGINS`，并在 Worker 与本节点 `.env` 中配置相同的专用 `CATALOG_EDGE_HMAC_SECRET`（Worker 所有 `/v1/*` 接口均为 fail-closed 鉴权，匿名请求统一返回 `401`）。
   2. 将节点 `.env` 中的 `CATALOG_EDGE_URL` 设为 Worker 的 HTTPS Origin。节点仅在所有者已解锁时签发短期 HMAC 令牌（`tpc1.*`），未解锁访客绝不获发令牌。留空时边缘源静默跳过，不影响离线自建运行。
   3. 非浏览器脚本或自研客户端还可通过 Worker 静态密钥 `CATALOG_EDGE_API_KEYS` 或 `touched.page` 的 `tp_live_...` API Key（搭配 `TOUCHED_AUTH_VERIFY_URL`）调用 `/v1/*`。
@@ -194,7 +194,7 @@ curl -X POST https://library.example.com/api/import \
 | `PGLITE_DATA_DIR` | 嵌入式 PGlite 数据目录（未设置 `DATABASE_URL` 时生效；测试可用 `:memory:`） | 容器内 `/data/pglite` |
 | `DATABASE_URL` | 外部 PostgreSQL 连接串（配置后优先于 PGlite） | 空 |
 | `TOUCHED_PUBLIC_ORIGIN` | 对外公开访问地址（用于生成 RSS、`touched.json` 与链接） | 自动推断 |
-| `CATALOG_EDGE_URL` | 可选的自建 MIT [目录边缘 Worker](../workers/catalog-edge/README.zh-CN.md) HTTPS Origin（留空时核心服务端保持 0 次外部目录请求并静默跳过边缘源） | 空 |
+| `CATALOG_EDGE_URL` | 可选的独立 [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) Worker HTTPS Origin（留空时核心服务端保持 0 次外部目录请求并静默跳过边缘源） | 空 |
 | `CATALOG_EDGE_HMAC_SECRET` | 与目录边缘 Worker 共享的专用 HMAC 密钥，仅为已解锁所有者签发短期 `tpc1.*` 鉴权令牌（绝不暴露给访客） | 空 |
 | `HOST` / `PORT` | 服务监听地址与端口 | 容器内 `0.0.0.0` / `4411` |
 | `BIND_IP` / `HOST_PORT` | Compose 宿主机绑定 IP 与端口 | `127.0.0.1` / `4411` |
@@ -213,7 +213,7 @@ curl -X POST https://library.example.com/api/import \
 
 ## English Quick Start
 
-1. Clone the open-core repository `https://github.com/touched-page/touched-node` (MIT License) and prepare persistent storage:
+1. Clone the open-core repository `https://github.com/touched-page/touched-node` (`AGPL-3.0-only`) and prepare persistent storage:
    ```bash
    git clone https://github.com/touched-page/touched-node.git
    cd touched-node
@@ -227,5 +227,5 @@ curl -X POST https://library.example.com/api/import \
    ```
    To use PostgreSQL instead, set `DATABASE_URL` in `.env` (or start the bundled Postgres 17 profile via `docker compose --profile postgres up -d --wait postgres && docker compose up -d node`).
 3. Verify `GET http://127.0.0.1:4411/healthz` (`{"ok":true,"mode":"personal-node","storage":"pglite","cloudLinked":false}`) and `GET http://127.0.0.1:4411/touched.json` (`200`, `Access-Control-Allow-Origin: *`).
-4. Open `/unlock` with your `OWNER_KEY` to edit, optionally set `CATALOG_EDGE_URL` and the matching `CATALOG_EDGE_HMAC_SECRET` for your deployed MIT `workers/catalog-edge` Worker (all `/v1/*` routes fail closed and only the unlocked owner receives short-lived `tpc1.*` tokens; leave unset to skip edge providers cleanly while core server keeps 0 outbound catalog HTTP requests), use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rule store at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android shell ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` cloud account at `/cloud` for WorkDB sync and `/discover`.
+4. Open `/unlock` with your `OWNER_KEY` to edit, optionally deploy the standalone AGPL-3.0 [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) Cloudflare Worker (1-click: `https://deploy.workers.cloudflare.com/?url=https://github.com/touched-page/catalog-edge`) and set `CATALOG_EDGE_URL` + matching `CATALOG_EDGE_HMAC_SECRET` (all `/v1/*` routes fail closed and only the unlocked owner receives short-lived `tpc1.*` tokens; leave unset to skip edge providers cleanly while core server keeps 0 outbound catalog HTTP requests), use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rule store at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android shell ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` cloud account at `/cloud` for WorkDB sync and `/discover`.
 5. For a zero-DB frontend on Vercel, create from [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) with `TOUCHED_API_KEY`; for a custom backend, publish `touched.json` (`touched.page/v1`) as specified in `docs/PROTOCOL.md`.

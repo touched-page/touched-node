@@ -1,7 +1,7 @@
 {
   "name": "@touched/mcp",
   "version": "0.1.0",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "description": "Official Model Context Protocol (MCP) server for touched.page & touched-node",
   "type": "module",
   "main": "./src/index.ts",

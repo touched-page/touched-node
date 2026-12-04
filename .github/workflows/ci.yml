@@ -27,10 +27,6 @@ jobs:
         run: pnpm typecheck
       - name: Build packages
         run: pnpm build
-      - name: Check Catalog Edge Worker
-        run: |
-          pnpm exec tsc -p workers/catalog-edge/tsconfig.json --noEmit
-          node --test workers/catalog-edge/test/*.node.mjs
       - name: Run tests
         run: |
           mkdir -p /tmp/opencode

@@ -2,7 +2,7 @@
   "name": "touched-node",
   "private": true,
   "version": "0.1.0",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "description": "Open-core single-user Personal Media Library, blog & open protocol node for touched.page",
   "packageManager": "pnpm@10.6.5",
   "engines": {

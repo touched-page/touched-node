@@ -228,9 +228,9 @@ To support future strong-distribution / weak-center evolution (including optiona
 
 ---
 
-## 6. Catalog Edge Authentication (`GET /api/catalog/token` & `workers/catalog-edge`)
+## 6. Catalog Edge Authentication (`GET /api/catalog/token` & `touched-page/catalog-edge`)
 
-All `/v1/*` endpoints on a `workers/catalog-edge` deployment (such as `https://catalog.touched.page`) are **fail-closed** and require authentication via `Authorization: Bearer <credential>` or `X-API-Key: <credential>` before any edge cache lookup or upstream fetch (`GET /healthz` remains unauthenticated and returns `{"ok":true,"authRequired":true}`):
+All `/v1/*` endpoints on a [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) deployment (such as `https://catalog.touched.page`) are **fail-closed** and require authentication via `Authorization: Bearer <credential>` or `X-API-Key: <credential>` before any edge cache lookup or upstream fetch (`GET /healthz` remains unauthenticated and returns `{"ok":true,"authRequired":true}`):
 
 1. **Short-Lived HMAC Session Token (`tpc1.<payloadB64Url>.<sigB64Url>`)**:
    - Minted by an authenticated hub (`GET /api/catalog/token` or session endpoint `GET /works/catalog-token`, `Cache-Control: private, no-store`) or unlocked `touched-node` owner using the shared `CATALOG_EDGE_HMAC_SECRET`.
