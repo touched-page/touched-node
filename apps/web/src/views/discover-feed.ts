@@ -1,12 +1,11 @@
 import { escapeHtml } from '@touched/widgets';
 import { discoverContentHref, discoverWorkHref } from '../utils/discover-links.js';
-import {
-  makeEditorialCoverDataUri,
-  type DemoArticle,
-  type DemoFootprint,
-  type DemoWork,
-  type DiscoverFollowingPerson,
-  type DiscoverViewerWorkState,
+import type {
+  DemoArticle,
+  DemoFootprint,
+  DemoWork,
+  DiscoverFollowingPerson,
+  DiscoverViewerWorkState,
 } from '../data.js';
 import {
   cleanPersonName,
@@ -16,13 +15,12 @@ import {
   localeContext,
   localizedPersonName,
   localizedWorkTitle,
-  workImageUrl,
   renderRatingStars,
   renderUserAvatarHtml,
   t,
   wrapWorkTitleHtml,
 } from '../i18n.js';
-import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import { isVerifiedSourceRef } from '../utils/verified-sources.js';
 import { formatEditorialDate, resolveFootprintBadges } from '../utils/format-editorial.js';
 import { collectDedupWorkTitles, extractNormalizedSourceKeys } from '../utils/direct-node-dedup.js';
@@ -30,6 +28,7 @@ import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { renderArticleCard } from './cards.view.js';
 import { renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
+import { renderWorkCoverBox } from './work-cover.js';
 
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -118,9 +117,7 @@ export function renderSteamReviewCard(
   const work = worksMap[fp.workId];
   const fullTitle = localizedWorkTitle(work) || fp.workTitle;
   const cleanTitle = cleanWorkTitle(fullTitle);
-  const coverUrl = work?.coverUrl || makeEditorialCoverDataUri(cleanTitle, (work?.category || fp.category).toUpperCase());
   const nsfw = isWorkNsfw(work);
-  const nc = buildNsfwCoverPresentation(nsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
   const authorFullName = localizedPersonName(fp.userName, fp.userHandle);
   const authorDisplayName = cleanPersonName(authorFullName);
   const dayKey = extractFeedDayKey(fp.createdAt);
@@ -141,12 +138,15 @@ export function renderSteamReviewCard(
     viewerState,
     localCollect: opts.localCollect,
   });
-  const workHref = escapeHtml(discoverWorkHref(fp.workId, opts.cloudContentBase, opts.localCollect?.workId));
+  const rawWorkHref = discoverWorkHref(fp.workId, opts.cloudContentBase, opts.localCollect?.workId);
+  const workHref = escapeHtml(rawWorkHref);
   const authorHref = escapeHtml(discoverContentHref('/@', fp.userHandle, opts.cloudContentBase));
   const workSr = cleanTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
   const workLinkHtml = `<a href="${workHref}" class="tp-feed-work-link">${wrapWorkTitleHtml(escapeHtml(cleanTitle), workSr)}</a>`;
   const reasonHtml = opts.reasonHtml || '';
   const muteMenuHtml = opts.muteMenuHtml || '';
+  const renderFeedPoster = (wrapClass: string) =>
+    renderWorkCoverBox({ tag: 'a', href: rawWorkHref, wrapClass, unblurredWrapAttrs: 'aria-hidden="true"', coverUrl: work?.coverUrl, fallbackTitle: cleanTitle, fallbackCategory: work?.category || fp.category, alt: '', loading: 'lazy', isNsfw: nsfw, compact: true });
 
   const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef)
     ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"`
@@ -164,9 +164,7 @@ export function renderSteamReviewCard(
     return `
       <article class="study-card tp-feed-micro-card" data-feed-kind="review" data-feed-compact="true"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
         ${reasonHtml}
-        <a href="${workHref}" class="tp-micro-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
-          <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
-        </a>
+        ${renderFeedPoster('tp-micro-poster')}
         <div class="tp-micro-main">
           <div class="tp-micro-headline">
             <div class="tp-micro-headline-main">
@@ -237,9 +235,7 @@ export function renderSteamReviewCard(
               ${reviewParts.bodyHtml}
             </div>
           </div>
-          <a href="${workHref}" class="feed-mini-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
-            <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
-          </a>
+          ${renderFeedPoster('feed-mini-poster')}
         </div>
         ${likeFooterHtml}
       </div>

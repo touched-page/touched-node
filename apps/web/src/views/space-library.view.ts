@@ -1,16 +1,16 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoTopic, type DemoUserState } from '../data.js';
+import type { DemoTopic, DemoUserState } from '../data.js';
 import { workImageUrl, cleanWorkTitle, t, getSystemList, localizedWorkTitle, localizedCreator, getRatingSemanticLabel, getCategoryBadgeLabel } from '../i18n.js';
-import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import {
   resolvePersonalCategory,
-  resolvePersonalCoverUrl,
   resolvePersonalCreator,
   resolvePersonalNsfw,
   resolvePersonalSubtype,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { renderPosterCard } from './cards.view.js';
+import { renderWorkCoverBox, resolveWorkCoverUrl } from './work-cover.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { buildDiscourseExportPayload } from '../utils/discourse-markdown.js';
 import { renderTiermakerToolbar } from './tiermaker-toolbar.js';
@@ -125,12 +125,10 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
   const stageDisplayTitle = resolvePersonalTitle(stageState, cleanWorkTitle(stageFullTitle));
   const stageCat = resolvePersonalCategory(stageState, stageWork);
   const stageSubtype = resolvePersonalSubtype(stageState, stageWork);
-  const stageCoverSrc = resolvePersonalCoverUrl({ customCoverUrl: stageState.customCoverUrl, globalCoverUrl: stageWork.coverUrl, isOwner }) || makeEditorialCoverDataUri(stageDisplayTitle, stageCat.toUpperCase());
-  const nsfwLabels = { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') };
   const stageNsfw = resolvePersonalNsfw({ state: stageState, work: stageWork, isOwner });
-  const stageNoProxy = isWorkNsfw(stageWork) || stageNsfw;
-  const stageNc = buildNsfwCoverPresentation(stageNsfw, nsfwLabels);
-  const { backdropSrc: stageBackdropSrc, hasDedicatedBackdrop: stageHasBackdrop } = resolveStageHeroBackdrop(stageState, stageWork, stageCoverSrc, isOwner);
+  const stageCover = resolveWorkCoverUrl({ customCoverUrl: stageState.customCoverUrl, coverUrl: stageWork.coverUrl, isOwner, fallbackTitle: stageDisplayTitle, fallbackCategory: stageCat, isNsfw: stageNsfw, noProxy: isWorkNsfw(stageWork) });
+  const stageBlurred = stageNsfw && shouldBlurNsfwCover();
+  const { backdropSrc: stageBackdropSrc, hasDedicatedBackdrop: stageHasBackdrop } = resolveStageHeroBackdrop(stageState, stageWork, stageCover.rawUrl, isOwner);
   const requestedTopicParam = model.requestedTopicParam || '';
   const requestedTagParam = model.requestedTagParam || '';
   const activeTopicObj = requestedTopicParam
@@ -247,10 +245,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                   const fullWorkTitle = localizedWorkTitle(w) || st.workTitle;
                   const cleanedTitle = resolvePersonalTitle(st, cleanWorkTitle(fullWorkTitle));
                   const effCat = resolvePersonalCategory(st, w);
-                  const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanedTitle, effCat.toUpperCase());
                   const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner });
-                  const noProxy = isWorkNsfw(w) || effNsfw;
-                  const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                   const sysTier = getSystemList(st);
                   const tLabel = st.rating ? (getGlobalTierLabel(st.rating) ?? t('saved')) : t('saved');
                   const globalNoteQuote = splitReviewQuoteAndBody(st.summaryNote || '').quote;
@@ -280,7 +275,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                   const hideByTopic = Boolean(activeTopicObj && !workTopics.includes(activeTopicObj.id));
                   const mobSearchIndex = getAllWorkTitleAliases(w).join(' ');
                   return `<article class="pn-mobile-card" data-mob-orig-idx="${cardIdx}" data-mob-card-work="${escapeHtml(st.workId)}" data-mob-card-cat="${escapeHtml(effCat)}" data-mob-card-tier="${escapeHtml(sysTier)}" data-mob-global-tier="${escapeHtml(sysTier)}" data-mob-global-tier-label="${escapeHtml(tLabel)}" data-mob-global-note="${escapeHtml(globalNoteQuote)}" data-mob-card-topics="${escapeHtml(JSON.stringify(workTopics))}" data-mob-card-tags="${escapeHtml((st.tags || []).join(' '))}" data-mob-card-tags-json="${escapeHtml(JSON.stringify(st.tags || []))}" data-mob-card-status="${escapeHtml(stLabel)}" data-mob-card-resonance="${resType}" data-mob-search="${escapeHtml(mobSearchIndex)}"${hideByRes || hideByTopic ? ' style="display:none;"' : ''}>
-                    <a href="/works/${escapeHtml(st.workId)}" class="pn-mob-cover${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullWorkTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</a>
+                    ${renderWorkCoverBox({ tag: 'a', href: `/works/${st.workId}`, wrapClass: 'pn-mob-cover', customCoverUrl: st.customCoverUrl, coverUrl: w?.coverUrl, isOwner, fallbackTitle: cleanedTitle, fallbackCategory: effCat, alt: fullWorkTitle, loading: 'lazy', isNsfw: effNsfw, noProxy: isWorkNsfw(w), compact: true })}
                     <div class="pn-mob-body">
                       <div class="pn-mob-head">
                         <a href="/works/${escapeHtml(st.workId)}" class="pn-mob-title">${escapeHtml(cleanedTitle)}<span class="sr-only"> ${escapeHtml(fullWorkTitle)}</span></a>
@@ -325,7 +320,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
             })}
             <div class="pn-stage" data-current-work-id="${escapeHtml(stageWork.id)}" data-empty-articles="${escapeHtml(`<p style="color:var(--tp-ink-muted);">${t('noPostsYet')}</p>`)}" data-empty-topics="${escapeHtml(`<p class="pn-empty-hint">${t('library.noThemeListsYet')}</p>`)}">
               ${visibleStudyStates.length === 0 ? emptyStageHtml : `${renderFilterEmptyHtml('data-pn-stage-filter-empty', 'data-pn-filter-reset', 'data-pn-switch-unseen')}<div class="pn-stage-content" data-pn-stage-content${initialFilterEmpty ? ' hidden' : ''}><div id="pn-stage-hero" class="pn-hero-banner" data-backdrop-mode="${stageHasBackdrop ? 'backdrop' : 'ambient'}">
-                <div class="pn-hero-bg${stageNc.blurred ? ' is-nsfw-backdrop-blurred' : ''}" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(stageBackdropSrc, stageNoProxy)))});" aria-hidden="true"></div>
+                <div class="pn-hero-bg${stageBlurred ? ' is-nsfw-backdrop-blurred' : ''}" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(stageBackdropSrc, stageCover.noProxy)))});" aria-hidden="true"></div>
                 <div class="pn-hero-shade" aria-hidden="true"></div>
                 <div class="pn-hero-left">
                   <h2 id="pn-stage-title" class="serif-heading pn-stage-title">${escapeHtml(stageDisplayTitle)}<span class="sr-only"> ${escapeHtml(stageFullTitle)}</span></h2>
@@ -348,7 +343,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                     ${isOwner ? `<span role="status" class="badge-mono badge-accent" data-pn-inline-feedback hidden></span>` : ''}
                   </div>
                 </div>
-                <div id="pn-stage-boxart-wrap" class="pn-hero-boxart-wrap${stageNc.wrapClass}"${stageNc.wrapAttrs}><img referrerpolicy="no-referrer" id="pn-stage-boxart" src="${escapeHtml(workImageUrl(stageCoverSrc, stageNoProxy))}" alt="${escapeHtml(stageFullTitle)}" class="pn-hero-boxart"${stageNc.imgAttrs}${stageNoProxy && !stageNc.isNsfw ? ' data-no-proxy="1"' : ''} />${stageNc.veilHtml}</div>
+                ${renderWorkCoverBox({ tag: 'div', wrapId: 'pn-stage-boxart-wrap', wrapClass: 'pn-hero-boxart-wrap', id: 'pn-stage-boxart', className: 'pn-hero-boxart', src: stageCover.src, alt: stageFullTitle, isNsfw: stageCover.isNsfw, noProxy: stageCover.noProxy })}
               </div>
 
               <div class="pn-editorial-lead">
@@ -454,15 +449,12 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                   const fullWorkTitle = localizedWorkTitle(w) || st.workTitle;
                   const cleanedTitle = resolvePersonalTitle(st, cleanWorkTitle(fullWorkTitle));
                   const effCat = resolvePersonalCategory(st, w);
-                  const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner: true }) || makeEditorialCoverDataUri(cleanedTitle, effCat.toUpperCase());
                   const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner: true });
-                  const noProxy = isWorkNsfw(w) || effNsfw;
-                  const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                   const ratingTier = st.rating ? String(st.rating) : 'ready';
                   const ratingLabel = st.rating ? (getGlobalTierLabel(st.rating) ?? t('saved')) : t('saved');
                   const rightAction = `<button type="button" class="pn-mob-edit-trigger pn-history-restore-btn" data-restore-to-lib="${escapeHtml(st.workId)}" title="${escapeHtml(t('library.moveToMainLib'))}" aria-label="${escapeHtml(t('library.moveToMainLib'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><a href="/@${escapeHtml(study.handle)}/works/${escapeHtml(st.workId)}/edit" class="pn-mob-edit-trigger" aria-label="${t('library.editArchive')}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></a>`;
                   return `<article class="pn-history-row" data-inbox-work="${escapeHtml(st.workId)}">
-                    <a href="/works/${escapeHtml(st.workId)}" class="pn-history-cover${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullWorkTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</a>
+                    ${renderWorkCoverBox({ tag: 'a', href: `/works/${st.workId}`, wrapClass: 'pn-history-cover', customCoverUrl: st.customCoverUrl, coverUrl: w?.coverUrl, isOwner: true, fallbackTitle: cleanedTitle, fallbackCategory: effCat, alt: fullWorkTitle, loading: 'lazy', isNsfw: effNsfw, noProxy: isWorkNsfw(w), compact: true })}
                     <div class="pn-history-main">
                       <div class="pn-history-top">
                         <a href="/works/${escapeHtml(st.workId)}" class="pn-history-title">${escapeHtml(cleanedTitle)}<span class="sr-only"> ${escapeHtml(fullWorkTitle)}</span></a>

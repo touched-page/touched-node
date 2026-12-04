@@ -30,25 +30,18 @@ export function renderSettingsProfileEvents(): string {
       const oauthToggle = e.target.closest?.('[data-oauth-visibility-toggle]');
       if (oauthToggle) {
         e.preventDefault();
-        if (oauthToggle.dataset.busy === '1') return;
         const provider = oauthToggle.getAttribute('data-provider') || '';
         const providerAccountId = oauthToggle.getAttribute('data-provider-account-id') || '';
-        const currentPublic = oauthToggle.getAttribute('aria-checked') === 'true';
-        const nextPublic = !currentPublic;
-        oauthToggle.dataset.busy = '1';
-        oauthToggle.disabled = true;
-        try {
-          const res = await fetch('/settings/oauth-visibility', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-              'X-Requested-With': 'fetch',
-            },
-            body: JSON.stringify({ provider, providerAccountId, isPublic: nextPublic }),
-          });
-          const data = await res.json().catch(() => null);
-          if (res.ok && data?.ok) {
+        const nextPublic = oauthToggle.getAttribute('aria-checked') !== 'true';
+        runOptimisticAction({
+          label: 'OAuth visibility toggle',
+          url: '/settings/oauth-visibility',
+          body: { provider, providerAccountId, isPublic: nextPublic },
+          lockEl: oauthToggle,
+          lockMode: 'both',
+          redirectOn401: false,
+          validate: (data) => Boolean(data && data.ok),
+          commit: (data) => {
             const confirmed = Boolean(data.isPublic);
             oauthToggle.setAttribute('aria-checked', confirmed ? 'true' : 'false');
             const row = oauthToggle.closest('.tp-oauth-account-row');
@@ -59,14 +52,8 @@ export function renderSettingsProfileEvents(): string {
             }
             const hiddenNext = document.querySelector('[data-oauth-vis-next="' + provider + '"]');
             if (hiddenNext) hiddenNext.value = confirmed ? 'false' : 'true';
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-          }
-        } catch (err) {
-          console.warn('[touched.page] Failed to toggle OAuth visibility:', err);
-        } finally {
-          oauthToggle.disabled = false;
-          delete oauthToggle.dataset.busy;
-        }
+          },
+        });
         return;
       }
 

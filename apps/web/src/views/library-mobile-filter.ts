@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy } from '../data.js';
 import { getSystemList, t } from '../i18n.js';
+import { renderFilterPopoverShell } from './filter-popover-shell.js';
 
 export interface MobileLibraryFilterInput {
   study: DemoUserStudy;
@@ -95,16 +96,6 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
     .map((tag) => ({ tag, count: tagCounts.get(tag) || 0 }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 
-  const summaryTplAll = t('sidebar.filterSummaryAll', { total: '{total}' });
-  const summaryTplActive = t('sidebar.filterSummaryActive', { selected: '{selected}', matched: '{matched}' });
-  const initialSummaryText =
-    initialFilterCount > 0
-      ? t('sidebar.filterSummaryActive', {
-          selected: initialFilterCount,
-          matched: initialMatched.length,
-        })
-      : t('sidebar.filterSummaryAll', { total: visibleStudyStates.length });
-
   const topicsSectionHtml =
     study.topics.length > 0
       ? `<div class="pn-filter-section" data-mob-filter-topics-sec>
@@ -189,17 +180,17 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
         </div>`
       : '';
 
-  const popoverHtml = `<div id="pn-mob-lib-filter-popover" class="pn-filter-popover tp-mob-filter-popover" data-mob-lib-filter-popover role="dialog" tabindex="-1" aria-label="${escapeHtml(t('sidebar.filterTitle'))}">
-      <div class="pn-filter-popover-head">
-        <div class="pn-filter-head-left">
-          <span class="pn-filter-popover-title">${t('sidebar.filterTitle')}</span>
-          <span class="pn-filter-summary-badge${initialFilterCount > 0 ? ' is-active' : ''}" data-mob-lib-filter-summary data-tpl-all="${escapeHtml(summaryTplAll)}" data-tpl-active="${escapeHtml(summaryTplActive)}" data-total="${visibleStudyStates.length}">${escapeHtml(initialSummaryText)}</span>
-        </div>
-        <button type="button" class="pn-filter-reset-btn${initialFilterCount > 0 ? ' is-active' : ''}" data-mob-filter-reset${initialFilterCount > 0 ? '' : ' disabled'}>${t('library.reset')}</button>
-      </div>
-      <div class="pn-filter-body">
-        ${resonanceSectionHtml}
-        ${topicsSectionHtml}
+  const popoverHtml = renderFilterPopoverShell({
+    id: 'pn-mob-lib-filter-popover',
+    className: 'tp-mob-filter-popover',
+    attrs: 'data-mob-lib-filter-popover',
+    tabindex: -1,
+    summaryAttr: 'data-mob-lib-filter-summary',
+    resetAttr: 'data-mob-filter-reset',
+    activeCount: initialFilterCount,
+    totalCount: visibleStudyStates.length,
+    matchedCount: initialMatched.length,
+    bodyHtml: `${resonanceSectionHtml}${topicsSectionHtml}
         <div class="pn-filter-section" data-mob-filter-rating-sec>
           <div class="pn-filter-sec-label">${t('sidebar.filterRating')}</div>
           <div class="pn-filter-pills">${tierPillsHtml}</div>
@@ -208,9 +199,8 @@ export function renderMobileLibraryFilterPopover(input: MobileLibraryFilterInput
           <div class="pn-filter-sec-label">${t('sidebar.filterType')}</div>
           <div class="pn-filter-pills">${catPillsHtml}</div>
         </div>
-        ${tagsSectionHtml}
-      </div>
-    </div>`;
+        ${tagsSectionHtml}`,
+  });
 
   void filteredStates;
   return { popoverHtml, initialFilterCount };

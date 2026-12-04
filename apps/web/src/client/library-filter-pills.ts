@@ -147,14 +147,6 @@ ${renderLibraryMobileFilterSetup()}    const getLibraryFilterPopover = (sidebar)
       const trigger = sidebar.querySelector('[data-pn-filter-toggle]');
       const isOpen = Boolean(popover && popover.classList.contains('is-open'));
       syncTagScrollFadeAll();
-      if (badge) {
-        badge.textContent = String(filterCount);
-        badge.hidden = filterCount === 0;
-      }
-      if (trigger) {
-        trigger.classList.toggle('is-active', filterCount > 0 || isOpen);
-        trigger.setAttribute('aria-expanded', String(isOpen));
-      }
       const rankBtn = sidebar.querySelector('[data-library-view-btn="tiermaker"]');
       if (rankBtn && rankBtn.hasAttribute('data-base-rank-href')) {
         const baseHref = rankBtn.getAttribute('data-base-rank-href') || '';
@@ -267,22 +259,18 @@ ${renderLibraryMobileFilterSetup()}    const getLibraryFilterPopover = (sidebar)
         const tg = el.getAttribute('data-stage-filter-tag') || '';
         el.classList.toggle('is-active', activeTagSet.has(tg));
       });
-      const summaryEl = filterRoot.querySelector('[data-pn-filter-summary]');
-      if (summaryEl) {
-        const totalVal = summaryEl.getAttribute('data-total') || String(uniqueItems.length);
-        const tplAll = summaryEl.getAttribute('data-tpl-all') || 'All {total}';
-        const tplActive = summaryEl.getAttribute('data-tpl-active') || '{selected} active · {matched}';
-        summaryEl.textContent = filterCount > 0
-          ? tplActive.replace('{selected}', String(filterCount)).replace('{matched}', String(visibleItems.length))
-          : tplAll.replace('{total}', String(totalVal));
-        summaryEl.classList.toggle('is-active', filterCount > 0);
-      }
-      const resetBtn = filterRoot.querySelector('[data-pn-filter-reset]');
-      if (resetBtn) {
-        const canReset = filterCount > 0 || Boolean(searchVal) || resVal !== 'all';
-        resetBtn.disabled = !canReset;
-        resetBtn.classList.toggle('is-active', canReset);
-      }
+      if (typeof syncFilterPopoverChrome === 'function') syncFilterPopoverChrome({
+        root: filterRoot,
+        trigger,
+        badge,
+        summaryEl: filterRoot.querySelector('[data-pn-filter-summary]'),
+        resetBtn: filterRoot.querySelector('[data-pn-filter-reset]'),
+        activeCount: filterCount,
+        matchedCount: visibleItems.length,
+        totalCount: uniqueItems.length,
+        isOpen,
+        canReset: filterCount > 0 || Boolean(searchVal) || resVal !== 'all',
+      });
       if (listPanel) {
         listPanel.querySelectorAll('[data-pn-tier-group]').forEach((groupWrap) => {
           const group = groupWrap.querySelector('details.pn-tree-group');
@@ -341,15 +329,16 @@ ${renderLibraryMobileFilterSetup()}    const getLibraryFilterPopover = (sidebar)
         }
       }
     };
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      const openPop = document.querySelector('#pn-filter-popover.is-open');
-      if (!openPop) return;
-      e.preventDefault();
-      closeDesktopLibFilterPopover(true);
+    if (typeof registerDismissiblePopover === 'function') registerDismissiblePopover({
+      id: 'pc-lib-filter',
+      isOpen: () => Boolean(document.querySelector('#pn-filter-popover.is-open')),
+      contains: (target) => {
+        const pop = document.querySelector('#pn-filter-popover.is-open');
+        return Boolean((pop && pop.contains(target)) || (target && target.closest && target.closest('[data-pn-filter-toggle]')));
+      },
+      close: (restoreFocus) => closeDesktopLibFilterPopover(restoreFocus),
     });
     if (typeof window !== 'undefined') {
-      window.addEventListener('resize', () => closeDesktopLibFilterPopover(false), { passive: true });
       window.addEventListener('scroll', (ev) => {
         if (ev.target && ev.target.closest && ev.target.closest('.pn-filter-popover')) return;
         const openPop = document.querySelector('#pn-filter-popover.is-open');
@@ -362,11 +351,7 @@ ${renderLibraryMobileFilterSetup()}    const getLibraryFilterPopover = (sidebar)
 }
 
 export function renderLibraryFilterPillsClicks(): string {
-  return `      const popover = document.querySelector('#pn-filter-popover.is-open');
-      if (popover && !popover.contains(e.target) && !e.target.closest('[data-pn-filter-toggle]')) {
-        closeDesktopLibFilterPopover(false);
-      }
-      const filterToggle = e.target.closest('[data-pn-filter-toggle]');
+  return `      const filterToggle = e.target.closest('[data-pn-filter-toggle]');
       if (filterToggle) {
         e.preventDefault();
         const sidebar = document.querySelector('.pn-sidebar:not(.tp-blog-time-rail)');
@@ -374,6 +359,7 @@ export function renderLibraryFilterPillsClicks(): string {
         if (pop) {
           const willOpen = !pop.classList.contains('is-open');
           if (willOpen) {
+            if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers('pc-lib-filter', false);
             if (sidebar) sidebar._tpLibPop = pop;
             pop.classList.add('is-open');
             positionDesktopRightFilterPopover(pop, sidebar, filterToggle);

@@ -163,13 +163,6 @@ export function renderCustomSelectA11yEvents(): string {
         }
         return;
       }
-      if (e.key === 'Escape') {
-        const openWrap = document.querySelector('.tp-custom-select.is-open');
-        if (openWrap) {
-          e.preventDefault();
-          closeCustomSelect(openWrap, true);
-        }
-      }
     });
 `;
 }
@@ -181,8 +174,12 @@ export function renderCustomSelectClickHandlers(): string {
         const wrap = customSelectTrigger.closest('.tp-custom-select');
         const pop = getCustomSelectPopover(wrap);
         if (wrap && pop) {
-          if (pop.hidden) openCustomSelect(wrap, null);
-          else closeCustomSelect(wrap, false);
+          if (pop.hidden) {
+            if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers('custom-select', false);
+            openCustomSelect(wrap, null);
+          } else {
+            closeCustomSelect(wrap, false);
+          }
         }
         return;
       }
@@ -191,9 +188,6 @@ export function renderCustomSelectClickHandlers(): string {
         e.preventDefault();
         commitCustomSelectOption(customSelectOpt, false);
         return;
-      }
-      if (!e.target.closest('.tp-custom-select') && !e.target.closest('.tp-select-popover')) {
-        closeAllCustomSelects();
       }
 `;
 }

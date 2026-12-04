@@ -24,6 +24,8 @@ import { renderPwaShareScript } from './pwa-share.js';
 import { renderSettingsNavScript } from './settings-nav.js';
 import { renderSettingsInvitesScript } from './settings-invites.js';
 import { renderToastScript } from './toast.js';
+import { renderPopoverControllerScript } from './popover-controller.js';
+import { renderAjaxActionScript } from './ajax-action.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
 import { renderReportDialogScript } from './report-dialog.js';
 import { renderWorkReviewsSwitchScript } from './work-reviews-switch.js';
@@ -290,13 +292,13 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const clicks = [
     nsfwClient.clicks.nsfw,
     reportDialog.clicks.report || '',
-    nav.clicks.header, quickNote.clicks.outside, discoverMutes.clicks.outside || '', catalogSearch.clicks.outside || '', wave2.clicks.outside || '', blogReader.clicks.outside || '', workbench.clicks.filters, nav.clicks.theme,
+    nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', workbench.clicks.filters, nav.clicks.theme,
     topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });

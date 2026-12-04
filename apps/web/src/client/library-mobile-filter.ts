@@ -247,14 +247,18 @@ export function renderLibraryMobileFilterSetup(): string {
 
       const filterCount = selectedTiers.length + selectedCats.length + (activeMobTopicId ? 1 : 0) + (activeRes ? 1 : 0) + selectedTags.length + (tagInputVal ? 1 : 0);
       const isOpen = Boolean(pop && pop.classList.contains('is-open'));
-      if (badge) {
-        badge.textContent = String(filterCount);
-        badge.hidden = filterCount === 0;
-      }
-      if (trigger) {
-        trigger.classList.toggle('is-active', filterCount > 0 || isOpen);
-        trigger.setAttribute('aria-expanded', String(isOpen));
-      }
+      if (typeof syncFilterPopoverChrome === 'function') syncFilterPopoverChrome({
+        root: pop,
+        trigger,
+        badge,
+        summaryEl: pop && pop.querySelector('[data-mob-lib-filter-summary]'),
+        resetBtn: pop && pop.querySelector('[data-mob-filter-reset]'),
+        activeCount: filterCount,
+        matchedCount: visibleCount,
+        totalCount: parsedCards.length,
+        isOpen,
+        canReset: filterCount > 0 || Boolean(q),
+      });
       if (pop) {
         pop.querySelectorAll('[data-mob-filter-tier]').forEach((pill) => {
           const tierKey = pill.getAttribute('data-mob-filter-tier') || '';
@@ -283,79 +287,59 @@ export function renderLibraryMobileFilterSetup(): string {
         updateMobDimPills('[data-mob-filter-cat]', 'data-mob-filter-cat', 'cat', (d, val) => d.cat === val, false);
         updateMobDimPills('[data-mob-filter-resonance]', 'data-mob-filter-resonance', 'res', (d, val) => d.res === val, false);
         updateMobDimPills('[data-mob-filter-tag]', 'data-mob-filter-tag', 'tag', (d, val) => d.tags.includes(val), true);
-
-        const summaryEl = pop.querySelector('[data-mob-lib-filter-summary]');
-        if (summaryEl) {
-          const totalVal = summaryEl.getAttribute('data-total') || String(parsedCards.length);
-          const tplAll = summaryEl.getAttribute('data-tpl-all') || 'All {total}';
-          const tplActive = summaryEl.getAttribute('data-tpl-active') || '{selected} active · {matched}';
-          summaryEl.textContent = filterCount > 0
-            ? tplActive.replace('{selected}', String(filterCount)).replace('{matched}', String(visibleCount))
-            : tplAll.replace('{total}', String(totalVal));
-          summaryEl.classList.toggle('is-active', filterCount > 0);
-        }
-        const resetBtn = pop.querySelector('[data-mob-filter-reset]');
-        if (resetBtn) {
-          const canReset = filterCount > 0 || Boolean(q);
-          resetBtn.disabled = !canReset;
-          resetBtn.classList.toggle('is-active', canReset);
-        }
         if (typeof syncTagScrollFadeAll === 'function') syncTagScrollFadeAll();
         syncMobFilterBodyScrollFade(pop);
       }
     };
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
+    let lastMobFilterViewportW = typeof window !== 'undefined' ? (window.innerWidth || 0) : 0;
+    const syncOpenMobFilterOnViewportChange = () => {
+      const curW = typeof window !== 'undefined' ? (window.innerWidth || 0) : 0;
       const openMobPop = document.querySelector('[data-mob-lib-filter-popover].is-open');
-      if (!openMobPop) return;
-      e.preventDefault();
-      closeMobLibFilterPopover(true);
+      if (!openMobPop) {
+        lastMobFilterViewportW = curW;
+        return;
+      }
+      if (curW !== lastMobFilterViewportW) {
+        lastMobFilterViewportW = curW;
+        closeMobLibFilterPopover(false);
+        return;
+      }
+      if (openMobPop._tpOwnerTrigger) {
+        positionMobileGlassPopover(openMobPop, openMobPop._tpOwnerTrigger, true);
+      }
+    };
+    if (typeof registerDismissiblePopover === 'function') registerDismissiblePopover({
+      id: 'mob-lib-filter',
+      isOpen: () => Boolean(document.querySelector('[data-mob-lib-filter-popover].is-open')),
+      contains: (target) => {
+        const pop = document.querySelector('[data-mob-lib-filter-popover].is-open');
+        return Boolean((pop && pop.contains(target)) || (target && target.closest && target.closest('[data-mob-lib-filter-toggle]')));
+      },
+      backdropSelector: '[data-mob-filter-backdrop]',
+      restoreFocusOnBackdrop: true,
+      close: (restoreFocus) => closeMobLibFilterPopover(restoreFocus),
+      onResize: syncOpenMobFilterOnViewportChange,
     });
-    if (typeof window !== 'undefined') {
-      let lastMobFilterViewportW = window.innerWidth || 0;
-      const syncOpenMobFilterOnViewportChange = () => {
-        const curW = window.innerWidth || 0;
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
         const openMobPop = document.querySelector('[data-mob-lib-filter-popover].is-open');
-        if (!openMobPop) {
-          lastMobFilterViewportW = curW;
-          return;
-        }
-        if (curW !== lastMobFilterViewportW) {
-          lastMobFilterViewportW = curW;
-          closeMobLibFilterPopover(false);
-          return;
-        }
-        if (openMobPop._tpOwnerTrigger) {
+        if (openMobPop && openMobPop._tpOwnerTrigger) {
           positionMobileGlassPopover(openMobPop, openMobPop._tpOwnerTrigger, true);
         }
-      };
-      window.addEventListener('resize', syncOpenMobFilterOnViewportChange, { passive: true });
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', () => {
-          const openMobPop = document.querySelector('[data-mob-lib-filter-popover].is-open');
-          if (openMobPop && openMobPop._tpOwnerTrigger) {
-            positionMobileGlassPopover(openMobPop, openMobPop._tpOwnerTrigger, true);
-          }
-        }, { passive: true });
-      }
+      }, { passive: true });
     }
 `;
 }
 
 export function renderLibraryMobileFilterClicks(): string {
-  return `      const openMobLibPop = document.querySelector('[data-mob-lib-filter-popover].is-open');
-      if (openMobLibPop && !openMobLibPop.contains(e.target) && !e.target.closest('[data-mob-lib-filter-toggle]')) {
-        const hitBackdrop = Boolean(e.target.matches && e.target.matches('[data-mob-filter-backdrop]'));
-        closeMobLibFilterPopover(hitBackdrop);
-        if (hitBackdrop) return;
-      }
-      const mobLibToggle = e.target.closest('[data-mob-lib-filter-toggle]');
+  return `      const mobLibToggle = e.target.closest('[data-mob-lib-filter-toggle]');
       if (mobLibToggle) {
         e.preventDefault();
         const pop = document.getElementById('pn-mob-lib-filter-popover') || document.querySelector('[data-mob-lib-filter-popover]');
         if (pop) {
           const willOpen = !pop.classList.contains('is-open');
           if (willOpen) {
+            if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers('mob-lib-filter', false);
             pop.classList.add('is-open');
             positionMobileGlassPopover(pop, mobLibToggle, false);
           } else {

@@ -1,12 +1,13 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
-import { t, workImageUrl } from '../i18n.js';
+import { t } from '../i18n.js';
 import { LANGUAGE_OPTIONS } from '../locales/language-options.js';
 import { TOPIC_CONTEXT_NOTE_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderSourceBadgeSvg } from '../utils/verified-sources.js';
 import { formatAliasLocaleBadge } from '../utils/work-titles.js';
 import type { WorkEditTab } from './work-edit.view.js';
+import { renderWorkCoverImg } from './work-cover.js';
 import {
   collectWorkSourceCovers,
   sanitizeSourceCoverUrl,
@@ -250,12 +251,12 @@ export function renderWorkEditCoverPicker(options: RenderWorkEditCoverPickerOpti
     .map((item) => {
       const cardNsfw = baseNsfw || item.isNsfwSource;
       const cardBlurred = cardNsfw && blurWhenNsfw;
-      const imgSrc = workImageUrl(item.coverUrl, cardNsfw);
       const isSelected = Boolean(activeCoverUrl && activeCoverUrl === item.coverUrl);
       const isDefault = Boolean(cleanDefault && cleanDefault === item.coverUrl);
       const ariaLabel = t('workEdit.useSourceCoverAria', { source: item.platformName });
       const badgeSvg = renderSourceBadgeSvg(item.badge, { size: 16, className: 'pn-cover-pick-badge-svg' });
-      return `<button type="button" class="pn-cover-pick-card${isSelected ? ' is-selected' : ''}" aria-pressed="${isSelected ? 'true' : 'false'}" data-cover-picker-option data-cover-url="${escapeHtml(item.coverUrl)}" data-cover-source-id="${escapeHtml(item.sourceRefId)}" data-cover-source-ns="${escapeHtml(item.namespace)}" data-cover-source-name="${escapeHtml(item.platformName)}" data-cover-adult-ns="${item.isAdultSource ? 'true' : 'false'}" data-cover-source-nsfw="${item.isNsfwSource ? 'true' : 'false'}"${isDefault ? ' data-cover-default="true"' : ''} title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-cover-pick-thumb${cardBlurred ? ' is-nsfw-blurred' : ''}" data-cover-pick-thumb><img referrerpolicy="no-referrer" loading="lazy" src="${escapeHtml(imgSrc)}" alt=""${cardNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : ''} /></span><span class="pn-cover-pick-badge" aria-hidden="true">${badgeSvg}</span></button>`;
+      const thumbImg = renderWorkCoverImg({ coverUrl: item.coverUrl, alt: '', loading: 'lazy', isNsfw: cardNsfw });
+      return `<button type="button" class="pn-cover-pick-card${isSelected ? ' is-selected' : ''}" aria-pressed="${isSelected ? 'true' : 'false'}" data-cover-picker-option data-cover-url="${escapeHtml(item.coverUrl)}" data-cover-source-id="${escapeHtml(item.sourceRefId)}" data-cover-source-ns="${escapeHtml(item.namespace)}" data-cover-source-name="${escapeHtml(item.platformName)}" data-cover-adult-ns="${item.isAdultSource ? 'true' : 'false'}" data-cover-source-nsfw="${item.isNsfwSource ? 'true' : 'false'}"${isDefault ? ' data-cover-default="true"' : ''} title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-cover-pick-thumb${cardBlurred ? ' is-nsfw-blurred' : ''}" data-cover-pick-thumb>${thumbImg}</span><span class="pn-cover-pick-badge" aria-hidden="true">${badgeSvg}</span></button>`;
     })
     .join('');
 

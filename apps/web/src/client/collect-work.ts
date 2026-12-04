@@ -13,7 +13,6 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
   const goReviewCta = soc?.goReviewCta || 'Review →';
   const collectFailedMsg = soc?.collectFailed || config.i18nStrings?.saveFailed || 'Save failed';
   const viewerHandle = config.currentUserHandle || '';
-  const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
 
   return `      const collectBtn = e.target.closest('[data-pn-collect-work]');
       if (collectBtn) {
@@ -59,7 +58,6 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
         const applyCollectedUi = () => {
           matchingBtns.forEach((el) => {
             el.setAttribute('data-collected', 'true');
-            el.dataset.busy = '1';
             const elSurface = el.getAttribute('data-collect-surface') || '';
             if (el.id === 'pn-stage-collect-btn') {
               el.textContent = ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.stageCollectedLabel || 'In my library')", stageCollectedLabel)};
@@ -94,7 +92,6 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
         };
         const rollbackCollectedUi = () => {
           prevBtnSnapshots.forEach((snap) => {
-            delete snap.el.dataset.busy;
             if (snap.collected === null) snap.el.removeAttribute('data-collected');
             else snap.el.setAttribute('data-collected', snap.collected);
             snap.el.className = snap.cls;
@@ -113,37 +110,24 @@ export function renderCollectWorkClickHandler(config: ClientScriptConfig): strin
           });
           syncVisitorUnseenCounts();
         };
-        applyCollectedUi();
-        fetch('/works/' + encodeURIComponent(targetWorkId) + '/mark', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify({ systemList: 'ready', rating: 'ready' }),
-        })
-          .then((res) => {
-            if (res.status === 401) {
-              rollbackCollectedUi();
-              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
-              return null;
-            }
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            matchingBtns.forEach((el) => { delete el.dataset.busy; });
-            if (typeof showToast === 'function') {
-              const tpl = surface === 'library' ? ${cfgJs(config, `TP_CFG.i18nStrings?.social?.collectedToLibToast || 'Saved "{title}" to your library'`, collectedToLibToastTpl)} : ${cfgJs(config, `TP_CFG.i18nStrings?.social?.collectedToast || 'Saved "{title}"'`, collectedToastTpl)};
-              const msg = workTitle ? tpl.replace('{title}', workTitle) : ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.stageCollectedLabel || 'In my library')", stageCollectedLabel)};
-              const handle = ${cfgJs(config, "TP_CFG.currentUserHandle || ''", viewerHandle)};
-              const editHref = handle ? ('/@' + encodeURIComponent(handle) + '/works/' + encodeURIComponent(targetWorkId) + '/edit') : ('/works/' + encodeURIComponent(targetWorkId) + '/edit');
-              showToast({ message: msg, actionLabel: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.goReviewCta || 'Review →'", goReviewCta)}, actionHref: editHref });
-            }
-            return true;
-          })
-          .catch((error) => {
-            rollbackCollectedUi();
-            console.warn('[touched.page] Collect work failed:', error);
-            if (typeof showToast === 'function') {
-              showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.collectFailed || TP_CFG.i18nStrings?.saveFailed || 'Save failed'", collectFailedMsg)}, tone: 'error' });
-            }
-          });
+        runOptimisticAction({
+          label: 'Collect work',
+          url: '/works/' + encodeURIComponent(targetWorkId) + '/mark',
+          body: { systemList: 'ready', rating: 'ready' },
+          parseJson: false,
+          lockElements: matchingBtns,
+          lockMode: 'busy',
+          optimistic: applyCollectedUi,
+          rollback: rollbackCollectedUi,
+          successToast: () => {
+            const tpl = surface === 'library' ? ${cfgJs(config, `TP_CFG.i18nStrings?.social?.collectedToLibToast || 'Saved "{title}" to your library'`, collectedToLibToastTpl)} : ${cfgJs(config, `TP_CFG.i18nStrings?.social?.collectedToast || 'Saved "{title}"'`, collectedToastTpl)};
+            const msg = workTitle ? tpl.replace('{title}', workTitle) : ${cfgJs(config, "'✓ ' + (TP_CFG.i18nStrings?.stageCollectedLabel || 'In my library')", stageCollectedLabel)};
+            const handle = ${cfgJs(config, "TP_CFG.currentUserHandle || ''", viewerHandle)};
+            const editHref = handle ? ('/@' + encodeURIComponent(handle) + '/works/' + encodeURIComponent(targetWorkId) + '/edit') : ('/works/' + encodeURIComponent(targetWorkId) + '/edit');
+            return { message: msg, actionLabel: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.goReviewCta || 'Review →'", goReviewCta)}, actionHref: editHref };
+          },
+          errorToast: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.collectFailed || TP_CFG.i18nStrings?.saveFailed || 'Save failed'", collectFailedMsg)},
+        });
         return;
       }
 `;

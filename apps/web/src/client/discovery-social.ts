@@ -4,7 +4,6 @@ import { cfgJs } from './runtime-config.js';
 export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientScriptParts {
   const disc = config.i18nStrings.discovery;
   const soc = config.i18nStrings.social;
-  const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
   return {
     setup: '',
     clicks: {
@@ -48,126 +47,53 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           return;
         }
       }
-      const reviewLikeBtn = e.target.closest('[data-review-like-btn]');
-      if (reviewLikeBtn) {
+      const likeToggleBtn = e.target.closest('[data-review-like-btn], [data-article-like-btn]');
+      if (likeToggleBtn) {
         e.preventDefault();
-        const stateId = (reviewLikeBtn.getAttribute('data-state-id') || '').trim();
-        if (!stateId) return;
-        const buttons = Array.from(document.querySelectorAll('[data-review-like-btn]')).filter(
-          (btn) => btn.getAttribute('data-state-id') === stateId,
+        const isReview = likeToggleBtn.hasAttribute('data-review-like-btn');
+        const btnAttr = isReview ? 'data-review-like-btn' : 'data-article-like-btn';
+        const idAttr = isReview ? 'data-state-id' : 'data-article-id';
+        const countSel = isReview ? '[data-review-like-count]' : '[data-article-like-count]';
+        const targetId = (likeToggleBtn.getAttribute(idAttr) || '').trim();
+        if (!targetId) return;
+        const buttons = Array.from(document.querySelectorAll('[' + btnAttr + ']')).filter(
+          (btn) => btn.getAttribute(idAttr) === targetId,
         );
-        if (!buttons.length || buttons.some((btn) => btn.dataset.busy === '1')) return;
-        const prevLiked = reviewLikeBtn.classList.contains('is-liked');
-        const prevCount = Math.max(0, Number(reviewLikeBtn.getAttribute('data-like-count') || 0) || 0);
+        if (!buttons.length) return;
+        const prevLiked = likeToggleBtn.classList.contains('is-liked');
+        const prevCount = Math.max(0, Number(likeToggleBtn.getAttribute('data-like-count') || 0) || 0);
         const nextLiked = !prevLiked;
         const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
-        const likeLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.likeReview || ''", disc.likeReview)};
-        const unlikeLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.unlikeReview || ''", disc.unlikeReview)};
+        const likeLabel = isReview
+          ? ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.likeReview || ''", disc.likeReview)}
+          : ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.likePost || ''", disc.likePost)};
+        const unlikeLabel = isReview
+          ? ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.unlikeReview || ''", disc.unlikeReview)}
+          : ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.unlikePost || ''", disc.unlikePost)};
         const applyLikeState = (liked, count) => {
           const safeCount = Math.max(0, Math.floor(Number(count) || 0));
-          const label = liked ? unlikeLabelText : likeLabelText;
+          const label = liked ? unlikeLabel : likeLabel;
           buttons.forEach((btn) => {
             btn.classList.toggle('is-liked', liked);
             btn.setAttribute('aria-pressed', String(liked));
             btn.setAttribute('aria-label', label);
             btn.setAttribute('title', label);
             btn.setAttribute('data-like-count', String(safeCount));
-            const countEl = btn.querySelector('[data-review-like-count]');
+            const countEl = btn.querySelector(countSel);
             if (countEl) countEl.textContent = safeCount > 0 ? String(safeCount) : '';
           });
         };
-        buttons.forEach((btn) => { btn.dataset.busy = '1'; });
-        applyLikeState(nextLiked, nextCount);
-        fetch('/api/reviews/' + encodeURIComponent(stateId) + '/like', {
-          method: 'POST',
-          headers: { accept: 'application/json', 'x-requested-with': 'fetch' },
-        })
-          .then(async (res) => {
-            if (res.status === 401) {
-              applyLikeState(prevLiked, prevCount);
-              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
-              return null;
-            }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] Invalid review like JSON response:', error);
-              return null;
-            });
-            if (!res.ok || !data || typeof data.liked !== 'boolean') {
-              throw new Error('HTTP ' + res.status);
-            }
-            applyLikeState(Boolean(data.liked), data.likeCount);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            return data;
-          })
-          .catch((error) => {
-            applyLikeState(prevLiked, prevCount);
-            console.warn('[touched.page] Review like toggle failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.likeFailed || ''", soc.likeFailed)}, tone: 'error' });
-          })
-          .finally(() => {
-            buttons.forEach((btn) => { delete btn.dataset.busy; });
-          });
-        return;
-      }
-      const articleLikeBtn = e.target.closest('[data-article-like-btn]');
-      if (articleLikeBtn) {
-        e.preventDefault();
-        const articleId = (articleLikeBtn.getAttribute('data-article-id') || '').trim();
-        if (!articleId) return;
-        const buttons = Array.from(document.querySelectorAll('[data-article-like-btn]')).filter(
-          (btn) => btn.getAttribute('data-article-id') === articleId,
-        );
-        if (!buttons.length || buttons.some((btn) => btn.dataset.busy === '1')) return;
-        const prevLiked = articleLikeBtn.classList.contains('is-liked');
-        const prevCount = Math.max(0, Number(articleLikeBtn.getAttribute('data-like-count') || 0) || 0);
-        const nextLiked = !prevLiked;
-        const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
-        const likePostLabel = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.likePost || ''", disc.likePost)};
-        const unlikePostLabel = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.unlikePost || ''", disc.unlikePost)};
-        const applyArticleLikeState = (liked, count) => {
-          const safeCount = Math.max(0, Math.floor(Number(count) || 0));
-          const label = liked ? unlikePostLabel : likePostLabel;
-          buttons.forEach((btn) => {
-            btn.classList.toggle('is-liked', liked);
-            btn.setAttribute('aria-pressed', String(liked));
-            btn.setAttribute('aria-label', label);
-            btn.setAttribute('title', label);
-            btn.setAttribute('data-like-count', String(safeCount));
-            const countEl = btn.querySelector('[data-article-like-count]');
-            if (countEl) countEl.textContent = safeCount > 0 ? String(safeCount) : '';
-          });
-        };
-        buttons.forEach((btn) => { btn.dataset.busy = '1'; });
-        applyArticleLikeState(nextLiked, nextCount);
-        fetch('/api/articles/' + encodeURIComponent(articleId) + '/like', {
-          method: 'POST',
-          headers: { accept: 'application/json', 'x-requested-with': 'fetch' },
-        })
-          .then(async (res) => {
-            if (res.status === 401) {
-              applyArticleLikeState(prevLiked, prevCount);
-              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
-              return null;
-            }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] Invalid article like JSON response:', error);
-              return null;
-            });
-            if (!res.ok || !data || typeof data.liked !== 'boolean') {
-              throw new Error('HTTP ' + res.status);
-            }
-            applyArticleLikeState(Boolean(data.liked), data.likeCount);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            return data;
-          })
-          .catch((error) => {
-            applyArticleLikeState(prevLiked, prevCount);
-            console.warn('[touched.page] Article like toggle failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.likeFailed || ''", soc.likeFailed)}, tone: 'error' });
-          })
-          .finally(() => {
-            buttons.forEach((btn) => { delete btn.dataset.busy; });
-          });
+        runOptimisticAction({
+          label: isReview ? 'Review like toggle' : 'Article like toggle',
+          url: (isReview ? '/api/reviews/' : '/api/articles/') + encodeURIComponent(targetId) + '/like',
+          lockElements: buttons,
+          lockMode: 'busy',
+          optimistic: () => applyLikeState(nextLiked, nextCount),
+          validate: (data) => Boolean(data && typeof data.liked === 'boolean'),
+          commit: (data) => applyLikeState(Boolean(data.liked), data.likeCount),
+          rollback: () => applyLikeState(prevLiked, prevCount),
+          errorToast: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.likeFailed || ''", soc.likeFailed)},
+        });
         return;
       }
       const focusSearchBtn = e.target.closest('[data-discover-focus-search]');
@@ -257,44 +183,26 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
             });
           }
         };
-        allButtons.forEach((btn) => { btn.disabled = true; });
-        const endpoint = '/api/users/' + encodeURIComponent(targetHandle) + '/follow';
-        fetch(endpoint, {
-          method: 'POST',
-          headers: { accept: 'application/json', 'x-requested-with': 'fetch' },
-        })
-          .then(async (res) => {
-            if (res.status === 401) {
-              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
-              return null;
-            }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] Invalid follow JSON response:', error);
-              return null;
-            });
-            if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
+        runOptimisticAction({
+          label: 'Follow toggle',
+          url: '/api/users/' + encodeURIComponent(targetHandle) + '/follow',
+          lockElements: allButtons,
+          lockMode: 'disabled',
+          validate: (data) => Boolean(data && data.ok),
+          commit: (data) => {
             const isFollowing = Boolean(data.following);
             applyFollowUi(isFollowing);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            if (isFollowing !== prevFollowing) {
-              adjustProfileCounts(isFollowing ? 1 : -1);
-            }
-            if (typeof showToast === 'function') {
-              const tpl = isFollowing ? ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followedToast || ''", soc.followedToast)} : ${cfgJs(config, "TP_CFG.i18nStrings?.social?.unfollowedToast || ''", soc.unfollowedToast)};
-              showToast({ message: tpl.replace('{name}', targetName) });
-            }
-            return data;
-          })
-          .catch((error) => {
-            applyFollowUi(prevFollowing);
-            console.warn('[touched.page] Follow toggle failed:', error);
-            if (typeof showToast === 'function') {
-              showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followFailed || ''", soc.followFailed)}, tone: 'error' });
-            }
-          })
-          .finally(() => {
-            allButtons.forEach((btn) => { btn.disabled = false; });
-          });
+            if (isFollowing !== prevFollowing) adjustProfileCounts(isFollowing ? 1 : -1);
+          },
+          rollback: () => applyFollowUi(prevFollowing),
+          successToast: (data) => {
+            const tpl = data.following
+              ? ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followedToast || ''", soc.followedToast)}
+              : ${cfgJs(config, "TP_CFG.i18nStrings?.social?.unfollowedToast || ''", soc.unfollowedToast)};
+            return { message: tpl.replace('{name}', targetName) };
+          },
+          errorToast: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.followFailed || ''", soc.followFailed)},
+        });
         return;
       }
 `,

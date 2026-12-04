@@ -2,6 +2,7 @@ import { escapeHtml } from '@touched/widgets';
 import type { DemoArticle, DemoWork } from '../data.js';
 import { cleanWorkTitle, localizedWorkTitle, t } from '../i18n.js';
 import { formatArticleDate } from './cards.view.js';
+import { renderFilterPopoverShell } from './filter-popover-shell.js';
 
 export interface BlogFilterPopoverInput {
   mode: 'pc' | 'mobile';
@@ -75,13 +76,6 @@ export function renderBlogFilterPopover(input: BlogFilterPopoverInput): {
     (effectiveVis !== 'all' ? 1 : 0);
   const initialFilterCount = baseCount + (isMobile && sortOrder === 'asc' ? 1 : 0);
 
-  const summaryTplAll = t('sidebar.blogFilterSummaryAll', { total: '{total}' });
-  const summaryTplActive = t('sidebar.blogFilterSummaryActive', { selected: '{selected}', matched: '{matched}' });
-  const initialSummaryText =
-    initialFilterCount > 0
-      ? t('sidebar.blogFilterSummaryActive', { selected: initialFilterCount, matched: matchedCount })
-      : t('sidebar.blogFilterSummaryAll', { total: totalCount });
-
   const sortSectionHtml = isMobile
     ? `<div class="pn-filter-section" data-blog-filter-sort-sec>
         <div class="pn-filter-sec-label">${t('sidebar.filterSort')}</div>
@@ -137,22 +131,19 @@ export function renderBlogFilterPopover(input: BlogFilterPopoverInput): {
       </div>`
     : '';
 
-  const extraClass = isMobile ? ' tp-mob-filter-popover' : ' tp-blog-pc-filter-popover';
-  const popoverHtml = `<div id="${popoverId}" class="pn-filter-popover${extraClass}" ${popoverAttr} role="dialog" aria-label="${escapeHtml(t('sidebar.filterTitle'))}">
-      <div class="pn-filter-popover-head">
-        <div class="pn-filter-head-left">
-          <span class="pn-filter-popover-title">${t('sidebar.filterTitle')}</span>
-          <span class="pn-filter-summary-badge${initialFilterCount > 0 ? ' is-active' : ''}" ${summaryAttr} data-tpl-all="${escapeHtml(summaryTplAll)}" data-tpl-active="${escapeHtml(summaryTplActive)}" data-total="${totalCount}">${escapeHtml(initialSummaryText)}</span>
-        </div>
-        <button type="button" class="pn-filter-reset-btn${initialFilterCount > 0 ? ' is-active' : ''}" data-blog-filter-reset${initialFilterCount > 0 ? '' : ' disabled'}>${t('library.reset')}</button>
-      </div>
-      <div class="pn-filter-body">
-        ${sortSectionHtml}
-        ${timeSectionHtml}
-        ${worksSectionHtml}
-        ${visSectionHtml}
-      </div>
-    </div>`;
+  const popoverHtml = renderFilterPopoverShell({
+    id: popoverId,
+    className: isMobile ? 'tp-mob-filter-popover' : 'tp-blog-pc-filter-popover',
+    attrs: popoverAttr,
+    summaryAttr,
+    resetAttr: 'data-blog-filter-reset',
+    summaryAllKey: 'sidebar.blogFilterSummaryAll',
+    summaryActiveKey: 'sidebar.blogFilterSummaryActive',
+    activeCount: initialFilterCount,
+    totalCount,
+    matchedCount,
+    bodyHtml: `${sortSectionHtml}${timeSectionHtml}${worksSectionHtml}${visSectionHtml}`,
+  });
 
   return { popoverHtml, initialFilterCount };
 }

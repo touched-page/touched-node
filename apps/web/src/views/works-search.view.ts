@@ -1,16 +1,16 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoUserStudy, type DemoWork } from '../data.js';
+import type { DemoUserStudy, DemoWork } from '../data.js';
 import {
   cleanWorkTitle,
   getCategoryBadgeLabel,
   localizedWorkTitle,
   t,
   withDisplayContext,
-  workImageUrl,
 } from '../i18n.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
-import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { renderWorkCoverBox } from './work-cover.js';
 import { resolveWorksSearchReturnContext } from '../utils/return-context.js';
 import { filterPublicSourceRefs, renderSourceBadgeSvg, resolveSourceBadge } from '../utils/verified-sources.js';
 import {
@@ -55,21 +55,13 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
   const workHref = `/works/${encodeURIComponent(work.id)}`;
   const nsfw = isWorkNsfw(work);
   const categoryLabel = getCategoryBadgeLabel(work.category, work.subtype);
-  const trimmedCover = (work.coverUrl || '').trim();
-  const hasArtwork = Boolean(trimmedCover) && !/^data:image\/svg\+xml/i.test(trimmedCover);
-  const rawCover = trimmedCover || makeEditorialCoverDataUri(cleanTitle, work.category.toUpperCase());
-  const imgSrc = workImageUrl(rawCover, nsfw);
-  const nc = buildNsfwCoverPresentation(nsfw && hasArtwork, {
-    compact: true,
-    revealLabel: t('nsfw.veilRevealAria'),
-    hideLabel: t('nsfw.veilHideAria'),
-  });
-  const nsfwImgAttrs = nsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : '';
-  const thumbImg = `<img class="tp-ws-thumb" data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}" referrerpolicy="no-referrer" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"${nsfwImgAttrs} />`;
   const squareCls = work.category === 'audio' ? ' is-square-artwork' : '';
-  const thumbHtml = nc.blurred
-    ? `<div class="tp-ws-thumb-wrap${squareCls}${nc.wrapClass}"${nc.wrapAttrs}>${thumbImg}${nc.veilHtml}</div>`
-    : `<a href="${escapeHtml(workHref)}" class="tp-ws-thumb-wrap${squareCls}"${nc.wrapAttrs}>${thumbImg}</a>`;
+  const thumbHtml = renderWorkCoverBox({
+    tag: 'a', href: workHref, blurredTag: 'div', wrapClass: `tp-ws-thumb-wrap${squareCls}`,
+    coverUrl: work.coverUrl, fallbackTitle: cleanTitle, fallbackCategory: work.category,
+    alt: cleanTitle, className: 'tp-ws-thumb', loading: 'lazy', isNsfw: nsfw, compact: true, blurOnlyWithArtwork: true,
+    attrs: `data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}"`,
+  });
 
   const publicSources = filterPublicSourceRefs(work.sourceRefs).slice(0, 3);
   const badgesHtml = publicSources.length

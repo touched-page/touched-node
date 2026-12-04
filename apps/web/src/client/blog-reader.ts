@@ -2,7 +2,6 @@ import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import {
   renderBlogFilterPopoverAfter,
   renderBlogFilterPopoverClicks,
-  renderBlogFilterPopoverOutsideClick,
   renderBlogFilterPopoverSetup,
 } from './blog-filter-popover.js';
 
@@ -207,7 +206,6 @@ ${renderBlogFilterPopoverSetup()}    const syncBlogWorkbench = (wb, opts = {}) =
     };
 `,
     clicks: {
-      outside: renderBlogFilterPopoverOutsideClick(),
       blog: `
 ${renderBlogFilterPopoverClicks()}      const blogDelBtn = e.target.closest('[data-blog-delete-article]');
       if (blogDelBtn) {

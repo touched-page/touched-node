@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy } from '../data.js';
 import { getSystemList, t } from '../i18n.js';
+import { renderFilterPopoverShell } from './filter-popover-shell.js';
 
 export interface LibrarySidebarInput {
   study: DemoUserStudy;
@@ -74,11 +75,6 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
   const validResSelected = effectiveResonance !== 'all';
   const validTagSelected = Boolean(requestedTagParam && sortedTags.some((item) => item.tag === requestedTagParam));
   const initialFilterCount = (validCatSelected ? 1 : 0) + (activeTopicId ? 1 : 0) + (validResSelected ? 1 : 0) + (validTagSelected ? 1 : 0);
-  const summaryTplAll = t('sidebar.filterSummaryAll', { total: '{total}' });
-  const summaryTplActive = t('sidebar.filterSummaryActive', { selected: '{selected}', matched: '{matched}' });
-  const initialSummaryText = initialFilterCount > 0
-    ? t('sidebar.filterSummaryActive', { selected: initialFilterCount, matched: filteredStates.length })
-    : t('sidebar.filterSummaryAll', { total: visibleStudyStates.length });
 
   const resonanceSectionHtml =
     !isOwner && hasViewer
@@ -189,17 +185,14 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                     ${FILTER_SLIDERS_SVG}
                     <span class="pn-filter-badge" data-pn-filter-count${initialFilterCount > 0 ? '' : ' hidden'}>${initialFilterCount}</span>
                   </button>
-                  <div id="pn-filter-popover" class="pn-filter-popover" role="dialog" aria-label="${escapeHtml(t('sidebar.filterTitle'))}">
-                    <div class="pn-filter-popover-head">
-                      <div class="pn-filter-head-left">
-                        <span class="pn-filter-popover-title">${t('sidebar.filterTitle')}</span>
-                        <span class="pn-filter-summary-badge${initialFilterCount > 0 ? ' is-active' : ''}" data-pn-filter-summary data-tpl-all="${escapeHtml(summaryTplAll)}" data-tpl-active="${escapeHtml(summaryTplActive)}" data-total="${visibleStudyStates.length}">${escapeHtml(initialSummaryText)}</span>
-                      </div>
-                      <button type="button" class="pn-filter-reset-btn${initialFilterCount > 0 ? ' is-active' : ''}" data-pn-filter-reset${initialFilterCount > 0 ? '' : ' disabled'}>${t('library.reset')}</button>
-                    </div>
-                    <div class="pn-filter-body">
-                      ${resonanceSectionHtml}
-                      ${topicsSectionHtml}
+                  ${renderFilterPopoverShell({
+                    id: 'pn-filter-popover',
+                    summaryAttr: 'data-pn-filter-summary',
+                    resetAttr: 'data-pn-filter-reset',
+                    activeCount: initialFilterCount,
+                    totalCount: visibleStudyStates.length,
+                    matchedCount: filteredStates.length,
+                    bodyHtml: `${resonanceSectionHtml}${topicsSectionHtml}
                       <div class="pn-filter-section" data-pn-filter-rating-sec>
                         <div class="pn-filter-sec-label">${t('sidebar.filterRating')}</div>
                         <div class="pn-filter-pills">${tierPillsHtml}</div>
@@ -208,10 +201,8 @@ export function renderLibrarySidebar(input: LibrarySidebarInput): string {
                         <div class="pn-filter-sec-label">${t('sidebar.filterType')}</div>
                         <div class="pn-filter-pills">${catPillsHtml}</div>
                       </div>
-                      ${tagsSectionHtml}
-                      ${emptyThemesFooterHtml}
-                    </div>
-                  </div>
+                      ${tagsSectionHtml}${emptyThemesFooterHtml}`,
+                  })}
                 </div>
                 <div class="pn-group-tabs" role="tablist">
                   <button type="button" class="pn-group-tab is-active" data-pn-group-mode="list" role="tab" aria-selected="true">${t('library.groupByRating')}</button>

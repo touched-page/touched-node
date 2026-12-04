@@ -1,6 +1,6 @@
 import { type WorkCategory, escapeHtml, generateWorkCardHtml, normalizeCategory, normalizeRating, normalizeStatus } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoUserStudy, type DemoWork } from '../data.js';
-import { workImageUrl, t, getRatingSemanticLabel, getCategoryBadgeLabel, renderWorkCardMarkup, localizedWorkTitle, localizedCreator, cleanWorkTitle, cleanPersonName, renderUserAvatarHtml, withDisplayContext } from '../i18n.js';
+import type { DemoUserStudy, DemoWork } from '../data.js';
+import { t, getRatingSemanticLabel, getCategoryBadgeLabel, renderWorkCardMarkup, localizedWorkTitle, localizedCreator, cleanWorkTitle, cleanPersonName, renderUserAvatarHtml, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, renderNsfwBadgeHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { POST_MARKDOWN_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, STATUS_TEXT_MAX, URL_MAX } from '../utils/limits.js';
@@ -8,6 +8,7 @@ import { renderArticleMarkdownHtml } from './cards.view.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { filterPublicSourceRefs } from '../utils/verified-sources.js';
+import { renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
 
 export { renderArticleReaderPage, type ArticleReaderViewModel } from './article-reader.js';
 export interface WriterPageViewModel {
@@ -50,13 +51,12 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
       const fullTitle = localizedWorkTitle(item);
       const cleanTitle = cleanWorkTitle(fullTitle);
       const st = studyStates.find(s => s.workId === item.id);
-      const cov = st?.customCoverUrl || item.coverUrl || makeEditorialCoverDataUri(cleanTitle, item.category.toUpperCase());
       const itemNsfw = isWorkNsfw(item);
       const tierLabel = st?.rating ? getRatingSemanticLabel(st.rating) : '';
       const fullCreator = item.creatorText ? localizedCreator(item) : '';
       const creator = fullCreator ? fullCreator.replace(/\s*[（(][^）)]*[）)]/g, '').trim() : '';
       return `<button type="button" class="tp-work-picker-item ${item.id === workId ? 'is-selected' : ''}" data-pick-work-id="${escapeHtml(item.id)}" data-work-nsfw="${itemNsfw}" data-work-category="${escapeHtml(item.category)}" data-work-search="${escapeHtml(`${cleanTitle} ${fullTitle} ${getAllWorkTitleAliases(item).join(' ')} ${fullCreator} ${(st?.tags || []).join(' ')}`.toLowerCase())}">
-        <span class="tp-work-picker-thumb-wrap${itemNsfw && shouldBlurNsfwCover() ? ' is-nsfw-thumb-blurred' : ''}"><img class="tp-work-picker-thumb" referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, itemNsfw))}" alt="" loading="lazy"${itemNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : ''} /></span>
+        <span class="tp-work-picker-thumb-wrap${itemNsfw && shouldBlurNsfwCover() ? ' is-nsfw-thumb-blurred' : ''}">${renderWorkCoverImg({ coverUrl: st?.customCoverUrl || item.coverUrl, fallbackTitle: cleanTitle, fallbackCategory: item.category, alt: '', className: 'tp-work-picker-thumb', loading: 'lazy', isNsfw: itemNsfw })}</span>
         <div class="tp-work-picker-meta">
           <div class="tp-work-picker-title-row">
             <strong class="tp-work-picker-title">${escapeHtml(cleanTitle)}</strong>
@@ -273,10 +273,13 @@ export function renderStudioResponse(input: {
       ? (verifiedStudioRefs[0] ?? { canonicalUrl: `${siteOrigin}/works/${work.id}`, namespace: 'web', externalId: work.id })
       : { canonicalUrl: siteOrigin, namespace: 'web', externalId: '' };
     const workTitle = work ? localizedWorkTitle(work) : unnamedTitle;
-    const workCover = work
-      ? (work.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(localizedWorkTitle(work)), work.category.toUpperCase()))
-      : makeEditorialCoverDataUri(unnamedTitle);
     const isNsfw = isWorkNsfw(work);
+    const resolvedCover = resolveWorkCoverUrl({
+      coverUrl: work?.coverUrl,
+      fallbackTitle: work ? cleanWorkTitle(localizedWorkTitle(work)) : unnamedTitle,
+      fallbackCategory: work?.category,
+      isNsfw,
+    });
     const extracted = {
       rawUrl: source.canonicalUrl,
       canonicalUrl: source.canonicalUrl,
@@ -285,7 +288,7 @@ export function renderStudioResponse(input: {
       extractedTitle: workTitle,
       extractedCategory: work ? work.category : 'book',
       extractedSubtype: work ? work.subtype : '',
-      extractedCoverUrl: isNsfw ? workImageUrl(workCover, true) : workCover,
+      extractedCoverUrl: isNsfw ? resolvedCover.src : resolvedCover.rawUrl,
       partContext: '',
       extractionMethod: 'library',
     };

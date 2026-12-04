@@ -1,10 +1,9 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoUserState, type DemoWork } from '../data.js';
-import { getCategoryBadgeLabel, getRatingSemanticLabel, getSystemList, localizedWorkTitle, t, workImageUrl } from '../i18n.js';
+import type { DemoUserState, DemoWork } from '../data.js';
+import { getCategoryBadgeLabel, getRatingSemanticLabel, getSystemList, localizedWorkTitle, t } from '../i18n.js';
 import { currentNsfwMode, isWorkNsfw } from '../utils/nsfw.js';
 import {
   resolvePersonalCategory,
-  resolvePersonalCoverUrl,
   resolvePersonalNsfw,
   resolvePersonalReleaseYear,
   resolvePersonalSubtype,
@@ -12,6 +11,7 @@ import {
 } from '../utils/personal-overlay.js';
 import { normalizeMergeTitle } from '../utils/work-merge-title.js';
 import { getSourcePlatformName } from './space-library.view.js';
+import { renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
 
 type DuplicateWork = Pick<DemoWork, 'id' | 'primaryTitle' | 'titlesI18n' | 'category' | 'releaseYear'>;
 
@@ -38,14 +38,20 @@ function entryFor(work: DemoWork, state: DemoUserState, tierLabel: (rating: numb
   const tier = getSystemList(state);
   const source = work.sourceRefs[0];
   const nsfw = resolvePersonalNsfw({ state, work, isOwner: true });
-  const noProxy = isWorkNsfw(work) || nsfw;
-  const cover = currentNsfwMode() === 'hide' && nsfw
-    ? ''
-    : workImageUrl(resolvePersonalCoverUrl({ customCoverUrl: state.customCoverUrl, globalCoverUrl: work.coverUrl, isOwner: true }), noProxy);
+  const hideArtwork = currentNsfwMode() === 'hide' && nsfw;
   const title = resolvePersonalTitle(state, localizedWorkTitle(work) || work.primaryTitle);
   const effCat = resolvePersonalCategory(state, work);
   const effSubtype = resolvePersonalSubtype(state, work);
   const effYear = resolvePersonalReleaseYear(state, work);
+  const resolvedCov = resolveWorkCoverUrl({
+    customCoverUrl: hideArtwork ? '' : state.customCoverUrl,
+    coverUrl: hideArtwork ? '' : work.coverUrl,
+    isOwner: true,
+    fallbackTitle: title,
+    fallbackCategory: effCat,
+    isNsfw: nsfw,
+    noProxy: isWorkNsfw(work),
+  });
   const review = (state.summaryNote || '').trim();
   const rated = /^[1-5]$/.test(tier) || (state.rating != null && state.rating >= 1 && state.rating <= 5);
   return {
@@ -58,9 +64,9 @@ function entryFor(work: DemoWork, state: DemoUserState, tierLabel: (rating: numb
       effYear ? effYear : '',
       /^[1-5]$/.test(tier) ? tierLabel(Number(tier)) : tier === 'archive' ? t('archive') : t('saved'),
     ].filter(Boolean).join(' · '),
-    cover: cover || makeEditorialCoverDataUri(title, effCat.toUpperCase()),
-    noProxy,
-    blurred: Boolean(cover && nsfw && currentNsfwMode() === 'blur'),
+    cover: resolvedCov.src,
+    noProxy: resolvedCov.noProxy,
+    blurred: Boolean(resolvedCov.hasArtwork && nsfw && currentNsfwMode() === 'blur'),
     review,
     score: (rated ? 16 : 0) + [review, state.customTitle, state.customCoverUrl, state.statusText].filter(Boolean).length,
   };
@@ -97,7 +103,7 @@ export function renderWorkEditMergeRegion(opts: WorkEditMergeOptions): string {
   const rows = entries.filter((entry) => duplicates.has(entry.id)).map((entry) => `
     <div class="pn-merge-row" data-merge-suggestion="${escapeHtml(entry.id)}">
       <div class="pn-merge-entry">
-        <span class="pn-merge-cover${entry.blurred ? ' is-blurred' : ''}"><img src="${escapeHtml(entry.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer"${entry.noProxy ? ' data-no-proxy="1"' : ''}></span>
+        <span class="pn-merge-cover${entry.blurred ? ' is-blurred' : ''}">${renderWorkCoverImg({ src: entry.cover, alt: '', loading: 'lazy', noProxy: entry.noProxy })}</span>
         <span class="pn-merge-entry-text"><strong>${escapeHtml(entry.title)}</strong><small>${escapeHtml(entry.meta)}</small></span>
       </div>
       <div class="pn-merge-actions">

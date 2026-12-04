@@ -139,8 +139,17 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
       });
     };
     if (typeof tpDeferInitToMount === 'undefined') initCustomSelects();
+    if (typeof registerDismissiblePopover === 'function') registerDismissiblePopover({
+      id: 'custom-select',
+      isOpen: () => Boolean(document.querySelector('.tp-custom-select.is-open')),
+      contains: (target) => Boolean(target && target.closest && (target.closest('.tp-custom-select') || target.closest('.tp-select-popover'))),
+      close: (restoreFocus) => {
+        const openWrap = restoreFocus ? document.querySelector('.tp-custom-select.is-open') : null;
+        if (openWrap && typeof closeCustomSelect === 'function') closeCustomSelect(openWrap, true);
+        else closeAllCustomSelects();
+      },
+    });
     if (typeof window !== 'undefined') {
-      window.addEventListener('resize', () => closeAllCustomSelects(), { passive: true });
       window.addEventListener('scroll', (ev) => {
         if (ev.target && ev.target.closest && ev.target.closest('.tp-select-popover')) return;
         closeAllCustomSelects();

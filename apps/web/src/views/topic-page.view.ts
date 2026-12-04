@@ -1,8 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import {
-  makeEditorialCoverDataUri,
-  normalizeTopicVisibility,
-} from '../data.js';
+import { normalizeTopicVisibility } from '../data.js';
 import type { TopicPageData, TopicPageItemData } from '../data/topic-page-types.js';
 import {
   cleanPersonName,
@@ -16,12 +13,11 @@ import {
   renderUserAvatarHtml,
   t,
   withDisplayContext,
-  workImageUrl,
 } from '../i18n.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { splitReviewQuoteAndBody, truncateToVisualWeight } from '../utils/limits.js';
-import { buildNsfwCoverPresentation, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
 import {
   resolvePersonalCategory,
   resolvePersonalCoverUrl,
@@ -33,6 +29,7 @@ import {
 } from '../utils/personal-overlay.js';
 import { buildTopicOpenGraph } from '../utils/opengraph.js';
 import { buildTierHoverAttrs } from '../utils/tier-hover.js';
+import { renderWorkCoverBox, renderWorkCoverImg } from './work-cover.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 
 export interface TopicPageViewModel {
@@ -81,7 +78,6 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
     const encodedHandle = encodeURIComponent(owner.handle);
     const ownerFullName = localizedPersonName(owner.displayName, owner.handle);
     const ownerDisplayName = cleanPersonName(ownerFullName);
-    const nsfwLabels = { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') };
 
     const resolveTierLabel = (score: number): string => {
       const k = String(score) as '5' | '4' | '3' | '2' | '1';
@@ -117,7 +113,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
         ? `<div class="tp-topic-mosaic is-count-${safeCovers.length}" data-topic-mosaic data-safe-cover-count="${safeCovers.length}">${safeCovers
             .map(
               c =>
-                `<div class="tp-topic-mosaic-cell"><img referrerpolicy="no-referrer" src="${escapeHtml(c.url)}" alt="${escapeHtml(c.title)}" loading="eager" /></div>`,
+                `<div class="tp-topic-mosaic-cell">${renderWorkCoverImg({ src: c.url, alt: c.title, loading: 'eager' })}</div>`,
             )
             .join('')}</div>`
         : `<div class="tp-topic-mosaic is-count-0" data-topic-mosaic data-safe-cover-count="0" aria-hidden="true"><div class="tp-topic-mosaic-empty">${MOSAIC_EMPTY_SVG}</div></div>`;
@@ -177,16 +173,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
               const cleanTitle = resolvePersonalTitle(item.ownerState, cleanWorkTitle(fullTitle));
               const effCat = resolvePersonalCategory(item.ownerState, item.work);
               const effSubtype = resolvePersonalSubtype(item.ownerState, item.work);
-              const cov =
-                resolvePersonalCoverUrl({
-                  customCoverUrl: item.ownerState?.customCoverUrl,
-                  globalCoverUrl: item.work.coverUrl,
-                  isOwner,
-                }) || makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
-              const globalNsfw = isWorkNsfw(item.work);
               const effNsfw = resolvePersonalNsfw({ state: item.ownerState, work: item.work, isOwner });
-              const noProxy = globalNsfw || effNsfw;
-              const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
               const workHref = `/works/${encodeURIComponent(item.workId)}`;
               const isPrivateItem = isOwner && item.ownerState?.visibility === 'private';
               const catLabel = getCategoryBadgeLabel(effCat, effSubtype);
@@ -204,7 +191,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                   : '';
               return `<li class="tp-track-row" data-topic-track-work="${escapeHtml(item.workId)}"${isPrivateItem ? ' data-track-private="true"' : ''}>
                 <span class="tp-track-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span>
-                <a href="${escapeHtml(workHref)}" class="tp-track-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullTitle)}" width="80" height="120" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</a>
+                ${renderWorkCoverBox({ tag: 'a', href: workHref, wrapClass: 'tp-track-poster', customCoverUrl: item.ownerState?.customCoverUrl, coverUrl: item.work.coverUrl, isOwner, fallbackTitle: cleanTitle, fallbackCategory: effCat, alt: fullTitle, width: 80, height: 120, loading: 'lazy', isNsfw: effNsfw, noProxy: isWorkNsfw(item.work), compact: true })}
                 <div class="tp-track-main">
                   <div class="tp-track-head">
                     <div class="tp-track-title-wrap">
@@ -248,16 +235,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                     const fullTitle = localizedWorkTitle(item.work) || item.work.primaryTitle;
                     const cleanTitle = resolvePersonalTitle(item.ownerState, cleanWorkTitle(fullTitle));
                     const effCat = resolvePersonalCategory(item.ownerState, item.work);
-                    const cov =
-                      resolvePersonalCoverUrl({
-                        customCoverUrl: item.ownerState?.customCoverUrl,
-                        globalCoverUrl: item.work.coverUrl,
-                        isOwner,
-                      }) || makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
-                    const globalNsfw = isWorkNsfw(item.work);
                     const effNsfw = resolvePersonalNsfw({ state: item.ownerState, work: item.work, isOwner });
-                    const noProxy = globalNsfw || effNsfw;
-                    const nc = buildNsfwCoverPresentation(effNsfw, { ...nsfwLabels, compact: true });
                     const workHref = `/works/${encodeURIComponent(item.workId)}`;
                     const isPrivateItem = isOwner && item.ownerState?.visibility === 'private';
                     const hoverAttrs = buildTierHoverAttrs({
@@ -269,7 +247,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                       contextNote: item.contextNote,
                     });
                     return `<article class="tp-topic-tier-card" data-work-id="${escapeHtml(item.workId)}" ${hoverAttrs}>
-                      <a href="${escapeHtml(workHref)}" class="tp-topic-tier-poster${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(fullTitle)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}${isPrivateItem ? `<span class="tp-topic-tier-lock" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}">${LOCK_ICON_SVG}</span>` : ''}</a>
+                      ${renderWorkCoverBox({ tag: 'a', href: workHref, wrapClass: 'tp-topic-tier-poster', customCoverUrl: item.ownerState?.customCoverUrl, coverUrl: item.work.coverUrl, isOwner, fallbackTitle: cleanTitle, fallbackCategory: effCat, alt: fullTitle, loading: 'lazy', isNsfw: effNsfw, noProxy: isWorkNsfw(item.work), compact: true, afterVeilHtml: isPrivateItem ? `<span class="tp-topic-tier-lock" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}">${LOCK_ICON_SVG}</span>` : '' })}
                       <a href="${escapeHtml(workHref)}" class="tp-topic-tier-title">${escapeHtml(cleanTitle)}</a>
                     </article>`;
                   })

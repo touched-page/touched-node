@@ -287,28 +287,24 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         const nextDelCount = Math.max(0, prevCountNum - Math.max(1, removedItems.size));
         if (countEl) countEl.textContent = String(nextDelCount);
         if (list?.classList.contains('tp-article-comments-section') || targetType === 'article') syncArticleCommentPillCount(nextDelCount);
-        fetch('/api/comments/delete', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({ commentId, targetType, targetId }),
-        })
-          .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache(); })
-          .catch((error) => {
-            if (parentDrawer && !parentDrawer.isConnected && parentDrawerParent) {
-              parentDrawerParent.insertBefore(parentDrawer, parentDrawerNext);
-            }
+        runOptimisticAction({
+          label: 'Comment delete',
+          url: '/api/comments/delete',
+          body: { commentId, targetType, targetId },
+          parseJson: false,
+          redirectOn401: false,
+          rollback: () => {
+            if (parentDrawer && !parentDrawer.isConnected && parentDrawerParent) parentDrawerParent.insertBefore(parentDrawer, parentDrawerNext);
             for (let i = toRemove.length - 1; i >= 0; i--) {
               const snap = toRemove[i];
-              if (snap.parent && !snap.node.isConnected) {
-                snap.parent.insertBefore(snap.node, snap.nextSibling && snap.nextSibling.parentNode === snap.parent ? snap.nextSibling : null);
-              }
+              if (snap.parent && !snap.node.isConnected) snap.parent.insertBefore(snap.node, snap.nextSibling && snap.nextSibling.parentNode === snap.parent ? snap.nextSibling : null);
             }
             syncChildRepliesDrawer(parentDrawer, false);
             if (countEl) countEl.textContent = String(prevCountNum);
             if (list?.classList.contains('tp-article-comments-section') || targetType === 'article') syncArticleCommentPillCount(prevCountNum);
-            console.warn('[touched.page] Comment delete failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentDeleteFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to delete comment'", commentDeleteFailed)}, tone: 'error' });
-          });
+          },
+          errorToast: ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentDeleteFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to delete comment'", commentDeleteFailed)},
+        });
         return;
       }
 `,

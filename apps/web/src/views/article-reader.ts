@@ -1,11 +1,10 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoArticle, type DemoWork } from '../data.js';
+import type { DemoArticle, DemoWork } from '../data.js';
 import type { AuthorWorkStateSummary } from '../data/repository.js';
 import {
   cleanPersonName,
   cleanWorkTitle,
   localizedWorkTitle,
-  workImageUrl,
   renderInSiteWorkCardMarkup,
   renderUserAvatarHtml,
   t,
@@ -17,12 +16,13 @@ import { buildLoginHref } from '../utils/auth-path.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
-import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
+import { resolvePersonalCategory, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
 import { buildArticleOpenGraph } from '../utils/opengraph.js';
 import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 import { renderArticleBodyWithToc, renderArticleTocMobile, renderArticleTocSidebar } from './blog-index.view.js';
 import { estimateReadingMinutes, formatArticleDate, renderInlineComments } from './cards.view.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
+import { resolveWorkCoverUrl } from './work-cover.js';
 import { renderArticleLikeControl } from './review-display.js';
 
 export interface ArticleReaderViewModel {
@@ -70,16 +70,15 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
         ? resolvePersonalNsfw({ state: authorState, work: targetWork, isOwner: isAuthorViewer })
         : isWorkNsfw(targetWork);
       const omitCover = hideLinkedNsfwCover && targetNsfw;
-      const rawCover = canShowAuthorState
-        ? resolvePersonalCoverUrl({
-            customCoverUrl: authorState!.customCoverUrl,
-            globalCoverUrl: targetWork.coverUrl,
-            isOwner: isAuthorViewer,
-          })
-        : (targetWork.coverUrl || '');
       const coverUrl = omitCover
         ? ''
-        : (rawCover || makeEditorialCoverDataUri(displayTitle, effectiveCategory.toUpperCase()));
+        : resolveWorkCoverUrl({
+            coverUrl: targetWork.coverUrl,
+            customCoverUrl: canShowAuthorState ? authorState!.customCoverUrl : undefined,
+            isOwner: isAuthorViewer,
+            fallbackTitle: displayTitle,
+            fallbackCategory: effectiveCategory,
+          }).rawUrl;
       const authorRating =
         canShowAuthorState &&
         typeof authorState?.rating === 'number' &&
@@ -118,8 +117,8 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
 
     const workFullTitle = primaryWork ? localizedWorkTitle(primaryWork) : '';
     const workCleanTitle = primaryWork ? cleanWorkTitle(workFullTitle) : '';
-    const workCoverUrl = primaryWork
-      ? primaryWork.coverUrl || makeEditorialCoverDataUri(workCleanTitle, primaryWork.category.toUpperCase())
+    const workCoverSrc = primaryWork
+      ? resolveWorkCoverUrl({ coverUrl: primaryWork.coverUrl, fallbackTitle: workCleanTitle, fallbackCategory: primaryWork.category, isNsfw: isWorkNsfw(primaryWork) }).src
       : '';
     const embedCard = primaryWork ? buildEmbedCard(primaryWork) : '';
 
@@ -258,7 +257,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
                   <strong><a href="${authorPath}" style="color:var(--tp-ink);">${escapeHtml(cleanPersonName(art.userName))}${cleanPersonName(art.userName) !== art.userName ? `<span class="sr-only"> ${escapeHtml(art.userName)}</span>` : ''} @${escapeHtml(art.userHandle)}</a></strong>
                   <span>${t('articleByline', { date: escapeHtml(formatArticleDate(art.publishedAt)), minutes: estimateReadingMinutes(art) })}</span>
                   ${privateBadgeHtml}${renderNsfwBadgeHtml(artNsfw)}
-                  ${primaryWork ? `<a href="/works/${encodeURIComponent(primaryWork.id)}" class="pill">${t('linkedWork', { title: escapeHtml(workCleanTitle) })}<span class="sr-only"> ${escapeHtml(workFullTitle)}${hideLinkedNsfwCover && isWorkNsfw(primaryWork) ? '' : ` ${escapeHtml(workImageUrl(workCoverUrl, isWorkNsfw(primaryWork)))}`}</span></a>` : ''}
+                  ${primaryWork ? `<a href="/works/${encodeURIComponent(primaryWork.id)}" class="pill">${t('linkedWork', { title: escapeHtml(workCleanTitle) })}<span class="sr-only"> ${escapeHtml(workFullTitle)}${hideLinkedNsfwCover && isWorkNsfw(primaryWork) ? '' : ` ${escapeHtml(workCoverSrc)}`}</span></a>` : ''}
                 </div>
                   </div>
                 </header>

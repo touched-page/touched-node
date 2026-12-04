@@ -1,10 +1,11 @@
 import { escapeHtml } from '@touched/widgets';
 import { discoverContentHref, discoverWorkHref } from '../utils/discover-links.js';
 import MarkdownIt from 'markdown-it';
-import { makeEditorialCoverDataUri, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
-import { workImageUrl, cleanWorkTitle, cleanPersonName, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, renderRatingStars, localizedWorkTitle, localizedPersonName, renderUserAvatarHtml, wrapWorkTitleHtml } from '../i18n.js';
-import { buildNsfwCoverPresentation, currentNsfwMode, isArticleNsfw, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
-import { resolvePersonalCategory, resolvePersonalCoverUrl, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
+import type { DemoArticle, DemoFootprint, DemoUserState, DemoWork } from '../data.js';
+import { cleanWorkTitle, cleanPersonName, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, renderRatingStars, localizedWorkTitle, localizedPersonName, renderUserAvatarHtml, wrapWorkTitleHtml } from '../i18n.js';
+import { currentNsfwMode, isArticleNsfw, isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
+import { resolvePersonalCategory, resolvePersonalNsfw, resolvePersonalTitle } from '../utils/personal-overlay.js';
+import { renderWorkCoverBox } from './work-cover.js';
 import { formatEditorialDate, formatEditorialDateTime, resolveFootprintBadges, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from '../utils/article-text.js';
 import { COMMENT_BODY_MAX, splitReviewQuoteAndBody } from '../utils/limits.js';
@@ -219,22 +220,19 @@ export function renderPosterCard(
   const effectiveCat = ignoreOverlay ? (work?.category || st.category) : resolvePersonalCategory(st, work);
   const globalNsfw = isWorkNsfw(work);
   const effectiveNsfw = ignoreOverlay ? globalNsfw : resolvePersonalNsfw({ state: st, work, isOwner });
-  const noProxy = globalNsfw || effectiveNsfw;
-  const nc = buildNsfwCoverPresentation(effectiveNsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-  const coverUrl = (ignoreOverlay ? work?.coverUrl : resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: work?.coverUrl, isOwner })) || makeEditorialCoverDataUri(cleanGlobalTitle, effectiveCat.toUpperCase());
   const baseRating = getBaseRatingSemanticLabel(st.rating);
   const semanticRating = (st.rating ? options.tierLabels?.[String(st.rating) as '5'] : undefined) || getRatingSemanticLabel(st.rating);
   const scoreText = semanticRating || t('saved3');
   const srSemantic = semanticRating && baseRating && semanticRating !== baseRating ? `<span class="sr-only"> ${escapeHtml(baseRating)}</span>` : '';
   const tierKey = baseRating && st.rating ? String(st.rating) : 'ready';
-  const workHref = escapeHtml(options.workHref ?? `/works/${st.workId}`);
+  const rawWorkHref = options.workHref ?? `/works/${st.workId}`;
+  const workHref = escapeHtml(rawWorkHref);
   const subtitle = options.subtitleOverride !== undefined ? options.subtitleOverride : (sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext));
+  const tierBadgeHtml = options.hideTierBadge
+    ? `<span class="poster-tier-corner" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>`
+    : `<span class="poster-badge-tr" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>`;
   return `<article class="poster-card" draggable="true" style="--stagger-index:${index};" data-work-id="${escapeHtml(st.workId)}" data-category="${escapeHtml(effectiveCat)}" data-status="${escapeHtml(st.status)}">
-      <a href="${workHref}" class="poster-art-wrap${nc.wrapClass}"${nc.wrapAttrs} style="text-decoration:none;">
-        ${options.hideTierBadge ? `<span class="poster-tier-corner" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>` : `<span class="poster-badge-tr" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>`}
-        <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, noProxy))}" alt="${escapeHtml(title)}" loading="lazy"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}
-        <div class="poster-hover-quote">${escapeHtml(splitReviewQuoteAndBody(st.summaryNote).quote)}</div>
-      </a>
+      ${renderWorkCoverBox({ tag: 'a', href: rawWorkHref, wrapClass: 'poster-art-wrap', wrapAttrs: 'style="text-decoration:none;"', coverUrl: work?.coverUrl, customCoverUrl: ignoreOverlay ? undefined : st.customCoverUrl, isOwner, fallbackTitle: cleanGlobalTitle, fallbackCategory: effectiveCat, alt: title, loading: 'lazy', isNsfw: effectiveNsfw, noProxy: globalNsfw || effectiveNsfw, beforeImgHtml: tierBadgeHtml, afterVeilHtml: `<div class="poster-hover-quote">${escapeHtml(splitReviewQuoteAndBody(st.summaryNote).quote)}</div>` })}
       <div class="poster-meta">
         <h3 class="poster-title"><a href="${workHref}" style="color:inherit;">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(title)}</span></a></h3>
         <div class="poster-sub">${escapeHtml(subtitle)}</div>
@@ -255,9 +253,7 @@ export function renderFootprintCard(
   const { statusText } = resolveFootprintBadges(fp, tierLabel);
   const work = worksMap[fp.workId];
   const nsfw = isWorkNsfw(work);
-  const nc = buildNsfwCoverPresentation(nsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
   const fullTitle = localizedWorkTitle(work) || fp.workTitle;
-  const coverUrl = work?.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle));
   const subBtnHtml = renderReviewerSubscribeHtml({ authorHandle: fp.userHandle, viewerHandle: options.viewerHandle ?? null, social: options.reviewerSocial });
   const overlapHtml = renderReviewerOverlapHtml({ authorHandle: fp.userHandle, viewerHandle: options.viewerHandle ?? null, social: options.reviewerSocial });
   const effectiveTierAttr = fp.ratingAtLog ? ` data-tier="${fp.ratingAtLog}"` : '';
@@ -302,9 +298,7 @@ export function renderFootprintCard(
             ${reviewParts.bodyHtml}
           </div>
         </div>
-         <a href="/works/${escapeHtml(fp.workId)}" class="feed-mini-poster${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ' aria-hidden="true"'}>
-           <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
-        </a>
+         ${renderWorkCoverBox({ tag: 'a', href: `/works/${fp.workId}`, wrapClass: 'feed-mini-poster', unblurredWrapAttrs: 'aria-hidden="true"', coverUrl: work?.coverUrl, fallbackTitle: cleanWorkTitle(fullTitle), alt: '', loading: 'lazy', isNsfw: nsfw, compact: true })}
       </div>${reviewFooterHtml}</div>`
           : `<div class="tp-review-card-stack${expandRootCls}"${expandRootAttr}>
         ${reviewParts.bodyHtml}
@@ -361,7 +355,6 @@ export function renderArticleCard(
   const coverWork = hideNsfwWorkCover ? linkedWorks.find(w => !isWorkNsfw(w)) ?? (work && !isWorkNsfw(work) ? work : undefined) : work;
   const fullTitle = localizedWorkTitle(coverWork);
   const covNsfw = isWorkNsfw(coverWork) || artNsfw;
-  const nc = buildNsfwCoverPresentation(covNsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
   const hasTitle = !isTitlelessArticle(art);
   const cleanArtTitle = decodeBasicEntities(art.title || '').trim();
   const rawSummary = decodeBasicEntities(art.summary || '').replace(/\s+/g, ' ').trim();
@@ -385,7 +378,10 @@ export function renderArticleCard(
     art, hasTitle, canEdit, isExternalSummaryOnly, viewerHandle: effectiveViewer, articleHref,
     returnTo: options.returnTo ?? options.reviewerSocial?.returnTo, compact: Boolean(options.compactAuthor), readOnlyLikes: Boolean(options.cloudContentBase),
   });
-  const renderCover = (cls: string, label: string) => coverWork ? `<a href="${escapeHtml(articleHref)}" class="${cls}${nc.wrapClass}"${nc.wrapAttrs}${nc.blurred ? '' : ` aria-label="${escapeHtml(label)}"`}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverWork.coverUrl || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle)), covNsfw))}" alt="${escapeHtml(fullTitle)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}</a>` : '';
+  const renderCover = (cls: string, label: string) =>
+    coverWork
+      ? renderWorkCoverBox({ tag: 'a', href: articleHref, wrapClass: cls, unblurredWrapAttrs: `aria-label="${escapeHtml(label)}"`, coverUrl: coverWork.coverUrl, fallbackTitle: cleanWorkTitle(fullTitle), alt: fullTitle, loading: 'lazy', isNsfw: covNsfw, compact: true })
+      : '';
   if (options.compactAuthor) {
     if (!hasTitle) {
       const miniCoverHtml = renderCover('pn-mob-cover essay-feed-cover tp-note-mini-cover', t('notes.viewDetail'));

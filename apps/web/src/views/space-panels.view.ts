@@ -1,7 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoUserState, type DemoUserStudy, type DemoWork } from '../data.js';
-import { workImageUrl, cleanWorkTitle, cleanPersonName, t, localizedPersonName, localizedWorkTitle, getRatingSemanticLabel } from '../i18n.js';
-import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import { cleanWorkTitle, cleanPersonName, t, localizedPersonName, localizedWorkTitle, getRatingSemanticLabel } from '../i18n.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import {
   resolvePersonalBackdropUrl,
   resolvePersonalCategory,
@@ -12,6 +12,7 @@ import {
 import { renderArticleCard, renderCheckinCalendarHtml } from './cards.view.js';
 import { renderCopyDiscourseButton } from '../utils/discourse-markdown.js';
 import { renderBlogWorkbench, type BlogQueryOptions } from './blog-index.view.js';
+import { renderWorkCoverBox } from './work-cover.js';
 export function resolveStageHeroBackdrop(
   state: Pick<DemoUserState, 'customBackdropUrl' | 'customCoverUrl'>,
   work: Pick<DemoWork, 'backdropUrl' | 'coverUrl'> | undefined,
@@ -160,12 +161,9 @@ export function renderSpacePanels(model: SpaceViewModel): string {
                         const rawTitle = localizedWorkTitle(w) || s.workTitle;
                         const cleanTitle = resolvePersonalTitle(s, cleanWorkTitle(rawTitle));
                         const effCat = resolvePersonalCategory(s, w);
-                        const cov = resolvePersonalCoverUrl({ customCoverUrl: s.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanTitle, effCat.toUpperCase());
-                        const globalNsfw = isWorkNsfw(w);
                         const effNsfw = resolvePersonalNsfw({ state: s, work: w, isOwner });
-                        const noProxy = globalNsfw || effNsfw;
-                        const nc = buildNsfwCoverPresentation(effNsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-                        return `<div class="np-share-item"><span class="np-share-item-thumb-wrap${nc.wrapClass}"${nc.wrapAttrs}><img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="${escapeHtml(cleanTitle)}" title="${escapeHtml(cleanTitle)}" class="np-share-thumb"${nc.imgAttrs}${noProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}</span><span class="np-share-item-title">${escapeHtml(cleanTitle)}</span></div>`;
+                        const thumbBox = renderWorkCoverBox({ tag: 'span', wrapClass: 'np-share-item-thumb-wrap', customCoverUrl: s.customCoverUrl, coverUrl: w?.coverUrl, isOwner, fallbackTitle: cleanTitle, fallbackCategory: effCat, alt: cleanTitle, title: cleanTitle, className: 'np-share-thumb', isNsfw: effNsfw, noProxy: isWorkNsfw(w), compact: true });
+                        return `<div class="np-share-item">${thumbBox}<span class="np-share-item-title">${escapeHtml(cleanTitle)}</span></div>`;
                       })
                       .join('')}
                   </div>

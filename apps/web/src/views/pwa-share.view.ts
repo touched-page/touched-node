@@ -1,12 +1,11 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoUserState, type DemoWork } from '../data.js';
+import type { DemoUserState, DemoWork } from '../data.js';
 import {
   cleanWorkTitle,
   getCategoryBadgeLabel,
   getRatingSemanticLabel,
   localizedCreator,
   localizedWorkTitle,
-  workImageUrl,
   t,
   withDisplayContext,
 } from '../i18n.js';
@@ -14,6 +13,7 @@ import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { httpUrl } from '../data/memory-repository.js';
+import { renderWorkCoverBox } from './work-cover.js';
 import {
   formatReviewCounter,
   REVIEW_NOTE_MAX_WEIGHT,
@@ -105,10 +105,12 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
           const fullTitle = localizedWorkTitle(matchedWork) || matchedWork.primaryTitle;
           const cleanTitle = cleanWorkTitle(fullTitle);
           const nsfw = isWorkNsfw(matchedWork);
-          const nc = buildNsfwCoverPresentation(nsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-          const cover = httpUrl(existingState?.customCoverUrl || matchedWork.coverUrl)
-            || makeEditorialCoverDataUri(cleanTitle, matchedWork.category.toUpperCase());
-          const poster = `<img class="tp-share-poster" referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cover, nsfw))}" alt="${escapeHtml(cleanTitle)}"${nc.imgAttrs} />`;
+          const posterHtml = renderWorkCoverBox({
+            tag: 'span', wrapClass: 'tp-share-poster-wrap', wrapOnlyWhenBlurred: true,
+            coverUrl: httpUrl(existingState?.customCoverUrl || matchedWork.coverUrl),
+            fallbackTitle: cleanTitle, fallbackCategory: matchedWork.category,
+            alt: cleanTitle, className: 'tp-share-poster', isNsfw: nsfw, compact: true,
+          });
           const sources = matchedWork.sourceRefs.flatMap(ref => {
             const url = httpUrl(ref.canonicalUrl);
             return url ? [`<a href="${escapeHtml(url)}" class="tp-link-muted" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.label)}</a>`] : [];
@@ -119,7 +121,7 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
           if (extractedUrl) newModeParams.set('url', extractedUrl);
           newModeParams.set('mode', 'new');
           return `<div class="tp-share-matched-card" data-pwa-share-matched-card>
-            ${nc.blurred ? `<span class="tp-share-poster-wrap${nc.wrapClass}"${nc.wrapAttrs}>${poster}${nc.veilHtml}</span>` : poster}
+            ${posterHtml}
             <div class="tp-share-matched-info">
               <div class="tp-share-badges">
                 <span class="tp-meta-status is-ok">${escapeHtml(t('pwa.shareMatchedBadge'))}</span>
@@ -146,16 +148,17 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
                 .map(({ work, inLibrary }) => {
                   const cleanTitle = cleanWorkTitle(localizedWorkTitle(work) || work.primaryTitle);
                   const nsfw = isWorkNsfw(work);
-                  const nc = buildNsfwCoverPresentation(nsfw, { compact: true, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-                  const cover = httpUrl(work.coverUrl)
-                    || makeEditorialCoverDataUri(cleanTitle, work.category.toUpperCase());
                   const meta = workMetaSummary(work);
                   const pickParams = new URLSearchParams({ workId: work.id });
                   if (extractedUrl) pickParams.set('url', extractedUrl);
                   if (initialTitle) pickParams.set('title', initialTitle);
-                   const thumb = `<img class="tp-share-candidate-thumb" referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cover, nsfw))}" alt=""${nc.imgAttrs} />`;
-                   return `<a class="tp-share-candidate-chip" href="/share?${escapeHtml(pickParams.toString())}" data-pwa-share-candidate="${escapeHtml(work.id)}">
-                     ${nc.blurred ? `<span class="tp-share-candidate-thumb-wrap${nc.wrapClass}"${nc.wrapAttrs}>${thumb}${nc.veilHtml}</span>` : thumb}
+                  const thumbHtml = renderWorkCoverBox({
+                    tag: 'span', wrapClass: 'tp-share-candidate-thumb-wrap', wrapOnlyWhenBlurred: true,
+                    coverUrl: httpUrl(work.coverUrl), fallbackTitle: cleanTitle, fallbackCategory: work.category,
+                    alt: '', className: 'tp-share-candidate-thumb', isNsfw: nsfw, compact: true,
+                  });
+                  return `<a class="tp-share-candidate-chip" href="/share?${escapeHtml(pickParams.toString())}" data-pwa-share-candidate="${escapeHtml(work.id)}">
+                    ${thumbHtml}
                     <div class="tp-share-candidate-meta">
                        <span class="tp-share-candidate-title">${escapeHtml(cleanTitle)}</span>
                       ${meta ? `<span class="tp-share-candidate-sub">${escapeHtml(meta)}</span>` : ''}

@@ -57,12 +57,14 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
         menu.style.bottom = Math.round(vh - rect.top + 6) + 'px';
       }
     };
+    if (typeof registerDismissiblePopover === 'function') registerDismissiblePopover({
+      id: 'mob-more-menu',
+      isOpen: () => Boolean(document.querySelector('[data-mob-more-wrap].is-open')),
+      contains: (target) => Boolean(target && target.closest && (target.closest('[data-mob-more-wrap]') || target.closest('[data-mob-more-menu]'))),
+      close: (restoreFocus) => closeMobMoreMenus(null, restoreFocus),
+    });
 `,
     clicks: {
-      outside: `      if (!e.target.closest('[data-mob-more-wrap]') && !e.target.closest('[data-mob-more-menu]')) {
-        closeMobMoreMenus();
-      }
-`,
       wave2: `      const mobMoreTrigger = e.target.closest('[data-mob-more-trigger]');
       if (mobMoreTrigger) {
         e.preventDefault();
@@ -71,8 +73,8 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
         if (wrap && menu) {
           const willOpen = menu.hidden;
           closeMobMoreMenus(wrap);
-          if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
           if (willOpen) {
+            if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers('mob-more-menu', false);
             menu.hidden = false;
             wrap.classList.add('is-open');
             mobMoreTrigger.classList.add('is-open');
@@ -280,11 +282,6 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
       if (!openWrap) return;
       const menu = getMobMoreMenu(openWrap);
       if (!menu || menu.hidden) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeMobMoreMenus(null, true);
-        return;
-      }
       const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).filter((el) => !el.hidden);
       if (!items.length) return;
       const idx = items.indexOf(document.activeElement);
@@ -303,7 +300,6 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
       }
     });
     if (typeof window !== 'undefined') {
-      window.addEventListener('resize', () => closeMobMoreMenus(), { passive: true });
       window.addEventListener('scroll', (ev) => {
         if (ev.target && ev.target.closest && ev.target.closest('[data-mob-more-menu]')) return;
         closeMobMoreMenus();

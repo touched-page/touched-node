@@ -4,7 +4,6 @@ import { cfgJs } from './runtime-config.js';
 export function renderDiscoverInfiniteScript(config: ClientScriptConfig): ClientScriptParts {
   const inf = config.i18nStrings.infiniteFeed;
   const soc = config.i18nStrings.social;
-  const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
   return {
     setup: `    const tpFeedInFlight = { latest: false, following: false };
     const getActiveDiscoverFeedKind = () => {
@@ -145,42 +144,28 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           const latestPanel = document.querySelector('[data-tab-panel="latest"]');
           if (latestPanel) latestPanel.setAttribute('data-feed-personalized', enabled ? '1' : '0');
         };
-        prefToggleBtn.disabled = true;
-        applyPrefUi(next);
-        fetch('/api/me/preferences', {
+        runOptimisticAction({
+          label: 'Personalization preference toggle',
+          url: '/api/me/preferences',
           method: 'PATCH',
-          headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify({ personalizationEnabled: next }),
-        })
-          .then(async (res) => {
-            if (res.status === 401) {
-              applyPrefUi(prev);
-              location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase)} + encodeURIComponent(location.pathname + location.search);
-              return;
-            }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] Preferences response JSON parse fallback:', error);
-              return null;
-            });
-            if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
+          body: { personalizationEnabled: next },
+          lockEl: prefToggleBtn,
+          lockMode: 'disabled',
+          optimistic: () => applyPrefUi(next),
+          rollback: () => applyPrefUi(prev),
+          validate: (data) => Boolean(data && data.ok),
+          commit: async (data) => {
             const persisted = Boolean(data.personalizationEnabled);
             applyPrefUi(persisted);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             if (isDiscoverBtn) {
               await loadDiscoverFeedPage('latest', { replace: true, personalizedOverride: persisted });
             }
-            if (typeof showToast === 'function') {
-              showToast({
-                message: persisted ? ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefEnabledToast || ''", inf.prefEnabledToast)} : ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefDisabledToast || ''", inf.prefDisabledToast)},
-              });
-            }
-          })
-          .catch((error) => {
-            applyPrefUi(prev);
-            console.warn('[touched.page] Personalization preference toggle failed:', error);
-            if (typeof showToast === 'function') showToast({ message: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefSaveFailed || ''", inf.prefSaveFailed)}, tone: 'error' });
-          })
-          .finally(() => { prefToggleBtn.disabled = false; });
+          },
+          successToast: (data) => (data.personalizationEnabled
+            ? ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefEnabledToast || ''", inf.prefEnabledToast)}
+            : ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefDisabledToast || ''", inf.prefDisabledToast)}),
+          errorToast: ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefSaveFailed || ''", inf.prefSaveFailed)},
+        });
         return;
       }
       const batchPosterBtn = e.target.closest('[data-batch-poster-idx]');

@@ -8,12 +8,10 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
     prefSavedToast: 'Saved',
   };
   const prefSaveFailed = config.i18nStrings.infiniteFeed?.prefSaveFailed ?? 'Failed';
-  const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
   const veilHideAriaJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.veilHideAria || 'Blur NSFW cover'", nsfwStrings.veilHideAria);
   const veilRevealAriaJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.veilRevealAria || 'Reveal NSFW cover'", nsfwStrings.veilRevealAria);
   const prefSavedToastJs = cfgJs(config, "TP_CFG.i18nStrings?.nsfw?.prefSavedToast || 'Saved'", nsfwStrings.prefSavedToast);
   const prefSaveFailedJs = cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.prefSaveFailed || 'Failed'", prefSaveFailed);
-  const loginReturnToBaseJs = cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginReturnToBase);
   return {
     setup: `    const getViewerNsfwMode = () => {
       const m = document.documentElement.getAttribute('data-nsfw-mode') || 'blur';
@@ -83,49 +81,28 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
           });
         };
         const allBtns = Array.from(document.querySelectorAll('[data-settings-nsfw-mode]'));
-        allBtns.forEach((b) => { b.disabled = true; });
-        applyNsfwModeUi(nextMode);
-        fetch('/api/me/preferences', {
+        runOptimisticAction({
+          label: 'NSFW preference',
+          url: '/api/me/preferences',
           method: 'PATCH',
-          headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify({ nsfwMode: nextMode }),
-        })
-          .then(async (res) => {
-            if (res.status === 401) {
-              applyNsfwModeUi(prevMode);
-              location.href = ${loginReturnToBaseJs} + encodeURIComponent(location.pathname + location.search);
-              return;
-            }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] NSFW preference JSON parse fallback:', error);
-              return null;
-            });
-            if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
-            const persisted = data.nsfwMode === 'hide' || data.nsfwMode === 'blur' || data.nsfwMode === 'show'
-              ? data.nsfwMode
-              : nextMode;
+          body: { nsfwMode: nextMode },
+          lockElements: allBtns,
+          lockMode: 'disabled',
+          optimistic: () => applyNsfwModeUi(nextMode),
+          rollback: () => applyNsfwModeUi(prevMode),
+          validate: (data) => Boolean(data && data.ok),
+          commit: (data) => {
+            const persisted = data.nsfwMode === 'hide' || data.nsfwMode === 'blur' || data.nsfwMode === 'show' ? data.nsfwMode : nextMode;
             applyNsfwModeUi(persisted);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            if (typeof showToast === 'function') {
-              showToast({ message: ${prefSavedToastJs} });
-            }
-          })
-          .catch((error) => {
-            applyNsfwModeUi(prevMode);
-            console.warn('[touched.page] NSFW preference save failed:', error);
-            if (typeof showToast === 'function') {
-              showToast({ message: ${prefSaveFailedJs}, tone: 'error' });
-            }
-          })
-          .finally(() => {
-            allBtns.forEach((b) => { b.disabled = false; });
-          });
+          },
+          successToast: ${prefSavedToastJs},
+          errorToast: ${prefSaveFailedJs},
+        });
         return;
       }
       const defaultVisBtn = e.target.closest('[data-settings-default-work-vis]');
       if (defaultVisBtn) {
         e.preventDefault();
-        if (defaultVisBtn.disabled) return;
         const nextVis = defaultVisBtn.getAttribute('data-settings-default-work-vis');
         if (nextVis !== 'public' && nextVis !== 'private') return;
         const group = defaultVisBtn.closest('[data-settings-default-work-vis-group]');
@@ -140,42 +117,23 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
           });
         };
         const allBtns = Array.from(document.querySelectorAll('[data-settings-default-work-vis]'));
-        allBtns.forEach((b) => { b.disabled = true; });
-        applyDefaultVisUi(nextVis);
-        fetch('/api/me/preferences', {
+        runOptimisticAction({
+          label: 'Default work visibility',
+          url: '/api/me/preferences',
           method: 'PATCH',
-          headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify({ defaultWorkVisibility: nextVis }),
-        })
-          .then(async (res) => {
-            if (res.status === 401) {
-              applyDefaultVisUi(prevVis);
-              location.href = ${loginReturnToBaseJs} + encodeURIComponent(location.pathname + location.search);
-              return;
-            }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] Default work visibility JSON parse fallback:', error);
-              return null;
-            });
-            if (!res.ok || !data || !data.ok) throw new Error('HTTP ' + res.status);
+          body: { defaultWorkVisibility: nextVis },
+          lockElements: allBtns,
+          lockMode: 'disabled',
+          optimistic: () => applyDefaultVisUi(nextVis),
+          rollback: () => applyDefaultVisUi(prevVis),
+          validate: (data) => Boolean(data && data.ok),
+          commit: (data) => applyDefaultVisUi(data.defaultWorkVisibility === 'private' ? 'private' : 'public'),
+          successToast: (data) => {
             const persisted = data.defaultWorkVisibility === 'private' ? 'private' : 'public';
-            applyDefaultVisUi(persisted);
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            const savedMsg = (group && group.getAttribute(persisted === 'private' ? 'data-saved-private' : 'data-saved-public')) || ${prefSavedToastJs};
-            if (typeof showToast === 'function') {
-              showToast({ message: savedMsg });
-            }
-          })
-          .catch((error) => {
-            applyDefaultVisUi(prevVis);
-            console.warn('[touched.page] Default work visibility save failed:', error);
-            if (typeof showToast === 'function') {
-              showToast({ message: ${prefSaveFailedJs}, tone: 'error' });
-            }
-          })
-          .finally(() => {
-            allBtns.forEach((b) => { b.disabled = false; });
-          });
+            return (group && group.getAttribute(persisted === 'private' ? 'data-saved-private' : 'data-saved-public')) || ${prefSavedToastJs};
+          },
+          errorToast: ${prefSaveFailedJs},
+        });
         return;
       }
 `,

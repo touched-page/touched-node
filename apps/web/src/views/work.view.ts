@@ -1,8 +1,8 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
+import type { DemoArticle, DemoFootprint, DemoUserState, DemoWork } from '../data.js';
 import type { CommunityWorkTag, ReviewerSocialContext } from '../data/repository.js';
 import { workImageUrl, cleanWorkTitle as cleanTitle, formatRatingCount, formatWorkTitleRef, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
-import { buildNsfwCoverPresentation, isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { buildLoginHref, resolveLoginPath } from '../utils/auth-path.js';
 import { buildWorkOpenGraph } from '../utils/opengraph.js';
@@ -21,6 +21,7 @@ import {
 import { renderPosterCard, renderFootprintCard, renderArticleCard } from './cards.view.js';
 import { renderSourcePillHtml } from './space-library.view.js';
 import { filterPublicSourceRefs } from '../utils/verified-sources.js';
+import { renderWorkCoverBox, resolveWorkCoverUrl } from './work-cover.js';
 
 export interface WorkPageViewModel {
   display: RenderDisplayContext;
@@ -91,11 +92,9 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
     const workDisplayTitle = cleanTitle(workFullTitle);
     const originalSubtitle = resolveWorkOriginalSubtitle(work, workDisplayTitle);
     const workCreator = localizedCreator(work).trim();
-    const coverSrc = work.coverUrl || makeEditorialCoverDataUri(workDisplayTitle, work.category.toUpperCase());
-    const backdropSrc = work.backdropUrl || coverSrc;
     const workNsfw = isWorkNsfw(work);
-    const nsfwLabels = { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') };
-    const nc = buildNsfwCoverPresentation(workNsfw, nsfwLabels);
+    const workCover = resolveWorkCoverUrl({ coverUrl: work.coverUrl, fallbackTitle: workDisplayTitle, fallbackCategory: work.category, isNsfw: workNsfw });
+    const backdropSrc = work.backdropUrl || workCover.rawUrl;
     const ratedReviewScores = uniqueReviews
       .map(item => effectiveReviewTier(item))
       .filter((tier): tier is 1 | 2 | 3 | 4 | 5 => tier !== undefined);
@@ -168,9 +167,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       <section class="emby-ambient-shell" data-part-ref="Episode 11" data-discussion-policy="${t('discussionPolicy')}">
         ${ambientBgHtml}
         <div class="emby-hero-stage">
-          <div class="emby-poster-frame${nc.wrapClass}"${nc.wrapAttrs} data-work-cover>
-            <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverSrc, workNsfw))}" alt="${t('coverTitle', { title: escapeHtml(workFullTitle) })}"${nc.imgAttrs} />${nc.veilHtml}
-          </div>
+          ${renderWorkCoverBox({ tag: 'div', wrapClass: 'emby-poster-frame', wrapAttrs: 'data-work-cover', src: workCover.src, alt: t('coverTitle', { title: escapeHtml(workFullTitle) }), rawAlt: true, isNsfw: workNsfw })}
           <div>
             <h1 class="serif-heading" style="font-size:2.35rem;color:var(--tp-ink);margin:0 0 ${originalSubtitle ? '0.24rem' : '0.65rem'};">
               ${escapeHtml(workDisplayTitle)}${workDisplayTitle !== workFullTitle ? `<span class="sr-only"> ${escapeHtml(workFullTitle)}</span>` : ''}
@@ -220,18 +217,13 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
                   ${relatedWorks
                     .map(({ work: rw, relationLabel: rawRelationLabel }, idx) => {
                       const rwFullTitle = localizedWorkTitle(rw);
-                      const rwCoverSrc = rw.coverUrl || makeEditorialCoverDataUri(cleanTitle(rwFullTitle), rw.category.toUpperCase());
-                      const rwNsfw = isWorkNsfw(rw);
-                      const rwNc = buildNsfwCoverPresentation(rwNsfw, nsfwLabels);
+                      const rwTier = Math.round(Number(rw.ratingAverage) || 5);
                       const relationLabel = rawRelationLabel.replace(/\s*·\s*[A-Z_]+$/g, '').trim();
                       const localizedRelation = relationLabel === '原声集' ? t('work.relation.soundtrack')
                         : relationLabel === '同好电波' ? t('work.relation.resonantWorks') : relationLabel;
                       return `
                         <article class="poster-card" style="--stagger-index:${idx};">
-                          <a href="/works/${escapeHtml(rw.id)}" class="poster-art-wrap${rwNc.wrapClass}"${rwNc.wrapAttrs} style="text-decoration:none;">
-                            <span class="poster-badge-tr" data-tier="${Math.round(Number(rw.ratingAverage) || 5)}">${escapeHtml(getRatingSemanticLabel(Math.round(Number(rw.ratingAverage) || 5)) ?? t('unforgettable'))}</span>
-                            <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(rwCoverSrc, rwNsfw))}" alt="${escapeHtml(rwFullTitle)}" loading="lazy"${rwNc.imgAttrs} />${rwNc.veilHtml}
-                          </a>
+                          ${renderWorkCoverBox({ tag: 'a', href: `/works/${rw.id}`, wrapClass: 'poster-art-wrap', wrapAttrs: 'style="text-decoration:none;"', coverUrl: rw.coverUrl, fallbackTitle: cleanTitle(rwFullTitle), fallbackCategory: rw.category, alt: rwFullTitle, loading: 'lazy', isNsfw: isWorkNsfw(rw), beforeImgHtml: `<span class="poster-badge-tr" data-tier="${rwTier}">${escapeHtml(getRatingSemanticLabel(rwTier) ?? t('unforgettable'))}</span>` })}
                           <div class="poster-meta">
                             <h3 class="poster-title"><a href="/works/${escapeHtml(rw.id)}" style="color:var(--tp-ink);">${escapeHtml(cleanTitle(rwFullTitle))}<span class="sr-only"> ${escapeHtml(rwFullTitle)}</span></a></h3>
                             <div class="poster-sub" style="color:var(--tp-ink-secondary);">${escapeHtml(localizedRelation)}</div>

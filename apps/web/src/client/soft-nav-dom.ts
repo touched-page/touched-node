@@ -5,12 +5,7 @@
 export function renderSoftNavDomHelpersScript(): string {
   return `      const closeOpenPopoversAndMenus = () => {
         document.querySelectorAll('details[data-header-dropdown][open]').forEach((dd) => dd.removeAttribute('open'));
-        if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
-        if (typeof closeMobMoreMenus === 'function') closeMobMoreMenus();
-        if (typeof closeMobLibFilterPopover === 'function') closeMobLibFilterPopover(false);
-        if (typeof closeBlogFilterPopovers === 'function') closeBlogFilterPopovers(null, false);
-        if (typeof closeCardMuteMenus === 'function') closeCardMuteMenus();
-        if (typeof closeTmQuickPopover === 'function') closeTmQuickPopover();
+        if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers(null, false);
         if (typeof hideTmHoverCard === 'function') hideTmHoverCard(true);
       };
 

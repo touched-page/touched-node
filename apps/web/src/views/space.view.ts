@@ -1,17 +1,17 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoArticle, type DemoUserState, type DemoUserStudy, type DemoWork } from '../data.js';
+import type { DemoArticle, DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
 import { isQualifyingReviewState, stateToReview } from '../data/review-mapper.js';
 import { proxyImageUrl, workImageUrl, cleanWorkTitle, cleanPersonName, t, getSystemList, localizedPersonName, localizedWorkTitle, localizedCreator, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getAuthorMonogram, renderUserAvatarHtml, resolveUserAvatarUrl, withDisplayContext } from '../i18n.js';
-import { isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import {
   resolvePersonalCategory,
-  resolvePersonalCoverUrl,
   resolvePersonalCreator,
   resolvePersonalNsfw,
   resolvePersonalSubtype,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { renderArticleCard, renderPosterCard, renderHomeTimelineItem, computeHeatmapActivity, renderCheckinCalendarHtml, formatArticleDate, estimateReadingMinutes } from './cards.view.js';
+import { renderWorkMiniThumb, resolveWorkCoverUrl } from './work-cover.js';
 import { deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import { formatEditorialDate, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
@@ -235,17 +235,14 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
               const effCat = resolvePersonalCategory(st, w);
               const effSubtype = resolvePersonalSubtype(st, w);
               const effCreator = resolvePersonalCreator(st, w, w ? localizedCreator(w) : undefined) || '';
-              const cov = resolvePersonalCoverUrl({ customCoverUrl: st.customCoverUrl, globalCoverUrl: w?.coverUrl, isOwner }) || makeEditorialCoverDataUri(cleanWorkTitle(fullTitle), effCat.toUpperCase());
-              const globalNsfw = isWorkNsfw(w);
               const effNsfw = resolvePersonalNsfw({ state: st, work: w, isOwner });
-              const noProxy = globalNsfw || effNsfw;
-              const blurThumb = effNsfw && shouldBlurNsfwCover();
+              const resolvedCov = resolveWorkCoverUrl({ customCoverUrl: st.customCoverUrl, coverUrl: w?.coverUrl, isOwner, fallbackTitle: cleanWorkTitle(fullTitle), fallbackCategory: effCat, isNsfw: effNsfw, noProxy: isWorkNsfw(w) });
+              const cov = resolvedCov.rawUrl;
+              const noProxy = resolvedCov.noProxy;
               const inViewerLib = viewerWorkIdsSet.has(st.workId);
               const isSharedRated = Boolean(/^[1-5]$/.test(getSystemList(st)) && viewerRatedWorkIdsSet.has(st.workId));
               const sidebarResonance = isSharedRated ? 'shared' : inViewerLib ? 'collected' : 'unseen';
-              const thumbHtml = blurThumb
-                ? renderNsfwMiniThumbHtml('pn-list-thumb')
-                : `<img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(cov, noProxy))}" alt="" class="pn-list-thumb" loading="lazy"${noProxy ? ' data-no-proxy="1"' : ''}${effNsfw ? ' data-nsfw-img="1"' : ''} />`;
+              const thumbHtml = renderWorkMiniThumb({ coverUrl: cov, className: 'pn-list-thumb', loading: 'lazy', isNsfw: effNsfw, noProxy });
               const privLockHtml = isOwner && st.visibility === 'private'
                 ? `<span class="pn-list-private-icon" title="${escapeHtml(t('private'))}" aria-label="${escapeHtml(t('private'))}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>`
                 : '';

@@ -166,8 +166,7 @@ ${renderCatalogLinkRankingScript()}
       closeWsLinkPopover(false);
       const candidate = tpCatalogCandidates.get(candidateKey);
       if (!candidate) return;
-      if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
-      if (typeof closeMobMoreMenus === 'function') closeMobMoreMenus();
+      if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers('ws-link-popover', false);
 
       const ns = String(candidate.namespace || '').trim().toLowerCase();
       const sourceMeta = TP_CATALOG_SOURCE_META[ns];
@@ -257,10 +256,7 @@ ${renderCatalogLinkRankingScript()}
       return true;
     };
 `,
-    outsideClick: `      if (tpWsLinkPop && !e.target.closest('[data-ws-link-popover]') && !e.target.closest('[data-catalog-link-existing]')) {
-        closeWsLinkPopover(false);
-      }
-`,
+    outsideClick: '',
     catalogClick: `      const wsStudioTabBtn = e.target.closest('[data-ws-studio-tab]');
       if (wsStudioTabBtn) {
         e.preventDefault();
@@ -434,7 +430,6 @@ ${renderCatalogLinkRankingScript()}
         return;
       }
       if (!tpWsLinkPop) return;
-      if (e.key === 'Escape') { e.preventDefault(); closeWsLinkPopover(true); return; }
       if (e.key === 'Tab') {
         const focusables = Array.from(tpWsLinkPop.querySelectorAll('[data-ws-link-search], [data-ws-link-search-clear], [data-ws-link-target]'))
           .filter((el) => !el.hidden && !el.disabled);
@@ -474,16 +469,22 @@ ${renderCatalogLinkRankingScript()}
         else items[idx - 1]?.focus();
       }
     });
+    const onWsLinkViewportResize = () => {
+      if (!tpWsLinkPop) return;
+      const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+      const vw = Math.min((typeof window !== 'undefined' ? window.innerWidth : 360) || 360, vv && vv.width ? vv.width : 99999);
+      const searchFocused = Boolean(document.activeElement && tpWsLinkPop.contains(document.activeElement));
+      if (searchFocused || Math.abs(vw - tpWsLinkLastVw) <= 16) positionWsLinkPopover();
+      else closeWsLinkPopover(false);
+    };
+    if (typeof registerDismissiblePopover === 'function') registerDismissiblePopover({
+      id: 'ws-link-popover',
+      isOpen: () => Boolean(tpWsLinkPop),
+      contains: (target) => Boolean(target && target.closest && (target.closest('[data-ws-link-popover]') || target.closest('[data-catalog-link-existing]'))),
+      close: (restoreFocus) => closeWsLinkPopover(restoreFocus),
+      onResize: onWsLinkViewportResize,
+    });
     if (typeof window !== 'undefined') {
-      const onWsLinkViewportResize = () => {
-        if (!tpWsLinkPop) return;
-        const vv = window.visualViewport;
-        const vw = Math.min(window.innerWidth || 360, vv && vv.width ? vv.width : 99999);
-        const searchFocused = Boolean(document.activeElement && tpWsLinkPop.contains(document.activeElement));
-        if (searchFocused || Math.abs(vw - tpWsLinkLastVw) <= 16) positionWsLinkPopover();
-        else closeWsLinkPopover(false);
-      };
-      window.addEventListener('resize', onWsLinkViewportResize, { passive: true });
       if (window.visualViewport) window.visualViewport.addEventListener('resize', onWsLinkViewportResize, { passive: true });
       window.addEventListener('scroll', (ev) => {
         if (!tpWsLinkPop) return;

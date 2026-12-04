@@ -1,17 +1,11 @@
 import { escapeHtml } from '@touched/widgets';
-import {
-  makeEditorialCoverDataUri,
-  type DemoUserState,
-  type DemoUserStudy,
-  type DemoWork,
-} from '../data.js';
+import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
 import {
   cleanWorkTitle,
   getRatingSemanticLabel,
   getSystemList,
   localizedWorkTitle,
   t,
-  workImageUrl,
   type CustomTierLabels,
 } from '../i18n.js';
 import type { RenderDisplayContext } from '../layout.js';
@@ -22,15 +16,15 @@ import {
   REVIEW_QUOTE_MAX_WEIGHT,
   STATUS_TEXT_MAX,
 } from '../utils/limits.js';
-import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import { normalizeKnownHdCoverUrl } from '../utils/verified-image-hosts.js';
 import {
   resolvePersonalCategory,
-  resolvePersonalCoverUrl,
   resolvePersonalNsfw,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { renderSourcePillHtml } from './space-library.view.js';
+import { renderWorkCoverBox, renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
 import { renderWorkEditMergeRegion } from './work-edit-merge.js';
 import {
   buildWorkEditMetaPreview,
@@ -220,7 +214,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
     const initialTitle = isUrlQuery ? '' : rawQuery;
     const hasInitialTitle = Boolean(initialTitle);
     const untitledLabel = t('workEdit.createUntitledPreview');
-    const fallbackCover = makeEditorialCoverDataUri(initialTitle || untitledLabel, 'NEW');
+    const fallbackCover = resolveWorkCoverUrl({ fallbackTitle: initialTitle || untitledLabel, fallbackCategory: 'NEW' }).rawUrl;
     const defaultVisibility: 'public' | 'private' =
       opts.display.viewer?.defaultWorkVisibility === 'private' ? 'private' : 'public';
     const missingParts = [
@@ -262,7 +256,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
 
         <aside class="pn-edit-sidebar">
           <div class="pn-edit-poster-wrap" data-create-poster-wrap>
-            <img referrerpolicy="no-referrer" id="pn-edit-cover-preview" src="${escapeHtml(fallbackCover)}" data-default-cover="${escapeHtml(fallbackCover)}" alt="${escapeHtml(initialTitle || untitledLabel)}" />
+            ${renderWorkCoverImg({ id: 'pn-edit-cover-preview', src: fallbackCover, alt: initialTitle || untitledLabel, attrs: `data-default-cover="${escapeHtml(fallbackCover)}"` })}
           </div>
           <div class="pn-edit-sidebar-info">
             <h2 class="serif-heading pn-edit-work-title" data-edit-title-preview><span data-edit-title-text class="${hasInitialTitle ? '' : 'is-placeholder'}" data-placeholder-title="${escapeHtml(untitledLabel)}">${escapeHtml(initialTitle || untitledLabel)}</span></h2>
@@ -313,10 +307,6 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
   const { metaHtml: workMetaHtml } = buildWorkEditMetaPreview(work, userState);
   const effectiveNsfw = resolvePersonalNsfw({ state: userState, work, isOwner: true });
   const coverNoProxy = workNsfw || effectiveNsfw;
-  const nc = buildNsfwCoverPresentation(effectiveNsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-  const coverSrc =
-    resolvePersonalCoverUrl({ customCoverUrl: userState.customCoverUrl, globalCoverUrl: work.coverUrl, isOwner: true }) ||
-    makeEditorialCoverDataUri(cleanTitle, effectiveCategory.toUpperCase());
   const displaySidebarTitle = resolvePersonalTitle(userState, cleanTitle);
   const oppositeNsfwVal = workNsfw ? 'false' : 'true';
   const defaultNsfwLabel = workNsfw ? t('workEdit.customNsfwDefaultNsfw') : t('workEdit.customNsfwDefaultSafe');
@@ -327,9 +317,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
   const customCoverUrl = sanitizeEditableMediaUrl(userState.customCoverUrl);
   const defaultBackdropUrl = sanitizeEditableMediaUrl(work.backdropUrl);
   const customBackdropUrl = sanitizeEditableMediaUrl(userState.customBackdropUrl);
-  const previewFallbackUrl = defaultCoverUrl
-    ? workImageUrl(defaultCoverUrl, coverNoProxy)
-    : makeEditorialCoverDataUri(cleanTitle, effectiveCategory.toUpperCase());
+  const previewFallbackUrl = resolveWorkCoverUrl({ coverUrl: defaultCoverUrl, fallbackTitle: cleanTitle, fallbackCategory: effectiveCategory, isNsfw: effectiveNsfw, noProxy: coverNoProxy }).src;
   const coverPlaceholder = defaultCoverUrl ? t('workEdit.followDefaultSimple') : t('workEdit.mediaEmptyPlaceholder');
   const backdropPlaceholder = defaultBackdropUrl ? t('workEdit.followDefaultSimple') : t('workEdit.mediaEmptyPlaceholder');
   const sharedMetaNoticeHtml = isSharedWork && !canManageGlobalMeta
@@ -367,9 +355,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
         <input type="hidden" name="switchToTab" value="" data-work-edit-switch-tab />
 
         <aside class="pn-edit-sidebar">
-          <a href="/works/${escapeHtml(work.id)}" class="pn-edit-poster-wrap pn-edit-work-link${nc.wrapClass}"${nc.wrapAttrs} data-work-edit-leave-link${nc.blurred ? '' : ` title="${escapeHtml(t('library.openWorkPage'))}"`}>
-            <img referrerpolicy="no-referrer" id="pn-edit-cover-preview" src="${escapeHtml(workImageUrl(coverSrc, coverNoProxy))}" alt="${escapeHtml(fullTitle)}"${nc.imgAttrs}${coverNoProxy && !nc.isNsfw ? ' data-no-proxy="1"' : ''} />${nc.veilHtml}
-          </a>
+          ${renderWorkCoverBox({ tag: 'a', href: `/works/${work.id}`, wrapClass: 'pn-edit-poster-wrap pn-edit-work-link', wrapAttrs: 'data-work-edit-leave-link', unblurredWrapAttrs: `title="${escapeHtml(t('library.openWorkPage'))}"`, id: 'pn-edit-cover-preview', customCoverUrl: userState.customCoverUrl, coverUrl: work.coverUrl, isOwner: true, fallbackTitle: cleanTitle, fallbackCategory: effectiveCategory, alt: fullTitle, isNsfw: effectiveNsfw, noProxy: coverNoProxy })}
           <div class="pn-edit-sidebar-info">
             <h2 class="serif-heading pn-edit-work-title" data-edit-title-preview><a href="/works/${escapeHtml(work.id)}" class="pn-edit-title-link" data-work-edit-leave-link title="${escapeHtml(t('library.openWorkPage'))}"><span data-edit-title-text>${escapeHtml(displaySidebarTitle)}</span>${displaySidebarTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : ''}${EXT_LINK_ICON_SVG}</a></h2>
             <div class="pn-edit-work-sub" data-edit-meta-preview${workMetaHtml ? '' : ' hidden'}>${workMetaHtml}</div>

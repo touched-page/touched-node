@@ -1,13 +1,14 @@
 import { escapeHtml } from '@touched/widgets';
 import { type DemoArticle, type DemoUserStudy, type DemoWork } from '../data.js';
-import { cleanPersonName, cleanWorkTitle, formatWorkTitleRef, localizedWorkTitle, workImageUrl, t } from '../i18n.js';
-import { isArticleNsfw, isWorkNsfw, renderNsfwMiniThumbHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import { cleanPersonName, cleanWorkTitle, formatWorkTitleRef, localizedWorkTitle, t } from '../i18n.js';
+import { isArticleNsfw, isWorkNsfw } from '../utils/nsfw.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle } from '../utils/article-text.js';
 import type { RenderArticleMarkdownOptions } from '../utils/article-markdown.js';
 import { formatArticleDate, renderArticleCard, renderArticleMarkdownHtml } from './cards.view.js';
 import { FILTER_SLIDERS_SVG, MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.js';
 import { getArticleLinkedWorkIds, renderBlogFilterPopover } from './blog-filter-popover.js';
+import { renderWorkMiniThumb } from './work-cover.js';
 
 export interface BlogQueryOptions { q?: string; time?: string; sort?: 'desc' | 'asc'; page?: number; perPage?: number; }
 export interface ArticleTocItem { id: string; text: string; level: 2 | 3; }
@@ -78,11 +79,8 @@ export function renderSidebarPostRow(art: DemoArticle, works: Record<string, Dem
   const titleless = isTitlelessArticle(art);
   const displayLabel = titleless ? deriveNoteExcerpt(art, 28) || t('notes.tab') : decodeBasicEntities(art.title || '').trim();
   const wNsfw = isWorkNsfw(w) || isArticleNsfw(art);
-  const blurThumb = wNsfw && shouldBlurNsfwCover();
   const thumbHtml = w?.coverUrl
-    ? blurThumb
-      ? renderNsfwMiniThumbHtml('pn-list-thumb')
-      : `<img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(w.coverUrl, wNsfw))}" alt="" class="pn-list-thumb"${wNsfw ? ' data-no-proxy="1" data-nsfw-img="1"' : ''} />`
+    ? renderWorkMiniThumb({ coverUrl: w.coverUrl, className: 'pn-list-thumb', isNsfw: wNsfw })
     : `<span class="tp-blog-row-dot" aria-hidden="true"></span>`;
   return `<a href="/articles/${escapeHtml(art.id)}" class="pn-list-item tp-blog-time-post-link${titleless ? ' is-quick-note' : ''}" data-blog-tree-item="${escapeHtml(art.id)}" data-blog-ym="${escapeHtml(ym)}" data-blog-year="${escapeHtml(year)}" data-blog-works="${escapeHtml(JSON.stringify(linkedWorkIds))}" data-blog-vis="${vis}" data-blog-search="${escapeHtml(searchText)}" title="${escapeHtml(displayLabel)}">${thumbHtml}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(displayLabel)}</span><time class="tp-blog-row-date">${escapeHtml(mdPart)}</time></a>`;
 }

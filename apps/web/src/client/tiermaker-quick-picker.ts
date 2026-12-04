@@ -176,17 +176,16 @@ export function renderTiermakerQuickPickerScript(config: ClientScriptConfig): {
         moveTierCard(card, targetZone, null, null, { isUndo: true, insertAtIndex: snap.fromIndex });
       }
     }
-    document.addEventListener('click', (e) => {
-      const pop = getTmQuickPopover();
-      if (pop && !pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-library-view-panel="tiermaker"] .poster-card')) {
-        closeTmQuickPopover();
-      }
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeTmQuickPopover();
+    if (typeof registerDismissiblePopover === 'function') registerDismissiblePopover({
+      id: 'tm-quick-picker',
+      isOpen: () => { const pop = getTmQuickPopover(); return Boolean(pop && !pop.hidden); },
+      contains: (target) => {
+        const pop = getTmQuickPopover();
+        return Boolean((pop && pop.contains(target)) || (target && target.closest && target.closest('[data-library-view-panel="tiermaker"] .poster-card')));
+      },
+      close: () => closeTmQuickPopover(),
     });
     if (typeof window !== 'undefined') {
-      window.addEventListener('resize', () => closeTmQuickPopover(), { passive: true });
       window.addEventListener('scroll', (ev) => {
         if (ev.target && ev.target.closest && ev.target.closest('[data-tm-quick-popover]')) return;
         closeTmQuickPopover();

@@ -1,12 +1,11 @@
 import { escapeHtml } from '@touched/widgets';
-import {
-  makeEditorialCoverDataUri,
-  type DemoWork,
-  type DiscoverBatchRatingsEntry,
-  type DiscoverFeedEntry,
-  type DiscoverFeedPageResult,
-  type DiscoverFeedReason,
-  type DiscoverViewerWorkState,
+import type {
+  DemoWork,
+  DiscoverBatchRatingsEntry,
+  DiscoverFeedEntry,
+  DiscoverFeedPageResult,
+  DiscoverFeedReason,
+  DiscoverViewerWorkState,
 } from '../data.js';
 import {
   cleanPersonName,
@@ -15,11 +14,10 @@ import {
   getRatingSemanticLabel,
   localizedPersonName,
   localizedWorkTitle,
-  workImageUrl,
   renderUserAvatarHtml,
   t,
 } from '../i18n.js';
-import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import { formatFeedReasonText } from '../utils/discover-feed-helpers.js';
 import { discoverContentHref, discoverTabHref, discoverWorkHref } from '../utils/discover-links.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
@@ -27,6 +25,7 @@ import { collectDedupWorkTitles, extractNormalizedSourceKeys } from '../utils/di
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { renderArticleCard } from './cards.view.js';
+import { renderWorkCoverBox, resolveWorkCoverUrl } from './work-cover.js';
 import {
   formatFeedDayLabel,
   renderFeedDaySeparator,
@@ -134,10 +133,12 @@ export function renderBatchRatingsCard(
     const nsfw = Boolean(item.isNsfw) || isWorkNsfw(work);
     const fullTitle = localizedWorkTitle(work) || item.workTitle;
     const cleanTitle = cleanWorkTitle(fullTitle);
-    const coverUrl =
-      item.coverUrl ||
-      work?.coverUrl ||
-      makeEditorialCoverDataUri(cleanTitle, (work?.category || item.category).toUpperCase());
+    const coverUrl = resolveWorkCoverUrl({
+      coverUrl: item.coverUrl || work?.coverUrl,
+      fallbackTitle: cleanTitle,
+      fallbackCategory: work?.category || item.category,
+      isNsfw: nsfw,
+    }).src;
     const tierLabel = getRatingSemanticLabel(item.rating) ?? String(item.rating);
     const viewerState = opts.viewerHandle
       ? (opts.viewerStatesByWorkId?.[item.workId] ?? item.viewerState)
@@ -150,7 +151,7 @@ export function renderBatchRatingsCard(
       collectWorkId: localCollect === null ? null : localCollect?.workId,
       title: cleanTitle,
       fullTitle,
-      coverUrl: workImageUrl(coverUrl, nsfw),
+      coverUrl,
       isNsfw: nsfw,
       rating: item.rating,
       tierLabel,
@@ -192,15 +193,9 @@ export function renderBatchRatingsCard(
   });
 
   const postersHtml = serializedItems
-    .map((item, idx) => {
-      const nc = buildNsfwCoverPresentation(item.isNsfw, { compact: true, interactive: false, revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
-      return `<button type="button" class="tp-batch-poster-btn${idx === 0 ? ' is-selected' : ''}" data-batch-poster-idx="${idx}" data-batch-work-id="${escapeHtml(item.workId)}" aria-pressed="${idx === 0 ? 'true' : 'false'}" title="${escapeHtml(item.title)} · ${escapeHtml(item.tierLabel)}">
-        <span class="tp-batch-poster-img-wrap${nc.wrapClass}"${nc.wrapAttrs}>
-          <img referrerpolicy="no-referrer" src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.title)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
-          <span class="tp-batch-tier-pill" data-tier="${item.rating}">${escapeHtml(item.tierLabel)}</span>
-        </span>
-      </button>`;
-    })
+    .map((item, idx) => `<button type="button" class="tp-batch-poster-btn${idx === 0 ? ' is-selected' : ''}" data-batch-poster-idx="${idx}" data-batch-work-id="${escapeHtml(item.workId)}" aria-pressed="${idx === 0 ? 'true' : 'false'}" title="${escapeHtml(item.title)} · ${escapeHtml(item.tierLabel)}">
+        ${renderWorkCoverBox({ tag: 'span', wrapClass: 'tp-batch-poster-img-wrap', src: item.coverUrl, alt: item.title, loading: 'lazy', isNsfw: item.isNsfw, compact: true, interactive: false, afterVeilHtml: `<span class="tp-batch-tier-pill" data-tier="${item.rating}">${escapeHtml(item.tierLabel)}</span>` })}
+      </button>`)
     .join('');
 
   return `<article class="study-card tp-feed-batch-card" data-feed-kind="review" data-feed-batch="true" data-feed-entry-id="${escapeHtml(entry.id)}" data-feed-ts="${toEpochMsAttr(entry.timestamp)}" data-feed-day="${escapeHtml(entry.dayKey)}" data-author-handle="${escapeHtml(entry.userHandle)}" data-feed-author-handle="${escapeHtml(entry.userHandle.toLowerCase())}" data-work-ids="${escapeHtml(entry.items.map(i => i.workId).join(','))}" data-work-aliases="${escapeHtml(allAliases)}" data-batch-items="${escapeHtml(JSON.stringify(serializedItems))}">

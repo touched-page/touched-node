@@ -1,18 +1,17 @@
 import { escapeHtml } from '@touched/widgets';
-import {
-  makeEditorialCoverDataUri,
-  type DemoArticle,
-  type DemoFootprint,
-  type DemoUserState,
-  type DemoWork,
-  type DiscoverFeedEntry,
-  type DiscoverFeedPageResult,
-  type DiscoverFollowingPerson,
-  type DiscoverViewerWorkState,
-  type ViewerMuteClientSummary,
+import type {
+  DemoArticle,
+  DemoFootprint,
+  DemoUserState,
+  DemoWork,
+  DiscoverFeedEntry,
+  DiscoverFeedPageResult,
+  DiscoverFollowingPerson,
+  DiscoverViewerWorkState,
+  ViewerMuteClientSummary,
 } from '../data.js';
-import { cleanWorkTitle, formatRatingCount, getCategoryBadgeLabel, getRatingSemanticLabel, localizedWorkTitle, workImageUrl, t, withDisplayContext } from '../i18n.js';
-import { buildNsfwCoverPresentation, isWorkNsfw } from '../utils/nsfw.js';
+import { cleanWorkTitle, formatRatingCount, getCategoryBadgeLabel, getRatingSemanticLabel, localizedWorkTitle, t, withDisplayContext } from '../i18n.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { resolveLoginPath } from '../utils/auth-path.js';
 import { articleToFeedEntry, collapseSameDayBatchRatings, compareChronoEntriesDesc } from '../utils/discover-feed-helpers.js';
@@ -20,6 +19,7 @@ import { sanitizeFollowedDirectNodes, type FollowedDirectNode } from '../utils/d
 import { discoverTabHref, discoverWorkHref } from '../utils/discover-links.js';
 import { buildDiscoverOpenGraph } from '../utils/opengraph.js';
 import { renderPosterCard } from './cards.view.js';
+import { renderWorkCoverBox } from './work-cover.js';
 import { renderFollowingPeopleRailCard } from './discover-feed.js';
 import { renderDiscoverFeedItemsHtml } from './discover-infinite-cards.js';
 
@@ -194,9 +194,6 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
         const fullTitle = localizedWorkTitle(work) || st.workTitle;
         const displayTitle = cleanWorkTitle(fullTitle);
         const globalCat = work?.category || st.category;
-        const coverUrl = work?.coverUrl || makeEditorialCoverDataUri(displayTitle, globalCat.toUpperCase());
-        const nsfw = isWorkNsfw(work);
-        const nc = buildNsfwCoverPresentation(nsfw, { revealLabel: t('nsfw.veilRevealAria'), hideLabel: t('nsfw.veilHideAria') });
         const mediaLabel = getCategoryBadgeLabel(globalCat, work?.subtype || st.subtype);
         const effectiveTier = st.rating || Math.round(Number(work?.ratingAverage) || 5);
         const tierLabel = getRatingSemanticLabel(effectiveTier) ?? t('saved3');
@@ -206,9 +203,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
         return `<section class="study-card tp-discover-works-card" data-discover-trending-section aria-label="${escapeHtml(t('discover.findByWorkTitle'))}">
           <h2 class="serif-heading tp-discover-rail-title">${escapeHtml(t('discover.findByWorkTitle'))}</h2>
           <div class="tp-discover-work-sparse" data-discover-works-mode="sparse" data-work-id="${escapeHtml(st.workId)}">
-            <a href="${escapeHtml(workHref(st.workId))}" class="tp-discover-sparse-cover${nc.wrapClass}"${nc.wrapAttrs}>
-              <img referrerpolicy="no-referrer" src="${escapeHtml(workImageUrl(coverUrl, nsfw))}" alt="${escapeHtml(fullTitle)}" loading="lazy"${nc.imgAttrs} />${nc.veilHtml}
-            </a>
+            ${renderWorkCoverBox({ tag: 'a', href: workHref(st.workId), wrapClass: 'tp-discover-sparse-cover', coverUrl: work?.coverUrl, fallbackTitle: displayTitle, fallbackCategory: globalCat, alt: fullTitle, loading: 'lazy', isNsfw: isWorkNsfw(work) })}
             <div class="tp-discover-sparse-meta">
               <h3 class="tp-discover-sparse-title">
                 <a href="${escapeHtml(workHref(st.workId))}">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(fullTitle)}</span></a>
