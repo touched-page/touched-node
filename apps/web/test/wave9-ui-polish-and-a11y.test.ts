@@ -46,7 +46,9 @@ describe('Wave 9 — Sidebar Column Alignment, Custom Select A11y/Contrast/Width
     expect(GLOBAL_STUDY_CSS).toContain('.pn-filter-trigger {\n    position: relative; box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; flex-shrink: 0;');
     expect(GLOBAL_STUDY_CSS).toContain('.pn-sidebar-add-btn {\n    box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 8px; flex-shrink: 0;');
     expect(GLOBAL_STUDY_CSS).toContain('.pn-sidebar-ghost-btn {\n    box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 8px; flex-shrink: 0;');
-    expect(GLOBAL_STUDY_CSS).toContain('scrollbar-color: var(--tp-border-strong) transparent; padding-right: 0;');
+    expect(GLOBAL_STUDY_CSS).toContain('margin-right: -0.75rem;\n      padding-right: 0.75rem;');
+    expect(GLOBAL_STUDY_CSS).toContain('.pn-sidebar-scroll::-webkit-scrollbar {\n      width: 4px;');
+    expect(GLOBAL_STUDY_CSS).toContain('@supports not selector(::-webkit-scrollbar)');
 
     // Verify SSR structure on both Library and Posts tabs keeps Row 1 & Row 2 right icons inside .pn-sidebar-header
     const env = createIsolatedApp('lin');

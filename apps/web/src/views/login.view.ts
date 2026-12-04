@@ -23,6 +23,7 @@ export interface LoginViewModel {
   inviteCode?: string;
   signupOpen?: boolean;
   emailAuthAllowed?: boolean;
+  googleClientId?: string;
 }
 
 export function renderLogin(vm: LoginViewModel): string {
@@ -38,6 +39,7 @@ export function renderLogin(vm: LoginViewModel): string {
       signupOpen = true,
     } = vm;
     const emailAuthAllowed = vm.emailAuthAllowed ?? isEmailAuthAllowed();
+    const googleClientId = (vm.googleClientId ?? '').trim();
     const isSignupTab = signupOpen && activeAuthTab === 'signup';
     const providers = vm.providers ?? DEFAULT_PROVIDERS;
     const showDemo = vm.isDemoEnabled !== undefined ? vm.isDemoEnabled : demoEnabled();
@@ -49,17 +51,18 @@ export function renderLogin(vm: LoginViewModel): string {
     const returnToInput = returnTo ? `<input type="hidden" name="returnTo" value="${escapeHtml(returnTo)}" />` : '';
     const inviteInput = inviteCode ? `<input type="hidden" name="invite" value="${escapeHtml(inviteCode)}" />` : '';
 
+    const googleClientAttr = googleClientId ? ` data-google-web-client-id="${escapeHtml(googleClientId)}"` : '';
     const secondaryProviders: string[] = [];
     if (providers.github) {
-      secondaryProviders.push(`<a class="tp-btn-outline tp-oauth-btn" href="/api/auth/oauth/github/start${oauthQs}">${renderProviderIcon('github')}<span>${t('githubLogin')}</span></a>`);
+      secondaryProviders.push(`<a class="tp-btn-outline tp-oauth-btn" href="/api/auth/oauth/github/start${oauthQs}" data-oauth-provider="github">${renderProviderIcon('github')}<span>${t('githubLogin')}</span></a>`);
     }
     if (providers.google) {
-      secondaryProviders.push(`<a class="tp-btn-outline tp-oauth-btn" href="/api/auth/oauth/google/start${oauthQs}">${renderProviderIcon('google')}<span>${t('googleLogin')}</span></a>`);
+      secondaryProviders.push(`<a class="tp-btn-outline tp-oauth-btn" href="/api/auth/oauth/google/start${oauthQs}" data-oauth-provider="google"${googleClientAttr}>${renderProviderIcon('google')}<span>${t('googleLogin')}</span></a>`);
     }
 
     const oauthSectionHtml = hasAnyOAuth
-      ? `<div class="tp-oauth-stack">
-          ${providers.linuxdo ? `<a class="tp-btn-solid tp-oauth-btn tp-oauth-btn-primary" href="/api/auth/oauth/linuxdo/start${oauthQs}">${renderProviderIcon('linuxdo')}<span>${t('auth.linuxdoLogin')}</span></a>` : ''}
+      ? `<div class="tp-oauth-stack" data-oauth-stack data-oauth-return-to="${escapeHtml(returnTo)}" data-oauth-invite="${escapeHtml(inviteCode)}" data-oauth-error-msg="${escapeHtml(t('auth.err.oauth_error'))}"${googleClientAttr}>
+          ${providers.linuxdo ? `<a class="tp-btn-solid tp-oauth-btn tp-oauth-btn-primary" href="/api/auth/oauth/linuxdo/start${oauthQs}" data-oauth-provider="linuxdo">${renderProviderIcon('linuxdo')}<span>${t('auth.linuxdoLogin')}</span></a>` : ''}
           ${secondaryProviders.length === 2
             ? `<div class="tp-oauth-secondary-grid">${secondaryProviders.join('')}</div>`
             : secondaryProviders.join('')}
@@ -121,7 +124,7 @@ export function renderLogin(vm: LoginViewModel): string {
           <button class="${providers.linuxdo ? 'tp-btn-outline' : 'tp-btn-solid'}" type="submit" data-auth-signup-submit>${t('registerStudy')}</button>
         </div>
       </form>` : ''}`
-      : `<p class="tp-auth-oauth-note" data-oauth-anon-note>${escapeHtml(t('auth.oauthAnonNote'))}</p>${
+      : `<p class="tp-auth-oauth-note" data-oauth-anon-note>${escapeHtml(t('auth.oauthAnonNote'))} <a href="/privacy" class="tp-link-muted" data-login-privacy-link>${escapeHtml(t('legal.privacyFooterLink'))}</a></p>${
           signupOpen ? '' : `<p class="tp-oauth-empty-hint" data-signup-closed-notice>${escapeHtml(t('selfHost.signupClosed'))}</p>`
         }`;
 

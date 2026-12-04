@@ -151,9 +151,7 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
     expect(CONTENT_COMMENTS_CSS).toContain('.tp-comment-author-deleted');
   });
 
-  it('3. Unifies desktop .tp-notif-btn and .header-user-capsule height (38px) & Dark/Light surfaces without breaking mobile dock', () => {
-    const exactHeightExpr = 'calc(var(--tp-ctrl-sm, 32px) + 6px)';
-
+  it('3. Integrates desktop .tp-notif-btn inside .header-user-capsule (38px) & keeps Dark/Light surfaces and mobile dock intact', () => {
     // Desktop capsule parity
     expect(NAV_CSS).toMatch(/\.header-user-capsule\s*\{[^}]*height:\s*calc\(var\(--tp-ctrl-sm, 32px\) \+ 6px\);[^}]*background:\s*var\(--tp-bg-elevated\);[^}]*border:\s*1px solid var\(--tp-border-strong\);/);
     expect(NAV_CSS).toMatch(/html\[data-theme="light"\] \.header-user-capsule\s*\{[^}]*background:\s*#FFFFFF;[^}]*border-color:\s*rgba\(15, 23, 42, 0\.14\);/);
@@ -161,11 +159,10 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
     // Mobile Light override keeps bottom dock capsule transparent & borderless
     expect(NAV_CSS).toMatch(/@media \(max-width: 768px\)[\s\S]*html\[data-theme="light"\] \.header-user-capsule[\s\S]*height:\s*44px;[\s\S]*background:\s*transparent;[\s\S]*border:\s*none;/);
 
-    // Desktop notification bell parity (square circle + identical surface in Dark & Light)
-    expect(NOTIFICATIONS_CSS).toContain(`width: ${exactHeightExpr};`);
-    expect(NOTIFICATIONS_CSS).toContain(`height: ${exactHeightExpr};`);
-    expect(NOTIFICATIONS_CSS).toMatch(/\.tp-notif-btn\s*\{[^}]*border:\s*1px solid var\(--tp-border-strong\);[^}]*background:\s*var\(--tp-bg-elevated\);/);
-    expect(NOTIFICATIONS_CSS).toMatch(/html\[data-theme="light"\] \.tp-notif-btn\s*\{[^}]*background:\s*#FFFFFF;[^}]*border-color:\s*rgba\(15, 23, 42, 0\.14\);/);
+    // Wave 18: Desktop notification bell lives borderless inside .header-user-capsule (28x28 circular hit target)
+    expect(NOTIFICATIONS_CSS).toMatch(/\.header-user-capsule > \.tp-notif-wrap\s*\{[^}]*position:\s*static;/);
+    expect(NOTIFICATIONS_CSS).toMatch(/\.tp-notif-btn\s*\{[^}]*width:\s*var\(--tp-ctrl-xs, 28px\);[^}]*height:\s*var\(--tp-ctrl-xs, 28px\);[^}]*border:\s*none;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/);
+    expect(NOTIFICATIONS_CSS).toMatch(/html\[data-theme="light"\] \.tp-notif-btn\s*\{[^}]*background:\s*transparent;[^}]*border:\s*none;[^}]*box-shadow:\s*none;/);
     expect(NOTIFICATIONS_CSS).toContain('box-shadow: 0 0 0 2px var(--tp-bg-elevated);');
     expect(NOTIFICATIONS_CSS).toContain('box-shadow: 0 0 0 2px #FFFFFF;');
     expect(NOTIFICATIONS_CSS).toMatch(/@media \(max-width: 768px\)[\s\S]*\.tp-notif-wrap\s*\{[^}]*display:\s*none !important;/);

@@ -351,6 +351,14 @@ export function renderNotificationsClientScript(config: ClientScriptConfig): Cli
         if (typeof closeRegisteredPopovers === 'function') closeRegisteredPopovers(null, false);
       }
     }, true);
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      const openDropdown = document.querySelector('details[data-header-dropdown][open]');
+      if (!openDropdown) return;
+      openDropdown.removeAttribute('open');
+      const summary = openDropdown.querySelector('summary');
+      if (summary && typeof summary.focus === 'function') summary.focus();
+    });
     if (typeof tpDeferInitToMount === 'undefined') initNotificationsMount();
 `,
   };

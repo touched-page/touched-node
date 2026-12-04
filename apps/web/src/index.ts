@@ -8,6 +8,7 @@ import { registerBlogRoutes } from './routes/blog.routes.js';
 import { registerAuthSettingsRoutes } from './routes/auth-settings.routes.js';
 import { registerPwaRoutes } from './routes/pwa.routes.js';
 import { registerGuidelinesRoutes } from './routes/guidelines.routes.js';
+import { registerLegalRoutes } from './routes/legal.routes.js';
 import { registerNotificationWebRoutes } from './routes/notifications.routes.js';
 import { registerStandaloneDiscoverMutesRoutes } from './routes/discover-mutes.routes.js';
 import { registerAppAssetRoutes } from './assets.js';
@@ -355,13 +356,7 @@ export {
   type SerializedDiscourseExport,
 } from './utils/discourse-markdown.js';
 export { getDefaultOgPngBuffer } from './utils/og-default-png.js';
-export {
-  isPubliclyDisplayableProvider,
-  buildPublicBinding,
-  renderPublicBindingIconSvg,
-  renderPublicProfileLinksHtml,
-  type PublicDisplayProvider,
-} from './utils/public-bindings.js';
+export { isPubliclyDisplayableProvider, buildPublicBinding, renderPublicBindingIconSvg, renderPublicProfileLinksHtml, type PublicDisplayProvider } from './utils/public-bindings.js';
 export {
   BRAND_ICON_CACHE_CONTROL,
   PWA_ICON_CACHE_CONTROL,
@@ -483,6 +478,7 @@ export function createWebApp(options: CreateWebAppOptions = {}) {
   registerAuthSettingsRoutes(ctx);
   registerPwaRoutes(ctx);
   registerGuidelinesRoutes(ctx);
+  registerLegalRoutes(ctx);
   registerNotificationWebRoutes(ctx);
   registerStandaloneDiscoverMutesRoutes(ctx);
   options.registerExtraRoutes?.(ctx);

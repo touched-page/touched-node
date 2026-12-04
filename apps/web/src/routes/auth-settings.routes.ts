@@ -38,6 +38,7 @@ const OAUTH_ERROR_KEYS = {
   sign_in_required: 'auth.err.sign_in_required',
   signup_closed: 'auth.err.signup_closed',
   email_auth_disabled: 'auth.err.email_auth_disabled',
+  ticket_expired: 'auth.err.ticket_expired',
   oauth_error: 'auth.err.oauth_error',
 } as const;
 
@@ -111,6 +112,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       inviteCode,
       signupOpen,
       emailAuthAllowed: isEmailAuthAllowed(),
+      googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
     });
   };
 
@@ -291,7 +293,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       if (c.req.method === 'GET' && c.req.path === '/api/auth/sign-in/social') {
         const provider = encodeURIComponent(c.req.query('provider') || '');
         const params = new URLSearchParams();
-        for (const key of ['intent', 'returnTo', 'invite'] as const) {
+        for (const key of ['intent', 'returnTo', 'invite', 'app'] as const) {
           const val = c.req.query(key);
           if (val) params.set(key, val);
         }

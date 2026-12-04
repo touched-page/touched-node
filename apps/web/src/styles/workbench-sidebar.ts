@@ -311,7 +311,52 @@ export const WORKBENCH_SIDEBAR_CSS = `
   /* Collapsible Steam / Media Library Tree Groups & High-Density Rows */
   .pn-sidebar-scroll {
     flex: 1; min-height: 0; max-height: 670px; overflow-y: auto;
-    scrollbar-width: thin; scrollbar-color: var(--tp-border-strong) transparent; padding-right: 0;
+    padding-right: 0;
+  }
+  @media (min-width: 769px) {
+    .pn-sidebar-scroll {
+      margin-right: -0.75rem;
+      padding-right: 0.75rem;
+    }
+    .pn-sidebar-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+      background: transparent;
+    }
+    .pn-sidebar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+      margin: 4px 0;
+    }
+    .pn-sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .pn-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .pn-sidebar-scroll::-webkit-scrollbar-thumb:hover,
+    .pn-sidebar-scroll::-webkit-scrollbar-thumb:active {
+      background: rgba(255, 255, 255, 0.42);
+    }
+    html[data-theme="light"] .pn-sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.14);
+    }
+    html[data-theme="light"] .pn-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.28);
+    }
+    html[data-theme="light"] .pn-sidebar-scroll::-webkit-scrollbar-thumb:hover,
+    html[data-theme="light"] .pn-sidebar-scroll::-webkit-scrollbar-thumb:active {
+      background: rgba(15, 23, 42, 0.42);
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      .pn-sidebar-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+      }
+      html[data-theme="light"] .pn-sidebar-scroll {
+        scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+      }
+    }
   }
   details.pn-tree-group {
     margin-bottom: 2px;

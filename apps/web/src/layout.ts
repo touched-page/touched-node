@@ -229,24 +229,24 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         <a href="/@${escapeHtml(navHandle)}?tab=library" draggable="false" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'library' ? 'is-active' : ''}" data-np-tab-btn="library">${libLabel}</a>
       </nav>` : ''}
       <div class="header-actions">
-        ${showNotifications ? `<div class="tp-notif-wrap" data-notif-wrap>
-          <button type="button" class="tp-notif-btn" data-notif-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="tp-notif-popover" aria-label="${escapeHtml(hasUnreadNotifs ? t('notif.bellUnreadAria') : t('notif.bellAria'))}" title="${escapeHtml(t('notif.title'))}">
-            ${bellIconSvg}
-            <span class="tp-notif-dot tp-notif-btn-dot" data-notif-dot${hasUnreadNotifs ? '' : ' hidden'} aria-hidden="true"></span>
-          </button>
-          <div id="tp-notif-popover" class="tp-notif-popover" data-notif-popover role="dialog" aria-label="${escapeHtml(t('notif.title'))}" hidden>
-            <div class="tp-notif-popover-head">
-              <span class="tp-notif-popover-title">${escapeHtml(t('notif.title'))}</span>
-              <button type="button" class="tp-notif-mark-all-btn" data-notif-mark-all${hasUnreadNotifs ? '' : ' disabled'}>${escapeHtml(t('notif.markAllRead'))}</button>
-            </div>
-            <div class="tp-notif-popover-body" data-notif-popover-body></div>
-            <div class="tp-notif-popover-foot">
-              <a href="/notifications" class="tp-notif-view-all" data-notif-view-all>${escapeHtml(t('notif.viewAll'))}</a>
-            </div>
-          </div>
-        </div>` : ''}
         <div class="header-user-capsule">
           <a href="${studyUrl}" class="header-user-chip" data-header-avatar><span class="header-user-dot${guestDotCls}">${userAvatarMarkup}</span><span>${escapeHtml(currentUser?.displayName.replace(/\s*\(.*?\)\s*/g, '') || (pnState ? unlockLabel : signIn))}</span></a>
+          ${showNotifications ? `<div class="tp-notif-wrap" data-notif-wrap>
+            <button type="button" class="tp-notif-btn" data-notif-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="tp-notif-popover" aria-label="${escapeHtml(hasUnreadNotifs ? t('notif.bellUnreadAria') : t('notif.bellAria'))}" title="${escapeHtml(t('notif.title'))}">
+              ${bellIconSvg}
+              <span class="tp-notif-dot tp-notif-btn-dot" data-notif-dot${hasUnreadNotifs ? '' : ' hidden'} aria-hidden="true"></span>
+            </button>
+            <div id="tp-notif-popover" class="tp-notif-popover" data-notif-popover role="dialog" aria-label="${escapeHtml(t('notif.title'))}" hidden>
+              <div class="tp-notif-popover-head">
+                <span class="tp-notif-popover-title">${escapeHtml(t('notif.title'))}</span>
+                <button type="button" class="tp-notif-mark-all-btn" data-notif-mark-all${hasUnreadNotifs ? '' : ' disabled'}>${escapeHtml(t('notif.markAllRead'))}</button>
+              </div>
+              <div class="tp-notif-popover-body" data-notif-popover-body></div>
+              <div class="tp-notif-popover-foot">
+                <a href="/notifications" class="tp-notif-view-all" data-notif-view-all>${escapeHtml(t('notif.viewAll'))}</a>
+              </div>
+            </div>
+          </div>` : ''}
           <details class="header-dropdown" data-header-dropdown>
             <summary class="header-dropdown-trigger" aria-label="${t('userMenu')}">
               <span class="header-mob-avatar-dot${guestDotCls}" aria-hidden="true">${userAvatarMarkup}</span>${showNotifications ? `<span class="tp-notif-dot tp-mob-avatar-notif-dot" data-notif-dot${hasUnreadNotifs ? '' : ' hidden'} aria-hidden="true"></span>` : ''}
@@ -352,6 +352,8 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       <a href="/docs" class="tp-site-footer-link" target="_blank" rel="noopener noreferrer" data-footer-docs-link>${escapeHtml(t('guardrails.docsLink'))}</a>
       <span class="tp-site-footer-sep" aria-hidden="true">·</span>
       <a href="/guidelines" class="tp-site-footer-link" data-footer-guidelines-link>${escapeHtml(t('guardrails.footerLink'))}</a>
+      <span class="tp-site-footer-sep" aria-hidden="true">·</span>
+      <a href="/privacy" class="tp-site-footer-link" data-footer-privacy-link>${escapeHtml(t('legal.privacyFooterLink'))}</a>
     </div>
   </footer>` : ''}
   <div id="tp-web-scrollbar" class="tp-web-scrollbar" data-web-scrollbar aria-hidden="true"><div id="tp-web-scrollbar-thumb" class="tp-web-scrollbar-thumb" data-web-scrollbar-thumb></div></div>

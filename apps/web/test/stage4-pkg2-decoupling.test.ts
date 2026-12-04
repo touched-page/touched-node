@@ -21,6 +21,7 @@ const EXPECTED_VIEWS = [
   'notifications.view.ts',
   'onboarding.view.ts',
   'poster.view.ts',
+  'privacy.view.ts',
   'pwa-offline.view.ts',
   'pwa-share.view.ts',
   'settings.view.ts',
