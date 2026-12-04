@@ -9,6 +9,7 @@ import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-li
 import { isWorkNsfw } from '../utils/nsfw.js';
 import { sanitizeGlobalCoverUrl } from '../utils/verified-image-hosts.js';
 import { isVerifiedSourceUrl, VERIFIED_SOURCE_NAMESPACES } from '../utils/verified-sources.js';
+import { stripOuterBookQuotes } from '../utils/work-titles.js';
 
 export const CATALOG_MATERIALIZE_NAMESPACES = new Set(
   VERIFIED_SOURCE_NAMESPACES.map(ns => ns.toLowerCase()),
@@ -41,7 +42,7 @@ function sanitizeCatalogLocalizedTitles(raw: unknown): Record<string, string[]> 
     const seen = new Set<string>();
     for (const item of rawList) {
       if (typeof item !== 'string') continue;
-      const trimmed = item.trim();
+      const trimmed = stripOuterBookQuotes(item);
       if (!trimmed || codePointLength(trimmed) > WORK_TITLE_MAX || /https?:\/\//i.test(trimmed)) continue;
       const dedupKey = trimmed.toLowerCase();
       if (seen.has(dedupKey)) continue;
@@ -98,14 +99,14 @@ function parseCatalogMetadata(
       isNsfw: boolean;
     }
   | { ok: false; error: string } {
-  const rawTitle = typeof body.title === 'string' ? body.title.trim() : '';
+  const rawTitle = typeof body.title === 'string' ? stripOuterBookQuotes(body.title) : '';
   if (opts.requireTitle && !rawTitle) {
     return { ok: false, error: t('wave2.titleRequired') };
   }
   if (rawTitle && codePointLength(rawTitle) > WORK_TITLE_MAX) {
     return { ok: false, error: 'Title exceeds maximum length' };
   }
-  const rawOriginal = typeof body.originalTitle === 'string' ? body.originalTitle.trim() : '';
+  const rawOriginal = typeof body.originalTitle === 'string' ? stripOuterBookQuotes(body.originalTitle) : '';
   if (rawOriginal && codePointLength(rawOriginal) > WORK_TITLE_MAX) {
     return { ok: false, error: 'Original title exceeds maximum length' };
   }

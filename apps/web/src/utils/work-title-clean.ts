@@ -69,12 +69,13 @@ export function normalizeWorkTitleText(raw?: string | null): string {
  * (e.g. `ErogameScape -エロゲー批評空間-`, `(Leaf) (2011-12-22)`, `- 豆瓣`, `| Bangumi 番组计划`, `on Steam`).
  */
 export function cleanWorkAliasTitle(raw?: string | null): string {
-  let current = normalizeWorkTitleText(raw);
+  let current = normalizeWorkTitleText(stripOuterBookQuotes(raw));
   if (!current || PURE_SITE_TITLE_RE.test(current)) return '';
 
   let strippedEgs = false;
   for (let pass = 0; pass < 4; pass++) {
     const before = current;
+    current = stripOuterBookQuotes(current);
     if (EROGAMESCAPE_SUFFIX_RE.test(current)) {
       current = current.replace(EROGAMESCAPE_SUFFIX_RE, '').trim();
       strippedEgs = true;
@@ -93,10 +94,11 @@ export function cleanWorkAliasTitle(raw?: string | null): string {
     } else if (strippedEgs && ISO_DATE_PAREN_SUFFIX_RE.test(current)) {
       current = current.replace(ISO_DATE_PAREN_SUFFIX_RE, '').trim();
     }
+    current = stripOuterBookQuotes(current);
     if (current === before) break;
   }
 
-  current = normalizeWorkTitleText(current);
+  current = normalizeWorkTitleText(stripOuterBookQuotes(current));
   if (!current || PURE_SITE_TITLE_RE.test(current)) return '';
   return current;
 }

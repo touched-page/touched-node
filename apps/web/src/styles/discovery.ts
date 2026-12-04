@@ -223,12 +223,13 @@ export const DISCOVERY_CSS = `
     pointer-events: none;
   }
   .tp-work-sort-bar {
-    background: var(--tp-bg-inset); padding: 0.22rem; border-radius: 12px; gap: 0.2rem;
+    box-sizing: border-box; display: inline-flex; align-items: center;
+    height: 36px; background: var(--tp-bg-inset); padding: 3px; border-radius: 12px; gap: 3px;
     border: 1px solid var(--tp-border);
   }
   .tp-work-sort-bar .pill {
-    border-color: transparent; background: transparent;
-    height: 28px; padding: 0 0.72rem; font-size: 0.78rem; border-radius: 9px;
+    box-sizing: border-box; border-color: transparent; background: transparent;
+    height: 28px; padding: 0 0.72rem; font-size: 0.78rem; border-radius: 9px; line-height: 1;
   }
   .tp-work-sort-bar .pill.is-active {
     background: var(--tp-bg-elevated); border-color: var(--tp-border-strong);
@@ -388,13 +389,20 @@ export const DISCOVERY_CSS = `
     margin-left: auto; flex-shrink: 0;
   }
   .tp-card-meta-actions .rating {
-    display: inline-flex; align-items: center; margin: 0; line-height: 1;
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-xs, 28px); margin: 0; line-height: 1; white-space: nowrap; flex-shrink: 0;
+  }
+  .tp-card-meta-actions .rating .rating-score {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-xs, 28px); min-height: var(--tp-ctrl-xs, 28px);
+    padding: 0 0.62rem; border-radius: 7px; font-size: 0.75rem; font-weight: 700; line-height: 1; white-space: nowrap;
   }
   .tp-card-meta-actions .tp-inline-sub-form {
-    display: inline-flex; align-items: center; margin: 0;
+    display: inline-flex; align-items: center; height: var(--tp-ctrl-xs, 28px); margin: 0; flex-shrink: 0;
   }
   .tp-card-meta-actions .tp-inline-sub-btn {
-    margin-left: 0;
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    height: var(--tp-ctrl-xs, 28px); margin: 0; line-height: 1; white-space: nowrap; flex-shrink: 0;
   }
   .tp-inline-sub-form {
     margin: 0 0 0 auto; flex-shrink: 0;
@@ -461,18 +469,15 @@ export const DISCOVERY_CSS = `
   }
   @media (max-width: 768px) {
     .tp-subs-empty-card { padding: 1.45rem 1.1rem; }
-    .tp-work-sort-bar .pill {
-      height: 27px; padding: 0 0.6rem; font-size: 0.75rem;
-    }
+    .tp-work-sort-bar { height: 34px; padding: 3px; }
+    .tp-work-sort-bar .pill { height: 26px; padding: 0 0.54rem; font-size: 0.74rem; }
     .tp-work-tier-bar {
       flex-wrap: wrap; overflow-x: visible;
       gap: 0.36rem; padding-bottom: 0; margin: -0.1rem 0 0.85rem;
     }
-    .tp-work-tier-pill {
-      flex-shrink: 0; min-width: 0; height: 29px;
-      padding: 0 0.56rem; font-size: 0.75rem;
-    }
-    .tp-inline-sub-btn { height: 27px; padding: 0 0.58rem; font-size: 0.73rem; }
+    .tp-work-tier-pill { flex-shrink: 0; min-width: 0; height: 29px; padding: 0 0.56rem; font-size: 0.75rem; }
+    .tp-card-meta-actions .rating .rating-score { padding: 0 0.56rem; font-size: 0.73rem; }
+    .tp-inline-sub-btn { height: var(--tp-ctrl-xs, 28px); padding: 0 0.58rem; font-size: 0.73rem; }
     .tp-reviewer-overlap-link { font-size: 0.72rem; }
   }
   @media (max-width: 640px) {

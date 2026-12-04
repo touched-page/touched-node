@@ -5,9 +5,9 @@ export const WORK_REVIEWS_CSS = `
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.75rem 1rem;
+    gap: 0.45rem 0.75rem;
     margin-bottom: 0.9rem;
-    padding-bottom: 0.62rem;
+    padding-bottom: 0;
     border-bottom: 1px solid var(--tp-border);
   }
   .tp-work-dual-tabs {
@@ -17,19 +17,32 @@ export const WORK_REVIEWS_CSS = `
   }
   .tp-work-dual-tab {
     position: relative;
+    box-sizing: border-box;
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.36rem;
-    padding: 0.22rem 0 0.42rem;
-    margin-bottom: -0.62rem;
+    height: 44px;
+    padding: 0;
+    margin: 0;
     font-size: 1.05rem;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1;
     color: var(--tp-ink-muted);
     text-decoration: none;
-    border-bottom: 2px solid transparent;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    border-bottom: none;
+    transition: color 0.15s ease;
     white-space: nowrap;
+  }
+  .tp-work-dual-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background 0.15s ease;
   }
   .tp-work-dual-tab:hover {
     color: var(--tp-ink);
@@ -37,12 +50,15 @@ export const WORK_REVIEWS_CSS = `
   .tp-work-dual-tab.is-active {
     color: var(--tp-ink);
     font-weight: 700;
-    border-bottom-color: var(--tp-accent);
+  }
+  .tp-work-dual-tab.is-active::after {
+    background: var(--tp-accent);
   }
   .tp-work-tab-count {
     font-family: var(--tp-font-mono);
     font-size: 0.78rem;
     font-weight: 500;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
     color: var(--tp-ink-muted);
   }
@@ -54,16 +70,18 @@ export const WORK_REVIEWS_CSS = `
     align-items: center;
     gap: 0.5rem;
     margin-left: auto;
+    padding: 4px 0;
     flex-wrap: wrap;
   }
   .tp-work-layout-toggle {
     display: inline-flex;
     align-items: center;
-    padding: 0.22rem;
+    height: 36px;
+    padding: 3px;
     border-radius: 12px;
     border: 1px solid var(--tp-border);
     background: var(--tp-bg-inset);
-    gap: 0.2rem;
+    gap: 3px;
     box-sizing: border-box;
     flex-shrink: 0;
   }
@@ -241,10 +259,17 @@ export const WORK_REVIEWS_CSS = `
       display: none !important;
     }
     .tp-work-tabs-toolbar {
-      gap: 0.55rem 0.75rem;
+      gap: 0.4rem 0.55rem;
+    }
+    .tp-work-dual-tabs {
+      gap: 0.85rem;
     }
     .tp-work-dual-tab {
-      font-size: 0.96rem;
+      font-size: 0.94rem;
+      height: 42px;
+    }
+    .tp-work-toolbar-right {
+      padding: 4px 0;
     }
     .tp-reviews-two {
       grid-template-columns: minmax(0, 1fr); gap: 0.9rem;
