@@ -1,202 +1,5 @@
-export const WAVE_A_CSS = `
-  /* Wave A — Comment Markdown Prose & Active Preview Toggle */
-  .tp-comment-preview-btn.is-active,
-  .tp-comment-preview-btn[aria-pressed="true"] {
-    background: var(--tp-accent-soft);
-    color: var(--tp-accent);
-  }
-  html[data-theme="light"] .tp-comment-preview-btn.is-active,
-  html[data-theme="light"] .tp-comment-preview-btn[aria-pressed="true"] {
-    background: rgba(59, 130, 246, 0.14);
-    color: #1D4ED8;
-  }
-  .tp-comment-preview-stage {
-    background: color-mix(in srgb, var(--tp-bg-inset) 62%, transparent);
-    border-bottom: 1px solid var(--tp-border);
-  }
-  .tp-comment-preview-empty {
-    margin: 0;
-    font-size: 0.84rem;
-    color: var(--tp-ink-muted);
-  }
-  html[data-theme="light"] .tp-comment-preview-stage {
-    background: rgba(241, 245, 249, 0.72);
-  }
-  .comment-prose p {
-    margin: 0 0 0.42em;
-  }
-  .comment-prose p:last-child,
-  .comment-prose ul:last-child,
-  .comment-prose ol:last-child,
-  .comment-prose blockquote:last-child,
-  .comment-prose pre:last-child,
-  .comment-prose h3:last-child,
-  .comment-prose h4:last-child {
-    margin-bottom: 0;
-  }
-  .comment-prose h3.comment-md-h {
-    margin: 0.25em 0 0.35em;
-    font-size: 1.04rem;
-    font-weight: 700;
-    line-height: 1.38;
-    color: var(--tp-ink);
-  }
-  .comment-prose h4.comment-md-h {
-    margin: 0.25em 0 0.3em;
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.4;
-    color: var(--tp-ink);
-  }
-  .comment-prose blockquote {
-    margin: 0.35em 0 0.45em;
-    padding: 0.18rem 0 0.18rem 0.72rem;
-    border-left: 2px solid var(--tp-accent);
-    color: var(--tp-ink-secondary);
-  }
-  .comment-prose ul,
-  .comment-prose ol {
-    margin: 0.3em 0 0.45em;
-    padding-left: 1.25rem;
-  }
-  .comment-prose li {
-    margin: 0.14em 0;
-  }
-  .comment-prose code {
-    font-family: var(--tp-font-mono);
-    font-size: 0.84em;
-    padding: 0.08rem 0.34rem;
-    border-radius: 4px;
-    background: var(--tp-bg-inset);
-    color: var(--tp-ink);
-  }
-  .comment-prose pre {
-    margin: 0.4em 0 0.5em;
-    padding: 0.58rem 0.76rem;
-    border-radius: 8px;
-    background: var(--tp-bg-inset);
-    border: 1px solid var(--tp-border);
-    overflow-x: auto;
-  }
-  .comment-prose pre code {
-    padding: 0;
-    background: transparent;
-    font-size: 0.8rem;
-    line-height: 1.55;
-  }
-  .comment-prose a {
-    color: var(--tp-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  html[data-theme="light"] .comment-prose a {
-    color: #1D4ED8;
-  }
-  .comment-prose del {
-    opacity: 0.72;
-  }
-
-  /* Wave A — Mobile Discover Search Placement & Unified Smart-Sticky Topbars (<= 768px) */
-  .tp-discover-mob-search {
-    display: none;
-  }
-  @media (max-width: 860px) {
-    .tp-discover-rail > .tp-discover-search-wrap {
-      display: none !important;
-    }
-    .tp-discover-main {
-      display: contents;
-    }
-    .tp-discover-sticky-head {
-      order: 1;
-    }
-    .tp-discover-main > [data-discover-panel] {
-      order: 2;
-      min-width: 0;
-    }
-    .tp-discover-mob-search {
-      display: flex;
-      margin-bottom: 0.55rem;
-    }
-  }
-  @media (max-width: 768px) {
-    .tp-mobile-smart-sticky {
-      position: sticky !important;
-      top: 0;
-      z-index: 40;
-      margin-inline: -0.75rem !important;
-      padding-inline: 0.75rem !important;
-      padding-top: 0.45rem !important;
-      background: color-mix(in srgb, var(--tp-bg) 94%, transparent);
-      backdrop-filter: blur(20px) saturate(165%);
-      -webkit-backdrop-filter: blur(20px) saturate(165%);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
-      will-change: transform;
-    }
-    html[data-theme="light"] .tp-mobile-smart-sticky {
-      background: rgba(244, 245, 248, 0.95);
-    }
-    .tp-mobile-smart-sticky.is-sticky-stuck {
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-    }
-    html[data-theme="light"] .tp-mobile-smart-sticky.is-sticky-stuck {
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
-    }
-    .tp-mobile-smart-sticky.is-sticky-hidden {
-      transform: translateY(calc(-100% - 8px));
-    }
-    .tp-discover-sticky-head.tp-mobile-smart-sticky {
-      padding-bottom: 0;
-      margin-bottom: 0.78rem;
-    }
-    .tp-discover-sticky-head.tp-mobile-smart-sticky .tp-discover-filter-bar {
-      margin-bottom: 0;
-      padding-bottom: 0.58rem;
-    }
-    .tp-mobile-toolbar.tp-mobile-smart-sticky {
-      padding-bottom: 0.58rem !important;
-      margin-bottom: 0 !important;
-    }
-    .tp-poster-action-bar.tp-mobile-smart-sticky {
-      padding-top: max(0.75rem, env(safe-area-inset-top, 0px)) !important;
-      padding-bottom: 0.58rem !important;
-      margin-top: -0.85rem !important;
-      margin-bottom: 0 !important;
-      border-bottom: 1px solid var(--tp-border);
-    }
-  }
-  @media (display-mode: standalone) and (max-width: 768px) {
-    .tp-poster-action-bar.tp-mobile-smart-sticky {
-      margin-top: calc(-0.85rem - env(safe-area-inset-top, 0px)) !important;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tp-mobile-smart-sticky {
-      transition: none !important;
-    }
-  }
-
-  /* Wave A — Mobile /settings Overview Quiet "About" Grouped Card */
-  .tp-settings-mob-about-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.42rem;
-    margin-top: 0.25rem;
-  }
-  .tp-settings-mob-group-label {
-    padding: 0 0.35rem;
-    font-size: 0.73rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--tp-ink-muted);
-  }
-  .tp-settings-mob-about-row {
-    min-height: 48px !important;
-    padding-top: 0.68rem !important;
-    padding-bottom: 0.68rem !important;
-  }
-
-  /* Wave A — Work Detail Dual-Tab (评价 | 随笔) + Shared 3-Sort + Card Grid <-> List */
+export const WORK_REVIEWS_CSS = `
+  /* Work Detail Dual-Tab (评价 | 随笔), 3-Sort, Grid/List Toggle, Sparse Layouts & Folded Logs */
   .tp-work-tabs-toolbar {
     display: flex;
     align-items: center;
@@ -387,6 +190,52 @@ export const WAVE_A_CSS = `
     min-width: 0;
     margin-bottom: 0 !important;
   }
+
+  /* Sparse Review Balance & 0-Rating Taste Hint */
+  .tp-reviews-single {
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .tp-reviews-single > .study-card {
+    margin-bottom: 0; width: 100%;
+  }
+  .tp-reviews-two {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem; align-items: start;
+  }
+  .tp-reviews-two > .study-card {
+    margin-bottom: 0; min-width: 0;
+  }
+  .tp-taste-zero-hint {
+    margin: -0.25rem 0 0.75rem; font-size: 0.76rem; line-height: 1.45;
+    color: var(--tp-ink-muted);
+  }
+
+  /* Folded Earlier Logs Drawer */
+  .tp-folded-logs-drawer { margin-top: 0.5rem; }
+  .tp-folded-logs-summary {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    list-style: none; cursor: pointer; user-select: none;
+    font-size: 0.76rem; font-weight: 600; color: var(--tp-ink-muted);
+    padding: 0.18rem 0.55rem; border-radius: 999px;
+    border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
+    transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .tp-folded-logs-summary::-webkit-details-marker { display: none; }
+  .tp-folded-logs-summary:hover,
+  .tp-folded-logs-drawer[open] .tp-folded-logs-summary {
+    color: var(--tp-accent); border-color: rgba(59, 130, 246, 0.34); background: var(--tp-accent-soft);
+  }
+  .tp-folded-logs-list {
+    margin-top: 0.55rem; padding-left: 0.85rem;
+    border-left: 2px solid var(--tp-border-strong);
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .tp-folded-log-row { display: flex; flex-direction: column; gap: 0.2rem; }
+  .tp-folded-log-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+  .tp-folded-log-body {
+    margin: 0; font-size: 0.82rem; line-height: 1.52; color: var(--tp-ink-secondary);
+  }
+
   @media (max-width: 768px) {
     .tp-work-layout-toggle {
       display: none !important;
@@ -396,6 +245,9 @@ export const WAVE_A_CSS = `
     }
     .tp-work-dual-tab {
       font-size: 0.96rem;
+    }
+    .tp-reviews-two {
+      grid-template-columns: minmax(0, 1fr); gap: 0.9rem;
     }
     [data-work-reviews-region] .tp-work-cards-grid {
       display: grid !important;

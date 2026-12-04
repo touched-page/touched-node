@@ -113,7 +113,15 @@ export const TIERMAKER_CSS = `
     .emby-poster-wall > .poster-card {
       flex: 0 0 calc((100% - 2 * 0.65rem) / 3) !important; width: calc((100% - 2 * 0.65rem) / 3) !important; max-width: 122px !important; scroll-snap-align: start;
     }
-    .emby-poster-wall .poster-title { font-size: 0.76rem; }
+    .emby-poster-wall .poster-title {
+      font-size: 0.76rem;
+      white-space: normal !important;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      line-height: 1.32;
+    }
     .emby-poster-wall .poster-sub { font-size: 0.68rem; }
   }
   .tm-row.is-dragover, .tm-ready-pool.is-dragover, details.tm-archive-drawer.is-dragover,

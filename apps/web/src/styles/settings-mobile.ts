@@ -441,6 +441,29 @@ export const SETTINGS_MOBILE_CSS = `
       min-width: 0;
       padding: 0 0.4rem;
     }
+    .tp-settings-shell[data-mobile-view="section"] .tp-settings-content {
+      padding-bottom: 3.5rem;
+    }
+  }
+
+  /* Mobile /settings Overview Quiet "About" Grouped Card */
+  .tp-settings-mob-about-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    margin-top: 0.25rem;
+  }
+  .tp-settings-mob-group-label {
+    padding: 0 0.35rem;
+    font-size: 0.73rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--tp-ink-muted);
+  }
+  .tp-settings-mob-about-row {
+    min-height: 48px !important;
+    padding-top: 0.68rem !important;
+    padding-bottom: 0.68rem !important;
   }
 
   @media (max-width: 768px) {

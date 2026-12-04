@@ -1,3 +1,4 @@
+import { TOUCHED_SYSTEM_LISTS, type TouchedSystemList } from '@touched/shared/protocol';
 import {
   getSystemList,
   isAdultNamespace,
@@ -190,9 +191,11 @@ export function normalizeLanguage(value?: string | null): 'zh' | 'ja' | 'ko' | '
   return 'zh';
 }
 
-export function normalizeSystemList(value?: string | null): NonNullable<DemoUserState['systemList']> {
-  if (value === 'ready' || value === 'archive' || value === '5' || value === '4' || value === '3' || value === '2' || value === '1') {
-    return value;
+const VALID_SYSTEM_LIST_SET = new Set<string>(TOUCHED_SYSTEM_LISTS);
+
+export function normalizeSystemList(value?: string | null): TouchedSystemList {
+  if (value && VALID_SYSTEM_LIST_SET.has(value)) {
+    return value as TouchedSystemList;
   }
   return 'ready';
 }

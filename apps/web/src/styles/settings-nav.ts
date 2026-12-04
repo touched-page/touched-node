@@ -171,4 +171,42 @@ export const SETTINGS_NAV_CSS = `
     border: none;
     background: rgba(15, 23, 42, 0.045);
   }
+
+  /* /login Dual-Tab, Browser BYOK Status, Settings Profile Save & Empty Key Hint */
+  .tp-auth-mode-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 40px; margin-top: 0.85rem;
+  }
+  .tp-auth-mode-tabs .tp-seg-btn { justify-content: center; height: 100%; font-weight: 600; }
+  .tp-settings-form[hidden] { display: none !important; }
+  .tp-byok-status { height: auto; min-height: 22px; padding: 0.12rem 0.56rem; line-height: 1.35; white-space: normal; max-width: 100%; }
+  .tp-byok-privacy-note { margin: 0; }
+  .tp-byok-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.15rem; }
+  .tp-settings-profile-footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem;
+    padding: 0.95rem 0 0.25rem;
+  }
+  .tp-settings-dirty-hint { font-size: 0.78rem; font-weight: 600; color: var(--tp-accent); }
+  .tp-settings-dirty-hint[hidden] { display: none !important; }
+  .tp-key-empty-hint {
+    display: flex; flex-direction: column; gap: 0.38rem; padding: 0.85rem 1rem;
+    border-radius: 12px; border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
+  }
+  .tp-key-empty-title { font-size: 0.84rem; color: var(--tp-ink); }
+  .tp-key-empty-desc { margin: 0; font-size: 0.8rem; line-height: 1.55; color: var(--tp-ink-secondary); }
+  .tp-settings-session-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  }
+  .tp-settings-session-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+  .tp-settings-session-actions form { display: inline-flex; align-items: center; margin: 0; }
+  .tp-setting-row-last { border-bottom: none; }
+  @media (max-width: 768px) {
+    .tp-settings-shell { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
+    .tp-settings-profile-footer {
+      position: static;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.55rem 0.75rem;
+      margin: 0; padding: 0.9rem 0 0.25rem;
+      border: none; border-radius: 0; background: transparent;
+      backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+    }
+  }
 `;

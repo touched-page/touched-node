@@ -185,7 +185,43 @@ export const CONTENT_NOTES_CSS = `
   }
   .tp-comment-eligibility-link:hover { color: var(--tp-accent-hover); text-decoration: underline; }
 
-  /* Quiet Zero-Post Empty States (随笔 & 我) */
+  /* Profile Cold-Start Onboarding, Clean About Label & Quiet Zero-Post Empty States (随笔 & 我) */
+  .gh-about-heading {
+    font-family: var(--tp-font-sans); font-size: 0.82rem; color: var(--tp-ink);
+  }
+  .gh-about-edit-link {
+    display: inline-flex; align-items: center; margin-left: 0.35rem;
+    font-size: 0.82rem; white-space: nowrap;
+  }
+  .tp-me-onboarding-card {
+    padding: 2.15rem 1.75rem; text-align: center; margin-bottom: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+  }
+  .tp-me-onboarding-title {
+    font-size: 1.16rem; line-height: 1.38; margin: 0; color: var(--tp-ink);
+  }
+  .tp-me-onboarding-desc {
+    max-width: 460px; margin: 0; font-size: 0.88rem; line-height: 1.65; color: var(--tp-ink-secondary);
+  }
+  .tp-me-onboarding-actions {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 0.6rem 0.75rem; margin-top: 0.4rem;
+  }
+  .tp-me-onboarding-discover {
+    display: inline-flex; align-items: center; height: var(--tp-ctrl-md);
+    padding: 0 0.4rem; font-size: 0.82rem; font-weight: 600;
+    color: var(--tp-ink-secondary); text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .tp-me-onboarding-discover:hover {
+    color: var(--tp-accent);
+  }
+  [data-blog-page-status][hidden],
+  .tp-blog-sort-switch[hidden],
+  .tp-blog-stage-head[hidden],
+  .tp-blog-write-cta[hidden],
+  .tp-blog-workbench.is-zero-notes .tp-blog-stage-head,
+  .tp-blog-workbench.is-zero-notes .tp-blog-mobile-stream { display: none !important; }
   .tp-blog-workbench.is-zero-notes { display: block !important; max-width: 820px; margin: 0 auto; }
   .tp-blog-workbench.is-zero-notes > .tp-blog-time-rail,
   .tp-blog-workbench.is-zero-notes .tp-blog-mobile-stream { display: none !important; }
@@ -216,6 +252,7 @@ export const CONTENT_NOTES_CSS = `
   }
 
   @media (max-width: 768px) {
+    .tp-me-onboarding-card { padding: 1.65rem 1.15rem; }
     .tp-note-prose { font-size: 0.9rem; line-height: 1.62; }
     .tp-note-reader-card { padding: 0; border-radius: 0; }
     .tp-note-reader-body { font-size: 0.96rem; line-height: 1.75; }

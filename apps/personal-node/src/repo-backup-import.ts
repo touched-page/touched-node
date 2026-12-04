@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
+  TOUCHED_BACKUP_VERSION,
+  TOUCHED_SYSTEM_LISTS,
+  TOUCHED_WORK_CATEGORIES,
+} from '@touched/shared/protocol';
+import {
   BIO_MAX,
   calcReadingMinutes,
   collectTitleEntriesFromSource,
@@ -30,7 +35,6 @@ import {
   TOPIC_DESC_MAX,
   TOPIC_MAX_COUNT,
   TOPIC_TITLE_MAX,
-  TOUCHED_BACKUP_V1,
   truncateCodePoints,
   truncateToVisualWeight,
   validateTierLabelsRecord,
@@ -72,7 +76,7 @@ const backupWorkSchema = z.object({
   publicId: z.string().trim().min(1).max(120),
   primaryTitle: z.string().trim().min(1).max(WORK_TITLE_MAX),
   titlesI18n: z.record(z.array(z.string().max(WORK_TITLE_MAX))).optional().nullable(),
-  category: z.enum(['book', 'screen', 'game', 'audio', 'other']).default('other'),
+  category: z.enum(TOUCHED_WORK_CATEGORIES).default('other'),
   subtype: z.string().trim().max(60).optional().nullable(),
   creator: z.string().trim().max(200).optional().nullable(),
   releaseYear: z.number().int().min(1800).max(2200).optional().nullable(),
@@ -84,7 +88,7 @@ const backupWorkSchema = z.object({
 const backupStateSchema = z.object({
   workPublicId: z.string().trim().min(1).max(120),
   primarySource: sourceKeySchema.optional().nullable(),
-  systemList: z.enum(['ready', '5', '4', '3', '2', '1', 'archive']).default('ready'),
+  systemList: z.enum(TOUCHED_SYSTEM_LISTS).default('ready'),
   rating: z.number().int().min(1).max(5).optional().nullable(),
   statusText: z.string().max(STATUS_TEXT_MAX * 2).optional().default(''),
   summaryNote: z.string().max(REVIEW_NOTE_MAX_WEIGHT * 2).optional().default(''),
@@ -95,7 +99,7 @@ const backupStateSchema = z.object({
   customCategory: z
     .preprocess(
       v => (typeof v === 'string' && (!v.trim() || v.trim().toLowerCase() === 'default') ? null : v),
-      z.enum(['book', 'screen', 'game', 'audio', 'other']).optional().nullable(),
+      z.enum(TOUCHED_WORK_CATEGORIES).optional().nullable(),
     ),
   customSubtype: z.string().max(CUSTOM_SUBTYPE_MAX * 2).optional().nullable(),
   customCreator: z.string().max(CUSTOM_CREATOR_MAX * 2).optional().nullable(),
@@ -150,7 +154,7 @@ const backupArticleSchema = z.object({
 });
 
 export const backupPayloadSchema = z.object({
-  format: z.literal(TOUCHED_BACKUP_V1).optional(),
+  format: z.literal(TOUCHED_BACKUP_VERSION).optional(),
   exportedAt: z.string().optional(),
   syncedAt: z.string().optional(),
   profile: z

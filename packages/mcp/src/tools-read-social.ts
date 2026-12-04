@@ -1,4 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import {
+  isTouchedPublicNodeV1,
+  TOUCHED_PROTOCOL_VERSION,
+  type TouchedPublicNodeV1,
+} from '@touched/shared/protocol';
 import { z } from 'zod';
 import { TouchedApiClient, TouchedApiError } from './client.js';
 import { fetchPublicNodeJson } from './ssrf.js';
@@ -242,9 +247,18 @@ export function registerSocialAndProtocolReadTools(server: McpServer, client: To
           fetchImpl: client.publicFetchImpl,
           dnsLookup: client.dnsLookup,
         });
-        const profile = (payload.profile ?? payload.user ?? {}) as Record<string, unknown>;
-        const rawReviews = Array.isArray(payload.reviews) ? (payload.reviews as Array<Record<string, unknown>>) : [];
-        const rawPosts = Array.isArray(payload.posts) ? (payload.posts as Array<Record<string, unknown>>) : [];
+        const typedV1: TouchedPublicNodeV1 | null = isTouchedPublicNodeV1(payload) ? payload : null;
+        const profile = (typedV1 ? typedV1.profile : (payload.profile ?? payload.user ?? {})) as Record<string, unknown>;
+        const rawReviews = typedV1
+          ? (typedV1.reviews as unknown as Array<Record<string, unknown>>)
+          : Array.isArray(payload.reviews)
+            ? (payload.reviews as Array<Record<string, unknown>>)
+            : [];
+        const rawPosts = typedV1
+          ? (typedV1.posts as unknown as Array<Record<string, unknown>>)
+          : Array.isArray(payload.posts)
+            ? (payload.posts as Array<Record<string, unknown>>)
+            : [];
 
         const reviews = rawReviews.slice(0, limit).map(rev => {
           const work = (rev.work ?? {}) as Record<string, unknown>;
@@ -275,7 +289,7 @@ export function registerSocialAndProtocolReadTools(server: McpServer, client: To
 
         return okJson({
           sourceUrl: finalUrl,
-          protocolVersion: String(payload.version || payload.protocol || 'touched.page/v1'),
+          protocolVersion: typedV1 ? typedV1.protocol : String(payload.version || payload.protocol || TOUCHED_PROTOCOL_VERSION),
           profile: {
             handle: String(profile.handle || ''),
             displayName: String(profile.displayName || ''),

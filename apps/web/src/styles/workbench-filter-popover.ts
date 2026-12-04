@@ -50,6 +50,8 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   .pn-sidebar-add-btn:active {
     transform: translateY(0.5px);
   }
+  a.pn-sidebar-add-btn { text-decoration: none; color: #FFFFFF; box-sizing: border-box; }
+  a.pn-sidebar-add-btn:hover { color: #FFFFFF; }
   html[data-theme="light"] .pn-sidebar-add-btn {
     background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
     border-color: rgba(37, 99, 235, 0.36);

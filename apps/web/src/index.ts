@@ -198,25 +198,7 @@ export {
 } from './utils/footprint-fold.js';
 export { sanitizeEditorialStatus } from './utils/format-editorial.js';
 export { parseRssScope, renderRssFeedXml, type RssScope } from './utils/rss-feed.js';
-export {
-  TOUCHED_PROTOCOL_V1,
-  TOUCHED_FOLLOWING_V1,
-  TOUCHED_BACKUP_V1,
-  resolveFullTierLabels,
-  normalizeIsoTimestamp,
-  buildTouchedProtocolPayload,
-  buildFollowingJsonPayload,
-  xmlEscape,
-  renderFollowingOpmlXml,
-  sanitizeBackupFilenameHandle,
-  type TouchedProtocolSource,
-  type TouchedProtocolReviewSource,
-  type TouchedProtocolPostSource,
-  type TouchedProtocolData,
-  type TouchedProtocolPayloadV1,
-  type FollowingExportItem,
-  type FollowingJsonPayloadV1,
-} from './utils/touched-protocol.js';
+export * from './utils/touched-protocol.js';
 export {
   parseWorkTierParam,
   effectiveGroupTier,

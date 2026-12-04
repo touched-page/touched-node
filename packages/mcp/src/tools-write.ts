@@ -1,4 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { TOUCHED_SYSTEM_LISTS } from '@touched/shared/protocol';
 import { z } from 'zod';
 import { TouchedApiClient } from './client.js';
 import { errTool, okJson } from './tools-read.js';
@@ -13,7 +14,7 @@ export function registerWriteTools(server: McpServer, client: TouchedApiClient):
       inputSchema: {
         workId: z.string().trim().min(1).max(200).describe('Short public work ID, UUID, or namespace:externalId.'),
         rating: z.number().int().min(1).max(5).nullable().optional().describe('Subjective 1..5 tier rating (null to clear).'),
-        systemList: z.enum(['ready', '5', '4', '3', '2', '1', 'archive']).optional(),
+        systemList: z.enum(TOUCHED_SYSTEM_LISTS).optional(),
         statusText: z.string().max(120).optional().describe('Free-form progress/status text (max 120 chars).'),
         summaryNote: z.string().max(2000).optional().describe('Review text (max 1,000 CJK / 2,000 ASCII visual width).'),
         tags: z.array(z.string().trim().min(1).max(40)).max(50).optional(),

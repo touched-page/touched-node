@@ -1,12 +1,5 @@
-export const WAVE_D_CATALOG_CSS = `
-  /* Wave D & Wave 4 — Full-Page Add Work Studio (/works/search) + Federated Catalog Search */
-  :root { --tp-linuxdo-ring: rgba(255, 255, 255, 0.22); }
-  html[data-theme="light"] { --tp-linuxdo-ring: rgba(15, 23, 42, 0.16); }
-  .tp-linuxdo-logo { display: block; flex-shrink: 0; }
-  .tp-oauth-btn-primary .tp-linuxdo-logo { --tp-linuxdo-ring: rgba(255, 255, 255, 0.42); }
-  a.pn-sidebar-add-btn { text-decoration: none; color: #FFFFFF; box-sizing: border-box; }
-  a.pn-sidebar-add-btn:hover { color: #FFFFFF; }
-
+export const WORKS_SEARCH_CSS = `
+  /* Full-Page Add Work Studio (/works/search) + Federated Catalog Search */
   .tp-catalog-search-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   .tp-catalog-search-btn { box-sizing: border-box; flex-shrink: 0; white-space: nowrap; }
   .tp-catalog-search-btn.is-loading { opacity: 0.78; cursor: wait; }
@@ -53,11 +46,6 @@ export const WAVE_D_CATALOG_CSS = `
   .tp-ws-search-clear[hidden], .tp-ws-link-search-clear[hidden], .tp-ws-empty[hidden], .tp-ws-panel[hidden], .tp-byok-actions [hidden] {
     display: none !important;
   }
-
-  /* Local-Only Browser BYOK Settings Section (#settings-keys -> #catalog-byok) */
-  .tp-byok-status { height: auto; min-height: 22px; padding: 0.12rem 0.56rem; line-height: 1.35; white-space: normal; max-width: 100%; }
-  .tp-byok-privacy-note { margin: 0; }
-  .tp-byok-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.15rem; }
 
   .tp-catalog-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
   .tp-catalog-sec-title { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--tp-ink-secondary); letter-spacing: 0.01em; flex-shrink: 0; }
@@ -337,10 +325,6 @@ export const WAVE_D_CATALOG_CSS = `
   html[data-theme="light"] .tp-ws-create-card .tp-textarea:focus { background: #FFFFFF; border-color: var(--tp-accent); }
   .tp-ws-create-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.55rem; padding-top: 0.25rem; }
   .tp-ws-ext-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.38rem; font-size: 0.78rem; color: var(--tp-ink-muted); padding: 0.15rem 0; }
-
-  @media (max-width: 860px) {
-    .tp-settings-shell[data-mobile-view="section"] .tp-settings-content { padding-bottom: 3.5rem; }
-  }
 
   @media (max-width: 768px) {
     .tp-works-search-page {

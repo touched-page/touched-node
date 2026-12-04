@@ -3,6 +3,7 @@ import { WORKBENCH_FILTER_POPOVER_CSS } from './workbench-filter-popover';
 import { WORKBENCH_STAGE_CSS } from './workbench-stage';
 import { WORKBENCH_EDITORS_CSS } from './workbench-editors';
 import { WORKBENCH_TOPICS_INBOX_CSS } from './workbench-topics-inbox';
+import { WORKBENCH_MOBILE_TOOLBAR_CSS } from './workbench-mobile-toolbar';
 import { WORK_EDIT_MERGE_CSS } from './work-edit-merge';
 
 const WORKBENCH_RESPONSIVE_CSS = `
@@ -42,11 +43,18 @@ const WORKBENCH_RESPONSIVE_CSS = `
       display: none !important;
     }
     .pn-edit-shell {
-      gap: 0.45rem; padding: 0 0 1.25rem;
+      gap: 0.45rem; padding: 0 0 calc(124px + env(safe-area-inset-bottom, 0px));
     }
     .pn-edit-card-bar {
       order: 1; flex-wrap: nowrap; align-items: center; justify-content: space-between;
-      box-sizing: border-box; width: auto; align-self: stretch; gap: 0.45rem;
+      position: sticky; top: 0; z-index: 45; box-sizing: border-box; width: auto; align-self: stretch; gap: 0.45rem;
+      margin: -0.85rem -0.75rem 0.2rem; padding: 0.48rem 0.75rem;
+      background: color-mix(in srgb, var(--tp-bg-solid) 95%, transparent);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--tp-border);
+    }
+    html[data-theme="light"] .pn-edit-card-bar {
+      background: rgba(244, 245, 248, 0.96);
     }
     .pn-edit-card-bar-left {
       flex-wrap: nowrap; align-items: center; gap: 0.45rem; min-width: 0; flex: 1 1 auto;
@@ -143,7 +151,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
       order: 4; position: static; bottom: auto; z-index: auto;
       width: 100%; max-width: 100%; box-sizing: border-box;
       display: flex; align-items: center; justify-content: flex-end;
-      margin: 0.25rem 0 0; padding: 1rem 0 0.5rem;
+      margin: 0.25rem 0 0; padding: 1rem 0 0.75rem;
       background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
       border: none; border-top: 1px solid var(--tp-border); border-radius: 0;
       box-shadow: none;
@@ -220,6 +228,7 @@ export const WORKBENCH_CSS = [
   WORKBENCH_STAGE_CSS,
   WORKBENCH_EDITORS_CSS,
   WORKBENCH_TOPICS_INBOX_CSS,
+  WORKBENCH_MOBILE_TOOLBAR_CSS,
   WORKBENCH_RESPONSIVE_CSS,
   WORK_EDIT_MERGE_CSS,
 ].join('\n');

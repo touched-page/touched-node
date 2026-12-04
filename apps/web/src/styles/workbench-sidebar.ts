@@ -14,6 +14,8 @@ export const WORKBENCH_SIDEBAR_CSS = `
     .pn-workbench {
       display: block !important; grid-template-columns: 1fr;
     }
+    .tp-desktop-only-ext { display: none !important; }
+    .tp-mobile-only-hint { display: block; }
   }
   .pn-sidebar {
     position: sticky; top: 74px; max-height: calc(100vh - 90px); display: flex;
@@ -50,6 +52,42 @@ export const WORKBENCH_SIDEBAR_CSS = `
     font-weight: 800; font-size: 0.9rem; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center;
   }
+  .pn-topics-tab-footer {
+    display: flex; align-items: center; gap: 0.38rem; margin: 0.42rem 0.35rem 0.2rem;
+  }
+  .pn-new-topic-inline-link {
+    flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: var(--tp-ctrl-sm);
+    display: inline-flex; align-items: center; gap: 0.42rem; padding: 0 0.65rem;
+    border-radius: 8px; border: 1px dashed var(--tp-border-strong);
+    color: var(--tp-ink-secondary); font-size: 0.78rem; font-weight: 600; line-height: 1;
+    white-space: nowrap; text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .pn-new-topic-inline-link:hover {
+    border-color: var(--tp-accent); color: var(--tp-accent); background: var(--tp-accent-soft);
+  }
+  .pn-manage-topics-inline-btn {
+    flex-shrink: 0; box-sizing: border-box; height: var(--tp-ctrl-sm); padding: 0 0.62rem;
+    border-radius: 8px; border: 1px solid var(--tp-border); background: transparent;
+    color: var(--tp-ink-secondary); font-family: inherit; font-size: 0.76rem; font-weight: 600;
+    line-height: 1; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .pn-manage-topics-inline-btn:hover,
+  .pn-manage-topics-inline-btn:focus-visible {
+    border-color: var(--tp-accent); color: var(--tp-accent); background: var(--tp-accent-soft); outline: none;
+  }
+  .tp-mobile-only-hint { display: none; }
+  .pn-sidebar-shared-empty[hidden] {
+    display: none !important;
+  }
+  .pn-sidebar-shared-empty {
+    padding: 1.25rem 0.8rem; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+    color: var(--tp-ink-secondary); font-size: 0.8rem; line-height: 1.55;
+  }
+  .pn-sidebar-shared-empty p { margin: 0; }
   .pn-group-actions {
     position: absolute; right: 0.32rem; top: 50%; transform: translateY(-50%);
     display: inline-flex; align-items: center; gap: 0.2rem;

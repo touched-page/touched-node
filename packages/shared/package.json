@@ -13,7 +13,8 @@
     "./badge-schema": "./src/badge-schema.ts",
     "./verified-sources": "./src/verified-sources.ts",
     "./media-policy": "./src/media-policy.ts",
-    "./catalog-protocol": "./src/catalog-protocol.ts"
+    "./catalog-protocol": "./src/catalog-protocol.ts",
+    "./protocol": "./src/protocol.ts"
   },
   "scripts": {
     "test": "vitest run"

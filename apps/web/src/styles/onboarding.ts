@@ -1,5 +1,9 @@
 export const ONBOARDING_CSS = `
-  /* Batch A — First-Login Pseudonym Onboarding, Opt-In Consent Toggles & Public Binding Pills */
+  /* First-Login Pseudonym Onboarding, Opt-In Consent Toggles, Linux.DO Ring & Public Binding Pills */
+  :root { --tp-linuxdo-ring: rgba(255, 255, 255, 0.22); }
+  html[data-theme="light"] { --tp-linuxdo-ring: rgba(15, 23, 42, 0.16); }
+  .tp-linuxdo-logo { display: block; flex-shrink: 0; }
+  .tp-oauth-btn-primary .tp-linuxdo-logo { --tp-linuxdo-ring: rgba(255, 255, 255, 0.42); }
   .tp-onboarding-shell {
     max-width: 468px; width: 100%; margin: 0 auto;
     display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 2.75rem;

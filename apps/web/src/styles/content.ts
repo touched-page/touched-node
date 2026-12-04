@@ -1,4 +1,5 @@
 import { CONTENT_READING_CSS } from './content-reading';
+import { CONTENT_COMMENTS_CSS } from './content-comments';
 import { CONTENT_NOTES_CSS } from './content-notes';
 import { CONTENT_SETTINGS_CSS } from './content-settings';
 import { SETTINGS_NAV_CSS } from './settings-nav';
@@ -295,4 +296,4 @@ export const CONTROLS_CSS = `
 
 
 
-export const CONTENT_CSS = [CONTENT_READING_CSS, CONTENT_NOTES_CSS, CONTENT_SETTINGS_CSS, SETTINGS_NAV_CSS].join('\n');
+export const CONTENT_CSS = [CONTENT_READING_CSS, CONTENT_COMMENTS_CSS, CONTENT_NOTES_CSS, CONTENT_SETTINGS_CSS, SETTINGS_NAV_CSS].join('\n');

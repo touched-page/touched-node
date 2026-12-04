@@ -137,6 +137,9 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
     devDependencies:
+      '@touched/shared':
+        specifier: workspace:*
+        version: link:../shared
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2

@@ -1,6 +1,7 @@
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import { TOUCHED_BACKUP_VERSION } from '@touched/shared/protocol';
 import {
   BODY_LIMIT_DEFAULT_BYTES,
   BODY_LIMIT_IMPORT_BYTES,
@@ -13,7 +14,6 @@ import {
   resolveConfiguredPublicOrigin,
   resolvePublicOrigin,
   sanitizeBackupFilenameHandle,
-  TOUCHED_BACKUP_V1,
 } from '@touched/web';
 import { backupPayloadSchema } from './repo-backup-import.js';
 import type { ExtensionCaptureInput } from './repo-works.js';
@@ -82,8 +82,8 @@ export function mountDataRoutes(
   const handleImport = async (c: Context) => {
     const bodyRes = await readJsonBody(c);
     if (!bodyRes.ok) return c.json({ error: 'invalid_backup_json', message: 'Expected valid JSON backup body' }, 400);
-    if (bodyRes.data.format !== TOUCHED_BACKUP_V1) {
-      return c.json({ error: 'invalid_backup_format', message: `Expected format "${TOUCHED_BACKUP_V1}"` }, 400);
+    if (bodyRes.data.format !== TOUCHED_BACKUP_VERSION) {
+      return c.json({ error: 'invalid_backup_format', message: `Expected format "${TOUCHED_BACKUP_VERSION}"` }, 400);
     }
     const parsed = backupPayloadSchema.safeParse(bodyRes.data);
     if (!parsed.success) {

@@ -122,6 +122,7 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
   }
   .pn-stage-content[hidden],
   .pn-filter-empty-state[hidden],
+  .pn-filter-empty-state [hidden],
   .pn-meta-text[hidden],
   .pn-meta-dot[hidden] {
     display: none !important;

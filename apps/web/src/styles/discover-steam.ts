@@ -401,6 +401,9 @@ export const DISCOVER_STEAM_CSS = `
   }
 
   /* Mobile Feed-First Layout (<= 860px): Search -> Stream -> Following -> Works (2-col) -> External Nodes */
+  .tp-discover-mob-search {
+    display: none;
+  }
   @media (max-width: 860px) {
     .tp-discover-layout {
       grid-template-columns: minmax(0, 1fr);
@@ -409,8 +412,23 @@ export const DISCOVER_STEAM_CSS = `
     .tp-discover-rail {
       display: contents;
     }
-    .tp-discover-search-wrap { order: 1; }
-    .tp-discover-main { order: 2; }
+    .tp-discover-rail > .tp-discover-search-wrap {
+      display: none !important;
+    }
+    .tp-discover-main {
+      display: contents;
+    }
+    .tp-discover-sticky-head {
+      order: 1;
+    }
+    .tp-discover-main > [data-discover-panel] {
+      order: 2;
+      min-width: 0;
+    }
+    .tp-discover-mob-search {
+      display: flex;
+      margin-bottom: 0.55rem;
+    }
     .tp-discover-following-card { order: 3; }
     .tp-discover-works-card { order: 4; }
     .tp-ext-nodes-card { order: 5; }

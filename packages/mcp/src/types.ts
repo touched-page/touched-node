@@ -1,7 +1,16 @@
-export type MediaCategory = 'book' | 'screen' | 'game' | 'audio' | 'other';
-export type SystemListKey = 'ready' | '5' | '4' | '3' | '2' | '1' | 'archive';
+import type {
+  TouchedPublicNodeV1,
+  TouchedRating,
+  TouchedSystemList,
+  TouchedWorkCategory,
+} from '@touched/shared/protocol';
+
+export type MediaCategory = TouchedWorkCategory;
+export type SystemListKey = TouchedSystemList;
 export type TopicVisibility = 'public' | 'unlisted' | 'private';
 export type WorkReviewSort = 'taste' | 'latest' | 'top';
+
+export type { TouchedPublicNodeV1, TouchedRating, TouchedSystemList, TouchedWorkCategory };
 
 export interface TouchedClientConfig {
   /** Base URL used for API requests (e.g. https://touched.page or http://127.0.0.1:4411). */
@@ -51,7 +60,7 @@ export interface SpaceWorkItem {
   releaseYear?: number;
   isNsfw?: boolean;
   systemList: SystemListKey | string;
-  rating?: number | null;
+  rating?: TouchedRating | number | null;
   tierOrder?: number;
   statusText?: string;
   note?: string;
@@ -134,8 +143,8 @@ export interface WorkReviewItem {
   userHandle?: string;
   userName?: string;
   author?: { handle?: string; displayName?: string };
-  rating?: number | null;
-  ratingAtLog?: number | null;
+  rating?: TouchedRating | number | null;
+  ratingAtLog?: TouchedRating | number | null;
   statusAtLog?: string;
   partProgressText?: string;
   content?: string;
@@ -196,7 +205,7 @@ export interface ArticleDetailPayload {
 
 export interface SaveWorkReviewInput {
   workId: string;
-  rating?: number | null;
+  rating?: TouchedRating | number | null;
   systemList?: SystemListKey;
   statusText?: string;
   summaryNote?: string;

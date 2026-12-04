@@ -1,9 +1,12 @@
 import {
+  TOUCHED_BACKUP_VERSION,
+  type TouchedSystemList,
+} from '@touched/shared/protocol';
+import {
   getSystemList,
   isQualifyingReviewState,
   normalizeIsoTimestamp,
   normalizeTopicVisibility,
-  TOUCHED_BACKUP_V1,
 } from '@touched/web';
 import type { PersonalNodeDb } from './db.js';
 import { loadFullSnapshot } from './repo-loader.js';
@@ -53,7 +56,7 @@ export async function exportBackupV1(
       {
         workPublicId: pubId,
         primarySource: primaryRef ? { namespace: primaryRef.namespace, externalId: primaryRef.external_id } : null,
-        systemList: st.system_list as 'ready' | '5' | '4' | '3' | '2' | '1' | 'archive',
+        systemList: st.system_list as TouchedSystemList,
         rating: st.rating ?? null,
         statusText: st.status_text || '',
         summaryNote: st.summary_note || '',
@@ -140,7 +143,7 @@ export async function exportBackupV1(
   });
 
   return {
-    format: TOUCHED_BACKUP_V1,
+    format: TOUCHED_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     profile: {
       handle: snap.owner.handle,

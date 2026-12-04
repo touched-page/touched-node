@@ -1,3 +1,28 @@
+import {
+  isTouchedPublicNodeV1,
+  TOUCHED_BACKUP_V1,
+  TOUCHED_BACKUP_VERSION,
+  TOUCHED_FOLLOWING_V1,
+  TOUCHED_FOLLOWING_VERSION,
+  TOUCHED_PROTOCOL_V1,
+  TOUCHED_PROTOCOL_VERSION,
+  TOUCHED_RATINGS,
+  TOUCHED_SYSTEM_LISTS,
+  TOUCHED_WORK_CATEGORIES,
+  type TouchedExternalSourceRef,
+  type TouchedProtocolSource,
+  type TouchedPublicBinding,
+  type TouchedPublicNodeV1,
+  type TouchedPublicPostItem,
+  type TouchedPublicProfileV1,
+  type TouchedPublicTopicItem,
+  type TouchedPublicWorkItem,
+  type TouchedRating,
+  type TouchedSystemList,
+  type TouchedTierKey,
+  type TouchedTierLabels,
+  type TouchedWorkCategory,
+} from '@touched/shared';
 import type { CustomTierLabels } from '../i18n.js';
 import type { PublicBinding } from '../data/types.js';
 import { sanitizeEditorialStatus } from './format-editorial.js';
@@ -6,16 +31,31 @@ import { isAdultNamespace } from './nsfw.js';
 import { normalizeKnownHdCoverUrl } from './verified-image-hosts.js';
 import { filterPublicSourceRefs } from './verified-sources.js';
 
-export const TOUCHED_PROTOCOL_V1 = 'touched.page/v1' as const;
-export const TOUCHED_FOLLOWING_V1 = 'touched.page/following/v1' as const;
-export const TOUCHED_BACKUP_V1 = 'touched.page/backup/v1' as const;
-
-export interface TouchedProtocolSource {
-  namespace: string;
-  externalId: string;
-  canonicalUrl: string;
-  label: string;
-}
+export {
+  isTouchedPublicNodeV1,
+  TOUCHED_BACKUP_V1,
+  TOUCHED_BACKUP_VERSION,
+  TOUCHED_FOLLOWING_V1,
+  TOUCHED_FOLLOWING_VERSION,
+  TOUCHED_PROTOCOL_V1,
+  TOUCHED_PROTOCOL_VERSION,
+  TOUCHED_RATINGS,
+  TOUCHED_SYSTEM_LISTS,
+  TOUCHED_WORK_CATEGORIES,
+  type TouchedExternalSourceRef,
+  type TouchedProtocolSource,
+  type TouchedPublicBinding,
+  type TouchedPublicNodeV1,
+  type TouchedPublicPostItem,
+  type TouchedPublicProfileV1,
+  type TouchedPublicTopicItem,
+  type TouchedPublicWorkItem,
+  type TouchedRating,
+  type TouchedSystemList,
+  type TouchedTierKey,
+  type TouchedTierLabels,
+  type TouchedWorkCategory,
+};
 
 export interface TouchedProtocolReviewSource {
   id: string;
@@ -64,55 +104,7 @@ export interface TouchedProtocolData {
   posts: TouchedProtocolPostSource[];
 }
 
-export interface TouchedProtocolPayloadV1 {
-  protocol: typeof TOUCHED_PROTOCOL_V1;
-  generatedAt: string;
-  profile: {
-    handle: string;
-    displayName: string;
-    bio: string;
-    avatarUrl: string | null;
-    spaceUrl: string;
-    rssUrl: string;
-    touchedJsonUrl: string;
-    blogUrl?: string;
-    publicBindings?: PublicBinding[];
-    tierLabels: Record<'5' | '4' | '3' | '2' | '1', string>;
-  };
-  reviews: Array<{
-    id: string;
-    rating: number | null;
-    tierLabel: string | null;
-    statusText: string;
-    note: string;
-    updatedAt: string;
-    contentWarning?: 'nsfw';
-    work: {
-      publicId: string;
-      title: string;
-      titlesI18n: Record<string, string[]>;
-      category: string;
-      subtype: string | null;
-      creator: string | null;
-      releaseYear: number | null;
-      coverUrl: string | null;
-      workUrl: string;
-      sources: TouchedProtocolSource[];
-    };
-  }>;
-  posts: Array<{
-    id: string;
-    slug: string | null;
-    title: string;
-    summary: string;
-    url: string;
-    publishedAt: string;
-    updatedAt: string;
-    contentWarning?: 'nsfw';
-    workPublicIds: string[];
-    workSources: Array<TouchedProtocolSource & { workPublicId: string }>;
-  }>;
-}
+export type TouchedProtocolPayloadV1 = TouchedPublicNodeV1;
 
 export interface FollowingExportItem {
   handle: string;

@@ -1,9 +1,14 @@
+import {
+  isTouchedPublicNodeV1,
+  TOUCHED_PROTOCOL_VERSION,
+  type TouchedExternalSourceRef,
+  type TouchedPublicNodeV1,
+} from '@touched/shared';
 import { sanitizeEditorialStatus } from './format-editorial.js';
 import { normalizeExternalNodeUrl, sanitizeExternalHttpUrl } from './node-url.js';
 import { isAdultNamespace } from './nsfw.js';
 import {
   normalizeIsoTimestamp,
-  TOUCHED_PROTOCOL_V1,
   type TouchedProtocolSource,
 } from './touched-protocol.js';
 
@@ -59,8 +64,15 @@ export interface ExternalNodePost {
   workSources?: TouchedProtocolSource[];
 }
 
+export {
+  isTouchedPublicNodeV1,
+  TOUCHED_PROTOCOL_VERSION,
+  type TouchedExternalSourceRef,
+  type TouchedPublicNodeV1,
+};
+
 export interface ParsedExternalNodePayload {
-  protocol: typeof TOUCHED_PROTOCOL_V1;
+  protocol: typeof TOUCHED_PROTOCOL_VERSION;
   fetchedFromUrl: string;
   profile: ExternalNodeProfile;
   reviews: ExternalNodeReview[];
@@ -174,11 +186,15 @@ function sanitizeSources(raw: unknown): TouchedProtocolSource[] {
     const canonicalUrl = obj ? sanitizeExternalHttpUrl(obj.canonicalUrl) : null;
     if (!obj || !canonicalUrl) continue;
     const namespace = cleanStr(obj.namespace, 40) || 'web';
-    out.push({
+    const ref: TouchedExternalSourceRef = {
       namespace,
       externalId: cleanStr(obj.externalId, 120),
       canonicalUrl,
       label: cleanStr(obj.label, 40) || namespace,
+    };
+    out.push({
+      ...ref,
+      label: ref.label || namespace,
     });
   }
   return out;
@@ -188,7 +204,7 @@ function sanitizeSources(raw: unknown): TouchedProtocolSource[] {
 export function parseExternalTouchedPayload(raw: unknown, sourceUrl: string): ParsedExternalNodePayload | null {
   const safeSourceUrl = sanitizeExternalHttpUrl(sourceUrl);
   const root = asObj(raw);
-  const rawProfile = root?.protocol === TOUCHED_PROTOCOL_V1 ? asObj(root.profile) : null;
+  const rawProfile = root?.protocol === TOUCHED_PROTOCOL_VERSION ? asObj(root.profile) : null;
   if (!safeSourceUrl || !root || !rawProfile) return null;
 
   const host = new URL(safeSourceUrl).host;
@@ -273,7 +289,7 @@ export function parseExternalTouchedPayload(raw: unknown, sourceUrl: string): Pa
     });
   }
 
-  return { protocol: TOUCHED_PROTOCOL_V1, fetchedFromUrl: safeSourceUrl, profile, reviews, posts };
+  return { protocol: TOUCHED_PROTOCOL_VERSION, fetchedFromUrl: safeSourceUrl, profile, reviews, posts };
 }
 
 export function createStoredExternalNode(payload: ParsedExternalNodePayload, addedAt?: string): StoredExternalNode {

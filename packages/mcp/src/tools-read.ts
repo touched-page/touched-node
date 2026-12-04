@@ -1,4 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { TOUCHED_SYSTEM_LISTS, TOUCHED_WORK_CATEGORIES } from '@touched/shared/protocol';
 import { z } from 'zod';
 import { TouchedApiClient, TouchedApiError } from './client.js';
 import { registerSocialAndProtocolReadTools } from './tools-read-social.js';
@@ -185,8 +186,8 @@ export function registerReadTools(server: McpServer, client: TouchedApiClient): 
         'Filter the authenticated user media library by tier (1-5), systemList, category, topicId, tag, or search text. Excludes archived and private entries unless includeArchive or includePrivate is explicitly set to true.',
       inputSchema: {
         tier: z.number().int().min(1).max(5).optional(),
-        systemList: z.enum(['ready', '5', '4', '3', '2', '1', 'archive']).optional(),
-        category: z.enum(['book', 'screen', 'game', 'audio', 'other']).optional(),
+        systemList: z.enum(TOUCHED_SYSTEM_LISTS).optional(),
+        category: z.enum(TOUCHED_WORK_CATEGORIES).optional(),
         topicId: z.string().trim().min(1).max(120).optional(),
         tag: z.string().trim().min(1).max(60).optional(),
         q: z.string().trim().max(200).optional(),
@@ -242,7 +243,7 @@ export function registerReadTools(server: McpServer, client: TouchedApiClient): 
       description: 'Search works in WorkDB across multilingual titles, creators, and source keys.',
       inputSchema: {
         q: z.string().trim().min(1).max(200).describe('Search query (title, creator, or namespace:externalId).'),
-        category: z.enum(['book', 'screen', 'game', 'audio', 'other']).optional(),
+        category: z.enum(TOUCHED_WORK_CATEGORIES).optional(),
         limit: z.number().int().min(1).max(24).optional().describe('Max results (default 12, max 24).'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },

@@ -30,6 +30,7 @@ import {
   isAdultSourceNamespace,
   isAdultSourceUrl,
   isInternalManualSourceRef,
+  isTouchedPublicNodeV1,
   isValidRuleBadge,
   isVerifiedSourceHost,
   isVerifiedSourceRef,
@@ -53,6 +54,15 @@ import {
   TOPIC_NOTE_MAX_LEN,
   TOPIC_TITLE_MAX_LEN,
   TOPICS_MAX_COUNT,
+  TOUCHED_BACKUP_V1,
+  TOUCHED_BACKUP_VERSION,
+  TOUCHED_FOLLOWING_V1,
+  TOUCHED_FOLLOWING_VERSION,
+  TOUCHED_PROTOCOL_V1,
+  TOUCHED_PROTOCOL_VERSION,
+  TOUCHED_RATINGS,
+  TOUCHED_SYSTEM_LISTS,
+  TOUCHED_WORK_CATEGORIES,
   truncateByWeight,
   truncateCodePoints,
   truncateToVisualWeight,
@@ -165,7 +175,7 @@ describe('@touched/shared — Pipeline 2: verified sources & declarative badge s
 
 describe('@touched/shared — Pipeline 3: media policy (adult NSFW & lossless HD covers)', () => {
   it('detects adult namespaces, hosts, and URLs without false positives on lookalikes', () => {
-    expect([...ADULT_SOURCE_NAMESPACES]).toEqual(['erogamescape', 'fanza', 'getchu', 'dlsite']);
+    expect([...ADULT_SOURCE_NAMESPACES]).toEqual(['erogamescape', 'fanza', 'getchu', 'dlsite', 'novel18']);
     expect(ADULT_SOURCE_HOSTS).toContain('novel18.syosetsu.com');
 
     expect(isAdultSourceNamespace('ErogameScape')).toBe(true);
@@ -311,5 +321,102 @@ describe('@touched/shared — Pipeline 4: catalog wire protocol & cross-runtime 
     const sig = `${expSec}.${webSigMac}`;
     expect(parseCatalogSignatureParts(sig)).toEqual({ expSec, macB64Url: nodeSigMac });
     expect(parseCatalogSignatureParts('bad.sig.extra')).toBeNull();
+  });
+});
+
+describe('@touched/shared — Pipeline 5: public open protocol constants & validator', () => {
+  it('exports protocol constants and validates touched.page/v1 public node payloads', () => {
+    expect(TOUCHED_PROTOCOL_VERSION).toBe('touched.page/v1');
+    expect(TOUCHED_PROTOCOL_V1).toBe(TOUCHED_PROTOCOL_VERSION);
+    expect(TOUCHED_FOLLOWING_VERSION).toBe('touched.page/following/v1');
+    expect(TOUCHED_FOLLOWING_V1).toBe(TOUCHED_FOLLOWING_VERSION);
+    expect(TOUCHED_BACKUP_VERSION).toBe('touched.page/backup/v1');
+    expect(TOUCHED_BACKUP_V1).toBe(TOUCHED_BACKUP_VERSION);
+    expect(TOUCHED_WORK_CATEGORIES).toEqual(['game', 'screen', 'book', 'audio', 'other']);
+    expect(TOUCHED_SYSTEM_LISTS).toEqual(['ready', '5', '4', '3', '2', '1', 'archive']);
+    expect(TOUCHED_RATINGS).toEqual([1, 2, 3, 4, 5]);
+
+    const baseValid = {
+      protocol: TOUCHED_PROTOCOL_VERSION,
+      generatedAt: '2026-12-04T00:00:00.000Z',
+      profile: {
+        handle: 'alice',
+        displayName: 'Alice',
+        bio: '',
+        avatarUrl: null,
+        spaceUrl: 'https://touched.page/@alice',
+        rssUrl: 'https://touched.page/@alice/rss.xml',
+        touchedJsonUrl: 'https://touched.page/@alice/touched.json',
+        tierLabels: { '5': 'S', '4': 'A', '3': 'B', '2': 'C', '1': 'D' },
+      },
+      reviews: [
+        {
+          id: 'r1',
+          rating: 5,
+          tierLabel: 'S',
+          statusText: '',
+          note: 'Loved it',
+          updatedAt: '2026-12-04T00:00:00.000Z',
+          work: {
+            publicId: 'w1',
+            title: 'Disco Elysium',
+            titlesI18n: {},
+            category: 'game',
+            subtype: null,
+            creator: 'ZA/UM',
+            releaseYear: 2019,
+            coverUrl: null,
+            workUrl: 'https://touched.page/works/w1',
+            sources: [],
+          },
+        },
+      ],
+      posts: [
+        {
+          id: 'p1',
+          slug: 'on-disco',
+          title: 'On Disco',
+          summary: '',
+          url: 'https://touched.page/articles/on-disco',
+          publishedAt: '2026-12-04T00:00:00.000Z',
+          updatedAt: '2026-12-04T00:00:00.000Z',
+          workPublicIds: ['w1'],
+          workSources: [],
+        },
+      ],
+    };
+
+    expect(isTouchedPublicNodeV1(baseValid)).toBe(true);
+    expect(
+      isTouchedPublicNodeV1({
+        ...baseValid,
+        topics: [
+          {
+            id: 't1',
+            title: 'Favorites',
+            description: '',
+            topicUrl: 'https://touched.page/t/t1',
+            itemCount: 1,
+            updatedAt: '2026-12-04T00:00:00.000Z',
+          },
+        ],
+      }),
+    ).toBe(true);
+
+    // Invalid payloads rejected
+    expect(isTouchedPublicNodeV1(null)).toBe(false);
+    expect(isTouchedPublicNodeV1('str')).toBe(false);
+    expect(isTouchedPublicNodeV1([])).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, protocol: 'touched.page/v2' })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, profile: null })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, profile: { ...baseValid.profile, handle: '   ' } })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, profile: { ...baseValid.profile, displayName: 123 } })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, reviews: 'not-array' })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, reviews: [{ work: { title: '' } }] })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, reviews: [{ work: null }] })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, posts: [{ title: 42 }] })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, topics: 'bad' })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, topics: [{ id: 1, title: 'x' }] })).toBe(false);
+    expect(isTouchedPublicNodeV1({ ...baseValid, topics: [{ id: 't1', title: null }] })).toBe(false);
   });
 });

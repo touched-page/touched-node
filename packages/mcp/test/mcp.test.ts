@@ -225,4 +225,85 @@ describe('@touched/mcp Streamable HTTP JSON-RPC handler', () => {
     const postCall = capturedCalls.find(c => c.url === '/api/articles' && c.method === 'POST');
     expect(postCall?.body?.visibility).toBe('private');
   });
+
+  it('summarizes strict touched.page/v1 public node payloads via read_public_node', async () => {
+    const publicNodeRes = await handleMcpHttpRequest({
+      request: mcpReq({
+        jsonrpc: '2.0',
+        id: 6,
+        method: 'tools/call',
+        params: { name: 'read_public_node', arguments: { url: 'https://example.org/@alice' } },
+      }),
+      clientConfig: {
+        baseUrl: 'https://touched.page',
+        dnsLookup: async () => [{ address: '93.184.216.34' }],
+        publicFetchImpl: async () =>
+          new Response(
+            JSON.stringify({
+              protocol: 'touched.page/v1',
+              generatedAt: '2026-12-04T00:00:00.000Z',
+              profile: {
+                handle: 'alice',
+                displayName: 'Alice',
+                bio: 'Reader',
+                avatarUrl: null,
+                spaceUrl: 'https://example.org/@alice',
+                rssUrl: 'https://example.org/@alice/rss.xml',
+                touchedJsonUrl: 'https://example.org/@alice/touched.json',
+                tierLabels: { '5': 'S', '4': 'A', '3': 'B', '2': 'C', '1': 'D' },
+              },
+              reviews: [
+                {
+                  id: 'r1',
+                  rating: 5,
+                  tierLabel: 'S',
+                  statusText: 'Done',
+                  note: 'Essential RPG',
+                  updatedAt: '2026-12-04T00:00:00.000Z',
+                  work: {
+                    publicId: 'w1',
+                    title: 'Disco Elysium',
+                    titlesI18n: {},
+                    category: 'game',
+                    subtype: 'rpg',
+                    creator: 'ZA/UM',
+                    releaseYear: 2019,
+                    coverUrl: null,
+                    workUrl: 'https://example.org/works/w1',
+                    sources: [],
+                  },
+                },
+              ],
+              posts: [
+                {
+                  id: 'p1',
+                  slug: 'disco-notes',
+                  title: 'Disco Notes',
+                  summary: 'Short summary',
+                  url: 'https://example.org/articles/disco-notes',
+                  publishedAt: '2026-12-04T00:00:00.000Z',
+                  updatedAt: '2026-12-04T00:00:00.000Z',
+                  workPublicIds: ['w1'],
+                  workSources: [],
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+      },
+    });
+    expect(publicNodeRes.status).toBe(200);
+    const data = JSON.parse(
+      ((await publicNodeRes.json()) as { result: { content: Array<{ text: string }> } }).result.content[0].text,
+    ) as {
+      protocolVersion: string;
+      profile: { handle: string };
+      reviews: Array<{ workId: string; title: string }>;
+      posts: Array<{ slug: string }>;
+    };
+    expect(data.protocolVersion).toBe('touched.page/v1');
+    expect(data.profile.handle).toBe('alice');
+    expect(data.reviews[0]).toMatchObject({ workId: 'w1', title: 'Disco Elysium' });
+    expect(data.posts[0]).toMatchObject({ slug: 'disco-notes' });
+  });
 });

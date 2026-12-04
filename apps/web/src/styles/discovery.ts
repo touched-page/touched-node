@@ -111,6 +111,21 @@ export const DISCOVERY_CSS = `
   .tp-discover-works-grid .poster-title { font-size: 0.78rem; line-height: 1.3; }
   .tp-discover-works-grid .poster-sub { font-size: 0.68rem; }
 
+  /* Discover Search Clear & Empty State */
+  #np-discover-search::-webkit-search-cancel-button,
+  [data-mob-lib-search]::-webkit-search-cancel-button,
+  [data-add-work-search]::-webkit-search-cancel-button {
+    -webkit-appearance: none; appearance: none;
+  }
+  .tp-discover-search-clear { flex-shrink: 0; }
+  [data-discover-trending-section][hidden],
+  .tp-discover-search-empty[hidden] { display: none !important; }
+  .tp-discover-search-empty {
+    text-align: center; padding: 2rem 1.25rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
+  }
+  .tp-discover-search-empty-text { margin: 0; font-size: 0.9rem; color: var(--tp-ink-secondary); }
+
   /* Review Media Column & Feather-Light Heart Footer */
   .feed-media-layout {
     align-items: stretch;
@@ -424,11 +439,13 @@ export const DISCOVERY_CSS = `
       height: 27px; padding: 0 0.6rem; font-size: 0.75rem;
     }
     .tp-work-tier-bar {
-      flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
-      scrollbar-width: none; padding-bottom: 0.25rem; margin: -0.15rem 0 0.85rem;
+      flex-wrap: wrap; overflow-x: visible;
+      gap: 0.36rem; padding-bottom: 0; margin: -0.1rem 0 0.85rem;
     }
-    .tp-work-tier-bar::-webkit-scrollbar { display: none; }
-    .tp-work-tier-pill { flex-shrink: 0; min-width: 3.15rem; height: 30px; padding: 0 0.64rem; font-size: 0.76rem; }
+    .tp-work-tier-pill {
+      flex-shrink: 0; min-width: 0; height: 29px;
+      padding: 0 0.56rem; font-size: 0.75rem;
+    }
     .tp-inline-sub-btn { height: 27px; padding: 0 0.58rem; font-size: 0.73rem; }
     .tp-reviewer-overlap-link { font-size: 0.72rem; }
   }
