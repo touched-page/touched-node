@@ -136,7 +136,7 @@ export function renderCatalogEdgeClientScript(): string {
         }
       };
 
-      const el = authEl || document.querySelector('[data-works-search-page], [data-pwa-share-form]');
+      const el = authEl || document.querySelector('[data-works-search-page], [data-pwa-share-form], [data-work-sources-section]');
       const initialToken = await getCatalogEdgeToken(el, false);
       let res = await runAttempt(initialToken);
       if (res.status === 401 && initialToken) {

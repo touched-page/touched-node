@@ -87,7 +87,7 @@ function parseAcceptLanguage(header?: string): string | undefined {
 }
 
 const MUTATING_ROUTE_PATTERN =
-  /^(?:\/share|\/api\/users\/[^/]+\/follow|\/works\/catalog-materialize|\/works\/[^/]+\/(?:mark|quick-action)|\/@[^/]+\/(?:blog|checkin|tier-move|tier-reset|tier-batch|tier-save|follow|topics(?:\/[^/]+\/(?:edit|delete))?|works\/[^/]+\/(?:edit|delete|sources(?:\/[^/]+\/delete)?))|\/write\/publish|\/articles\/[^/]+\/(?:delete|edit)|\/settings\/)/;
+  /^(?:\/share|\/api\/users\/[^/]+\/follow|\/works\/catalog-materialize|\/works\/[^/]+\/(?:mark|quick-action)|\/@[^/]+\/(?:blog|checkin|tier-move|tier-reset|tier-batch|tier-save|follow|topics(?:\/[^/]+\/(?:edit|delete))?|works\/[^/]+\/(?:edit|delete|refresh-source|sources(?:\/[^/]+\/delete)?))|\/write\/publish|\/articles\/[^/]+\/(?:delete|edit)|\/settings\/)/;
 
 export function createWebAppContext(options: CreateWebAppOptions = {}) {
   const catalogEdgeUrl = resolveCatalogEdgeUrl(options.catalogEdgeUrl ?? process.env.CATALOG_EDGE_URL);

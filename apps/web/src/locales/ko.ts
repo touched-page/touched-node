@@ -6,7 +6,7 @@ export const ko: LocaleMessages = {
   'source.douban': 'Douban',
   'source.bangumi': 'Bangumi',
   'source.vndb': 'VNDB',
-  'source.erogamescape': '비평공간',
+  'source.erogamescape': 'ErogameScape',
   'source.goodreads': 'Goodreads',
   'source.imdb': 'IMDb',
   'library.inThemePrefix': '수록 테마',

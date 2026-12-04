@@ -187,7 +187,7 @@ export function renderCatalogExternalSearchScript(): string {
 
       try {
         const keylessList = Array.isArray(plan.keylessEdgeProviders) ? plan.keylessEdgeProviders : [];
-        const cjkKeylessSet = new Set(['novelpia', 'naverseries', 'weread', 'qidian', 'bookwalker']);
+        const cjkKeylessSet = new Set(['novelpia', 'naverseries', 'weread', 'qidian', 'bookwalker', 'erogamescape']);
         const cjkKeyless = keylessList.filter((p) => cjkKeylessSet.has(p));
         const globalKeyless = keylessList.filter((p) => !cjkKeylessSet.has(p));
         const tasks = [

@@ -43,6 +43,36 @@ export const WORK_EDIT_MERGE_CSS = `
   }
   .pn-merge-actions button, .pn-source-split-btn { font-size: 0.78rem; }
   .pn-source-row-actions { flex-shrink: 0; }
+  .pn-source-row-actions .pn-source-unlink-btn,
+  .pn-source-row-actions .tp-source-refresh-btn {
+    box-sizing: border-box;
+    width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px);
+    min-width: var(--tp-ctrl-sm, 32px); min-height: var(--tp-ctrl-sm, 32px);
+    padding: 0; border-radius: 8px; flex-shrink: 0;
+  }
+  .pn-source-row-actions .tp-source-refresh-btn {
+    border: 1px solid var(--tp-border-strong); background: transparent;
+    color: var(--tp-ink-secondary); cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .pn-source-row-actions .tp-source-refresh-btn:hover:not(:disabled) {
+    border-color: var(--tp-border-strong); background: var(--tp-bg-inset); color: var(--tp-ink);
+  }
+  .pn-source-row-actions .tp-source-refresh-btn:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
+  .pn-source-row-actions .tp-source-refresh-btn:disabled { opacity: 0.55; cursor: wait; }
+  html[data-theme="light"] .pn-source-row-actions .tp-source-refresh-btn {
+    background: #FFFFFF; border-color: rgba(15, 23, 42, 0.15); color: #475569;
+  }
+  html[data-theme="light"] .pn-source-row-actions .tp-source-refresh-btn:hover:not(:disabled) {
+    background: #F8FAFC; border-color: rgba(15, 23, 42, 0.28); color: #0F172A;
+  }
+  @keyframes tp-source-spin {
+    to { transform: rotate(360deg); }
+  }
+  .tp-source-refresh-btn.is-loading svg { animation: tp-source-spin 0.8s linear infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .tp-source-refresh-btn.is-loading svg { animation: none; }
+  }
   .pn-merge-dialog { width: min(38rem, calc(100% - 1.5rem)); box-sizing: border-box; }
   .pn-merge-dialog [data-merge-search-stage], .pn-merge-dialog [data-merge-confirm-stage],
   .pn-merge-dialog .pn-merge-reviews { display: grid; gap: 0.6rem; }

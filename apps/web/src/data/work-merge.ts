@@ -54,4 +54,12 @@ export interface WorkMergeContext {
 export interface WorkMergeRepository {
   getWorkMergeContext(handle: string, workId: string, candidates: string[]): Promise<WorkMergeContext>;
   mutateWorkMerge(handle: string, workId: string, action: WorkMergeAction): Promise<WorkMergeResult>;
+  refreshWorkSource?(
+    handle: string,
+    workId: string,
+    payload: Record<string, unknown>,
+  ): Promise<
+    | { ok: true; updatedFields: string[]; sourceRefMetaChanged?: boolean; sourceRef?: Record<string, unknown> }
+    | { ok: false; status: 400 | 403 | 404 | 409 | 501; error: string }
+  >;
 }

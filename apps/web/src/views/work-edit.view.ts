@@ -67,6 +67,9 @@ export interface WorkEditViewModel {
     isSharedWork: boolean;
     canManageGlobalMeta: boolean;
   };
+  catalogEdgeUrl?: string;
+  catalogEdgeToken?: string;
+  catalogEdgeTokenExp?: number;
 }
 
 export function renderWorkEditPage(vm: WorkEditViewModel): string {
@@ -152,6 +155,9 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
       pendingConsensusProposals: vm.pendingConsensusProposals,
       mergeLibraryWorks: vm.mergeLibraryWorks,
       mergeLibraryStates: vm.mergeLibraryStates,
+      catalogEdgeUrl: vm.catalogEdgeUrl,
+      catalogEdgeToken: vm.catalogEdgeToken,
+      catalogEdgeTokenExp: vm.catalogEdgeTokenExp,
     });
 
     const bodyHtml = `

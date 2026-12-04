@@ -95,15 +95,29 @@ it('GET /works/disco-elysium renders 2-column work header, source links, multi-l
       win.happyDOM.close();
     }
 
-    // Filter by ?lang=zh
+    // Filter by ?lang=zh (scoped to reviews list; Hero independently shows viewer's own quote)
     const zhHtml = await (await app.request('/works/disco-elysium?lang=zh')).text();
-    expect(zhHtml).toContain('在废墟与宿醉中拼凑灵魂的侦探诗篇');
-    expect(zhHtml).not.toContain('A bruised, compassionate novel');
+    const zhWin = new Window({ url: 'https://touched.page/works/disco-elysium?lang=zh' });
+    try {
+      zhWin.document.write(zhHtml);
+      const zhList = zhWin.document.querySelector('[data-impressions-list]')?.textContent ?? '';
+      expect(zhList).toContain('在废墟与宿醉中拼凑灵魂的侦探诗篇');
+      expect(zhList).not.toContain('A bruised, compassionate novel');
+    } finally {
+      zhWin.happyDOM.close();
+    }
 
     // Filter by ?lang=en
     const enHtml = await (await app.request('/works/disco-elysium?lang=en')).text();
-    expect(enHtml).toContain('A bruised, compassionate novel');
-    expect(enHtml).not.toContain('在废墟与宿醉中拼凑灵魂的侦探诗篇');
+    const enWin = new Window({ url: 'https://touched.page/works/disco-elysium?lang=en' });
+    try {
+      enWin.document.write(enHtml);
+      const enList = enWin.document.querySelector('[data-impressions-list]')?.textContent ?? '';
+      expect(enList).toContain('A bruised, compassionate novel');
+      expect(enList).not.toContain('在废墟与宿醉中拼凑灵魂的侦探诗篇');
+    } finally {
+      enWin.happyDOM.close();
+    }
 
     // Interactive Quick-Mark form POST /works/disco-elysium/mark appends impression immediately
     const markRes = await app.request('/works/disco-elysium/mark', {

@@ -295,7 +295,9 @@ describe('Wave 5 editor merge interactions', () => {
       ui.click('[data-source-split="vndb-source"]');
       await vi.waitFor(() => expect(ui.doc.querySelector('[data-consensus-proposal="prop-split-1"]')).not.toBeNull());
       expect(ui.doc.querySelector('[data-work-consensus-slot]')?.hasAttribute('hidden')).toBe(false);
-      expect(ui.doc.querySelector('[data-consensus-tally]')?.textContent).toContain('赞成 1 · 反对 3');
+      expect(ui.doc.querySelector('[data-consensus-tally]')?.textContent).toContain('支持拆分 1 · 保留合并 3');
+      expect(ui.doc.querySelector('[data-consensus-vote="yes"]')?.textContent).toBe('支持拆分');
+      expect(ui.doc.querySelector('[data-consensus-vote="no"]')?.textContent).toBe('保留合并');
       expect(ui.doc.querySelector('[data-consensus-vote="yes"]')?.getAttribute('aria-pressed')).toBe('true');
       expect(ui.doc.querySelector('[data-consensus-vote="no"]')?.getAttribute('aria-pressed')).toBe('false');
       expect(ui.toast).toHaveBeenCalledWith({ message: '已提交拆分共识投票', tone: 'info' });

@@ -73,7 +73,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
       border-radius: 0; background: transparent; box-shadow: none; min-width: 0;
     }
     .pn-edit-poster-wrap {
-      width: 56px; height: 84px; flex-shrink: 0; border-radius: 7px;
+      width: 76px; height: 114px; flex-shrink: 0; border-radius: 8px;
     }
     .pn-edit-sidebar-info {
       gap: 0.25rem; flex: 1 1 0; min-width: 0; max-width: 100%;

@@ -298,9 +298,10 @@ export function renderWorkEditMergeScript(): string {
         for (const row of rows) {
           const split = row.querySelector('[data-source-split]');
           const unlink = row.querySelector('[data-source-unlink-btn]');
+          const refresh = row.querySelector('[data-source-refresh-btn]');
           const wrap = row.querySelector('.pn-source-row-actions');
           if (rows.length < 2) {
-            if (wrap && !unlink) wrap.remove();
+            if (wrap && !unlink && !refresh) wrap.remove();
             else split?.remove();
           } else if (!split) {
             const actions = wrap || el('div', 'pn-source-row-actions');

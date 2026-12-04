@@ -191,11 +191,14 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
     const sourceMsg = (c.req.query('sourceMsg') ?? '').trim();
     const sourceFeedback = sourceStatus && sourceMsg ? { status: sourceStatus, message: sourceMsg } : undefined;
     const display = await buildDisplayContext({ tierLabels: data.tierLabels, avatars: data.avatars });
+    c.header('Cache-Control', 'private, no-store');
+    const mintedEdgeToken = ctx.catalogEdgeUrl ? ctx.mintCatalogEdgeToken(viewer) : null;
     return c.html(
       renderWorkEditPage({
         display, handle: data.handle, study: data.study, work: data.work, activeTab,
         fromPage: c.req.query('from') || '', referer: c.req.header('referer') || '', requestOrigin: publicOrigin(c),
         saved: c.req.query('saved') === '1', sourceFeedback, workEditGuard: data.workEditGuard,
+        catalogEdgeUrl: ctx.catalogEdgeUrl, catalogEdgeToken: mintedEdgeToken?.token, catalogEdgeTokenExp: mintedEdgeToken?.exp,
         workMergeEnabled: Boolean(repo.mutateWorkMerge), mergeLibraryWorks: merge ? data.mergeLibraryWorks : undefined,
         duplicateDismissedWorkIds: merge?.duplicateDismissedWorkIds, mergeBlockedWorkIds: merge?.lockedWorkIds,
         hasMergeSnapshot: merge?.hasMergeSnapshot, pendingConsensusProposals: merge?.pendingProposals,

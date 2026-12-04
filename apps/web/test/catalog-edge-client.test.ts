@@ -63,7 +63,8 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
         case 'edge.example':
           if (!edgeAvailable || target.pathname === '/v1/igdb/search') return Response.json({}, { status: 503 });
           if (target.pathname === '/v1/keyless/search') {
-            return Response.json({ candidates: [ranobedb], providersUsed: ['ranobedb'], degradedProviders: [], cached: false });
+            const providers = (target.searchParams.get('providers') || '').split(',');
+            return Response.json({ candidates: providers.includes('ranobedb') ? [ranobedb] : [], providersUsed: providers, degradedProviders: [], cached: false });
           }
           return Response.json({
             candidates: target.pathname === '/v1/steam/search' ? [steam] : [bangumi],
@@ -93,11 +94,11 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
     expect(overlaidKeys).toEqual(expect.arrayContaining(['steam:12', 'ranobedb:101', 'bangumi:34']));
 
     const edgeCalls = calls.filter(c => c.url.startsWith('https://edge.example/'));
-    expect(edgeCalls.map(c => new URL(c.url).pathname)).toEqual([
-      '/v1/steam/search', '/v1/igdb/search', '/v1/keyless/search', '/v1/fallback/search',
-    ]);
-    expect(new URL(edgeCalls[2].url).searchParams.get('providers')).toContain('ranobedb');
-    expect(new URL(edgeCalls[3].url).searchParams.get('providers')).toBe('bangumi');
+    expect(edgeCalls.map(c => new URL(c.url).pathname)).toEqual(['/v1/steam/search', '/v1/igdb/search', '/v1/keyless/search', '/v1/keyless/search', '/v1/fallback/search']);
+    const keylessProviders = edgeCalls.filter(c => new URL(c.url).pathname === '/v1/keyless/search').map(c => new URL(c.url).searchParams.get('providers') || '');
+    expect(keylessProviders).toContain('erogamescape');
+    expect(keylessProviders.some(p => p.includes('ranobedb'))).toBe(true);
+    expect(new URL(edgeCalls[4].url).searchParams.get('providers')).toBe('bangumi');
     for (const { url, init } of edgeCalls) {
       expect(new URL(url).searchParams.get('q')).toBe('Test & Game');
       expect(url + JSON.stringify(init)).not.toMatch(/tmdb-byok|books-byok/);

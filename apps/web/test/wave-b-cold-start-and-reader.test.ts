@@ -212,7 +212,7 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       parsed.close();
     }
 
-    // Zero reviews still shows empty quote prompt, and rated viewer does not see 0-rating hint
+    // Zero reviews omits Hero quote (Option C: no defaultLeadQuote filler), and rated viewer does not see 0-rating hint
     const emptyWork: DemoWork = { ...work, id: 'zero-work', ratingCount: 0 };
     const zeroHtml = renderWorkPageHtml({
       display: { locale: 'zh-CN', viewer: null, avatars: {} },
@@ -226,7 +226,8 @@ describe('De-Roughness Wave B — Cold-Start Empty States, Work Detail & Article
       langParam: 'all',
       sort: 'top',
     });
-    expect(zeroHtml).toContain('还没有评价，写下第一条吧');
+    expect(zeroHtml).not.toContain('还没有评价，写下第一条吧');
+    expect(zeroHtml).not.toContain('pn-editorial-quote');
 
     const ratedViewerHtml = renderWorkPageHtml({
       display: { locale: 'zh-CN', viewer: { handle: 'lin', displayName: '林深' }, avatars: {} },

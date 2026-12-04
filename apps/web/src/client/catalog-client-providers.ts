@@ -367,6 +367,8 @@ ${renderCatalogClientExtraProvidersScript()}
       const hasHangul = /[\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F]/.test(q);
       const hasHan = /[\\u4E00-\\u9FFF\\u3400-\\u4DBF]/.test(q);
       const hasKana = /[\\u3040-\\u30FF\\uFF66-\\uFF9F]/.test(q);
+      const hasLatin = /[A-Za-z0-9]/.test(q);
+      const includeEgs = Boolean(q.trim() && (hasKana || hasHan || hasLatin));
       const cjkBookProviders = Array.from(new Set([
         ...(hasHangul ? ['novelpia', 'naverseries'] : []),
         ...(hasHan ? ['weread', 'qidian'] : []),
@@ -377,7 +379,7 @@ ${renderCatalogClientExtraProvidersScript()}
       const byokList = [];
       if ((m === 'all' || m === 'film') && hasTmdb) byokList.push('tmdb');
       if ((m === 'all' || m === 'film') && hasOmdb) byokList.push('omdb');
-      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: ['gog'] };
+      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: includeEgs ? ['erogamescape', 'gog'] : ['gog'] };
       if (m === 'film') return { directFree: ['bangumi', 'anilist'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'], keylessEdgeProviders: ['imdb'] };
       if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist'], directByok: [], edgeProviders: [], keylessEdgeProviders: [...cjkBookProviders, 'ranobedb', 'openlibrary'] };
       if (m === 'audio') return { directFree: ['itunes', 'applepodcasts', 'bangumi'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['musicbrainz'] };
@@ -385,7 +387,7 @@ ${renderCatalogClientExtraProvidersScript()}
         directFree: ['bangumi', 'vndb', 'itunes', 'applepodcasts', 'googlebooks', 'anilist'],
         directByok: byokList,
         edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'],
-        keylessEdgeProviders: [...cjkBookProviders, 'ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz'],
+        keylessEdgeProviders: [...cjkBookProviders, 'ranobedb', 'openlibrary', 'imdb', ...(includeEgs ? ['erogamescape'] : []), 'gog', 'musicbrainz'],
       };
     };
 

@@ -172,7 +172,9 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
           btn.textContent = labelText || voteVal;
           return btn;
         };
-        actions.append(mkBtn('yes', labels.agree), mkBtn('no', labels.oppose));
+        const yesLabel = proposal.kind === 'split' ? (labels.splitAgree || labels.agree) : labels.agree;
+        const noLabel = proposal.kind === 'split' ? (labels.splitKeep || labels.oppose) : labels.oppose;
+        actions.append(mkBtn('yes', yesLabel), mkBtn('no', noLabel));
         row.append(left, actions);
         list.prepend(row);
         updateRowState(row, proposal, labels);

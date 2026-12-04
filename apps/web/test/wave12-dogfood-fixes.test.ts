@@ -297,7 +297,7 @@ describe('Wave 12 Dogfood Fixes — Parallel Per-Provider Fallback, Progressive 
     expect(zhTw.chipsText).toEqual(expect.arrayContaining(['微信讀書', '起點', '成為小說家吧']));
 
     const jpMixed = await runQueryInLocale('ja', '葬送のフリーレン', 'all');
-    expect(jpMixed.keylessProviders).toEqual(['weread', 'qidian', 'bookwalker', 'ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz']);
+    expect(jpMixed.keylessProviders).toEqual(['weread', 'qidian', 'bookwalker', 'erogamescape', 'ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz']);
     expect(jpMixed.keylessProviders.filter(p => p === 'bookwalker')).toHaveLength(1);
     expect(jpMixed.chipsText).toContain('小説家になろう');
 

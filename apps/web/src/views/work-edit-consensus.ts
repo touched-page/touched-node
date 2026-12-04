@@ -37,6 +37,8 @@ function renderConsensusRow(proposal: WorkPendingConsensusProposal): string {
       : `<strong class="pn-consensus-title">${escapeHtml(summaryText)}</strong>`;
   const agreePressed = proposal.viewerVote === 'yes' ? 'true' : 'false';
   const opposePressed = proposal.viewerVote === 'no' ? 'true' : 'false';
+  const yesLabel = proposal.kind === 'split' ? t('consensus.splitAgree') : t('consensus.agree');
+  const noLabel = proposal.kind === 'split' ? t('consensus.splitKeep') : t('consensus.oppose');
 
   return `
     <div class="pn-consensus-row" data-consensus-proposal="${escapeHtml(proposal.id)}" data-consensus-kind="${escapeHtml(proposal.kind)}" data-consensus-status="${escapeHtml(proposal.status)}">
@@ -51,8 +53,8 @@ function renderConsensusRow(proposal: WorkPendingConsensusProposal): string {
         </div>
       </div>
       <div class="pn-consensus-actions" role="group" aria-label="${escapeHtml(summaryText)}">
-        <button type="button" class="tp-btn-outline tp-btn-xs pn-consensus-btn" data-consensus-vote="yes" data-proposal-id="${escapeHtml(proposal.id)}" aria-pressed="${agreePressed}">${escapeHtml(t('consensus.agree'))}</button>
-        <button type="button" class="tp-btn-outline tp-btn-xs pn-consensus-btn" data-consensus-vote="no" data-proposal-id="${escapeHtml(proposal.id)}" aria-pressed="${opposePressed}">${escapeHtml(t('consensus.oppose'))}</button>
+        <button type="button" class="tp-btn-outline tp-btn-xs pn-consensus-btn" data-consensus-vote="yes" data-proposal-id="${escapeHtml(proposal.id)}" aria-pressed="${agreePressed}">${escapeHtml(yesLabel)}</button>
+        <button type="button" class="tp-btn-outline tp-btn-xs pn-consensus-btn" data-consensus-vote="no" data-proposal-id="${escapeHtml(proposal.id)}" aria-pressed="${opposePressed}">${escapeHtml(noLabel)}</button>
       </div>
     </div>`;
 }
@@ -68,6 +70,8 @@ export function renderWorkEditConsensusSlot(options: RenderWorkEditConsensusOpti
     tallySplit: t('consensus.tallySplit'),
     agree: t('consensus.agree'),
     oppose: t('consensus.oppose'),
+    splitAgree: t('consensus.splitAgree'),
+    splitKeep: t('consensus.splitKeep'),
     disputed: t('consensus.disputed'),
     voteRecorded: t('consensus.voteRecorded'),
     voteDisputed: t('consensus.voteDisputed'),
@@ -83,12 +87,14 @@ export function renderWorkEditConsensusSlot(options: RenderWorkEditConsensusOpti
     dirty: t('merge.dirty'),
   };
 
+  const serializedLabels = JSON.stringify(labels).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+
   if (proposals.length === 0) {
-    return `<div class="pn-consensus-slot" data-work-consensus-slot data-base="${escapeHtml(base)}" data-consensus-labels="${escapeHtml(JSON.stringify(labels))}" hidden></div>`;
+    return `<div class="pn-consensus-slot" data-work-consensus-slot data-base="${escapeHtml(base)}" data-consensus-labels="${escapeHtml(serializedLabels)}" hidden></div>`;
   }
 
   return `
-    <div class="pn-consensus-slot" data-work-consensus-slot data-base="${escapeHtml(base)}" data-consensus-labels="${escapeHtml(JSON.stringify(labels))}">
+    <div class="pn-consensus-slot" data-work-consensus-slot data-base="${escapeHtml(base)}" data-consensus-labels="${escapeHtml(serializedLabels)}">
       <div class="pn-edit-consensus-sec" data-work-consensus-section>
         <div class="pn-edit-sec-head pn-edit-sources-head">
           <span class="pn-edit-label">${escapeHtml(t('consensus.sectionTitle'))}</span>

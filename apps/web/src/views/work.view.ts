@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import type { DemoArticle, DemoFootprint, DemoUserState, DemoWork } from '../data.js';
+import { isQualifyingReviewState, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoWork } from '../data.js';
 import type { CommunityWorkTag, ReviewerSocialContext } from '../data/repository.js';
 import { workImageUrl, cleanWorkTitle as cleanTitle, formatRatingCount, formatWorkTitleRef, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
@@ -107,9 +107,10 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
           : 0;
     const effectiveTierBadge = effectiveRatingAvgNum > 0 ? Math.min(5, Math.max(1, Math.round(effectiveRatingAvgNum))) : 0;
     const effectiveRatingSummary = effectiveRatingAvgNum > 0 ? effectiveRatingAvgNum.toFixed(1) : work.ratingAverage;
-    const reviewCount = Math.max(effectiveRatingCount, uniqueReviews.length);
-    const rawLeadReview = uniqueReviews.find(item => item.content?.trim())?.content || '';
-    const leadQuote = splitReviewQuoteAndBody(rawLeadReview).quote || (reviewCount === 0 ? t('defaultLeadQuote') : '');
+    const leadQuote =
+      viewerHandle && viewerWorkState && isQualifyingReviewState(viewerWorkState)
+        ? splitReviewQuoteAndBody(viewerWorkState.summaryNote || '').quote
+        : '';
     const showTasteZeroHint = Boolean(
       viewerHandle && activeSort === 'taste' && vm.viewerRatedCount === 0 && uniqueReviews.length > 0,
     );

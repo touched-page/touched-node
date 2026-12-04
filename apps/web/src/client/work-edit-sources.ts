@@ -2,12 +2,14 @@ import type { ClientScriptConfig } from './index.js';
 import { cfgJs } from './runtime-config.js';
 import { ADULT_WORK_NAMESPACES } from '../utils/nsfw.js';
 import { renderWorkEditCoverPickerScript } from './work-edit-cover-picker.js';
+import { renderWorkEditSourceRefreshScript } from './work-edit-source-refresh.js';
 
 export function renderWorkEditSources(config: ClientScriptConfig): string {
   const srcNamesJs = cfgJs(config, 'TP_CFG.i18nStrings?.sourceNames || {}', config.i18nStrings.sourceNames);
   return `    (() => {
       const adultSourceNs = new Set(${JSON.stringify(ADULT_WORK_NAMESPACES)});
       const unlinkIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+      const refreshIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
       const aliasDelIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const extArrowIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
       const esc = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -44,6 +46,11 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         return '<button type="submit" formaction="' + esc(unlinkAction) + '" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="' + esc(sourceRefId) + '" title="' + esc(unlinkLabel) + '" aria-label="' + esc(unlinkLabel) + '">' + unlinkIcon + '<span class="sr-only">' + esc(unlinkLabel) + '</span></button>';
       };
 
+      const buildRefreshBtnHtml = (section, sourceRefId, sourceUrl) => {
+        const label = section.getAttribute('data-refresh-label') || 'Refresh source metadata';
+        return '<button type="button" class="pn-fp-action-btn tp-source-refresh-btn" data-source-refresh-btn="' + esc(sourceRefId) + '" data-source-url="' + esc(sourceUrl) + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + refreshIcon + '<span class="sr-only">' + esc(label) + '</span></button>';
+      };
+
       const buildSourceRowHtml = (section, sr, canUnlink, meta) => {
         const srcNames = ${srcNamesJs};
         const ns = String(sr.namespace || '').toLowerCase();
@@ -62,6 +69,10 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const coverAttr = /^https:\\/\\//i.test(rawCover) ? ' data-source-cover-url="' + esc(rawCover) + '"' : '';
         const adultNs = adultSourceNs.has(ns);
         const sourceNsfw = adultNs || sr.isNsfw === true;
+        const canRefresh = isVerified && Boolean((section.getAttribute('data-catalog-edge-url') || '').trim()) && href !== '#';
+        const actionsHtml = canRefresh || canUnlink
+          ? '<div class="pn-source-row-actions">' + (canRefresh ? buildRefreshBtnHtml(section, sr.id, href) : '') + (canUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') + '</div>'
+          : '';
         const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
         return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
           '<div class="pn-edit-source-row-left">' +
@@ -71,7 +82,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
               '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="tp-link-muted pn-source-id-link">' + esc(fullRef) + ' ' + extArrowIcon + '</a>' +
             '</div>' +
           '</div>' +
-          (canUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') +
+          actionsHtml +
         '</div>';
       };
 
@@ -87,9 +98,15 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
           const existingBtn = row.querySelector('[data-source-unlink-btn]');
           if (canUnlink && !existingBtn) {
             const refId = row.getAttribute('data-source-ref-id') || '';
-            if (refId) row.insertAdjacentHTML('beforeend', buildUnlinkBtnHtml(section, refId));
+            if (refId) {
+              const wrap = row.querySelector('.pn-source-row-actions');
+              if (wrap) wrap.insertAdjacentHTML('beforeend', buildUnlinkBtnHtml(section, refId));
+              else row.insertAdjacentHTML('beforeend', '<div class="pn-source-row-actions">' + buildUnlinkBtnHtml(section, refId) + '</div>');
+            }
           } else if (!canUnlink && existingBtn) {
+            const wrap = existingBtn.closest('.pn-source-row-actions');
             existingBtn.remove();
+            if (wrap && wrap.children.length === 0) wrap.remove();
           }
         });
 
@@ -440,5 +457,5 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         }
       });
     })();
-${renderWorkEditCoverPickerScript()}`;
+${renderWorkEditCoverPickerScript()}${renderWorkEditSourceRefreshScript()}`;
 }

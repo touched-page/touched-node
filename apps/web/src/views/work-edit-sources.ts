@@ -88,10 +88,15 @@ export interface RenderWorkEditSourcesOptions {
   work: DemoWork;
   feedback?: WorkEditSourceFeedback;
   canMerge?: boolean;
+  catalogEdgeUrl?: string;
+  catalogEdgeToken?: string;
+  catalogEdgeTokenExp?: number;
 }
 
 const UNLINK_ICON_SVG =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const REFRESH_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 const EXT_ARROW_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
 
@@ -105,7 +110,19 @@ function resolveFeedbackTone(status: string): 'success' | 'info' | 'error' {
   return 'error';
 }
 
-function renderSourceRow(handle: string, workId: string, sr: SourceRefWithCover, canUnlink: boolean, canSplit: boolean): string {
+function renderRefreshButton(sr: SourceRefWithCover): string {
+  const refreshLabel = t('sources.refreshBtn');
+  return `<button type="button" class="pn-fp-action-btn tp-source-refresh-btn" data-source-refresh-btn="${escapeHtml(sr.id)}" data-source-url="${escapeHtml(sr.canonicalUrl)}" title="${escapeHtml(refreshLabel)}" aria-label="${escapeHtml(refreshLabel)}">${REFRESH_ICON_SVG}<span class="sr-only">${escapeHtml(refreshLabel)}</span></button>`;
+}
+
+function renderSourceRow(
+  handle: string,
+  workId: string,
+  sr: SourceRefWithCover,
+  canUnlink: boolean,
+  canSplit: boolean,
+  hasEdgeUrl: boolean,
+): string {
   const ns = sr.namespace.toLowerCase();
   const pName = getSourcePlatformName(ns, sr.canonicalUrl) || sr.label || sr.namespace;
   const verified = isVerifiedSourceRef(sr);
@@ -114,6 +131,8 @@ function renderSourceRow(handle: string, workId: string, sr: SourceRefWithCover,
   const sourceNsfw = adultNs || sr.isNsfw === true;
   const unlinkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(workId)}/sources/${encodeURIComponent(sr.id)}/delete`;
   const unlinkLabel = t('sources.unlinkBtn');
+  const unlinkBtnHtml = `<button type="submit" formaction="${escapeHtml(unlinkAction)}" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="${escapeHtml(sr.id)}" title="${escapeHtml(unlinkLabel)}" aria-label="${escapeHtml(unlinkLabel)}">${UNLINK_ICON_SVG}<span class="sr-only">${escapeHtml(unlinkLabel)}</span></button>`;
+  const canRefresh = verified && hasEdgeUrl;
   const personalBadgeHtml = verified
     ? ''
     : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
@@ -126,13 +145,11 @@ function renderSourceRow(handle: string, workId: string, sr: SourceRefWithCover,
           <a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="tp-link-muted pn-source-id-link">${escapeHtml(sr.namespace)}:${escapeHtml(sr.externalId)} ${EXT_ARROW_SVG}</a>
         </div>
       </div>
-      ${canUnlink ? `<div class="pn-source-row-actions">
-      ${canSplit ? renderSplitButton(sr.id) : ''}
       ${
-        canUnlink
-          ? `<button type="submit" formaction="${escapeHtml(unlinkAction)}" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="${escapeHtml(sr.id)}" title="${escapeHtml(unlinkLabel)}" aria-label="${escapeHtml(unlinkLabel)}">${UNLINK_ICON_SVG}<span class="sr-only">${escapeHtml(unlinkLabel)}</span></button>`
+        canRefresh || canSplit || canUnlink
+          ? `<div class="pn-source-row-actions">${canSplit ? renderSplitButton(sr.id) : ''}${canRefresh ? renderRefreshButton(sr) : ''}${canUnlink ? unlinkBtnHtml : ''}</div>`
           : ''
-      }</div>` : ''}
+      }
     </div>`;
 }
 
@@ -141,11 +158,40 @@ function renderSplitButton(sourceRefId = ''): string {
 }
 
 export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptions): string {
-  const { handle, work, feedback, canMerge } = options;
+  const { handle, work, feedback, canMerge, catalogEdgeUrl, catalogEdgeToken, catalogEdgeTokenExp } = options;
   const linkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/sources`;
+  const edgeUrl = (catalogEdgeUrl || '').trim();
+  const hasEdgeUrl = Boolean(edgeUrl);
   const canUnlink = work.sourceRefs.length > 1;
+  const canSplit = canUnlink && Boolean(canMerge);
   const hasFeedback = Boolean(feedback && feedback.message.trim());
   const tone = feedback ? resolveFeedbackTone(feedback.status) : '';
+  const refreshAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/refresh-source`;
+  const refreshFieldLabels = {
+    primaryTitle: t('sources.fieldPrimaryTitle'),
+    category: t('sources.fieldCategory'),
+    subtype: t('sources.fieldSubtype'),
+    creatorText: t('sources.fieldCreator'),
+    releaseYear: t('sources.fieldReleaseYear'),
+    coverUrl: t('sources.fieldCover'),
+    backdropUrl: t('sources.fieldBackdrop'),
+    titlesI18n: t('sources.fieldAliases'),
+  };
+  const edgeRefreshAttrs = hasEdgeUrl
+    ? `
+      data-catalog-edge-url="${escapeHtml(edgeUrl)}"${catalogEdgeToken ? `
+      data-catalog-edge-token="${escapeHtml(catalogEdgeToken)}"` : ''}${catalogEdgeTokenExp ? `
+      data-catalog-edge-token-exp="${escapeHtml(String(catalogEdgeTokenExp))}"` : ''}
+      data-catalog-token-endpoint="/works/catalog-token"
+      data-refresh-action="${escapeHtml(refreshAction)}"
+      data-refresh-label="${escapeHtml(t('sources.refreshBtn'))}"
+      data-refreshing-label="${escapeHtml(t('sources.refreshing'))}"
+      data-refresh-updated-tpl="${escapeHtml(t('sources.refreshUpdated'))}"
+      data-refresh-up-to-date="${escapeHtml(t('sources.refreshUpToDate'))}"
+      data-refresh-failed="${escapeHtml(t('sources.refreshFailed'))}"
+      data-refresh-field-sep="${escapeHtml(t('sources.fieldSep'))}"
+      data-refresh-field-labels="${escapeHtml(JSON.stringify(refreshFieldLabels))}"`
+    : '';
 
   return `
     <div class="pn-edit-sources-sec"
@@ -162,13 +208,13 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-personal-link-badge="${escapeHtml(t('sources.personalLinkBadge'))}"
       data-personal-link-hint="${escapeHtml(t('sources.personalLinkHint'))}"
       data-cover-picker-label="${escapeHtml(t('workEdit.sourceCoversLabel'))}"
-      data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}">
+      data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}"${edgeRefreshAttrs}>
       <div class="pn-edit-sec-head pn-edit-sources-head">
         <span class="pn-edit-label">${t('sources.sectionTitle')}</span>
         <span class="badge-mono pn-sources-count" data-sources-count>${work.sourceRefs.length}</span>
       </div>
       <div class="pn-edit-sources-list" data-work-sources-list>
-        ${(work.sourceRefs as readonly SourceRefWithCover[]).map((sr) => renderSourceRow(handle, work.id, sr, canUnlink, Boolean(canMerge))).join('')}
+        ${(work.sourceRefs as readonly SourceRefWithCover[]).map((sr) => renderSourceRow(handle, work.id, sr, canUnlink, canSplit, hasEdgeUrl)).join('')}
       </div>
       <div class="pn-source-link-composer">
         <input type="text" name="sourceInput" class="pn-edit-input" data-source-link-input autocomplete="off" placeholder="${escapeHtml(t('sources.inputPlaceholder'))}" aria-label="${escapeHtml(t('sources.sectionTitle'))}" />

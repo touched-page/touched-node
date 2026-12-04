@@ -77,6 +77,9 @@ export interface WorkEditorEditOptions {
   pendingConsensusProposals?: readonly WorkPendingConsensusProposal[];
   mergeLibraryWorks?: readonly DemoWork[];
   mergeLibraryStates?: readonly DemoUserState[];
+  catalogEdgeUrl?: string;
+  catalogEdgeToken?: string;
+  catalogEdgeTokenExp?: number;
 }
 
 export interface WorkEditorCreateOptions {
@@ -417,7 +420,15 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               blocked: opts.mergeBlockedWorkIds, hasSnapshot: opts.hasMergeSnapshot,
               active: normalizedTab === 'media', tierLabel: getStudyTierLabel,
             }) : ''}
-            ${renderWorkEditSourcesSection({ handle, work, feedback: opts.sourceFeedback, canMerge })}
+            ${renderWorkEditSourcesSection({
+              handle,
+              work,
+              feedback: opts.sourceFeedback,
+              canMerge,
+              catalogEdgeUrl: opts.catalogEdgeUrl,
+              catalogEdgeToken: opts.catalogEdgeToken,
+              catalogEdgeTokenExp: opts.catalogEdgeTokenExp,
+            })}
             ${canMerge ? renderWorkEditConsensusSlot({ handle, workId: work.id, proposals: opts.pendingConsensusProposals }) : ''}
           </section>
 
