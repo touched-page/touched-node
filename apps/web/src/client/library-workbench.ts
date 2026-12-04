@@ -53,6 +53,10 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         const unit = countEl.getAttribute('data-unit') || '';
         countEl.textContent = unit ? (selectedCards.length + ' ' + unit) : String(selectedCards.length);
       }
+      const tabCountEl = form.querySelector('[data-topic-tab-count]');
+      if (tabCountEl) {
+        tabCountEl.textContent = String(selectedCards.length);
+      }
       const collageEl = form.querySelector('[data-topic-collage]');
       if (collageEl) {
         let slotsHtml = '';

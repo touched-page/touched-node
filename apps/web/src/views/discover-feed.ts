@@ -327,9 +327,50 @@ export function renderFollowingPeopleRailCard(opts: {
 
   return `<section class="study-card tp-discover-following-card" data-following-people-card${visible ? '' : ' hidden'} aria-label="${escapeHtml(t('feed.followingCardTitle'))}">
     <div class="tp-rail-head">
-      <h2 class="serif-heading tp-discover-rail-title">${escapeHtml(t('feed.followingCardTitle'))} <span class="tp-rail-count">(${Math.max(followingCount, people.length)})</span></h2>
-      <a href="/@${escapeHtml(viewerHandle)}?tab=me&amp;dialog=following" class="tp-rail-manage-link">${escapeHtml(t('feed.manageFollowing'))} →</a>
+      <h2 class="serif-heading tp-discover-rail-title">${escapeHtml(t('feed.followingCardTitle'))} <span class="tp-rail-count">(<span data-discover-following-count>${Math.max(followingCount, people.length)}</span>)</span></h2>
+      <a href="/@${escapeHtml(viewerHandle)}?dialog=following" class="tp-rail-manage-link" data-open-follow-dialog="following" data-discover-manage-following data-no-soft-nav>${escapeHtml(t('feed.manageFollowing'))}</a>
     </div>
     <div class="tp-rail-people-list">${rowsHtml}</div>
   </section>`;
+}
+
+export function renderFollowingPeopleDialog(opts: {
+  people: DiscoverFollowingPerson[];
+  followingCount: number;
+  viewerHandle: string | null;
+}): string {
+  const { people, followingCount, viewerHandle } = opts;
+  if (!viewerHandle || people.length === 0) return '';
+  const totalCount = Math.max(followingCount, people.length);
+  const listHtml = people
+    .map(person => {
+      const fullName = localizedPersonName(person.displayName, person.handle);
+      const displayName = cleanPersonName(fullName);
+      return `<div class="np-follow-user" data-follow-row="${escapeHtml(person.handle)}">
+        <a href="/@${escapeHtml(person.handle)}" class="np-follow-avatar-link" style="text-decoration:none;flex-shrink:0;" aria-hidden="true">${renderUserAvatarHtml({ handle: person.handle, name: displayName, avatarUrl: person.avatarUrl, className: 'author-avatar np-follow-avatar' })}</a>
+        <div class="np-follow-user-copy">
+          <div class="np-follow-user-head">
+            <a href="/@${escapeHtml(person.handle)}" class="np-follow-user-name"><strong>${escapeHtml(displayName)}</strong>${displayName !== fullName ? `<span class="sr-only"> ${escapeHtml(fullName)}</span>` : ''} <span class="np-profile-handle np-follow-user-handle">@${escapeHtml(person.handle)}</span></a>
+          </div>
+          ${person.bio ? `<p class="np-follow-user-bio">${escapeHtml(person.bio)}</p>` : ''}
+        </div>
+        ${viewerHandle !== person.handle ? `<form method="POST" action="/@${escapeHtml(person.handle)}/follow" class="tp-follow-ajax-form" data-follow-ajax-form data-target-handle="${escapeHtml(person.handle)}" data-target-name="${escapeHtml(displayName)}"><button type="submit" class="pill tp-follow-btn is-following" data-follow-toggle-btn data-target-handle="${escapeHtml(person.handle)}" data-target-name="${escapeHtml(displayName)}" data-following="true" data-follow-back="false" data-unfollow-label="${escapeHtml(t('social.unfollow'))}" aria-pressed="true"><span class="tp-follow-btn-text" data-follow-btn-text>${escapeHtml(t('following2'))}</span></button></form>` : ''}
+      </div>`;
+    })
+    .join('');
+
+  return `<dialog id="np-follow-dialog" class="pn-mob-dialog np-follow-dialog" data-discover-following-dialog aria-labelledby="np-follow-dialog-title">
+    <div class="pn-sheet-grabber" aria-hidden="true"></div>
+    <div class="np-follow-dialog-head">
+      <div class="np-follow-dialog-tabs">
+        <h2 id="np-follow-dialog-title" class="sr-only">${escapeHtml(t('feed.followingCardTitle'))}</h2>
+        <span class="pill is-active" data-follow-tab="following">${escapeHtml(t('profile.followingCount'))} <span class="badge-mono" data-discover-following-count>${totalCount}</span></span>
+      </div>
+      <form method="dialog"><button type="submit" class="tp-close-btn np-follow-close-btn" aria-label="${escapeHtml(t('common.close'))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></form>
+    </div>
+    <section data-follow-panel="following" aria-labelledby="np-following-title">
+      <h3 id="np-following-title" class="sr-only">${escapeHtml(t('profile.followingCount'))}</h3>
+      <div class="np-follow-list">${listHtml}</div>
+    </section>
+  </dialog>`;
 }

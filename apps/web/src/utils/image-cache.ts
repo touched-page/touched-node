@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Context } from 'hono';
+import { isVerifiedImageHostUrl } from '@touched/shared';
 import { extractClientIp, parsePositiveIntEnv, SlidingWindowRateLimiter } from './rate-limit.js';
 
 export interface ImageCacheOptions { dir?: string; ttlMs?: number; maxBytes?: number; maxEntries?: number; maxItemBytes?: number }
@@ -10,6 +11,111 @@ export interface CachedImageEntry { meta: CachedImageMeta; body: Buffer }
 
 const CACHE_CONTROL_VALUE = 'public, max-age=604800, immutable';
 const META_SUFFIX = '.meta.json';
+const TRANSIENT_UPSTREAM_STATUSES = new Set([500, 502, 503, 504, 520, 521, 522, 523, 524]);
+const GENERIC_BINARY_MIMES = new Set(['', 'application/octet-stream', 'binary/octet-stream', 'application/binary']);
+const EXPLICIT_NON_IMAGE_MIMES = new Set([
+  'text/html',
+  'application/xhtml+xml',
+  'application/json',
+  'text/xml',
+  'application/xml',
+  'image/svg+xml',
+  'text/javascript',
+  'application/javascript',
+]);
+
+function matchesFourCc(buf: Uint8Array, offset: number, code: string): boolean {
+  return (
+    offset + 4 <= buf.length &&
+    buf[offset] === code.charCodeAt(0) &&
+    buf[offset + 1] === code.charCodeAt(1) &&
+    buf[offset + 2] === code.charCodeAt(2) &&
+    buf[offset + 3] === code.charCodeAt(3)
+  );
+}
+
+/**
+ * Sniff real raster image magic bytes for upstream CDNs (e.g. Novelpia `.file`
+ * served as `application/octet-stream`). Rejects HTML, JSON, SVG, XML, and text.
+ */
+export function sniffImageContentType(buf: Uint8Array): string | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (buf.length >= 12 && matchesFourCc(buf, 0, 'RIFF') && matchesFourCc(buf, 8, 'WEBP')) {
+    return 'image/webp';
+  }
+  if (
+    buf.length >= 6 &&
+    buf[0] === 0x47 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x38 &&
+    (buf[4] === 0x37 || buf[4] === 0x39) &&
+    buf[5] === 0x61
+  ) {
+    return 'image/gif';
+  }
+  if (buf.length >= 12 && matchesFourCc(buf, 4, 'ftyp')) {
+    if (matchesFourCc(buf, 8, 'avif') || matchesFourCc(buf, 8, 'avis')) return 'image/avif';
+    const boxSize = ((buf[0]! << 24) | (buf[1]! << 16) | (buf[2]! << 8) | buf[3]!) >>> 0;
+    const scanEnd = Math.min(buf.length, boxSize >= 16 ? boxSize : 64, 64);
+    for (let offset = 16; offset + 4 <= scanEnd; offset += 4) {
+      if (matchesFourCc(buf, offset, 'avif') || matchesFourCc(buf, offset, 'avis')) return 'image/avif';
+    }
+  }
+  return null;
+}
+
+function normalizeMimeType(raw: string | null): string {
+  return (raw ?? '').split(';')[0]!.trim().toLowerCase();
+}
+
+function shouldSniffImagePayload(url: string, mime: string): boolean {
+  if (EXPLICIT_NON_IMAGE_MIMES.has(mime)) return false;
+  if (GENERIC_BINARY_MIMES.has(mime)) return true;
+  return isVerifiedImageHostUrl(url);
+}
+
+function isDeterministicFetchRejection(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return msg.includes('地址不可访问') || msg.includes('无效跳转') || msg.includes('跳转过多');
+}
+
+async function fetchUpstreamImageWithRetry(
+  fetchPublic: (url: string) => Promise<Response>,
+  url: string,
+  retryDelayMs: number,
+): Promise<Response> {
+  const waitRetry = () => (retryDelayMs > 0 ? new Promise<void>(r => setTimeout(r, retryDelayMs)) : Promise.resolve());
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchPublic(url);
+      if (response.ok || attempt === 1 || !TRANSIENT_UPSTREAM_STATUSES.has(response.status)) {
+        return response;
+      }
+      await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
+      await waitRetry();
+    } catch (error) {
+      if (attempt === 1 || isDeterministicFetchRejection(error)) throw error;
+      await waitRetry();
+    }
+  }
+  return fetchPublic(url);
+}
 
 function isEnoent(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'ENOENT';
@@ -200,8 +306,10 @@ export function createImageProxyHandler(deps: {
   cacheOptions?: ImageCacheOptions;
   rateLimiter?: SlidingWindowRateLimiter;
   rateLimit?: { limit: number; windowMs: number; trustProxy?: boolean };
+  retryDelayMs?: number;
 }): (c: Context) => Promise<Response> {
   const cache = deps.cache ?? new DiskImageCache(deps.cacheOptions);
+  const retryDelayMs = deps.retryDelayMs ?? (process.env.VITEST === 'true' ? 0 : 150);
   const limit = deps.rateLimit?.limit ?? parsePositiveIntEnv('TOUCHED_RATE_LIMIT_IMAGE_PROXY_MAX', 240);
   const limiter = deps.rateLimiter ?? (limit > 0 ? new SlidingWindowRateLimiter({ limit, windowMs: deps.rateLimit?.windowMs ?? 60_000 }) : null);
 
@@ -236,23 +344,40 @@ export function createImageProxyHandler(deps: {
         : buildImageResponse(hit.body, 200, hit.meta.etag, 'HIT', hit.meta.contentType, rateHeaders);
     }
     try {
-      const response = await deps.fetchPublic(url);
+      const response = await fetchUpstreamImageWithRetry(deps.fetchPublic, url, retryDelayMs);
       if (!response.ok) {
         await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
         console.warn('[touched.page] Image upstream status:', response.status);
         return c.json({ error: 'Image unavailable' }, 502);
       }
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.toLowerCase().startsWith('image/')) {
+      const rawContentType = response.headers.get('content-type') || '';
+      const mime = normalizeMimeType(rawContentType);
+      const isDirectImage = mime.startsWith('image/') && mime !== 'image/svg+xml';
+      const needsSniff = !isDirectImage;
+      if (needsSniff && !shouldSniffImagePayload(url, mime)) {
         await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
         return c.json({ error: 'Not an image' }, 400);
       }
+      if (needsSniff) {
+        const declaredLen = Number(response.headers.get('content-length') || '0');
+        if (Number.isFinite(declaredLen) && declaredLen > cache.maxItemBytes) {
+          await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
+          return c.json({ error: 'Not an image' }, 400);
+        }
+      }
       const buf = Buffer.from(await response.arrayBuffer());
+      let resolvedContentType = rawContentType;
+      if (needsSniff) {
+        if (buf.byteLength > cache.maxItemBytes) return c.json({ error: 'Not an image' }, 400);
+        const sniffed = sniffImageContentType(buf);
+        if (!sniffed) return c.json({ error: 'Not an image' }, 400);
+        resolvedContentType = sniffed;
+      }
       let etag = computeEtag(buf);
-      try { etag = (await cache.set(url, buf, contentType)).etag; } catch (error) { console.warn('[touched.page] Image cache write failed:', error); }
+      try { etag = (await cache.set(url, buf, resolvedContentType)).etag; } catch (error) { console.warn('[touched.page] Image cache write failed:', error); }
       return matchesIfNoneMatch(ifNoneMatch, etag)
         ? buildImageResponse(null, 304, etag, 'MISS', undefined, rateHeaders)
-        : buildImageResponse(buf, 200, etag, 'MISS', contentType, rateHeaders);
+        : buildImageResponse(buf, 200, etag, 'MISS', resolvedContentType, rateHeaders);
     } catch (error) {
       console.warn('[touched.page] Image proxy failed:', error);
       return c.json({ error: 'Image unavailable' }, 502);

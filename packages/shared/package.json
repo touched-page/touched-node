@@ -12,6 +12,7 @@
     "./limits": "./src/limits.ts",
     "./badge-schema": "./src/badge-schema.ts",
     "./verified-sources": "./src/verified-sources.ts",
+    "./verified-image-hosts": "./src/verified-image-hosts.ts",
     "./media-policy": "./src/media-policy.ts",
     "./catalog-protocol": "./src/catalog-protocol.ts",
     "./protocol": "./src/protocol.ts",

@@ -1,5 +1,16 @@
 import { renderPosterCanvasHelpersScript } from './poster-canvas-helpers.js';
 
+export const POSTER_MOBILE_BREAKPOINT_PX = 768;
+
+/**
+ * Matches `/t/:topicId` Tier Wall responsive grid parity:
+ * 3 columns on mobile (`<= 768px`) and 4 columns on desktop (`> 768px`).
+ */
+export function resolvePosterColumns(viewportWidth?: number): 3 | 4 {
+  const vw = typeof viewportWidth === 'number' && Number.isFinite(viewportWidth) ? viewportWidth : 1024;
+  return vw <= POSTER_MOBILE_BREAKPOINT_PX ? 3 : 4;
+}
+
 /**
  * Single-Canvas WYSIWYG Gallery Pill Tier Wall renderer for `/@:handle/poster`.
  * Renders at 1080px logical width @ 2x Retina DPI (2160px PNG) directly from
@@ -7,28 +18,47 @@ import { renderPosterCanvasHelpersScript } from './poster-canvas-helpers.js';
  */
 export function renderPosterCanvasRendererScript(): string {
   return `${renderPosterCanvasHelpersScript()}
-    const computePosterLayout = (visibleRows, titleLineCount) => {
-      const PAD_X = 60;
+    const resolvePosterCols = (viewportWidth) => {
+      const vw = typeof viewportWidth === 'number' && Number.isFinite(viewportWidth)
+        ? viewportWidth
+        : (typeof window !== 'undefined' && Number.isFinite(window.innerWidth) ? window.innerWidth : 1024);
+      return vw <= ${POSTER_MOBILE_BREAKPOINT_PX} ? 3 : 4;
+    };
+
+    const computePosterLayout = (visibleRows, titleLineCount, cols) => {
+      const COLS = cols === 3 || cols === 4 ? cols : resolvePosterCols();
+      const isCompact = COLS === 3;
+      const PAD_X = isCompact ? 48 : 60;
       const CONTENT_W = POSTER_LOGICAL_W - PAD_X * 2;
-      const COLS = 4;
-      const COL_GAP = 24;
+      const COL_GAP = isCompact ? 28 : 24;
       const CARD_W = (CONTENT_W - COL_GAP * (COLS - 1)) / COLS;
       const CARD_H = Math.round((CARD_W * 3) / 2);
-      const TITLE_BLOCK_H = 62;
-      const GRID_ROW_GAP = 20;
-      const TIER_HEAD_H = 38;
-      const TIER_HEAD_GAP = 20;
-      const TIER_SECTION_GAP = 36;
-      const extraTitleH = Math.max(0, (titleLineCount || 1) - 1) * 46;
-      const HEADER_H = 176 + extraTitleH;
-      const FOOTER_H = 74;
+      const CARD_RADIUS = isCompact ? 16 : 12;
+      const TITLE_BLOCK_H = isCompact ? 74 : 62;
+      const TITLE_FONT_SIZE = isCompact ? 24 : 19;
+      const TITLE_LINE1_Y = isCompact ? 34 : 28;
+      const TITLE_LINE2_Y = isCompact ? 66 : 54;
+      const GRID_ROW_GAP = isCompact ? 26 : 20;
+      const TIER_HEAD_H = isCompact ? 42 : 38;
+      const TIER_HEAD_GAP = isCompact ? 22 : 20;
+      const TIER_SECTION_GAP = isCompact ? 40 : 36;
+      const HEADER_TITLE_SIZE = isCompact ? 40 : 36;
+      const HEADER_TITLE_STEP = isCompact ? 50 : 46;
+      const SUBTITLE_SIZE = isCompact ? 21 : 19;
+      const PILL_H = isCompact ? 40 : 36;
+      const PILL_FONT_SIZE = isCompact ? 21 : 19;
+      const COUNT_FONT_SIZE = isCompact ? 20 : 18;
+      const WATERMARK_SIZE = isCompact ? 20 : 18;
+      const extraTitleH = Math.max(0, (titleLineCount || 1) - 1) * HEADER_TITLE_STEP;
+      const HEADER_H = (isCompact ? 184 : 176) + extraTitleH;
+      const FOOTER_H = isCompact ? 78 : 74;
 
       let cursorY = HEADER_H;
       const positionedRows = visibleRows.map((row, rIdx) => {
         const gridRows = Math.max(1, Math.ceil(row.items.length / COLS));
         const gridH = gridRows * (CARD_H + TITLE_BLOCK_H) + (gridRows - 1) * GRID_ROW_GAP;
         const sectionY = cursorY;
-        cursorY += TIER_HEAD_H + TIER_HEAD_GAP + gridH + (rIdx < visibleRows.length - 1 ? TIER_SECTION_GAP : 32);
+        cursorY += TIER_HEAD_H + TIER_HEAD_GAP + gridH + (rIdx < visibleRows.length - 1 ? TIER_SECTION_GAP : 34);
         return { ...row, y: sectionY, gridRows };
       });
       if (!positionedRows.length) {
@@ -36,21 +66,26 @@ export function renderPosterCanvasRendererScript(): string {
       }
       const logicalH = cursorY + FOOTER_H;
       return {
-        PAD_X, CONTENT_W, COLS, COL_GAP, CARD_W, CARD_H,
-        TITLE_BLOCK_H, GRID_ROW_GAP, TIER_HEAD_H, TIER_HEAD_GAP,
+        PAD_X, CONTENT_W, COLS, COL_GAP, CARD_W, CARD_H, CARD_RADIUS,
+        TITLE_BLOCK_H, TITLE_FONT_SIZE, TITLE_LINE1_Y, TITLE_LINE2_Y,
+        GRID_ROW_GAP, TIER_HEAD_H, TIER_HEAD_GAP,
+        HEADER_TITLE_SIZE, HEADER_TITLE_STEP, SUBTITLE_SIZE,
+        PILL_H, PILL_FONT_SIZE, COUNT_FONT_SIZE, WATERMARK_SIZE,
         HEADER_H, FOOTER_H, extraTitleH, logicalH, positionedRows,
       };
     };
 
     const drawPosterToCanvas = (canvas, opts) => {
       const { title, subtitle, watermark, emptyLabel, visibleRows, nsfwMode, palette, coverMap, loading } = opts;
+      const cols = opts.cols === 3 || opts.cols === 4 ? opts.cols : resolvePosterCols();
+      const isCompact = cols === 3;
       const measureCtx = canvas.getContext('2d');
       if (!measureCtx) return false;
-      measureCtx.font = '700 36px ' + palette.fontSans;
-      const headerTitleLines = wrapPosterLines(measureCtx, title || watermark, POSTER_LOGICAL_W - 120, 2);
+      measureCtx.font = '700 ' + (isCompact ? 40 : 36) + 'px ' + palette.fontSans;
+      const headerTitleLines = wrapPosterLines(measureCtx, title || watermark, POSTER_LOGICAL_W - (isCompact ? 96 : 120), 2);
       const titleLines = headerTitleLines.length ? headerTitleLines : [watermark];
 
-      const layout = computePosterLayout(visibleRows, titleLines.length);
+      const layout = computePosterLayout(visibleRows, titleLines.length, cols);
       const rawPixels = POSTER_LOGICAL_W * layout.logicalH;
       const dpr = rawPixels * 4 > POSTER_MAX_PIXELS
         ? Math.max(1, Math.min(2, Math.sqrt(POSTER_MAX_PIXELS / rawPixels)))
@@ -58,6 +93,9 @@ export function renderPosterCanvasRendererScript(): string {
 
       canvas.width = Math.round(POSTER_LOGICAL_W * dpr);
       canvas.height = Math.round(layout.logicalH * dpr);
+      if (typeof canvas.setAttribute === 'function') {
+        canvas.setAttribute('data-poster-rendered-cols', String(layout.COLS));
+      }
       const ctx = canvas.getContext('2d');
       if (!ctx) return false;
       if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -84,21 +122,21 @@ export function renderPosterCanvasRendererScript(): string {
       ctx.textAlign = 'start';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = palette.ink;
-      ctx.font = '700 36px ' + palette.fontSans;
+      ctx.font = '700 ' + layout.HEADER_TITLE_SIZE + 'px ' + palette.fontSans;
       titleLines.forEach((ln, idx) => {
-        ctx.fillText(ln, layout.PAD_X, 90 + idx * 46);
+        ctx.fillText(ln, layout.PAD_X, 90 + idx * layout.HEADER_TITLE_STEP);
       });
 
-      const subY = 126 + layout.extraTitleH;
+      const subY = (isCompact ? 130 : 126) + layout.extraTitleH;
       ctx.fillStyle = palette.inkSecondary;
-      ctx.font = '500 19px ' + palette.fontSans;
+      ctx.font = '500 ' + layout.SUBTITLE_SIZE + 'px ' + palette.fontSans;
       ctx.fillText(truncateSingleLine(ctx, subtitle, layout.CONTENT_W), layout.PAD_X, subY);
 
       ctx.strokeStyle = palette.border;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(layout.PAD_X, 152 + layout.extraTitleH);
-      ctx.lineTo(POSTER_LOGICAL_W - layout.PAD_X, 152 + layout.extraTitleH);
+      ctx.moveTo(layout.PAD_X, (isCompact ? 158 : 152) + layout.extraTitleH);
+      ctx.lineTo(POSTER_LOGICAL_W - layout.PAD_X, (isCompact ? 158 : 152) + layout.extraTitleH);
       ctx.stroke();
 
       let canBlur = false;
@@ -126,15 +164,15 @@ export function renderPosterCanvasRendererScript(): string {
         const isSingleChar = /^[A-Za-z0-9]$/.test(trimmedLabel);
 
         // Sleek Gallery Pill
-        ctx.font = (isSingleChar ? '800 20px ' : '700 19px ') + palette.fontSans;
+        ctx.font = (isSingleChar ? '800 ' : '700 ') + (isSingleChar ? layout.PILL_FONT_SIZE + 1 : layout.PILL_FONT_SIZE) + 'px ' + palette.fontSans;
         const textW = Math.ceil(ctx.measureText(trimmedLabel).width);
         const dotSpace = palette.isLight ? 0 : 15;
-        const pillH = 36;
+        const pillH = layout.PILL_H;
         const pillW = Math.max(palette.isLight ? 68 : 74, textW + 34 + dotSpace);
         const pillX = layout.PAD_X;
         const pillY = row.y + 1;
 
-        traceRoundedRect(ctx, pillX, pillY, pillW, pillH, 9);
+        traceRoundedRect(ctx, pillX, pillY, pillW, pillH, 10);
         if (palette.isLight) {
           ctx.fillStyle = solidColor;
           ctx.fill();
@@ -160,10 +198,10 @@ export function renderPosterCanvasRendererScript(): string {
         // Quiet right-aligned count + connecting hairline
         const countStr = String(row.items.length);
         ctx.fillStyle = palette.inkMuted;
-        ctx.font = '600 18px ' + palette.fontMono;
+        ctx.font = '600 ' + layout.COUNT_FONT_SIZE + 'px ' + palette.fontMono;
         const countW = Math.ceil(ctx.measureText(countStr).width);
         ctx.textAlign = 'right';
-        ctx.fillText(countStr, POSTER_LOGICAL_W - layout.PAD_X, pillY + 25);
+        ctx.fillText(countStr, POSTER_LOGICAL_W - layout.PAD_X, pillY + Math.round(pillH * 0.68));
         ctx.textAlign = 'start';
 
         const ruleStart = pillX + pillW + 16;
@@ -177,7 +215,7 @@ export function renderPosterCanvasRendererScript(): string {
           ctx.stroke();
         }
 
-        // 4-column 2:3 poster grid
+        // Responsive 3-column (mobile) or 4-column (desktop) 2:3 poster grid
         const gridTop = row.y + layout.TIER_HEAD_H + layout.TIER_HEAD_GAP;
         row.items.forEach((item, colIdx) => {
           const cx = layout.PAD_X + (colIdx % layout.COLS) * (layout.CARD_W + layout.COL_GAP);
@@ -189,13 +227,13 @@ export function renderPosterCanvasRendererScript(): string {
           ctx.shadowColor = palette.isLight ? 'rgba(15, 23, 42, 0.11)' : 'rgba(0, 0, 0, 0.42)';
           ctx.shadowBlur = palette.isLight ? 14 : 18;
           ctx.shadowOffsetY = palette.isLight ? 5 : 6;
-          traceRoundedRect(ctx, cx, cy, layout.CARD_W, layout.CARD_H, 12);
+          traceRoundedRect(ctx, cx, cy, layout.CARD_W, layout.CARD_H, layout.CARD_RADIUS);
           ctx.fillStyle = palette.bgInset;
           ctx.fill();
           ctx.restore();
 
           ctx.save();
-          traceRoundedRect(ctx, cx, cy, layout.CARD_W, layout.CARD_H, 12);
+          traceRoundedRect(ctx, cx, cy, layout.CARD_W, layout.CARD_H, layout.CARD_RADIUS);
           ctx.clip();
           ctx.fillStyle = palette.bgInset;
           ctx.fillRect(cx, cy, layout.CARD_W, layout.CARD_H);
@@ -217,14 +255,14 @@ export function renderPosterCanvasRendererScript(): string {
 
           ctx.strokeStyle = palette.posterHairline;
           ctx.lineWidth = 1;
-          traceRoundedRect(ctx, cx + 0.5, cy + 0.5, layout.CARD_W - 1, layout.CARD_H - 1, 12);
+          traceRoundedRect(ctx, cx + 0.5, cy + 0.5, layout.CARD_W - 1, layout.CARD_H - 1, layout.CARD_RADIUS);
           ctx.stroke();
 
           ctx.fillStyle = palette.ink;
-          ctx.font = '600 19px ' + palette.fontSans;
+          ctx.font = '600 ' + layout.TITLE_FONT_SIZE + 'px ' + palette.fontSans;
           const cardTitleLines = wrapPosterLines(ctx, item.cleanTitle, layout.CARD_W - 4, 2);
-          if (cardTitleLines[0]) ctx.fillText(cardTitleLines[0], cx + 2, cy + layout.CARD_H + 28);
-          if (cardTitleLines[1]) ctx.fillText(cardTitleLines[1], cx + 2, cy + layout.CARD_H + 54);
+          if (cardTitleLines[0]) ctx.fillText(cardTitleLines[0], cx + 2, cy + layout.CARD_H + layout.TITLE_LINE1_Y);
+          if (cardTitleLines[1]) ctx.fillText(cardTitleLines[1], cx + 2, cy + layout.CARD_H + layout.TITLE_LINE2_Y);
         });
       });
 
@@ -237,9 +275,9 @@ export function renderPosterCanvasRendererScript(): string {
       ctx.stroke();
 
       ctx.fillStyle = palette.watermark;
-      ctx.font = '500 18px ' + palette.fontMono;
+      ctx.font = '500 ' + layout.WATERMARK_SIZE + 'px ' + palette.fontMono;
       ctx.textAlign = 'right';
-      ctx.fillText(watermark, POSTER_LOGICAL_W - layout.PAD_X, footerY + 42);
+      ctx.fillText(watermark, POSTER_LOGICAL_W - layout.PAD_X, footerY + 44);
       ctx.textAlign = 'start';
       return true;
     };

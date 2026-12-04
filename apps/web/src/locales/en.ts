@@ -452,6 +452,8 @@ export const en: LocaleMessages = {
   "topicEdit.presetSD": "S - D",
   "topicEdit.newBtn": "+ New theme",
   "topicEdit.selectedFilter": "Selected",
+  "topicEdit.tabBasics": "Basics",
+  "topicEdit.tabWorks": "Works",
   "library.emptyTitle": "Your library is empty",
   "library.emptyOwnerHint": "Install the desktop browser extension to capture works from Steam, Douban, Bangumi, VNDB, and more in one click.",
   "library.noWorksFound": "No public works in this library yet",

@@ -189,7 +189,29 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
         } catch (error) { console.warn('[touched.page] Client fallback:', error); }
       }
     };
+    const switchTopicEditMobileTab = (form, targetTab) => {
+      if (!form) return;
+      const next = targetTab === 'works' ? 'works' : 'basics';
+      form.setAttribute('data-topic-mobile-tab', next);
+      form.querySelectorAll('[data-topic-edit-tab]').forEach((btn) => {
+        const active = btn.getAttribute('data-topic-edit-tab') === next;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+    };
     document.addEventListener('keydown', (e) => {
+      const topicTab = e.target && e.target.closest ? e.target.closest('[data-topic-edit-tablist] [role="tab"][data-topic-edit-tab]') : null;
+      if (topicTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+        const tablist = topicTab.closest('[data-topic-edit-tablist]') || document;
+        const list = Array.from(tablist.querySelectorAll('[role="tab"][data-topic-edit-tab]'));
+        const idx = list.indexOf(topicTab);
+        if (idx >= 0 && list.length) {
+          e.preventDefault();
+          const next = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+          list[next].focus(); list[next].click();
+        }
+        return;
+      }
       const tab = e.target && e.target.closest ? e.target.closest('[data-work-edit-tablist] [role="tab"][data-work-edit-tab], .pn-edit-card-bar [role="tab"][data-work-edit-tab]') : null;
       if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
       const tablist = tab.closest('[data-work-edit-tablist], .pn-edit-card-bar') || document;
@@ -328,6 +350,21 @@ export function renderLibraryWorkbenchFilters(config: ClientScriptConfig): strin
         const searchIn = document.querySelector('[data-pn-search]');
         if (searchIn) { searchIn.value = ''; applyLibraryFilters(); }
         return;
+      }
+      const topicTabBtn = e.target.closest('[data-topic-edit-tab]');
+      if (topicTabBtn) {
+        e.preventDefault();
+        const form = topicTabBtn.closest('[data-topic-edit-form]') || document.querySelector('[data-topic-edit-form]');
+        switchTopicEditMobileTab(form, topicTabBtn.getAttribute('data-topic-edit-tab') || 'basics');
+        return;
+      }
+      const topicSaveBtn = e.target.closest('[data-topic-edit-form] button[type="submit"]:not([formnovalidate])');
+      if (topicSaveBtn) {
+        const form = topicSaveBtn.closest('[data-topic-edit-form]');
+        const titleIn = form ? form.querySelector('input[name="title"]') : null;
+        if (form && titleIn && !String(titleIn.value || '').trim()) {
+          switchTopicEditMobileTab(form, 'basics');
+        }
       }
       const topicFilterBtn = e.target.closest('[data-topic-work-filter]');
       if (topicFilterBtn) {

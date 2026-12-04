@@ -452,6 +452,8 @@ export const ja: LocaleMessages = {
   "topicEdit.presetSD": "S - D",
   "topicEdit.newBtn": "+ 新規テーマ",
   "topicEdit.selectedFilter": "選択中",
+  "topicEdit.tabBasics": "基本情報",
+  "topicEdit.tabWorks": "作品選択",
   "library.emptyTitle": "ライブラリはまだ空です",
   "library.emptyOwnerHint": "デスクトップ拡張機能をインストールすると、Steam・豆瓣・Bangumi・VNDBからワンクリックで作品を取り込めます。",
   "library.noWorksFound": "公開されている作品はまだありません",

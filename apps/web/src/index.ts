@@ -117,6 +117,7 @@ export {
   type PosterTopicPayloadItem,
   type PosterWorkPayloadItem,
 } from './utils/poster-data.js';
+export { POSTER_MOBILE_BREAKPOINT_PX, resolvePosterColumns } from './client/poster-canvas.js';
 export { collectInlineWorkCardKeys, extractWorkKeyFromCardUrl, resolveWorkForCard } from './utils/work-card-match.js';
 export { normalizeDateIso, calcReadingMinutes, networkErrorText } from './persistence-rss.js';
 export {
@@ -273,6 +274,7 @@ export {
   DiskImageCache,
   createImageProxyHandler,
   matchesIfNoneMatch,
+  sniffImageContentType,
   type ImageCacheOptions,
   type CachedImageMeta,
   type CachedImageEntry,

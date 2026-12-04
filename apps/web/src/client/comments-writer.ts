@@ -63,6 +63,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         const tab = followDialogBtn.getAttribute('data-open-follow-dialog') || 'following';
         const dialog = document.getElementById('np-follow-dialog');
         if (dialog) {
+          e.preventDefault();
           dialog.querySelectorAll('[data-follow-panel]').forEach((panel) => {
             panel.style.display = panel.getAttribute('data-follow-panel') === tab ? '' : 'none';
           });

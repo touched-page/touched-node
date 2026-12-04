@@ -16,6 +16,21 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
     let posterThemeObserver = null;
     let posterManualTheme = '';
     let posterLastSnapshot = null;
+    let posterLastCols = 0;
+    let posterRafId = 0;
+    let posterRafIsTimeout = false;
+    let posterFlushDraw = null;
+
+    const cancelScheduledPosterRaf = () => {
+      if (!posterRafId) return;
+      if (posterRafIsTimeout) {
+        clearTimeout(posterRafId);
+      } else if (typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(posterRafId);
+      }
+      posterRafId = 0;
+      posterRafIsTimeout = false;
+    };
 
     const readPosterStudioPayload = (studio) => {
       if (!studio) return null;
@@ -140,10 +155,13 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       const canvas = studio.querySelector('[data-poster-canvas]');
       const stage = studio.querySelector('[data-poster-stage]');
       const loadingEl = studio.querySelector('[data-poster-loading]');
+      const cols = resolvePosterCols();
+      posterLastCols = cols;
 
       if (canvas) {
         canvas.setAttribute('aria-label', state.title);
         canvas.setAttribute('data-poster-rendered-count', String(state.totalVisible));
+        canvas.setAttribute('data-poster-rendered-cols', String(cols));
         canvas.setAttribute('data-poster-rendered-nsfw-count', String(nsfwItems.length));
         canvas.setAttribute('data-poster-rendered-nsfw-blurred', String(blurredNsfwCount));
         canvas.setAttribute('data-poster-rendered-theme', themeName);
@@ -153,6 +171,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
 
       posterLastSnapshot = {
         ...state,
+        cols,
         themeName,
         nsfwCount: nsfwItems.length,
         blurredNsfwCount,
@@ -160,49 +179,89 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       };
 
       if (!canvas) return Promise.resolve();
+      cancelScheduledPosterRaf();
+      posterFlushDraw = null;
       const seq = ++posterRenderSeq;
-      const palette = readPosterThemePalette(stage, themeName);
       const coverMap = new Map();
       const pendingLoads = [];
+      let remainingCount = 0;
+      let rafScheduled = false;
 
-      allItems.forEach((item) => {
-        const spec = resolvePosterCoverRequest(item);
-        const cached = getCachedPosterCoverState(spec);
-        if (spec && (cached.status === 'uncached' || cached.status === 'loading')) {
-          coverMap.set(item.workId, { status: 'loading', img: null });
-          pendingLoads.push(loadPosterCoverCached(spec).then((img) => {
-            coverMap.set(item.workId, { status: img ? 'loaded' : 'failed', img });
-          }));
-        } else {
-          coverMap.set(item.workId, cached);
-        }
-      });
-
-      const hasPending = pendingLoads.length > 0;
-      if (loadingEl) loadingEl.hidden = !hasPending;
-      drawPosterToCanvas(canvas, {
-        ...state,
-        palette,
-        coverMap,
-        loading: hasPending,
-      });
-
-      if (!hasPending) {
-        posterPendingPromise = Promise.resolve();
-        return posterPendingPromise;
-      }
-
-      const promise = Promise.all(pendingLoads).then(() => {
+      const drawCurrentFrame = (stillLoading) => {
         if (seq !== posterRenderSeq) return;
         const freshTheme = getEffectivePosterTheme();
         const freshPalette = readPosterThemePalette(stage, freshTheme);
         drawPosterToCanvas(canvas, {
           ...state,
+          cols,
           palette: freshPalette,
           coverMap,
-          loading: false,
+          loading: Boolean(stillLoading),
         });
-        if (loadingEl) loadingEl.hidden = true;
+      };
+
+      const scheduleProgressiveRedraw = () => {
+        if (seq !== posterRenderSeq || rafScheduled) return;
+        rafScheduled = true;
+        const run = () => {
+          posterRafId = 0;
+          posterRafIsTimeout = false;
+          rafScheduled = false;
+          drawCurrentFrame(remainingCount > 0);
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          posterRafIsTimeout = false;
+          posterRafId = requestAnimationFrame(run);
+        } else {
+          posterRafIsTimeout = true;
+          posterRafId = setTimeout(run, 0);
+        }
+      };
+
+      allItems.forEach((item) => {
+        const spec = resolvePosterCoverRequest(item);
+        let cached = getCachedPosterCoverState(spec);
+        if (spec && (cached.status === 'uncached' || cached.status === 'loading')) {
+          const loadP = loadPosterCoverCached(spec);
+          cached = getCachedPosterCoverState(spec);
+          if (cached.status === 'loaded' || cached.status === 'failed') {
+            coverMap.set(item.workId, cached);
+          } else {
+            remainingCount += 1;
+            coverMap.set(item.workId, { status: 'loading', img: null });
+            pendingLoads.push(loadP.then((img) => {
+              coverMap.set(item.workId, { status: img ? 'loaded' : 'failed', img });
+              remainingCount = Math.max(0, remainingCount - 1);
+              scheduleProgressiveRedraw();
+            }));
+          }
+        } else {
+          coverMap.set(item.workId, cached);
+        }
+      });
+
+      // Never stall the preview behind a blocking loading overlay: draw immediately
+      // with all instant/cached covers and progressively paint remaining slots on arrival.
+      if (loadingEl) loadingEl.hidden = true;
+      drawCurrentFrame(remainingCount > 0);
+
+      if (!pendingLoads.length) {
+        posterPendingPromise = Promise.resolve();
+        return posterPendingPromise;
+      }
+
+      const flushFinalDraw = () => {
+        if (seq !== posterRenderSeq) return;
+        cancelScheduledPosterRaf();
+        rafScheduled = false;
+        drawCurrentFrame(false);
+      };
+      posterFlushDraw = flushFinalDraw;
+
+      const promise = Promise.all(pendingLoads).then(() => {
+        if (seq !== posterRenderSeq) return;
+        flushFinalDraw();
+        if (posterFlushDraw === flushFinalDraw) posterFlushDraw = null;
       });
       posterPendingPromise = promise;
       return promise;
@@ -215,6 +274,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       dlBtn.disabled = true;
       try {
         await posterPendingPromise;
+        if (typeof posterFlushDraw === 'function') posterFlushDraw();
         const snap = posterLastSnapshot || {};
         const handle = String(snap.handle || studio.getAttribute('data-poster-handle') || 'tier-wall').replace(/^@+/, '');
         const themeTag = getEffectivePosterTheme();
@@ -271,8 +331,13 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         posterManualTheme = '';
         void syncPosterStudio();
       };
+      const onResize = () => {
+        if (!document.querySelector('[data-poster-studio]')) return;
+        if (resolvePosterCols() !== posterLastCols) void syncPosterStudio();
+      };
       if (typeof window !== 'undefined') {
         window.addEventListener('tp:theme-change', onThemeEvent, signal ? { signal } : undefined);
+        window.addEventListener('resize', onResize, signal ? { signal } : undefined);
         window.__tpPosterStudio = {
           renderNow: () => syncPosterStudio(),
           getState: () => posterLastSnapshot,
@@ -281,6 +346,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       }
       if (signal && typeof signal.addEventListener === 'function') {
         signal.addEventListener('abort', () => {
+          cancelScheduledPosterRaf();
           if (posterThemeObserver) {
             try { posterThemeObserver.disconnect(); } catch (error) { console.warn('[touched.page] Poster theme observer abort:', error); }
             posterThemeObserver = null;

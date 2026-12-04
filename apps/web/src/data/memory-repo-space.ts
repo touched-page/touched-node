@@ -261,7 +261,7 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
               }];
             })
             .sort((a, b) => (b.latestActivityAt || '').localeCompare(a.latestActivityAt || ''))
-            .slice(0, 6)
+            .slice(0, 200)
         : [];
 
       // Site-wide public works aggregation across all public user records (never reading single-user study).

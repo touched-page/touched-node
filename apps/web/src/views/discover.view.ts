@@ -20,7 +20,7 @@ import { discoverTabHref, discoverWorkHref } from '../utils/discover-links.js';
 import { buildDiscoverOpenGraph } from '../utils/opengraph.js';
 import { renderPosterCard } from './cards.view.js';
 import { renderWorkCoverBox } from './work-cover.js';
-import { renderFollowingPeopleRailCard } from './discover-feed.js';
+import { renderFollowingPeopleDialog, renderFollowingPeopleRailCard } from './discover-feed.js';
 import { renderDiscoverFeedItemsHtml } from './discover-infinite-cards.js';
 
 export interface DiscoverViewModel {
@@ -245,6 +245,13 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
           visible: effectiveTab === 'following',
         })
       : '';
+    const followingDialogHtml = showFollowingTab
+      ? renderFollowingPeopleDialog({
+          people: followingPeople,
+          followingCount,
+          viewerHandle,
+        })
+      : '';
 
     const externalNodesPanelHtml = showFollowingTab
       ? `<section class="study-card tp-ext-nodes-card is-collapsed" data-external-nodes-panel${effectiveTab === 'following' ? '' : ' hidden'} aria-label="${escapeHtml(t('protocol.extNodesTitle'))}">
@@ -336,7 +343,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
         ${renderWorksRailCard()}
         ${externalNodesPanelHtml}
       </aside>
-      ${viewerMutesScriptHtml}${followedNodesScriptHtml}
+      ${followingDialogHtml}${viewerMutesScriptHtml}${followedNodesScriptHtml}
     </div>`;
 
     const customSpaceTabs: CustomSpaceTabItem[] | undefined = viewerHandle && !showColdEmpty

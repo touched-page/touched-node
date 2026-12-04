@@ -450,6 +450,8 @@ export const zhCN = {
   "topicEdit.presetSD": "S - D",
   "topicEdit.newBtn": "+ 新建主题",
   "topicEdit.selectedFilter": "已选",
+  "topicEdit.tabBasics": "基本信息",
+  "topicEdit.tabWorks": "选择作品",
   "library.emptyTitle": "作品库还是空的",
   "library.emptyOwnerHint": "安装桌面浏览器插件，在 Steam、豆瓣、Bangumi、VNDB 等页面一键收入作品。",
   "library.noWorksFound": "作品库暂无公开作品",

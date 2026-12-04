@@ -452,6 +452,8 @@ export const ko: LocaleMessages = {
   "topicEdit.presetSD": "S - D",
   "topicEdit.newBtn": "+ 새 테마",
   "topicEdit.selectedFilter": "선택됨",
+  "topicEdit.tabBasics": "기본 정보",
+  "topicEdit.tabWorks": "작품 선택",
   "library.emptyTitle": "라이브러리가 아직 비어 있습니다",
   "library.emptyOwnerHint": "데스크톱 브라우저 확장 프로그램을 설치하면 Steam, Douban, Bangumi, VNDB 등에서 원클릭으로 작품을 담을 수 있습니다.",
   "library.noWorksFound": "공개된 작품이 아직 없습니다",

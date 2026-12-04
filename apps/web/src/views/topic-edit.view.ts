@@ -165,10 +165,14 @@ export function renderTopicEditPage(vm: TopicEditViewModel): string {
     <div class="pn-edit-shell">
       <h1 class="sr-only">${topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle')}</h1>
 
-      <form id="pn-topic-edit-form" method="POST" action="${formAction}" class="pn-topic-studio-layout" data-topic-edit-form>
+      <form id="pn-topic-edit-form" method="POST" action="${formAction}" class="pn-topic-studio-layout" data-topic-edit-form data-topic-mobile-tab="basics">
         <input type="hidden" name="returnTo" value="${escapeHtml(backHref)}" />
 
         <header class="pn-topic-card-bar tp-mobile-smart-sticky" data-topic-edit-bar data-mobile-smart-sticky>
+          <div class="pn-topic-card-tabs pn-edit-card-tabs" role="tablist" aria-label="${escapeHtml(topic ? t('topicEdit.editTitle') : t('topicEdit.newTitle'))}" data-topic-edit-tablist>
+            <button type="button" class="pn-edit-card-tab is-active" role="tab" aria-selected="true" data-topic-edit-tab="basics">${escapeHtml(t('topicEdit.tabBasics'))}</button>
+            <button type="button" class="pn-edit-card-tab" role="tab" aria-selected="false" data-topic-edit-tab="works">${escapeHtml(t('topicEdit.tabWorks'))}<span class="pn-topic-tab-count" data-topic-tab-count>${selectedWorks.length}</span></button>
+          </div>
           <div class="pn-topic-card-bar-actions">
             <button type="submit" name="afterSave" value="library" class="tp-btn-solid tp-btn-sm pn-topic-save-only-btn" data-topic-save-only-btn>${t('save')}</button>
             <button type="submit" name="afterSave" value="tiermaker" class="tp-btn-outline tp-btn-sm pn-topic-save-rank-btn" data-topic-save-rank-btn>${t('topicEdit.createAndRank')}</button>

@@ -95,6 +95,16 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
     display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.55rem;
     padding: 0 0 0.72rem; border-bottom: 1px solid var(--tp-border);
   }
+  .pn-topic-card-bar .pn-topic-card-tabs {
+    display: none;
+  }
+  .pn-topic-tab-count {
+    font-family: var(--tp-font-mono); font-size: 0.72rem; font-weight: 600;
+    color: var(--tp-ink-muted); font-variant-numeric: tabular-nums;
+  }
+  .pn-edit-card-tab.is-active .pn-topic-tab-count {
+    color: var(--tp-accent);
+  }
   .pn-topic-card-bar-actions {
     display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; margin-left: auto;
   }
@@ -103,6 +113,10 @@ export const WORKBENCH_TOPICS_INBOX_CSS = `  /* Custom Theme List Curation Studi
   }
   .pn-topic-card-bar-actions .pn-topic-save-only-btn {
     order: 2; height: var(--tp-ctrl-sm, 32px); padding: 0 0.95rem; border-radius: 9px; font-size: 0.8rem; white-space: nowrap;
+  }
+  .pn-topic-card-bar-actions .tp-btn-sm.pn-topic-save-rank-btn,
+  .pn-topic-card-bar-actions .tp-btn-sm.pn-topic-save-only-btn {
+    font-size: 0.8rem;
   }
   .pn-topic-edit-footer {
     grid-column: 2; grid-row: 3;

@@ -199,6 +199,19 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
             });
           }
         };
+        const adjustDiscoverFollowingRail = (isFollowing, delta) => {
+          if (delta) {
+            document.querySelectorAll('[data-discover-following-count]').forEach((el) => {
+              const cur = Number(el.textContent || 0) || 0;
+              el.textContent = String(Math.max(0, cur + delta));
+            });
+          }
+          document.querySelectorAll('[data-following-people-card] [data-following-person]').forEach((row) => {
+            if (row.getAttribute('data-following-person') === targetHandle) {
+              row.hidden = !isFollowing;
+            }
+          });
+        };
         runOptimisticAction({
           label: 'Follow toggle',
           url: '/api/users/' + encodeURIComponent(targetHandle) + '/follow',
@@ -208,7 +221,11 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           commit: (data) => {
             const isFollowing = Boolean(data.following);
             applyFollowUi(isFollowing);
-            if (isFollowing !== prevFollowing) adjustProfileCounts(isFollowing ? 1 : -1);
+            if (isFollowing !== prevFollowing) {
+              const delta = isFollowing ? 1 : -1;
+              adjustProfileCounts(delta);
+              adjustDiscoverFollowingRail(isFollowing, delta);
+            }
           },
           rollback: () => applyFollowUi(prevFollowing),
           successToast: (data) => {

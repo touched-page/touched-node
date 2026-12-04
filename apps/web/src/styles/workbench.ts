@@ -172,10 +172,17 @@ const WORKBENCH_RESPONSIVE_CSS = `
     }
     .pn-topic-card-bar {
       order: 0; grid-column: auto; grid-row: auto;
-      display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end;
-      box-sizing: border-box; width: auto; align-self: stretch;
-      margin-top: -0.85rem; margin-bottom: -0.2rem; padding-bottom: 0.48rem;
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.42rem;
+      box-sizing: border-box; width: auto; align-self: stretch; min-height: 46px;
+      margin-top: -0.85rem; margin-bottom: 0.1rem;
+      padding-top: 0 !important; padding-bottom: 0 !important;
       border-bottom: 1px solid var(--tp-border);
+    }
+    .pn-topic-card-bar .pn-topic-card-tabs {
+      display: inline-flex; align-items: stretch; gap: 0.1rem; min-width: 0; flex: 1 1 auto;
+    }
+    .pn-topic-card-bar .pn-topic-card-tabs .pn-edit-card-tab {
+      height: 46px; padding: 0 0.52rem; font-size: 0.8rem;
     }
     .pn-topic-card-bar .pn-topic-save-rank-btn {
       display: none !important;
@@ -187,13 +194,29 @@ const WORKBENCH_RESPONSIVE_CSS = `
       display: none !important;
     }
     .pn-topic-studio-fields {
-      order: 1; padding: 0 0 0.85rem; border-bottom: 1px solid var(--tp-border);
+      order: 1; padding: 0 0 0.35rem; border-bottom: none;
     }
     .pn-topic-studio-main {
       order: 2; grid-column: auto; grid-row: auto; gap: 0.65rem;
     }
+    .pn-topic-studio-layout[data-topic-mobile-tab="basics"] .pn-topic-studio-main {
+      display: none;
+    }
+    .pn-topic-studio-layout[data-topic-mobile-tab="works"] .pn-topic-studio-fields,
+    .pn-topic-studio-layout[data-topic-mobile-tab="works"] .pn-topic-edit-footer {
+      display: none;
+    }
     .pn-topic-picker-head {
       gap: 0.6rem; padding-bottom: 0; border-bottom: none;
+    }
+    .pn-topic-picker-title {
+      display: none;
+    }
+    .pn-topic-picker-titles {
+      justify-content: flex-start;
+    }
+    .pn-topic-picker-titles:not(:has(.pn-topic-edit-actions-bar)) {
+      display: none;
     }
     .pn-topic-picker-controls {
       flex-direction: column; align-items: stretch; gap: 0.55rem;
@@ -216,7 +239,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
     }
     .pn-topic-edit-footer {
       order: 4; grid-column: auto; grid-row: auto;
-      margin-top: 0; border-top: none; padding-top: 0.75rem;
+      margin-top: 0; border-top: 1px solid var(--tp-border); padding-top: 0.85rem;
     }
   }
 

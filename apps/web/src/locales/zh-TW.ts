@@ -452,6 +452,8 @@ export const zhTW: LocaleMessages = {
   "topicEdit.presetSD": "S - D",
   "topicEdit.newBtn": "+ 新建主題",
   "topicEdit.selectedFilter": "已選",
+  "topicEdit.tabBasics": "基本資訊",
+  "topicEdit.tabWorks": "選擇作品",
   "library.emptyTitle": "作品庫還是空的",
   "library.emptyOwnerHint": "安裝桌面瀏覽器擴充功能，在 Steam、豆瓣、Bangumi、VNDB 等頁面一鍵收入作品。",
   "library.noWorksFound": "作品庫暫無公開作品",
