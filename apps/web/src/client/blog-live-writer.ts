@@ -207,6 +207,45 @@ export function renderBlogLiveWriterScript(config: ClientScriptConfig): string {
           syncSlashMenuDisplay(null);
         }
       });
+      document.querySelectorAll('[data-spoiler-insert="writer"]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const placeholder = (typeof TP_CFG !== 'undefined' && TP_CFG.i18nStrings?.stickers?.spoilerPlaceholder) || '剧透';
+          const isSourceMode = Boolean(writerShell?.classList.contains('is-source-mode'));
+          const tiptap = !isSourceMode ? getActiveTiptap() : null;
+          if (tiptap && typeof window.__TOUCHED_TIPTAP_INSERT_SPOILER__ === 'function') {
+            window.__TOUCHED_TIPTAP_INSERT_SPOILER__(placeholder);
+            updateWriterMetrics(); syncToolbarActiveState(); scheduleDraftSave();
+            return;
+          }
+          const start = blogEditor.selectionStart ?? blogEditor.value.length;
+          const end = blogEditor.selectionEnd ?? blogEditor.value.length;
+          const selected = blogEditor.value.slice(start, end);
+          blogEditor.setRangeText('||' + (selected || placeholder) + '||', start, end, 'end');
+          blogEditor.focus();
+          blogEditor.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      });
+      window.__tpWriterInsertSticker = (payload) => {
+        if (!payload || !payload.insertText) return;
+        const isSourceMode = Boolean(writerShell?.classList.contains('is-source-mode'));
+        const tiptap = !isSourceMode ? getActiveTiptap() : null;
+        if (tiptap) {
+          if (payload.kind === 'image' && payload.src && typeof window.__TOUCHED_TIPTAP_INSERT_STICKER__ === 'function') {
+            window.__TOUCHED_TIPTAP_INSERT_STICKER__({ src: payload.src, label: payload.label || 'sticker' });
+          } else {
+            tiptap.chain().focus().insertContent(payload.insertText).run();
+          }
+          updateWriterMetrics(); syncToolbarActiveState(); scheduleDraftSave();
+          return;
+        }
+        const saved = payload.savedRange && payload.savedRange.ta === blogEditor ? payload.savedRange : null;
+        const start = saved ? saved.start : (blogEditor.selectionStart ?? blogEditor.value.length);
+        const end = saved ? saved.end : (blogEditor.selectionEnd ?? blogEditor.value.length);
+        blogEditor.setRangeText(payload.insertText, start, end, 'end');
+        blogEditor.focus();
+        blogEditor.dispatchEvent(new Event('input', { bubbles: true }));
+      };
       document.querySelectorAll('[data-live-cmd]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const cmd = btn.getAttribute('data-live-cmd');

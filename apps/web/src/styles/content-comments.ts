@@ -62,9 +62,9 @@ export const CONTENT_COMMENTS_CSS = `
   .tp-comment-composer-tools { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; padding: 0.3rem 0.52rem; border-bottom: 1px solid var(--tp-border); min-width: 0; max-width: 100%; box-sizing: border-box; }
   .tp-comment-md-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.1rem; padding: 0; min-width: 0; flex: 1 1 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .tp-comment-md-toolbar::-webkit-scrollbar { display: none; }
-  .tp-comment-md-toolbar button { width: var(--tp-ctrl-xs); height: var(--tp-ctrl-xs); border-radius: 6px; border: none; background: transparent; color: var(--tp-ink-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; transition: background 0.14s ease, color 0.14s ease; }
+  .tp-comment-md-toolbar button { box-sizing: border-box; width: var(--tp-ctrl-sm); height: var(--tp-ctrl-sm); border-radius: 6px; border: none; background: transparent; color: var(--tp-ink-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; transition: background 0.14s ease, color 0.14s ease; }
   .tp-comment-md-toolbar button:hover { background: var(--tp-bg-inset); color: var(--tp-ink); }
-  .tp-comment-preview-btn { box-sizing: border-box; height: var(--tp-ctrl-xs); padding: 0 0.56rem; border-radius: 6px; border: none; background: transparent; color: var(--tp-ink-muted); font-family: inherit; font-size: 0.74rem; font-weight: 600; line-height: 1; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.14s ease, color 0.14s ease; }
+  .tp-comment-preview-btn { box-sizing: border-box; height: var(--tp-ctrl-sm); padding: 0 0.56rem; border-radius: 6px; border: none; background: transparent; color: var(--tp-ink-muted); font-family: inherit; font-size: 0.74rem; font-weight: 600; line-height: 1; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.14s ease, color 0.14s ease; }
   .tp-comment-preview-btn:hover { background: var(--tp-bg-inset); color: var(--tp-ink); }
   .tp-comment-preview-btn.is-active,
   .tp-comment-preview-btn[aria-pressed="true"] { background: var(--tp-accent-soft); color: var(--tp-accent); }
@@ -152,8 +152,6 @@ export const CONTENT_COMMENTS_CSS = `
   .tp-article-comment-item.is-child-comment .comment-prose { font-size: 0.86rem; line-height: 1.6; }
   .comment-like-btn { display: inline-flex; align-items: center; gap: 0.22rem; }
   .comment-like-btn.is-liked { color: var(--tp-accent) !important; }
-  .comment-spoiler { background: var(--tp-ink-muted); color: transparent; border-radius: 4px; padding: 0 0.25rem; cursor: pointer; transition: color 0.15s ease, background 0.15s ease; }
-  .comment-spoiler:hover { background: var(--tp-bg-inset); color: var(--tp-ink); }
   .comment-mention { color: var(--tp-accent); font-weight: 600; background: var(--tp-accent-soft); padding: 0.05rem 0.35rem; border-radius: 5px; }
   .comment-count-link { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: var(--tp-ink-muted); text-decoration: none; transition: color 0.15s ease; }
   .comment-count-link:hover { color: var(--tp-accent); }
@@ -200,8 +198,8 @@ export const CONTENT_COMMENTS_CSS = `
     .tp-article-comment-item .comment-meta { flex-wrap: wrap; gap: 0.2rem; }
     .tp-comment-composer-tools { padding: 0.26rem 0.4rem; gap: 0.25rem; overflow: hidden; }
     .tp-comment-md-toolbar { gap: 0.04rem; padding-right: 0.2rem; }
-    .tp-comment-md-toolbar button { width: 24px; height: var(--tp-ctrl-xs); }
-    .tp-comment-preview-btn { padding: 0 0.42rem 0 0.48rem; border-left: 1px solid var(--tp-border); border-radius: 0 6px 6px 0; }
+    .tp-comment-md-toolbar button { width: 28px; height: var(--tp-ctrl-sm); }
+    .tp-comment-preview-btn { height: var(--tp-ctrl-sm); padding: 0 0.42rem 0 0.48rem; border-left: 1px solid var(--tp-border); border-radius: 0 6px 6px 0; }
     .tp-comment-sort-bar .tp-seg-btn { padding: 0 0.52rem; font-size: 0.72rem; }
   }
 `;

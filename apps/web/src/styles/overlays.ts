@@ -1,3 +1,5 @@
+import { SPOILERS_STICKERS_CSS } from './spoilers-stickers.js';
+
 export const OVERLAYS_CSS = `
   /* Opt-in mobile sheet. Keep geometry together, after the dialog skins. */
   @media (max-width: 768px) {
@@ -480,4 +482,4 @@ export const OVERLAYS_CSS = `
   }
   .tp-cover-lightbox-close:hover { background: rgba(39, 39, 46, 0.96); border-color: rgba(255, 255, 255, 0.36); color: #FFFFFF; }
   .tp-cover-lightbox-close:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
-`;
+` + SPOILERS_STICKERS_CSS;

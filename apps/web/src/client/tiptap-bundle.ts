@@ -1,4 +1,4 @@
-import { Editor, Node, mergeAttributes } from '@tiptap/core';
+import { Editor, Mark, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -7,8 +7,50 @@ declare global {
   interface Window {
     __TOUCHED_TIPTAP__?: Editor;
     __TOUCHED_TIPTAP_INSERT_CARD__?: (rawCardSnippet: string) => Promise<void>;
+    __TOUCHED_TIPTAP_INSERT_STICKER__?: (opts: { src: string; label: string }) => void;
+    __TOUCHED_TIPTAP_INSERT_SPOILER__?: (placeholder: string) => void;
   }
 }
+
+export const TouchedSpoiler = Mark.create({
+  name: 'touchedSpoiler',
+  inclusive: false,
+  parseHTML() {
+    return [{ tag: 'span.tp-spoiler' }, { tag: 'span[data-spoiler-reveal]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', mergeAttributes(HTMLAttributes, { class: 'tp-spoiler', 'data-spoiler-reveal': '' }), 0];
+  },
+});
+
+export const TouchedInlineSticker = Node.create({
+  name: 'touchedInlineSticker',
+  inline: true,
+  group: 'inline',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      src: { default: '' },
+      alt: { default: 'sticker' },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'img.tp-inline-sticker[src^="https://"]' }];
+  },
+  renderHTML({ node }) {
+    const label = String(node.attrs.alt || 'sticker');
+    return ['img', {
+      class: 'tp-inline-sticker',
+      src: String(node.attrs.src || ''),
+      alt: label,
+      title: label,
+      referrerpolicy: 'no-referrer',
+      loading: 'lazy',
+      decoding: 'async',
+    }];
+  },
+});
 
 export const TouchedWorkCard = Node.create({
   name: 'touchedWorkCard',
@@ -63,6 +105,12 @@ function serializeInline(node: ProseMirrorNode): string {
   let output = '';
   node.forEach(child => {
     if (child.type.name === 'hardBreak') { output += '  \n'; return; }
+    if (child.type.name === 'touchedInlineSticker') {
+      const src = String(child.attrs.src || '');
+      const alt = String(child.attrs.alt || 'sticker').replace(/[\[\]()\r\n]/g, '').trim() || 'sticker';
+      if (/^https:\/\//i.test(src)) output += `![sticker:${alt}](${src})`;
+      return;
+    }
     if (!child.isText) { output += serializeInline(child); return; }
     const text = child.text || '';
     const code = child.marks.some(mark => mark.type.name === 'code');
@@ -73,6 +121,7 @@ function serializeInline(node: ProseMirrorNode): string {
       if (mark.type.name === 'bold') value = `**${value}**`;
       if (mark.type.name === 'italic') value = `*${value}*`;
       if (mark.type.name === 'strike') value = `~~${value}~~`;
+      if (mark.type.name === 'touchedSpoiler') value = `||${value}||`;
       if (mark.type.name === 'link') value = `[${value}](${String(mark.attrs.href || '').replace(/[\s()\\]/g, character => encodeURIComponent(character))})`;
     }
     output += value;
@@ -134,11 +183,26 @@ export function initTouchedTiptapEditor(): void {
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
       Placeholder.configure({ placeholder: editorPlaceholder }),
       TouchedWorkCard,
+      TouchedSpoiler,
+      TouchedInlineSticker,
     ],
     content: initialHtml,
     onUpdate({ editor: activeEditor }) { blogEditor.value = serializeTiptapDocToMarkdown(activeEditor); },
   });
   window.__TOUCHED_TIPTAP__ = editor;
+  window.__TOUCHED_TIPTAP_INSERT_STICKER__ = ({ src, label }) => {
+    if (!/^https:\/\//i.test(src)) return;
+    editor.chain().focus().insertContent({ type: 'touchedInlineSticker', attrs: { src, alt: label || 'sticker' } }).run();
+  };
+  window.__TOUCHED_TIPTAP_INSERT_SPOILER__ = (placeholder: string) => {
+    const { from, to } = editor.state.selection;
+    if (from !== to) {
+      editor.chain().focus().toggleMark('touchedSpoiler').run();
+    } else {
+      const text = placeholder || '剧透';
+      editor.chain().focus().insertContent({ type: 'text', text, marks: [{ type: 'touchedSpoiler' }] }).run();
+    }
+  };
   window.__TOUCHED_TIPTAP_INSERT_CARD__ = async rawCardSnippet => {
     const response = await fetch('/write/preview', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

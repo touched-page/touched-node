@@ -6,6 +6,7 @@ import {
   shouldClampStageBody,
   splitReviewQuoteAndBody,
 } from '../utils/limits.js';
+import { renderReviewInlineHtml } from '../utils/review-inline.js';
 import { buildLoginHref, sanitizeSafeRelativePath } from '../utils/auth-path.js';
 import {
   FEED_CARD_BODY_CLASS,
@@ -156,7 +157,7 @@ export function renderCardReviewParts(rawNote: string | null | undefined): CardR
   if (!split.quote) return { bodyHtml: '', expandBtnHtml: '', hasExpandableBody: false, isTruncatedLead: false };
   if (!split.body && !split.quoteTruncated) {
     return {
-      bodyHtml: `<p class="tp-review-lead ${FEED_CARD_TITLE_CLASS}">${escapeHtml(split.quote)}</p>`,
+      bodyHtml: `<p class="tp-review-lead ${FEED_CARD_TITLE_CLASS}">${renderReviewInlineHtml(split.quote)}</p>`,
       expandBtnHtml: '',
       hasExpandableBody: false,
       isTruncatedLead: false,
@@ -166,7 +167,7 @@ export function renderCardReviewParts(rawNote: string | null | undefined): CardR
   const expandLabel = escapeHtml(t('review.expandFull'));
   const collapseLabel = escapeHtml(t('review.collapse'));
   return {
-    bodyHtml: `<p class="tp-review-lead ${FEED_CARD_TITLE_CLASS}">${escapeHtml(split.quote)}</p><div class="impression-body tp-review-card-body ${FEED_CARD_BODY_CLASS}${clamped ? ' is-clamped' : ''}" data-review-body>${renderReviewParagraphsHtml(split.body)}</div>`,
+    bodyHtml: `<p class="tp-review-lead ${FEED_CARD_TITLE_CLASS}">${renderReviewInlineHtml(split.quote)}</p><div class="impression-body tp-review-card-body ${FEED_CARD_BODY_CLASS}${clamped ? ' is-clamped' : ''}" data-review-body>${renderReviewParagraphsHtml(split.body)}</div>`,
     expandBtnHtml: clamped
       ? `<button type="button" class="tp-review-expand-btn" data-review-expand aria-expanded="false" data-expand-label="${expandLabel}" data-collapse-label="${collapseLabel}">${expandLabel}</button>`
       : '',
@@ -182,7 +183,7 @@ export function renderReviewParagraphsHtml(text: string): string {
     .split(/\n{2,}/)
     .map(para => para.trim())
     .filter(Boolean)
-    .map(para => `<p class="tp-review-p">${escapeHtml(para)}</p>`)
+    .map(para => `<p class="tp-review-p">${renderReviewInlineHtml(para)}</p>`)
     .join('');
 }
 
@@ -195,7 +196,7 @@ export function renderStageReviewBlock(rawNote: string | null | undefined): stri
     ? 'pn-editorial-body-wrap is-truncated-lead'
     : 'pn-editorial-body-wrap';
   return `<div class="pn-editorial-review" data-review-stage-block>
-                <blockquote id="pn-stage-note" class="pn-editorial-quote">${escapeHtml(split.quote)}</blockquote>
+                <blockquote id="pn-stage-note" class="pn-editorial-quote">${renderReviewInlineHtml(split.quote)}</blockquote>
                 <div id="pn-stage-note-body-wrap" class="${wrapCls}" data-review-expand-root${split.body ? '' : ' hidden'}>
                   <div id="pn-stage-note-body" class="pn-editorial-body${clamped ? ' is-clamped' : ''}" data-review-body>${renderReviewParagraphsHtml(split.body)}</div>
                   <button type="button" class="tp-review-expand-btn" data-review-expand-btn data-review-expand aria-expanded="false" data-expand-label="${expandLabel}" data-collapse-label="${collapseLabel}"${clamped ? '' : ' hidden'}>${expandLabel}</button>

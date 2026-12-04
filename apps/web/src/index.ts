@@ -1,7 +1,6 @@
-import { STARTER_RULE_PACK } from './site-rules/index.js';
-import { createWebAppContext, EXTENSION_STARTER_RULES_PATH, type CreateWebAppOptions } from './context.js';
+import { createWebAppContext, type CreateWebAppOptions } from './context.js';
 import { createBodyLimitMiddleware } from './utils/limits.js';
-import { buildHealthzPayload, TOUCHED_JSON_CORS_HEADERS, type StorageEngine } from './utils/self-host.js';
+import { buildHealthzPayload, type StorageEngine } from './utils/self-host.js';
 import { registerSpaceRoutes } from './routes/space.routes.js';
 import { registerWorksRoutes } from './routes/works.routes.js';
 import { registerBlogRoutes } from './routes/blog.routes.js';
@@ -11,6 +10,7 @@ import { registerGuidelinesRoutes } from './routes/guidelines.routes.js';
 import { registerLegalRoutes } from './routes/legal.routes.js';
 import { registerNotificationWebRoutes } from './routes/notifications.routes.js';
 import { registerStandaloneDiscoverMutesRoutes } from './routes/discover-mutes.routes.js';
+import { registerStandalonePublicApiRoutes } from './routes/stickers.routes.js';
 import { registerAppAssetRoutes } from './assets.js';
 
 export {
@@ -40,6 +40,7 @@ export type {
   WorkPendingConsensusProposal,
 } from './data/work-merge.js';
 export { renderArticleMarkdownHtml, renderCommentInlineHtml } from './views/cards.view.js';
+export { renderReviewInlineHtml } from './utils/review-inline.js';
 export { renderDiscoverFeedItemsHtml } from './views/discover-infinite-cards.js';
 export { renderDiscoverPage, type DiscoverViewModel } from './views/discover.view.js';
 export type { CreateWebAppOptions, PersonalNodeWebConfig, WebAppContext } from './context.js';
@@ -488,9 +489,7 @@ export function createWebApp(options: CreateWebAppOptions = {}) {
     ctx.app.all('/api/*', c => apiFetch(c.req.raw));
     ctx.app.all('/mcp', c => apiFetch(c.req.raw));
   } else {
-    const headers = { ...TOUCHED_JSON_CORS_HEADERS, 'Cache-Control': 'public, max-age=300' };
-    ctx.app.options(EXTENSION_STARTER_RULES_PATH, c => c.body(null, 204, headers));
-    ctx.app.get(EXTENSION_STARTER_RULES_PATH, c => c.json(STARTER_RULE_PACK, 200, headers));
+    registerStandalonePublicApiRoutes(ctx);
   }
   return Object.assign(ctx.app, { store: ctx.store, repo: ctx.repo });
 }

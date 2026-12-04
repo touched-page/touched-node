@@ -87,10 +87,12 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         e.preventDefault();
         const input = mdBtn.closest('[data-inline-reply-form]')?.querySelector('textarea[name="reply"]');
         if (!input) return;
+        const cmd = mdBtn.getAttribute('data-comment-md');
         const start = input.selectionStart, end = input.selectionEnd, selected = input.value.slice(start, end);
-        const syntax = { bold: ['**', '**'], italic: ['*', '*'], heading: ['### ', ''], quote: ['> ', ''], code: [String.fromCharCode(96), String.fromCharCode(96)], link: ['[', '](https://)'], list: ['- ', ''], strike: ['~~', '~~'], spoiler: ['||', '||'] }[mdBtn.getAttribute('data-comment-md')];
+        const syntax = { bold: ['**', '**'], italic: ['*', '*'], heading: ['### ', ''], quote: ['> ', ''], code: [String.fromCharCode(96), String.fromCharCode(96)], link: ['[', '](https://)'], list: ['- ', ''], strike: ['~~', '~~'], spoiler: ['||', '||'] }[cmd];
         if (syntax) {
-          input.setRangeText(syntax[0] + (selected || (mdBtn.getAttribute('data-comment-md') === 'link' ? 'text' : '')) + syntax[1], start, end, 'end');
+          const fallbackText = cmd === 'link' ? 'text' : (cmd === 'spoiler' ? ((typeof TP_CFG !== 'undefined' && TP_CFG.i18nStrings?.stickers?.spoilerPlaceholder) || '剧透') : '');
+          input.setRangeText(syntax[0] + (selected || fallbackText) + syntax[1], start, end, 'end');
           input.focus(); input.dispatchEvent(new Event('input', { bubbles: true }));
         }
         return;
@@ -344,11 +346,9 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         const articleItems = list.querySelector('[data-article-comments-items]');
         const bodyText = articleItems && activeRid && activeReplyTo && val.startsWith('@' + activeReplyTo)
           ? val.slice(1 + activeReplyTo.length).replace(/^\\s+/, '') : val;
-        let formattedBody = escapeCommentText(bodyText)
-          .replace(/^@([A-Za-z0-9_.-]+(?:\\s+[A-Z][A-Za-z0-9_.-]+)*|[^\\s:：<]+)/, '<span class="comment-mention">@$1</span>')
-          .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
-          .replace(/\\*([^*]+)\\*/g, '<em>$1</em>')
-          .replace(/\`([^\`]+)\`/g, '<code>$1</code>');
+        let formattedBody = typeof renderClientCommentMd === 'function'
+          ? renderClientCommentMd(bodyText)
+          : escapeCommentText(bodyText);
         if (activeReplyTo && !/^@/.test(val) && !articleItems) {
           formattedBody = '<span class="comment-mention">@' + escapeCommentText(activeReplyTo) + '</span> ' + formattedBody;
         }

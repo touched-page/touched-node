@@ -6,7 +6,13 @@ export function renderBlogLiveSerializerScript(): string {
       if (node.classList && node.classList.contains('sr-only')) return '';
       const tag = node.tagName.toUpperCase();
       if (tag === 'BR') return '\\n';
+      if (tag === 'IMG' && node.classList && node.classList.contains('tp-inline-sticker')) {
+        const src = node.getAttribute('src') || '';
+        const alt = (node.getAttribute('alt') || 'sticker').replace(/[\\[\\]()\\r\\n]/g, '').trim() || 'sticker';
+        return /^https:\\/\\//i.test(src) ? ('![sticker:' + alt + '](' + src + ')') : '';
+      }
       const inner = Array.from(node.childNodes).map(inlineToMd).join('');
+      if (tag === 'SPAN' && node.classList && node.classList.contains('tp-spoiler')) return '||' + inner + '||';
       if (tag === 'STRONG' || tag === 'B') return '**' + inner + '**';
       if (tag === 'EM' || tag === 'I') return '*' + inner + '*';
       if (tag === 'CODE') return '\`' + (node.textContent || '') + '\`';

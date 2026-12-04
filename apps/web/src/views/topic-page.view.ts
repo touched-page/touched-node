@@ -17,6 +17,7 @@ import {
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { splitReviewQuoteAndBody, truncateToVisualWeight } from '../utils/limits.js';
+import { renderReviewInlineHtml } from '../utils/review-inline.js';
 import { isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
 import {
   resolvePersonalCategory,
@@ -205,7 +206,7 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                     ${item.topicScore >= 1 && item.topicScore <= 5 ? `<span class="np-ruby-badge tp-track-tier" data-tier="${item.topicScore}">${escapeHtml(resolveTierLabel(item.topicScore))}</span>` : ''}
                     ${metaDetails ? `<span class="tp-track-meta-text">${escapeHtml(metaDetails)}</span>` : ''}
                   </div>
-                  ${noteText ? `<p class="tp-track-note">${escapeHtml(noteText)}</p>` : ''}
+                  ${noteText ? `<p class="tp-track-note">${renderReviewInlineHtml(noteText)}</p>` : ''}
                 </div>
               </li>`;
             })

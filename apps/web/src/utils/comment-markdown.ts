@@ -1,8 +1,11 @@
 /**
  * Safe shared Markdown block + inline renderer for comments (`html: false`, `https?://` links only).
- * Shared verbatim between SSR (`renderCommentMarkdownHtml`) and client preview
+ * Shared verbatim between SSR (`renderCommentMarkdownHtml`) and client preview / optimistic submit
  * (`renderClientCommentMarkdownHelper`) so preview and submitted comments always match 1:1.
  */
+import { replaceEmojiShortcodes, sanitizeStickerImageUrl } from '@touched/shared';
+import { t } from '../i18n.js';
+
 function escapeHtmlStr(raw: string): string {
   return String(raw)
     .replace(/&/g, '&amp;')
@@ -20,22 +23,38 @@ function renderCommentInlineTokens(raw: string): string {
     return `\u0000${idx}\u0000`;
   };
   let out = escapeHtmlStr(raw);
-  // 1. Inline code spans first so inner markdown / @mentions / spoilers stay literal
+  // 1. Inline code spans first so inner markdown / @mentions / spoilers / :shortcodes: stay literal
   out = out.replace(/`([^`\n]+)`/g, (_m, code: string) => hold(`<code>${code}</code>`));
-  // 2. Explicit safe Markdown links [label](https://...)
-  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s"'<>)]+)\)/g, (_m, label: string, url: string) =>
-    hold(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`),
+  // 2. Safe inline image stickers ![sticker:label](https://...) — strict https:// only, zero proxying
+  out = out.replace(/!\[sticker:([^\]\n]{1,40})\]\(([^\s"'<>)]+)\)/gi, (full, rawLabel: string, rawUrl: string) => {
+    const decodedUrl = rawUrl.replace(/&amp;/g, '&');
+    const safeUrl = sanitizeStickerImageUrl(decodedUrl);
+    if (!safeUrl) return hold(full);
+    const label = rawLabel.trim() || 'sticker';
+    return hold(
+      `<img class="tp-inline-sticker" src="${escapeHtmlStr(safeUrl)}" alt="${label}" title="${label}" referrerpolicy="no-referrer" loading="lazy" decoding="async">`,
+    );
+  });
+  // 3. Explicit safe Markdown links [label](https://...) (skipping image syntax `![...](...)`)
+  out = out.replace(/(^|[^!])\[([^\]]+)\]\((https?:\/\/[^\s"'<>)]+)\)/g, (_m, lead: string, label: string, url: string) =>
+    `${lead}${hold(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`)}`,
   );
-  // 3. Auto-link bare http(s) URLs
+  // 4. Auto-link bare http(s) URLs
   out = out.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/g, (_m, lead: string, url: string) =>
     `${lead}${hold(`<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`)}`,
   );
-  // 4. Bold, strike, italic, spoiler
+  // 5. Emoji shortcodes (:smile:, :fire:, ...) after code & links are stashed
+  out = replaceEmojiShortcodes(out);
+  // 6. Bold, strike, italic, spoiler
   out = out.replace(/\*\*([^\n*](?:[\s\S]*?[^\n*])?)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/~~([^\n~](?:[\s\S]*?[^\n~])?)~~/g, '<del>$1</del>');
   out = out.replace(/(^|[^*])\*([^\s*](?:[^*\n]*?[^\s*])?)\*(?!\*)/g, '$1<em>$2</em>');
-  out = out.replace(/\|\|([^|\n]+)\|\|/g, '<span class="comment-spoiler">$1</span>');
-  // 5. @mentions (preserving multi-word capitalized Latin or CJK handles at start or after whitespace)
+  const spoilerHint = escapeHtmlStr(t('spoiler.revealHint'));
+  out = out.replace(
+    /\|\|([^|\n]+)\|\|/g,
+    `<span class="tp-spoiler comment-spoiler" role="button" tabindex="0" data-spoiler-reveal title="${spoilerHint}">$1</span>`,
+  );
+  // 7. @mentions (preserving multi-word capitalized Latin or CJK handles at start or after whitespace)
   out = out.replace(
     /(^|[\s(>])@([A-Za-z0-9_.-]+(?:\s+[A-Z][A-Za-z0-9_.-]+)*|[^\s<,，。！？!?：:;；)]+)/g,
     '$1<span class="comment-mention">@$2</span>',
@@ -123,17 +142,38 @@ export function renderCommentMarkdownHtml(raw: string): string {
  */
 export function renderClientCommentMarkdownHelper(): string {
   return `    const escapeCommentHtml = (raw) => String(raw ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const sanitizeCommentStickerUrl = (raw) => {
+      const s = String(raw ?? '').replace(/&amp;/g, '&').trim();
+      if (!s || s.length > 2048 || /[\\s\\u0000-\\u001f\\u007f"'<>]/.test(s) || !/^https:\\/\\//i.test(s)) return '';
+      try {
+        const u = new URL(s);
+        if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return '';
+        if (/^\\/api\\/(?:proxy\\/image|image-proxy)(?:\\/|$)/i.test(u.pathname)) return '';
+        return u.href;
+      } catch (error) {
+        console.warn('[touched.page] Rejected comment sticker URL:', error);
+        return '';
+      }
+    };
     const renderCommentInlineClient = (raw) => {
       const stash = [];
       const hold = (html) => { const idx = stash.length; stash.push(html); return '\\u0000' + idx + '\\u0000'; };
       let out = escapeCommentHtml(raw);
       out = out.replace(/\\x60([^\\x60\\n]+)\\x60/g, (_m, code) => hold('<code>' + code + '</code>'));
-      out = out.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s"'<>)]+)\\)/g, (_m, label, url) => hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'));
+      out = out.replace(/!\\[sticker:([^\\]\\n]{1,40})\\]\\(([^\\s"'<>)]+)\\)/gi, (full, rawLabel, rawUrl) => {
+        const safeUrl = sanitizeCommentStickerUrl(rawUrl);
+        if (!safeUrl) return hold(full);
+        const label = String(rawLabel || '').trim() || 'sticker';
+        return hold('<img class="tp-inline-sticker" src="' + escapeCommentHtml(safeUrl) + '" alt="' + label + '" title="' + label + '" referrerpolicy="no-referrer" loading="lazy" decoding="async">');
+      });
+      out = out.replace(/(^|[^!])\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s"'<>)]+)\\)/g, (_m, lead, label, url) => lead + hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'));
       out = out.replace(/(^|[\\s(>])(https?:\\/\\/[^\\s<)"']+)/g, (_m, lead, url) => lead + hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>'));
+      if (typeof replaceEmojiShortcodesClient === 'function') out = replaceEmojiShortcodesClient(out);
       out = out.replace(/\\*\\*([^\\n*](?:[\\s\\S]*?[^\\n*])?)\\*\\*/g, '<strong>$1</strong>');
       out = out.replace(/~~([^\\n~](?:[\\s\\S]*?[^\\n~])?)~~/g, '<del>$1</del>');
       out = out.replace(/(^|[^*])\\*([^\\s*](?:[^*\\n]*?[^\\s*])?)\\*(?!\\*)/g, '$1<em>$2</em>');
-      out = out.replace(/\\|\\|([^|\\n]+)\\|\\|/g, '<span class="comment-spoiler">$1</span>');
+      const spoilerHint = escapeCommentHtml((typeof TP_CFG !== 'undefined' && TP_CFG.i18nStrings?.stickers?.spoilerRevealHint) || '点击查看剧透');
+      out = out.replace(/\\|\\|([^|\\n]+)\\|\\|/g, '<span class="tp-spoiler comment-spoiler" role="button" tabindex="0" data-spoiler-reveal title="' + spoilerHint + '">$1</span>');
       out = out.replace(/(^|[\\s(>])@([A-Za-z0-9_.-]+(?:\\s+[A-Z][A-Za-z0-9_.-]+)*|[^\\s<,，。！？!?：:;；)]+)/g, '$1<span class="comment-mention">@$2</span>');
       return out.replace(/\\u0000(\\d+)\\u0000/g, (_m, idx) => stash[Number(idx)] ?? '');
     };

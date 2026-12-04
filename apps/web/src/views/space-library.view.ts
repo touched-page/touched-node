@@ -18,6 +18,7 @@ import { renderEditConfirmDialog } from './work-edit.view.js';
 import { injectTiermakerQuickBtn, renderMobileLibraryMoreMenu, renderTiermakerWave2Overlays } from './library-add-work.js';
 import { renderManageTopicsDialog } from './library-manage-topics.js';
 import { renderStageReviewBlock } from './review-display.js';
+import { renderReviewInlineHtml } from '../utils/review-inline.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { resolveStageHeroBackdrop, type SpaceViewModel } from './space-panels.view.js';
@@ -295,7 +296,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                         ${isOwner && st.visibility === 'private' ? renderPrivateLockBadgeHtml(t('private'), { attrs: 'data-work-visibility="private"' }) : ''}
                         <span class="pn-mob-meta-text" data-mob-card-meta data-updated-at="${escapeHtml(stDate)}">${escapeHtml(stLabel ? stLabel + ' · ' + stDate : stDate)}</span>
                       </div>
-                      <p class="pn-mob-note" data-mob-card-note>${escapeHtml(dispNote)}</p>
+                      <p class="pn-mob-note" data-mob-card-note>${renderReviewInlineHtml(dispNote)}</p>
                     </div>
                   </article>`;
                 }).join('') + renderFilterEmptyHtml('data-mob-filter-empty', 'data-mob-filter-reset', 'data-mob-switch-unseen')}
@@ -475,7 +476,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                         ${(sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext)) ? `<span class="pn-history-status">${escapeHtml(sanitizeEditorialStatus(st.statusText) || sanitizeEditorialStatus(st.partContext))}</span>` : ''}
                         <span class="pn-history-date">${escapeHtml(formatEditorialDate(st.updatedAt))}</span>
                       </div>
-                      <p class="pn-history-note">${escapeHtml(splitReviewQuoteAndBody(st.summaryNote || '').quote)}</p>
+                      <p class="pn-history-note">${renderReviewInlineHtml(splitReviewQuoteAndBody(st.summaryNote || '').quote)}</p>
                     </div>
                   </article>`;
                 }).join('')}

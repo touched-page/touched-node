@@ -17,7 +17,9 @@
     "./catalog-protocol": "./src/catalog-protocol.ts",
     "./protocol": "./src/protocol.ts",
     "./mirror-sources": "./src/mirror-sources.ts",
-    "./publish-unlock": "./src/publish-unlock.ts"
+    "./publish-unlock": "./src/publish-unlock.ts",
+    "./emoji-shortcodes": "./src/emoji-shortcodes.ts",
+    "./stickers": "./src/stickers.ts"
   },
   "scripts": {
     "test": "vitest run"

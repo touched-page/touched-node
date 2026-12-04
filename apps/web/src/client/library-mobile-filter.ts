@@ -174,7 +174,8 @@ export function renderLibraryMobileFilterSetup(): string {
             const nextNote = rawCtx
               ? (typeof splitReviewQuoteAndBodyClient === 'function' ? splitReviewQuoteAndBodyClient(rawCtx).quote : rawCtx)
               : globalNote;
-            noteEl.textContent = nextNote;
+            if (typeof renderReviewInlineClient === 'function') noteEl.innerHTML = renderReviewInlineClient(nextNote);
+            else noteEl.textContent = nextNote;
           }
         } else {
           if (badgeEl) {
@@ -182,7 +183,10 @@ export function renderLibraryMobileFilterSetup(): string {
             badgeEl.textContent = globalLabel;
             badgeEl.classList.remove('is-topic-unrated');
           }
-          if (noteEl) noteEl.textContent = globalNote;
+          if (noteEl) {
+            if (typeof renderReviewInlineClient === 'function') noteEl.innerHTML = renderReviewInlineClient(globalNote);
+            else noteEl.textContent = globalNote;
+          }
         }
       });
 

@@ -25,6 +25,7 @@ import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { resolveWorkCoverUrl } from './work-cover.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { renderArticleLikeControl } from './review-display.js';
+import { renderReviewInlineHtml } from '../utils/review-inline.js';
 
 export interface ArticleReaderViewModel {
   display: RenderDisplayContext;
@@ -296,8 +297,8 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
           <a href="/articles/${encodeURIComponent(art.id)}?tab=article" class="pill tp-comments-ctx-back" data-np-tab-btn="article">${escapeHtml(isTitleless ? t('wave2.backToFullNote') : t('wave2.backToFullArticle'))}</a>
         </div>
         ${isTitleless
-          ? `<p class="tp-comments-ctx-excerpt">${escapeHtml(commentsContextExcerpt)}</p>`
-          : `<h2 class="serif-heading tp-comments-ctx-title"><a href="/articles/${encodeURIComponent(art.id)}?tab=article" data-np-tab-btn="article">${escapeHtml(art.title)}</a></h2>${commentsContextExcerpt ? `<p class="tp-comments-ctx-excerpt">${escapeHtml(commentsContextExcerpt)}</p>` : ''}`}
+          ? `<p class="tp-comments-ctx-excerpt">${renderReviewInlineHtml(commentsContextExcerpt)}</p>`
+          : `<h2 class="serif-heading tp-comments-ctx-title"><a href="/articles/${encodeURIComponent(art.id)}?tab=article" data-np-tab-btn="article">${escapeHtml(art.title)}</a></h2>${commentsContextExcerpt ? `<p class="tp-comments-ctx-excerpt">${renderReviewInlineHtml(commentsContextExcerpt)}</p>` : ''}`}
         ${linkedWorks.length > 0 ? `<div class="tp-note-works-row tp-comments-ctx-works">${linkedWorks.map(w => {
           const wFull = localizedWorkTitle(w);
           const wClean = cleanWorkTitle(wFull);

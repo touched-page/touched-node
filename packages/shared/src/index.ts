@@ -7,3 +7,5 @@ export * from './catalog-protocol.ts';
 export * from './protocol.ts';
 export * from './mirror-sources.ts';
 export * from './publish-unlock.ts';
+export * from './emoji-shortcodes.ts';
+export * from './stickers.ts';

@@ -2,11 +2,12 @@ import {
   REVIEW_NOTE_MAX_WEIGHT,
   REVIEW_QUOTE_MAX_WEIGHT,
 } from '../utils/limits.js';
+import { renderClientEmojiAndReviewHelpers } from '../utils/review-inline.js';
 import type { ClientScriptParts } from './index.js';
 
 export function renderReviewDisplayScript(): ClientScriptParts {
   return {
-    setup: `    function weightedReviewLength(str) {
+    setup: `${renderClientEmojiAndReviewHelpers()}    function weightedReviewLength(str) {
       let weight = 0;
       for (const ch of String(str || '').replace(/\\r\\n?/g, '\\n').trim()) {
         const cp = ch.codePointAt(0);
@@ -65,12 +66,12 @@ export function renderReviewDisplayScript(): ClientScriptParts {
     function renderReviewParagraphsClient(text) {
       const normalized = String(text || '').replace(/\\r\\n?/g, '\\n').trim();
       if (!normalized) return '';
-      return normalized.split(/\\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => '<p class="tp-review-p">' + escapeClientHtml(p) + '</p>').join('');
+      return normalized.split(/\\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => '<p class="tp-review-p">' + renderReviewInlineClient(p) + '</p>').join('');
     }
     function syncStageReviewNote(rawNote) {
       const split = splitReviewQuoteAndBodyClient(rawNote, ${REVIEW_QUOTE_MAX_WEIGHT});
       const noteEl = document.getElementById('pn-stage-note');
-      if (noteEl) noteEl.textContent = split.quote;
+      if (noteEl) noteEl.innerHTML = renderReviewInlineClient(split.quote);
       const bodyWrap = document.getElementById('pn-stage-note-body-wrap');
       const bodyEl = document.getElementById('pn-stage-note-body');
       if (bodyWrap && bodyEl) {

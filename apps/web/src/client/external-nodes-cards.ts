@@ -138,7 +138,8 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         if (!split.body && !split.quoteTruncated) {
           const p = document.createElement('p');
           p.className = 'tp-review-lead';
-          p.textContent = split.quote;
+          if (typeof renderReviewInlineClient === 'function') p.innerHTML = renderReviewInlineClient(split.quote);
+          else p.textContent = split.quote;
           return p;
         }
         const wrap = document.createElement('div');
@@ -146,7 +147,8 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         wrap.setAttribute('data-review-expand-root', '');
         const lead = document.createElement('p');
         lead.className = 'tp-review-lead';
-        lead.textContent = split.quote;
+        if (typeof renderReviewInlineClient === 'function') lead.innerHTML = renderReviewInlineClient(split.quote);
+        else lead.textContent = split.quote;
         wrap.appendChild(lead);
         const bodyDiv = document.createElement('div');
         const clamped = Boolean(split.quoteTruncated) || (typeof shouldClampStageBodyClient === 'function' && shouldClampStageBodyClient(split.body));
@@ -155,7 +157,8 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         String(split.body || '').replace(/\\r\\n?/g, '\\n').split(/\\n{2,}/).map((p) => p.trim()).filter(Boolean).forEach((para) => {
           const pEl = document.createElement('p');
           pEl.className = 'tp-review-p';
-          pEl.textContent = para;
+          if (typeof renderReviewInlineClient === 'function') pEl.innerHTML = renderReviewInlineClient(para);
+          else pEl.textContent = para;
           bodyDiv.appendChild(pEl);
         });
         wrap.appendChild(bodyDiv);

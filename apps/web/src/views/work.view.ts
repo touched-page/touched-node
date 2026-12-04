@@ -7,6 +7,7 @@ import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { buildLoginHref, resolveLoginPath } from '../utils/auth-path.js';
 import { buildWorkOpenGraph } from '../utils/opengraph.js';
 import { splitReviewQuoteAndBody } from '../utils/limits.js';
+import { renderReviewInlineHtml } from '../utils/review-inline.js';
 import { resolveWorkSortParam } from '../utils/taste-affinity.js';
 import {
   buildWorkFilterHref,
@@ -201,7 +202,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
               leadQuote
                 ? `<!-- Emby Synopsis / Resonance Quote Directly on Blurred Ambient Background -->
             <blockquote class="pn-editorial-quote" style="max-width:820px;margin:0.85rem 0 0;">
-              ${escapeHtml(leadQuote)}
+              ${renderReviewInlineHtml(leadQuote)}
             </blockquote>`
                 : ''
             }

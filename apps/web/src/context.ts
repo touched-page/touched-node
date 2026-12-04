@@ -207,6 +207,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
       (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'OPTIONS') &&
       (c.req.path === '/healthz' ||
         c.req.path === EXTENSION_STARTER_RULES_PATH ||
+        c.req.path === '/api/stickers' ||
         c.req.path === '/touched.json' ||
         /^\/@[^/]+\/touched\.json$/.test(c.req.path))
     ) {
