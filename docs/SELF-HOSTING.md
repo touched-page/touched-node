@@ -123,14 +123,14 @@ docker compose up -d node
 
 核心服务端本身对外发起 **0 次** 外部目录 HTTP 请求：
 - 在 `/works/search`（新建工作室）与移动端 `/share` 中，浏览器默认直接调用开放 CORS API（Bangumi、VNDB、iTunes、Google Books、AniList + 本地 BYOK TMDB/OMDb）。
-- 若希望启用 **URL 粘贴直抓（`/v1/extract` 覆盖 84 个认证来源）** 以及 **15 个免密钥与中日韩书库联邦搜索源**（RanobeDB、小説家になろう、OpenLibrary、MangaUpdates、AniList、IMDb、MAL/Jikan、GOG、Apple Podcasts、MusicBrainz + 微信读书、起点、Naver Series、Novelpia、BookWalker），可通过 Cloudflare Workers 一键部署独立的 AGPL-3.0 **[`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge)**（[一键部署](https://deploy.workers.cloudflare.com/?url=https://github.com/touched-page/catalog-edge)）：
-  1. 在 Worker 的 `wrangler.toml` 将本节点的浏览器 Origin 加入 `ALLOWED_ORIGINS`，并在 Worker 与本节点 `.env` 中配置相同的专用 `CATALOG_EDGE_HMAC_SECRET`（Worker 所有 `/v1/*` 接口均为 fail-closed 鉴权，匿名请求统一返回 `401`）。
-  2. 将节点 `.env` 中的 `CATALOG_EDGE_URL` 设为 Worker 的 HTTPS Origin。节点仅在所有者已解锁时签发短期 HMAC 令牌（`tpc1.*`），未解锁访客绝不获发令牌。留空时边缘源静默跳过，不影响离线自建运行。
+- 若希望启用 **粘贴链接自动提取** 以及更多免密钥目录搜索源（如 RanobeDB、成为小说家吧、Open Library、MangaUpdates、AniList、IMDb、MAL、GOG、Apple Podcasts、MusicBrainz 及中日韩书库），可通过 Cloudflare Workers 一键部署独立的 AGPL-3.0 **[`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge)**（[一键部署](https://deploy.workers.cloudflare.com/?url=https://github.com/touched-page/catalog-edge)）：
+  1. 在 Worker 的 `wrangler.toml` 将本节点的浏览器 Origin 加入 `ALLOWED_ORIGINS`，并在 Worker 与本节点 `.env` 中配置相同的共享密钥 `CATALOG_EDGE_HMAC_SECRET`（未鉴权请求会被拒绝）。
+  2. 将节点 `.env` 中的 `CATALOG_EDGE_URL` 设为 Worker 的 HTTPS Origin。节点仅在所有者已解锁时签发短期访问令牌，不会向未解锁访客发放。留空时边缘源静默跳过，不影响离线自建运行。
   3. 非浏览器脚本或自研客户端还可通过 Worker 静态密钥 `CATALOG_EDGE_API_KEYS` 或 `touched.page` 的 `tp_live_...` API Key（搭配 `TOUCHED_AUTH_VERIFY_URL`）调用 `/v1/*`。
 
 ### 连接可选浏览器扩展与 Android 客户端
 
-1. 遇到 Cloudflare/WAF 或需登录才能查看的作品页（`/v1/extract` 如实返回 `challenge_blocked`）或希望浏览时一键收录，可从个人节点的 `/extension.zip` 或官方开源扩展仓库 **[`touched-page/extension`](https://github.com/touched-page/extension)** 下载可选 MV3 浏览器扩展（社区站点规则索引见 **[`touched-page/extension-store`](https://github.com/touched-page/extension-store)**，官方入门包已含 `v1.2.0` 12 站点 14 条规则）。
+1. 遇到需要登录或开启访问验证的作品页，或希望浏览时一键收录，可从个人节点的 `/extension.zip` 或官方开源扩展仓库 **[`touched-page/extension`](https://github.com/touched-page/extension)** 下载可选浏览器扩展（社区站点规则索引见 **[`touched-page/extension-store`](https://github.com/touched-page/extension-store)**）。
 2. 点击扩展图标打开连接设置：
    - **服务器地址**：填写你的节点域名（例如 `https://library.example.com`，不含末尾斜杠）。
    - **API Key**：填写节点 `.env` 中的 `OWNER_KEY`（以 `tp_live_` 开头）。
@@ -178,7 +178,7 @@ curl -X POST https://library.example.com/api/import \
 
 ### 路径 B：自定义后端接入开放协议
 
-如果你使用 Hugo、Astro、Hexo、WordPress 或自研后端，只要按 `docs/PROTOCOL.md` 静态或动态输出 `touched.page/v1` JSON 文件（如 `https://your-site.example/touched.json`，带 `Access-Control-Allow-Origin: *` 响应头）与标准 RSS，即可直接被 `touched.page` 或其他个人节点在浏览器端零 SSRF 订阅。
+如果使用 Hugo、Astro、Hexo、WordPress 或自研后端，只要按 `docs/PROTOCOL.md` 静态或动态输出 `touched.page/v1` JSON 文件（如 `https://your-site.example/touched.json`，带 `Access-Control-Allow-Origin: *` 响应头）与标准 RSS，即可直接被 `touched.page` 或其他个人节点在浏览器端直连订阅。
 
 ---
 
@@ -191,11 +191,11 @@ curl -X POST https://library.example.com/api/import \
 | `SITE_TITLE` | 可选自定义站点标题 | 空 |
 | `OWNER_KEY` | 站长解锁密钥与扩展 Bearer 密钥（对外部署必填，推荐 `tp_live_` 前缀） | 空 |
 | `ALLOW_OPEN_LOCAL_WRITE` | 是否允许所有可达客户端免密写入（仅限完全隔离的本机环境） | `false` |
-| `PGLITE_DATA_DIR` | 嵌入式 PGlite 数据目录（未设置 `DATABASE_URL` 时生效；测试可用 `:memory:`） | 容器内 `/data/pglite` |
-| `DATABASE_URL` | 外部 PostgreSQL 连接串（配置后优先于 PGlite） | 空 |
+| `PGLITE_DATA_DIR` | 本地内置数据库目录（未设置 `DATABASE_URL` 时生效；测试可用 `:memory:`） | 容器内 `/data/pglite` |
+| `DATABASE_URL` | 外部 PostgreSQL 连接串（配置后优先于本地内置数据库） | 空 |
 | `TOUCHED_PUBLIC_ORIGIN` | 对外公开访问地址（用于生成 RSS、`touched.json` 与链接） | 自动推断 |
-| `CATALOG_EDGE_URL` | 可选的独立 [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) Worker HTTPS Origin（留空时核心服务端保持 0 次外部目录请求并静默跳过边缘源） | 空 |
-| `CATALOG_EDGE_HMAC_SECRET` | 与目录边缘 Worker 共享的专用 HMAC 密钥，仅为已解锁所有者签发短期 `tpc1.*` 鉴权令牌（绝不暴露给访客） | 空 |
+| `CATALOG_EDGE_URL` | 可选独立 [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) Worker 地址（留空时静默跳过边缘目录） | 空 |
+| `CATALOG_EDGE_HMAC_SECRET` | 与目录边缘 Worker 共享的密钥，仅为已解锁所有者签发短期访问令牌（绝不暴露给访客） | 空 |
 | `HOST` / `PORT` | 服务监听地址与端口 | 容器内 `0.0.0.0` / `4411` |
 | `BIND_IP` / `HOST_PORT` | Compose 宿主机绑定 IP 与端口 | `127.0.0.1` / `4411` |
 | `CLOUD_API_URL` / `CLOUD_API_KEY` | 可选预置云端桥接地址与密钥（也可在 `/cloud` 页面配置） | `https://touched.page` / 空 |
@@ -206,7 +206,7 @@ curl -X POST https://library.example.com/api/import \
 - 歌单式分享主题：`GET /t/:topicId`（支持 `public` / `unlisted` / `private` 与 `?view=list|tier`）
 - 开放协议：`GET /touched.json` 与 `GET /@<handle>/touched.json`（自带 `Access-Control-Allow-Origin: *`）
 - RSS 订阅：`GET /rss.xml` 与 `GET /@<handle>/rss.xml`（支持 `?scope=all|posts|reviews`）
-- MCP 服务端：`GET` / `POST /mcp`（内置无状态 Streamable HTTP MCP，`Authorization: Bearer <OWNER_KEY>`）
+- MCP 服务端：`GET` / `POST /mcp`（内置远程 MCP 服务，`Authorization: Bearer <OWNER_KEY>`）
 - 扩展下载：`GET /extension.zip`
 
 ---
@@ -221,11 +221,11 @@ curl -X POST https://library.example.com/api/import \
    cp .env.example .env
    printf 'OWNER_KEY=tp_live_%s\n' "$(openssl rand -hex 32)" >> .env
    ```
-2. Start the multi-arch container (`linux/amd64` & `linux/arm64`, embedded PGlite by default):
+2. Start the multi-arch container (`linux/amd64` & `linux/arm64`, built-in local database by default):
    ```bash
    docker compose up -d
    ```
    To use PostgreSQL instead, set `DATABASE_URL` in `.env` (or start the bundled Postgres 17 profile via `docker compose --profile postgres up -d --wait postgres && docker compose up -d node`).
-3. Verify `GET http://127.0.0.1:4411/healthz` (`{"ok":true,"mode":"personal-node","storage":"pglite","cloudLinked":false}`) and `GET http://127.0.0.1:4411/touched.json` (`200`, `Access-Control-Allow-Origin: *`).
-4. Open `/unlock` with your `OWNER_KEY` to edit, optionally deploy the standalone AGPL-3.0 [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) Cloudflare Worker (1-click: `https://deploy.workers.cloudflare.com/?url=https://github.com/touched-page/catalog-edge`) and set `CATALOG_EDGE_URL` + matching `CATALOG_EDGE_HMAC_SECRET` (all `/v1/*` routes fail closed and only the unlocked owner receives short-lived `tpc1.*` tokens; leave unset to skip edge providers cleanly while core server keeps 0 outbound catalog HTTP requests), use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rule store at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android shell ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` cloud account at `/cloud` for WorkDB sync and `/discover`.
+3. Verify `GET http://127.0.0.1:4411/healthz` and `GET http://127.0.0.1:4411/touched.json` (`200`, `Access-Control-Allow-Origin: *`).
+4. Open `/unlock` with your `OWNER_KEY` to edit. Optionally deploy [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) (`CATALOG_EDGE_URL` + matching `CATALOG_EDGE_HMAC_SECRET`) for link-paste extraction and extra catalog search, use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rules at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android app ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` account at `/cloud` for sync and `/discover`.
 5. For a zero-DB frontend on Vercel, create from [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) with `TOUCHED_API_KEY`; for a custom backend, publish `touched.json` (`touched.page/v1`) as specified in `docs/PROTOCOL.md`.
