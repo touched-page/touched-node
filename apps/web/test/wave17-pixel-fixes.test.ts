@@ -159,8 +159,11 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
     // Mobile Light override keeps bottom dock capsule transparent & borderless
     expect(NAV_CSS).toMatch(/@media \(max-width: 768px\)[\s\S]*html\[data-theme="light"\] \.header-user-capsule[\s\S]*height:\s*44px;[\s\S]*background:\s*transparent;[\s\S]*border:\s*none;/);
 
-    // Wave 18: Desktop notification bell lives borderless inside .header-user-capsule (28x28 circular hit target)
+    // Wave 18/19: Desktop notification bell lives borderless inside .header-user-capsule (28x28 circular hit target)
+    // with hairline divider placed between [bell] and [chevron] via ::after
     expect(NOTIFICATIONS_CSS).toMatch(/\.header-user-capsule > \.tp-notif-wrap\s*\{[^}]*position:\s*static;/);
+    expect(NOTIFICATIONS_CSS).toMatch(/\.header-user-capsule > \.tp-notif-wrap::after\s*\{[^}]*width:\s*1px;/);
+    expect(NOTIFICATIONS_CSS).not.toContain('.header-user-capsule > .tp-notif-wrap::before');
     expect(NOTIFICATIONS_CSS).toMatch(/\.tp-notif-btn\s*\{[^}]*width:\s*var\(--tp-ctrl-xs, 28px\);[^}]*height:\s*var\(--tp-ctrl-xs, 28px\);[^}]*border:\s*none;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/);
     expect(NOTIFICATIONS_CSS).toMatch(/html\[data-theme="light"\] \.tp-notif-btn\s*\{[^}]*background:\s*transparent;[^}]*border:\s*none;[^}]*box-shadow:\s*none;/);
     expect(NOTIFICATIONS_CSS).toContain('box-shadow: 0 0 0 2px var(--tp-bg-elevated);');

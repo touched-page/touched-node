@@ -9,7 +9,7 @@ export const NOTIFICATIONS_CSS = `
     position: static;
     flex-shrink: 0;
   }
-  .header-user-capsule > .tp-notif-wrap::before {
+  .header-user-capsule > .tp-notif-wrap::after {
     content: "";
     width: 1px;
     height: 14px;
@@ -25,7 +25,7 @@ export const NOTIFICATIONS_CSS = `
     width: var(--tp-ctrl-xs, 28px);
     height: var(--tp-ctrl-xs, 28px);
     padding: 0;
-    margin: 0 2px 0 0;
+    margin: 0;
     border-radius: 999px;
     border: none;
     background: transparent;
