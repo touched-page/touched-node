@@ -197,7 +197,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
                 <button type="submit" class="tp-btn-solid">${isEditing ? t('writer.saveUpdate') : t('publishArticle')}</button>
                 <a href="/studio" class="tp-btn-outline">${t('switchToCards')}</a>
               </div>
-              ${isEditing ? `<button type="submit" formaction="/articles/${encodeURIComponent(articleId)}/delete" formnovalidate class="tp-btn-outline pn-btn-danger" data-delete-article-btn="${escapeHtml(articleId)}">${t('workEdit.deleteFootprintBtn')}</button>` : ''}
+              ${isEditing ? `<button type="submit" formaction="/articles/${encodeURIComponent(articleId)}/delete" formnovalidate class="tp-btn-outline pn-btn-danger" data-delete-article-btn="${escapeHtml(articleId)}" data-delete-title="${escapeHtml(title)}">${t('workEdit.deleteFootprintBtn')}</button>` : ''}
             </div>
           </form>
           ${isEditing ? renderEditConfirmDialog() : ''}

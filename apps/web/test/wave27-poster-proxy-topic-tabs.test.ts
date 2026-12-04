@@ -514,3 +514,100 @@ describe('Wave 27 — Home / Following Rail Card "管理" Opens In-Place Followi
     }
   });
 });
+
+describe('Wave 27 — Post (随笔) Delete Two-Step Confirmation Dialog', () => {
+  it('opens styled confirmation dialog with essay title + Cancel/Delete on BOTH /articles/:id and /write?edit=:id and never deletes until confirmed', async () => {
+    const { app, cleanup } = createIsolatedApp('lin');
+    try {
+      const firstArticle = app.store.studyFor('lin').articles[0]!;
+      expect(firstArticle).toBeTruthy();
+
+      const localeChecks: Array<[string, string, string]> = [
+        ['zh-CN', '确定删除这篇随笔？', '确认删除'],
+        ['zh-TW', '確定刪除這篇隨筆？', '確認刪除'],
+        ['en', 'Delete this post?', 'Delete'],
+        ['ja', 'この投稿を削除しますか？', '削除する'],
+        ['ko', '이 포스트를 삭제할까요?', '삭제 확인'],
+      ];
+      for (const [hl, expectedTitle, expectedConfirm] of localeChecks) {
+        const res = await app.request(`/articles/${encodeURIComponent(firstArticle.id)}?hl=${hl}`);
+        expect(res.status).toBe(200);
+        const html = await res.text();
+        expect(html).toContain('id="pn-edit-confirm-dialog"');
+        expect(html).toContain(`data-del-post-title="${expectedTitle}"`);
+        expect(html).toContain(`data-del-btn="${expectedConfirm}"`);
+      }
+
+      // Test BOTH /articles/:id AND /write?edit=:id interactive confirmation flow
+      for (const route of [
+        `/articles/${encodeURIComponent(firstArticle.id)}?hl=zh-CN`,
+        `/write?edit=${encodeURIComponent(firstArticle.id)}&hl=zh-CN`,
+      ]) {
+        const html = await (await app.request(route)).text();
+        const win = new Window({ url: `http://localhost${route}`, width: 360, height: 700 });
+        try {
+          win.document.body.innerHTML = html;
+          const wb = renderLibraryWorkbench({
+            locale: 'zh-CN',
+            i18nStrings: { saved: '已保存', saveFailed: '保存失败', rankShort: '排', inThemePrefix: '在主题' },
+          } as ClientScriptConfig);
+
+          const dialog = win.document.getElementById('pn-edit-confirm-dialog') as any;
+          expect(dialog).not.toBeNull();
+          dialog.showModal = () => dialog.setAttribute('open', '');
+          dialog.close = () => dialog.removeAttribute('open');
+
+          new Function(
+            'document',
+            'window',
+            'location',
+            'history',
+            'escapeClientHtml',
+            'rebuildCustomSelectMenu',
+            `${wb.setup}\ndocument.addEventListener('click', (e) => {\n${wb.clicks.work}\n});`,
+          )(win.document, win, win.location, win.history, (s: string) => s, () => {});
+
+          const delBtn = win.document.querySelector('[data-delete-article], [data-delete-article-btn]') as unknown as HappyElement;
+          expect(delBtn).not.toBeNull();
+
+          // Step 1: First click MUST preventDefault & open confirmation dialog (NO immediate delete!)
+          const firstClick = new win.MouseEvent('click', { bubbles: true, cancelable: true });
+          delBtn.dispatchEvent(firstClick);
+          expect(firstClick.defaultPrevented).toBe(true);
+          expect(dialog.hasAttribute('open')).toBe(true);
+          expect(dialog.querySelector('[data-confirm-title]')?.textContent?.trim()).toBe('确定删除这篇随笔？');
+          expect(dialog.querySelector('[data-confirm-desc]')?.textContent).toContain(firstArticle.title);
+          const cancelBtn = dialog.querySelector('[data-confirm-discard]') as unknown as HappyElement;
+          const confirmBtn = dialog.querySelector('[data-confirm-primary]') as unknown as HappyElement;
+          expect(cancelBtn.hidden).toBe(false);
+          expect(cancelBtn.textContent?.trim()).toBe('取消');
+          expect(confirmBtn.textContent?.trim()).toBe('确认删除');
+          expect(delBtn.getAttribute('data-delete-confirmed')).toBeNull();
+
+          // Step 2: Clicking Cancel closes dialog cleanly and keeps article un-confirmed
+          cancelBtn.click();
+          expect(dialog.hasAttribute('open')).toBe(false);
+          expect(delBtn.getAttribute('data-delete-confirmed')).toBeNull();
+
+          // Step 3: Re-opening and clicking Confirm marks button confirmed and dispatches confirmed click
+          let confirmedClickFired = false;
+          delBtn.addEventListener('click', (ev: any) => {
+            if (delBtn.getAttribute('data-delete-confirmed') === 'true') {
+              confirmedClickFired = true;
+              ev.preventDefault();
+            }
+          });
+          delBtn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+          expect(dialog.hasAttribute('open')).toBe(true);
+          confirmBtn.click();
+          expect(dialog.hasAttribute('open')).toBe(false);
+          expect(confirmedClickFired).toBe(true);
+        } finally {
+          await win.happyDOM.close();
+        }
+      }
+    } finally {
+      cleanup();
+    }
+  });
+});

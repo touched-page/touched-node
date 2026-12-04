@@ -107,26 +107,38 @@ export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Recor
           return;
         }
       }
-      const deleteTriggerBtn = e.target.closest('[data-fp-delete-btn], [data-delete-topic-btn], [data-delete-work-btn], [data-revoke-key-btn], [data-blog-delete-article], [data-delete-article-btn]');
+      const deleteTriggerBtn = e.target.closest('[data-fp-delete-btn], [data-delete-topic-btn], [data-delete-work-btn], [data-revoke-key-btn], [data-blog-delete-article], [data-delete-article-btn], [data-delete-article]');
       if (deleteTriggerBtn && deleteTriggerBtn.getAttribute('data-delete-confirmed') !== 'true') {
         const confirmDlg = document.getElementById('pn-edit-confirm-dialog');
         if (confirmDlg) {
           e.preventDefault();
           e.stopPropagation();
           confirmDlg._pendingDeleteBtn = deleteTriggerBtn;
+          confirmDlg._pendingRestoreBtn = null;
           confirmDlg._pendingSwitchTab = null;
           confirmDlg._pendingLeaveHref = null;
           const titleEl = confirmDlg.querySelector('[data-confirm-title]');
           const descEl = confirmDlg.querySelector('[data-confirm-desc]');
           const discardBtn = confirmDlg.querySelector('[data-confirm-discard]');
           const primaryBtn = confirmDlg.querySelector('[data-confirm-primary]');
-          if (titleEl) titleEl.textContent = confirmDlg.getAttribute('data-del-title') || '';
           const isRevoke = deleteTriggerBtn.hasAttribute('data-revoke-key-btn');
-          if (isRevoke && titleEl) titleEl.textContent = confirmDlg.getAttribute('data-revoke-label') || '';
+          const isPostDelete = deleteTriggerBtn.hasAttribute('data-blog-delete-article') || deleteTriggerBtn.hasAttribute('data-delete-article-btn') || deleteTriggerBtn.hasAttribute('data-delete-article');
+          if (titleEl) {
+            titleEl.textContent = isRevoke
+              ? (confirmDlg.getAttribute('data-revoke-label') || '')
+              : isPostDelete
+                ? (confirmDlg.getAttribute('data-del-post-title') || confirmDlg.getAttribute('data-del-title') || '')
+                : (confirmDlg.getAttribute('data-del-title') || '');
+          }
           if (descEl) {
             if (isRevoke) {
               descEl.textContent = confirmDlg.getAttribute('data-del-key-desc') || '';
-            } else if (deleteTriggerBtn.hasAttribute('data-fp-delete-btn') || deleteTriggerBtn.hasAttribute('data-blog-delete-article') || deleteTriggerBtn.hasAttribute('data-delete-article-btn')) {
+            } else if (isPostDelete) {
+              const liveTitleIn = deleteTriggerBtn.closest('form')?.querySelector('input[name="title"]');
+              const postTitle = ((liveTitleIn && liveTitleIn.value) || deleteTriggerBtn.getAttribute('data-delete-title') || '').trim();
+              const titledTpl = confirmDlg.getAttribute('data-del-post-desc-titled') || '';
+              descEl.textContent = postTitle && titledTpl ? titledTpl.replace('{title}', postTitle) : (confirmDlg.getAttribute('data-del-post-desc') || '');
+            } else if (deleteTriggerBtn.hasAttribute('data-fp-delete-btn')) {
               descEl.textContent = confirmDlg.getAttribute('data-del-fp-desc') || '';
             } else if (deleteTriggerBtn.hasAttribute('data-delete-work-btn')) {
               descEl.textContent = confirmDlg.getAttribute('data-del-work-desc') || '';
@@ -134,13 +146,17 @@ export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Recor
               descEl.textContent = confirmDlg.getAttribute('data-del-topic-desc') || '';
             }
           }
-          if (discardBtn) discardBtn.hidden = true;
+          if (discardBtn) {
+            discardBtn.hidden = false;
+            discardBtn.textContent = confirmDlg.getAttribute('data-cancel-label') || '';
+            discardBtn.classList.remove('pn-btn-danger');
+          }
           if (primaryBtn) {
             primaryBtn.textContent = confirmDlg.getAttribute(isRevoke ? 'data-revoke-label' : 'data-del-btn') || '';
             primaryBtn.classList.add('pn-btn-danger-solid');
           }
           openStageDialog(confirmDlg);
-          if (primaryBtn) primaryBtn.focus();
+          if (discardBtn) discardBtn.focus();
           return;
         }
       }
@@ -161,8 +177,9 @@ export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Recor
       if (confirmDiscardBtn) {
         e.preventDefault();
         const confirmDlg = document.getElementById('pn-edit-confirm-dialog');
-        if (confirmDlg?._pendingRestoreBtn) {
+        if (confirmDlg?._pendingRestoreBtn || confirmDlg?._pendingDeleteBtn) {
           confirmDlg._pendingRestoreBtn = null;
+          confirmDlg._pendingDeleteBtn = null;
           closeStageDialog(confirmDlg);
           return;
         }

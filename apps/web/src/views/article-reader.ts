@@ -23,6 +23,7 @@ import { renderArticleBodyWithToc, renderArticleTocMobile, renderArticleTocSideb
 import { estimateReadingMinutes, formatArticleDate, renderInlineComments } from './cards.view.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { resolveWorkCoverUrl } from './work-cover.js';
+import { renderEditConfirmDialog } from './work-edit.view.js';
 import { renderArticleLikeControl } from './review-display.js';
 
 export interface ArticleReaderViewModel {
@@ -174,7 +175,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
         <a href="${authorPath}?tab=blog" class="tp-link-muted" title="${escapeHtml(backAuthorLabel)}" aria-label="${escapeHtml(backAuthorLabel)}">← ${escapeHtml(t('notes.tab'))}</a>
         <div class="pill-bar">${
           viewerHandle === art.userHandle
-            ? `<a href="/write?edit=${encodeURIComponent(art.id)}" class="pill tp-icon-pill" data-edit-article="${escapeHtml(art.id)}" title="${escapeHtml(t('workEdit.editFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.editFootprintBtn'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span class="sr-only">${t('workEdit.editFootprintBtn')}</span></a><form method="POST" action="/articles/${encodeURIComponent(art.id)}/delete" style="display:inline-flex;align-items:center;margin:0;"><button type="submit" class="pill tp-icon-pill" data-delete-article="${escapeHtml(art.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">${t('workEdit.deleteFootprintBtn')}</span></button></form>`
+            ? `<a href="/write?edit=${encodeURIComponent(art.id)}" class="pill tp-icon-pill" data-edit-article="${escapeHtml(art.id)}" title="${escapeHtml(t('workEdit.editFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.editFootprintBtn'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span class="sr-only">${t('workEdit.editFootprintBtn')}</span></a><form method="POST" action="/articles/${encodeURIComponent(art.id)}/delete" style="display:inline-flex;align-items:center;margin:0;"><button type="submit" class="pill tp-icon-pill" data-delete-article="${escapeHtml(art.id)}" data-delete-title="${escapeHtml(art.title || '')}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">${t('workEdit.deleteFootprintBtn')}</span></button></form>`
             : ''
         }<a href="${authorPath}/rss.xml" class="pill tp-icon-pill" title="${escapeHtml(t('subscribeAuthor'))}" aria-label="${escapeHtml(t('subscribeAuthor'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg><span class="sr-only">${t('subscribeAuthor')}</span></a>${
           externalUrl
@@ -317,6 +318,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
           </div>` : ''}
         </div>
       </article>
+      ${viewerHandle === art.userHandle ? renderEditConfirmDialog() : ''}
     `;
 
     const customSpaceTabs: CustomSpaceTabItem[] = art.allowComments
