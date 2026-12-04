@@ -80,7 +80,9 @@ it('isolates archives, preserves them through reset, and hashes stored API keys 
       expect(inboxPanel.querySelector('[data-inbox-work="disco-elysium"]')).not.toBeNull();
       expect(window.document.querySelector('[data-pn-work-select="disco-elysium"]')).toBeNull();
       expect(window.document.querySelector('[data-work-id="disco-elysium"]')).toBeNull();
-      expect(window.document.querySelector('#np-share-modal')!.innerHTML).not.toContain('disco-elysium');
+      expect(window.document.querySelector('#np-share-modal')).toBeNull();
+      const posterHtml = await (await isolated.request('/@lin/poster')).text();
+      expect(posterHtml).not.toContain('disco-elysium');
       expect(window.document.querySelector('[data-np-tab-panel="me"]')!.innerHTML).not.toContain('disco-elysium');
       const linkedArticle = isolated.store.studyFor('lin').articles.find(article => article.workId === 'disco-elysium')!;
       expect(linkedArticle).toBeDefined();

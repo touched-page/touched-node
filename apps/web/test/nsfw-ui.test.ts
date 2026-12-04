@@ -189,16 +189,19 @@ describe('NSFW UI, Text/Media Separation, Click-to-Reveal, Settings & Cross-Node
         s.close();
       }
 
-      // Poster Studio defaults to blur and excludes NSFW when switched to exclude
+      // Poster Studio defaults to blur and excludes NSFW when switched to exclude (single-canvas WYSIWYG)
       const posterHtml = await (await app.request('/@lin/poster')).text();
       expect(posterHtml).not.toContain(`/api/proxy/image?url=${encodeURIComponent(coverUrl)}`);
       const p = parseDoc(posterHtml, 'http://localhost/@lin/poster');
       try {
+        expect(p.doc.querySelector('.np-share-item')).toBeNull();
+        expect(p.doc.querySelector('[data-poster-canvas]')).not.toBeNull();
         expect(p.doc.querySelector('[data-poster-nsfw-mode="blur"]')?.classList.contains('is-active')).toBe(true);
-        expect(p.doc.querySelector('.np-share-item[data-share-item-nsfw="true"] .is-poster-nsfw-blur')).not.toBeNull();
+        expect(p.doc.querySelector('[data-poster-canvas]')?.getAttribute('data-poster-rendered-nsfw-blurred')).toBe('1');
         const excludeBtn = p.doc.querySelector('[data-poster-nsfw-mode="exclude"]') as HappyElement;
         excludeBtn.click();
-        expect(p.doc.querySelector('.np-share-item[data-share-item-nsfw="true"]')).toBeNull();
+        expect(p.doc.querySelector('[data-poster-canvas]')?.getAttribute('data-poster-rendered-nsfw-count')).toBe('0');
+        expect(p.doc.querySelector('[data-poster-canvas]')?.getAttribute('data-poster-rendered-nsfw-blurred')).toBe('0');
       } finally {
         p.close();
       }

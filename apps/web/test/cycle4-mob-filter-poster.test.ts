@@ -202,7 +202,8 @@ describe('Cycle 4 P1: Poster Studio ranked-only eligibility label across locales
         (doc.querySelector('[data-poster-nsfw-mode="exclude"]') as unknown as HappyElement).click();
         expect(label.textContent?.trim()).toBe('1 ranked work');
         expect(doc.querySelector('[data-share-total-count]')?.textContent?.trim()).toBe('1');
-        expect(doc.querySelector('.np-share-item[data-share-item-nsfw="true"]')).toBeNull();
+        expect(doc.querySelector('.np-share-item')).toBeNull();
+        expect(doc.querySelector('[data-poster-canvas]')?.getAttribute('data-poster-rendered-nsfw-count')).toBe('0');
 
         // Turn off Tier 5 -> 0 ranked works
         (doc.querySelector('[data-poster-tier-toggle="5"]') as unknown as HappyElement).click();
@@ -212,7 +213,7 @@ describe('Cycle 4 P1: Poster Studio ranked-only eligibility label across locales
         (doc.querySelector('[data-poster-tier-preset="all"]') as unknown as HappyElement).click();
         (doc.querySelector('[data-poster-nsfw-mode="blur"]') as unknown as HappyElement).click();
         expect(label.textContent?.trim()).toBe('4 ranked works');
-        expect(doc.querySelector('.np-share-item[data-share-item-nsfw="true"] .is-poster-nsfw-blur')).not.toBeNull();
+        expect(doc.querySelector('[data-poster-canvas]')?.getAttribute('data-poster-rendered-nsfw-blurred')).toBe('1');
 
         // Category filter = game -> 1 ranked work
         const catSel = doc.querySelector('[data-poster-cat]') as unknown as HappySelect;

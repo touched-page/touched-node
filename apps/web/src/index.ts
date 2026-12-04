@@ -92,6 +92,21 @@ export type {
 } from './data/repository.js';
 export type { WebUserProfile, LinkedOAuthAccount, OAuthProviderAvailability } from './persistence.js';
 export { fetchPublic, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorruptedText } from './persistence-net.js';
+export {
+  buildPosterStudioPayload,
+  filterPosterRows,
+  formatPosterRankedCount,
+  isPosterProxyPath,
+  resolvePosterCoverSource,
+  type PosterCoverFetchSpec,
+  type PosterFilterState,
+  type PosterFilteredResult,
+  type PosterNsfwMode,
+  type PosterStudioPayload,
+  type PosterTierRow,
+  type PosterTopicPayloadItem,
+  type PosterWorkPayloadItem,
+} from './utils/poster-data.js';
 export { collectInlineWorkCardKeys, extractWorkKeyFromCardUrl, resolveWorkForCard } from './utils/work-card-match.js';
 export { normalizeDateIso, calcReadingMinutes, networkErrorText } from './persistence-rss.js';
 export {

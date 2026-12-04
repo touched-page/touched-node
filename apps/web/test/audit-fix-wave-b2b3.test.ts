@@ -97,9 +97,11 @@ describe('Live Audit Fix Wave — Bundle 2 (7 P1s + 80x120/60x90 Cards) & Bundle
     const ownerApp = createWebApp({ repo, defaultUserHandle: 'lin' });
     const posterHtml = await (await ownerApp.request('/@lin/poster')).text();
     expect(posterHtml).toContain('data-poster-include-private');
-    // Private work must be excluded from initial SSR rendered poster cards
-    const stageIdx = posterHtml.indexOf('id="np-share-modal"');
-    expect(posterHtml.slice(stageIdx)).not.toContain(`title="${rated!.workTitle}"`);
+    expect(posterHtml).not.toContain('id="np-share-modal"');
+    // Private work must be excluded from initial rendered canvas work IDs and <noscript> fallback
+    const stageIdx = posterHtml.indexOf('data-poster-stage');
+    expect(stageIdx).toBeGreaterThan(-1);
+    expect(posterHtml.slice(stageIdx)).not.toContain(rated!.workId);
 
     // Owner sidebar shows private lock icon & TierMaker ready pool has empty hint
     const libHtml = await (await ownerApp.request('/@lin?tab=library')).text();

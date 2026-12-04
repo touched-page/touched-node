@@ -174,30 +174,68 @@ describe('Deliverable 1: Discourse Markdown export & Poster PNG watermark', () =
       const win = new Window({ url: 'https://touched.page/@lin/poster' });
       try {
         win.document.documentElement.setAttribute('data-theme', theme);
+        const posterPayload = {
+          handle: 'lin',
+          ownerName: '林',
+          defaultSuffix: '品味排榜',
+          defaultTitle: '林 · 品味排榜',
+          initialScope: '',
+          initialCategory: 'all',
+          initialTiers: [5, 4, 3, 2, 1],
+          initialNsfwMode: 'blur',
+          globalLabels: { '5': '此生难忘', '4': '强力推荐', '3': '推荐', '2': '打发时间', '1': '不推荐' },
+          topics: [],
+          works: [
+            {
+              workId: 'disco-elysium',
+              cleanTitle: '极乐迪斯科',
+              category: 'game',
+              coverUrl: '',
+              hasArtwork: false,
+              isNsfw: false,
+              noProxy: false,
+              isPrivate: false,
+              globalTier: 5,
+              topics: {},
+            },
+          ],
+          rankedCountTplPlural: '{count} 部已评价作品',
+          rankedCountTplSingular: '{count} 部已评价作品',
+          emptyLabel: '暂无符合条件的已评价作品',
+          loadingLabel: '正在加载封面…',
+          watermark: 'touched.page/@lin',
+        };
         win.document.body.innerHTML = `
-          <div data-poster-studio data-poster-handle="lin">
+          <div data-poster-studio data-poster-handle="lin" data-poster-nsfw-active="blur">
+            <script type="application/json" id="tp-poster-data">${JSON.stringify(posterPayload)}</script>
             <input data-poster-title-input value="林 · 品味排榜" />
-            <div id="np-share-modal">
-              <div data-share-tier="5" data-tier-enabled="true">
-                <span data-share-tier-label>此生难忘</span>
-                <img src="data:image/svg+xml,<svg/>" alt="极乐迪斯科" />
-              </div>
-            </div>
-            <button type="button" data-download-share-png>下载 PNG</button>
+            <button type="button" data-download-share-png><span data-download-label>下载 PNG</span></button>
+            <section data-poster-stage>
+              <canvas data-poster-canvas width="2160" height="800"></canvas>
+            </section>
           </div>`;
         const fillTextCalls: Array<{ text: string; x: number; y: number; align: string; fillStyle: string }> = [];
         const mockCtx = {
           textAlign: 'start',
+          textBaseline: 'alphabetic',
           fillStyle: '',
           strokeStyle: '',
           lineWidth: 1,
           font: '',
+          shadowColor: '',
+          shadowBlur: 0,
+          shadowOffsetY: 0,
+          setTransform() {},
           createLinearGradient: () => ({ addColorStop() {} }),
+          createRadialGradient: () => ({ addColorStop() {} }),
           fillRect() {},
           strokeRect() {},
           beginPath() {},
           moveTo() {},
           lineTo() {},
+          arc() {},
+          quadraticCurveTo() {},
+          closePath() {},
           stroke() {},
           roundRect() {},
           fill() {},
@@ -210,33 +248,53 @@ describe('Deliverable 1: Discourse Markdown export & Poster PNG watermark', () =
             fillTextCalls.push({ text, x, y, align: this.textAlign, fillStyle: String(this.fillStyle) });
           },
         };
+        const canvasEl = win.document.querySelector('[data-poster-canvas]') as any;
+        canvasEl.getContext = () => mockCtx;
+        let toBlobCalled = false;
+        canvasEl.toBlob = (cb: (b: Blob | null) => void, type?: string) => {
+          toBlobCalled = type === 'image/png';
+          cb(new win.Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }));
+        };
+        canvasEl.toDataURL = () => 'data:image/png;base64,AAAA';
+        let downloadedHref = '';
+        let downloadedName = '';
         const origCreate = win.document.createElement.bind(win.document);
         win.document.createElement = ((tag: string) => {
           const el = origCreate(tag) as any;
-          if (tag === 'canvas') {
-            el.getContext = () => mockCtx;
-            el.toDataURL = () => 'data:image/png;base64,AAAA';
+          if (tag === 'a') {
+            el.click = () => {
+              downloadedHref = el.href;
+              downloadedName = el.download;
+            };
           }
-          if (tag === 'a') el.click = () => {};
           return el;
         }) as typeof win.document.createElement;
+        const mockUrl = Object.assign(win.URL, {
+          createObjectURL: () => 'blob:https://touched.page/poster-test',
+          revokeObjectURL: () => {},
+        });
 
-        new Function('document', 'window', 'location', 'Image', 'escapeClientHtml', shareParts.after)(
+        new Function('document', 'window', 'location', 'Image', 'URL', 'escapeClientHtml', shareParts.after)(
           win.document,
           win,
           win.location,
           class MockImg {
             set src(_: string) { setTimeout(() => (this as any).onerror?.(), 0); }
           },
+          mockUrl,
           (s: string) => s,
         );
+        expect(canvasEl.width).toBe(2160);
         const btn = win.document.querySelector('[data-download-share-png]') as any;
         btn.click();
         await new Promise(resolve => setTimeout(resolve, 40));
 
+        expect(toBlobCalled).toBe(true);
+        expect(downloadedHref).toBe('blob:https://touched.page/poster-test');
+        expect(downloadedName).toBe(`touched-page-lin-${theme}.png`);
         const bottomRightWatermark = fillTextCalls.find(c => c.text === 'touched.page/@lin' && c.align === 'right');
         expect(bottomRightWatermark).toBeTruthy();
-        expect(bottomRightWatermark!.x).toBe(1016);
+        expect(bottomRightWatermark!.x).toBe(1020);
         expect(bottomRightWatermark!.y).toBeGreaterThan(600);
         expect(bottomRightWatermark!.fillStyle).toBe(theme === 'light' ? 'rgba(71, 85, 105, 0.78)' : 'rgba(161, 161, 170, 0.78)');
       } finally {

@@ -427,7 +427,7 @@ html[data-theme="light"] .tp-nsfw-auto-suggest {
   color: #1D4ED8;
 }
 
-/* ── Poster Studio NSFW Control Bar & Preview Blur ── */
+/* ── Poster Studio NSFW Control Bar ── */
 .tp-poster-nsfw-bar {
   display: flex;
   align-items: center;
@@ -458,27 +458,5 @@ html[data-theme="light"] .tp-nsfw-auto-suggest {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-}
-.np-share-item-thumb-wrap {
-  position: relative;
-  display: block;
-  width: 100%;
-  border-radius: 7px;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid var(--tp-poster-hairline);
-  background: var(--tp-bg-inset);
-}
-.np-share-item-thumb-wrap > img.np-share-thumb {
-  width: 100%;
-  border: none;
-  border-radius: 0;
-}
-.np-share-item-thumb-wrap.is-poster-nsfw-blur > img.np-share-thumb {
-  filter: blur(14px) saturate(0.75) brightness(0.78);
-  transform: scale(1.18);
-}
-.np-share-item-thumb-wrap .tp-nsfw-veil {
-  pointer-events: none;
 }
 `;

@@ -1,0 +1,247 @@
+import { renderPosterCanvasHelpersScript } from './poster-canvas-helpers.js';
+
+/**
+ * Single-Canvas WYSIWYG Gallery Pill Tier Wall renderer for `/@:handle/poster`.
+ * Renders at 1080px logical width @ 2x Retina DPI (2160px PNG) directly from
+ * `#tp-poster-data` JSON and live CSS custom properties (`getComputedStyle`).
+ */
+export function renderPosterCanvasRendererScript(): string {
+  return `${renderPosterCanvasHelpersScript()}
+    const computePosterLayout = (visibleRows, titleLineCount) => {
+      const PAD_X = 60;
+      const CONTENT_W = POSTER_LOGICAL_W - PAD_X * 2;
+      const COLS = 4;
+      const COL_GAP = 24;
+      const CARD_W = (CONTENT_W - COL_GAP * (COLS - 1)) / COLS;
+      const CARD_H = Math.round((CARD_W * 3) / 2);
+      const TITLE_BLOCK_H = 62;
+      const GRID_ROW_GAP = 20;
+      const TIER_HEAD_H = 38;
+      const TIER_HEAD_GAP = 20;
+      const TIER_SECTION_GAP = 36;
+      const extraTitleH = Math.max(0, (titleLineCount || 1) - 1) * 46;
+      const HEADER_H = 176 + extraTitleH;
+      const FOOTER_H = 74;
+
+      let cursorY = HEADER_H;
+      const positionedRows = visibleRows.map((row, rIdx) => {
+        const gridRows = Math.max(1, Math.ceil(row.items.length / COLS));
+        const gridH = gridRows * (CARD_H + TITLE_BLOCK_H) + (gridRows - 1) * GRID_ROW_GAP;
+        const sectionY = cursorY;
+        cursorY += TIER_HEAD_H + TIER_HEAD_GAP + gridH + (rIdx < visibleRows.length - 1 ? TIER_SECTION_GAP : 32);
+        return { ...row, y: sectionY, gridRows };
+      });
+      if (!positionedRows.length) {
+        cursorY = HEADER_H + 220;
+      }
+      const logicalH = cursorY + FOOTER_H;
+      return {
+        PAD_X, CONTENT_W, COLS, COL_GAP, CARD_W, CARD_H,
+        TITLE_BLOCK_H, GRID_ROW_GAP, TIER_HEAD_H, TIER_HEAD_GAP,
+        HEADER_H, FOOTER_H, extraTitleH, logicalH, positionedRows,
+      };
+    };
+
+    const drawPosterToCanvas = (canvas, opts) => {
+      const { title, subtitle, watermark, emptyLabel, visibleRows, nsfwMode, palette, coverMap, loading } = opts;
+      const measureCtx = canvas.getContext('2d');
+      if (!measureCtx) return false;
+      measureCtx.font = '700 36px ' + palette.fontSans;
+      const headerTitleLines = wrapPosterLines(measureCtx, title || watermark, POSTER_LOGICAL_W - 120, 2);
+      const titleLines = headerTitleLines.length ? headerTitleLines : [watermark];
+
+      const layout = computePosterLayout(visibleRows, titleLines.length);
+      const rawPixels = POSTER_LOGICAL_W * layout.logicalH;
+      const dpr = rawPixels * 4 > POSTER_MAX_PIXELS
+        ? Math.max(1, Math.min(2, Math.sqrt(POSTER_MAX_PIXELS / rawPixels)))
+        : 2;
+
+      canvas.width = Math.round(POSTER_LOGICAL_W * dpr);
+      canvas.height = Math.round(layout.logicalH * dpr);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return false;
+      if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Background surface matching Carbon Dark (#09090B) or Porcelain Light (#F4F5F8)
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, POSTER_LOGICAL_W, layout.logicalH);
+      if (palette.isLight) {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, layout.logicalH);
+        bgGrad.addColorStop(0, '#FFFFFF');
+        bgGrad.addColorStop(0.18, palette.bg);
+        bgGrad.addColorStop(1, palette.bg);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, POSTER_LOGICAL_W, layout.logicalH);
+      } else if (typeof ctx.createRadialGradient === 'function') {
+        const glow = ctx.createRadialGradient(540, -60, 0, 540, -60, 580);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, POSTER_LOGICAL_W, 560);
+      }
+
+      // Header (supports clean 1- or 2-line wrapped titles without silent clipping)
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = palette.ink;
+      ctx.font = '700 36px ' + palette.fontSans;
+      titleLines.forEach((ln, idx) => {
+        ctx.fillText(ln, layout.PAD_X, 90 + idx * 46);
+      });
+
+      const subY = 126 + layout.extraTitleH;
+      ctx.fillStyle = palette.inkSecondary;
+      ctx.font = '500 19px ' + palette.fontSans;
+      ctx.fillText(truncateSingleLine(ctx, subtitle, layout.CONTENT_W), layout.PAD_X, subY);
+
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(layout.PAD_X, 152 + layout.extraTitleH);
+      ctx.lineTo(POSTER_LOGICAL_W - layout.PAD_X, 152 + layout.extraTitleH);
+      ctx.stroke();
+
+      let canBlur = false;
+      if ('filter' in ctx) {
+        ctx.filter = 'blur(18px)';
+        canBlur = ctx.filter === 'blur(18px)';
+        ctx.filter = 'none';
+      }
+
+      if (!layout.positionedRows.length) {
+        ctx.fillStyle = palette.inkMuted;
+        ctx.font = '500 22px ' + palette.fontSans;
+        ctx.textAlign = 'center';
+        ctx.fillText(emptyLabel || '', POSTER_LOGICAL_W / 2, layout.HEADER_H + 112);
+        ctx.textAlign = 'start';
+      }
+
+      layout.positionedRows.forEach((row) => {
+        const tierKey = row.tier;
+        const solidColor = palette.tierSolid[tierKey] || palette.tierSolid[5];
+        const softColor = palette.tierSoft[tierKey] || palette.tierSoft[5];
+        const borderColor = palette.tierBorder[tierKey] || palette.tierBorder[5];
+        const inkColor = palette.tierInk[tierKey] || palette.ink;
+        const trimmedLabel = String(row.label || '').trim();
+        const isSingleChar = /^[A-Za-z0-9]$/.test(trimmedLabel);
+
+        // Sleek Gallery Pill
+        ctx.font = (isSingleChar ? '800 20px ' : '700 19px ') + palette.fontSans;
+        const textW = Math.ceil(ctx.measureText(trimmedLabel).width);
+        const dotSpace = palette.isLight ? 0 : 15;
+        const pillH = 36;
+        const pillW = Math.max(palette.isLight ? 68 : 74, textW + 34 + dotSpace);
+        const pillX = layout.PAD_X;
+        const pillY = row.y + 1;
+
+        traceRoundedRect(ctx, pillX, pillY, pillW, pillH, 9);
+        if (palette.isLight) {
+          ctx.fillStyle = solidColor;
+          ctx.fill();
+        } else {
+          ctx.fillStyle = softColor;
+          ctx.fill();
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+          ctx.fillStyle = solidColor;
+          ctx.beginPath();
+          ctx.arc(pillX + 16, pillY + pillH / 2, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = palette.isLight ? '#FFFFFF' : inkColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(trimmedLabel, pillX + (palette.isLight ? pillW / 2 : (pillW + 10) / 2), pillY + pillH / 2 + 0.5);
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'start';
+
+        // Quiet right-aligned count + connecting hairline
+        const countStr = String(row.items.length);
+        ctx.fillStyle = palette.inkMuted;
+        ctx.font = '600 18px ' + palette.fontMono;
+        const countW = Math.ceil(ctx.measureText(countStr).width);
+        ctx.textAlign = 'right';
+        ctx.fillText(countStr, POSTER_LOGICAL_W - layout.PAD_X, pillY + 25);
+        ctx.textAlign = 'start';
+
+        const ruleStart = pillX + pillW + 16;
+        const ruleEnd = POSTER_LOGICAL_W - layout.PAD_X - countW - 14;
+        if (ruleEnd > ruleStart + 12) {
+          ctx.strokeStyle = palette.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(ruleStart, pillY + pillH / 2);
+          ctx.lineTo(ruleEnd, pillY + pillH / 2);
+          ctx.stroke();
+        }
+
+        // 4-column 2:3 poster grid
+        const gridTop = row.y + layout.TIER_HEAD_H + layout.TIER_HEAD_GAP;
+        row.items.forEach((item, colIdx) => {
+          const cx = layout.PAD_X + (colIdx % layout.COLS) * (layout.CARD_W + layout.COL_GAP);
+          const cy = gridTop + Math.floor(colIdx / layout.COLS) * (layout.CARD_H + layout.TITLE_BLOCK_H + layout.GRID_ROW_GAP);
+          const coverState = coverMap.get(item.workId) || { status: 'none', img: null };
+          const isBlurredNsfw = Boolean(item.isNsfw && nsfwMode === 'blur');
+
+          ctx.save();
+          ctx.shadowColor = palette.isLight ? 'rgba(15, 23, 42, 0.11)' : 'rgba(0, 0, 0, 0.42)';
+          ctx.shadowBlur = palette.isLight ? 14 : 18;
+          ctx.shadowOffsetY = palette.isLight ? 5 : 6;
+          traceRoundedRect(ctx, cx, cy, layout.CARD_W, layout.CARD_H, 12);
+          ctx.fillStyle = palette.bgInset;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          traceRoundedRect(ctx, cx, cy, layout.CARD_W, layout.CARD_H, 12);
+          ctx.clip();
+          ctx.fillStyle = palette.bgInset;
+          ctx.fillRect(cx, cy, layout.CARD_W, layout.CARD_H);
+
+          if (isBlurredNsfw) {
+            drawNsfwFrostedCard(ctx, cx, cy, layout.CARD_W, layout.CARD_H, palette, coverState.img, canBlur);
+          } else if (coverState.img) {
+            drawCoverObjectFit(ctx, coverState.img, cx, cy, layout.CARD_W, layout.CARD_H, 1);
+          } else if (loading && coverState.status === 'loading') {
+            const skel = ctx.createLinearGradient(cx, cy, cx + layout.CARD_W, cy + layout.CARD_H);
+            skel.addColorStop(0, palette.isLight ? '#EDF1F7' : '#1C1C23');
+            skel.addColorStop(1, palette.isLight ? '#E2E8F0' : '#141419');
+            ctx.fillStyle = skel;
+            ctx.fillRect(cx, cy, layout.CARD_W, layout.CARD_H);
+          } else {
+            drawEditorialFallbackCard(ctx, cx, cy, layout.CARD_W, layout.CARD_H, item.cleanTitle, item.category, solidColor, palette);
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = palette.posterHairline;
+          ctx.lineWidth = 1;
+          traceRoundedRect(ctx, cx + 0.5, cy + 0.5, layout.CARD_W - 1, layout.CARD_H - 1, 12);
+          ctx.stroke();
+
+          ctx.fillStyle = palette.ink;
+          ctx.font = '600 19px ' + palette.fontSans;
+          const cardTitleLines = wrapPosterLines(ctx, item.cleanTitle, layout.CARD_W - 4, 2);
+          if (cardTitleLines[0]) ctx.fillText(cardTitleLines[0], cx + 2, cy + layout.CARD_H + 28);
+          if (cardTitleLines[1]) ctx.fillText(cardTitleLines[1], cx + 2, cy + layout.CARD_H + 54);
+        });
+      });
+
+      const footerY = layout.logicalH - layout.FOOTER_H;
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(layout.PAD_X, footerY);
+      ctx.lineTo(POSTER_LOGICAL_W - layout.PAD_X, footerY);
+      ctx.stroke();
+
+      ctx.fillStyle = palette.watermark;
+      ctx.font = '500 18px ' + palette.fontMono;
+      ctx.textAlign = 'right';
+      ctx.fillText(watermark, POSTER_LOGICAL_W - layout.PAD_X, footerY + 42);
+      ctx.textAlign = 'start';
+      return true;
+    };
+`;
+}

@@ -60,7 +60,7 @@ describe('touched.page PWA App v1', () => {
       expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
       const manifest = await res.json();
       expect(manifest.id).toBe('/');
-      expect(manifest.name).toBe('touched.page');
+      expect(manifest.name).toBe('touched');
       expect(manifest.short_name).toBe('touched');
       expect(manifest.start_url).toBe('/?source=pwa');
       expect(manifest.scope).toBe('/');

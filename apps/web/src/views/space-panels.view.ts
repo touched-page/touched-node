@@ -1,18 +1,14 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
-import { cleanWorkTitle, cleanPersonName, t, localizedPersonName, localizedWorkTitle, getRatingSemanticLabel } from '../i18n.js';
-import { isWorkNsfw } from '../utils/nsfw.js';
+import { cleanWorkTitle, t, localizedWorkTitle, getRatingSemanticLabel } from '../i18n.js';
 import {
   resolvePersonalBackdropUrl,
-  resolvePersonalCategory,
   resolvePersonalCoverUrl,
-  resolvePersonalNsfw,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { renderArticleCard, renderCheckinCalendarHtml } from './cards.view.js';
 import { renderCopyDiscourseButton } from '../utils/discourse-markdown.js';
 import { renderBlogWorkbench, type BlogQueryOptions } from './blog-index.view.js';
-import { renderWorkCoverBox } from './work-cover.js';
 export function resolveStageHeroBackdrop(
   state: Pick<DemoUserState, 'customBackdropUrl' | 'customCoverUrl'>,
   work: Pick<DemoWork, 'backdropUrl' | 'coverUrl'> | undefined,
@@ -71,8 +67,7 @@ export type SpaceViewModel = {
   siteOrigin?: string;
 };
 export function renderSpacePanels(model: SpaceViewModel): string {
-  const { study, works, viewerHandle, checkinDays, activeProfileTab, tier5States, tier4States, tier3States, archivedStates, tier2Count, tier1Count } = model;
-  const isOwner = viewerHandle === study.handle;
+  const { study, works, viewerHandle, checkinDays, activeProfileTab } = model;
   const stateByWorkId = new Map(study.states.map((st) => [st.workId, st]));
   return `
           <div data-np-tab-panel="calendar" style="${activeProfileTab === 'calendar' ? '' : 'display:none;'}">
@@ -126,55 +121,6 @@ export function renderSpacePanels(model: SpaceViewModel): string {
           </div>
 
 
-        </div>
-      </div>
-
-      <!-- Viral Share Poster Modal -->
-      <div id="np-share-modal" class="np-share-modal" role="dialog" aria-label="${t('shareTastePoster')}">
-        <div class="np-share-card">
-          <div class="np-share-head">
-            <div>
-              <div data-share-modal-title style="font-size:1.08rem;font-weight:800;color:var(--tp-ink);">${escapeHtml(cleanPersonName(localizedPersonName(study.displayName, study.handle)))} · ${t('tasteBoard2')}</div>
-              <div style="font-size:0.76rem;color:var(--tp-ink-secondary);margin-top:0.15rem;">touched.page/@${escapeHtml(study.handle)} · <span data-share-total-count>${tier5States.length + tier4States.length + tier3States.length + tier2Count + tier1Count}</span> ${t('items')}</div>
-            </div>
-            <button type="button" class="tp-close-btn" data-close-share-modal aria-label="${escapeHtml(t('common.close'))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-          </div>
-          <div class="np-share-tiers">
-            ${[
-              { tier: 5, label: study.tierLabels?.['5'] || getRatingSemanticLabel(5)!, bg: 'var(--tp-tier-5-bg)', list: tier5States },
-              { tier: 4, label: study.tierLabels?.['4'] || getRatingSemanticLabel(4)!, bg: 'var(--tp-tier-4-bg)', list: tier4States },
-              { tier: 3, label: study.tierLabels?.['3'] || getRatingSemanticLabel(3)!, bg: 'var(--tp-tier-3-bg)', list: tier3States },
-              { tier: 2, label: study.tierLabels?.['2'] || getRatingSemanticLabel(2)!, bg: 'var(--tp-tier-2-bg)', list: archivedStates.filter(st => st.rating === 2) },
-              { tier: 1, label: study.tierLabels?.['1'] || getRatingSemanticLabel(1)!, bg: 'var(--tp-tier-1-bg)', list: archivedStates.filter(st => st.rating === 1) },
-            ]
-              .map(
-                (row) => `
-                <div class="np-share-tier-row" data-share-tier="${row.tier}" style="${row.list.length === 0 ? 'display:none;' : ''}">
-                  <div class="np-share-tier-head">
-                    <span class="np-share-tier-pill" data-share-tier-label style="background:${row.bg};">${escapeHtml(row.label)}</span>
-                    <span class="np-share-tier-count" data-share-tier-count>${row.list.length}</span>
-                  </div>
-                  <div class="np-share-tier-track" data-share-tier-track>
-                    ${row.list
-                      .map((s) => {
-                        const w = works[s.workId];
-                        const rawTitle = localizedWorkTitle(w) || s.workTitle;
-                        const cleanTitle = resolvePersonalTitle(s, cleanWorkTitle(rawTitle));
-                        const effCat = resolvePersonalCategory(s, w);
-                        const effNsfw = resolvePersonalNsfw({ state: s, work: w, isOwner });
-                        const thumbBox = renderWorkCoverBox({ tag: 'span', wrapClass: 'np-share-item-thumb-wrap', customCoverUrl: s.customCoverUrl, coverUrl: w?.coverUrl, isOwner, fallbackTitle: cleanTitle, fallbackCategory: effCat, alt: cleanTitle, title: cleanTitle, className: 'np-share-thumb', isNsfw: effNsfw, noProxy: isWorkNsfw(w), compact: true });
-                        return `<div class="np-share-item">${thumbBox}<span class="np-share-item-title">${escapeHtml(cleanTitle)}</span></div>`;
-                      })
-                      .join('')}
-                  </div>
-                </div>`,
-              )
-              .join('')}
-          </div>
-          <div class="np-share-foot">
-            <div style="font-size:0.78rem;color:var(--tp-ink-secondary);font-family:var(--tp-font-mono);">touched.page/@${escapeHtml(study.handle)}</div>
-            <button type="button" class="pill is-active" data-download-share-png>${t('downloadHighResolutionPng')}</button>
-          </div>
         </div>
       </div>
 `;

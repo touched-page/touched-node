@@ -29,7 +29,7 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
         name: string;
         short_name: string;
       };
-      expect(manifest.name).toBe('touched.page');
+      expect(manifest.name).toBe('touched');
       expect(manifest.short_name).toBe('touched');
 
       const html = await (await app.request('/')).text();

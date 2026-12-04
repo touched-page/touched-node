@@ -44,6 +44,9 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         if (typeof window !== 'undefined' && window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') {
           window.TouchedNative.setStatusBarTheme(currentTheme === 'light' ? 'light' : 'dark');
         }
+        if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('tp:theme-change', { detail: { theme: currentTheme } }));
+        }
       } catch (error) { console.warn('[touched.page] Native status bar sync failed:', error); }
     };
     const applyThemeMode = (mode) => {

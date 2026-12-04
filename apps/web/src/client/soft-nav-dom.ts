@@ -153,6 +153,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof initWorkReviewsMount === 'function') initWorkReviewsMount();
         if (typeof initLibraryWorkbenchMount === 'function') initLibraryWorkbenchMount();
         if (typeof initTiermakerDom === 'function') initTiermakerDom(signal);
+        if (typeof initPosterStudioMount === 'function') initPosterStudioMount(signal);
         if (typeof rebuildCustomSelectMenu === 'function') {
           rebuildCustomSelectMenu(document.querySelector('[data-tm-scope-select]'));
         }

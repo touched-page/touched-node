@@ -75,7 +75,7 @@ export function renderSpaceLiveSyncScript(): string {
         if (document.querySelector('dialog[open]')) return true;
         if (document.querySelector(
           '.pn-filter-popover.is-open, .tp-mob-filter-popover.is-open, .tp-custom-select.is-open, ' +
-          '[data-mob-more-wrap].is-open, [data-tm-quick-popover].is-open, #np-share-modal.is-open, ' +
+          '[data-mob-more-wrap].is-open, [data-tm-quick-popover].is-open, ' +
           '.tp-notif-popover.is-open, details[data-header-dropdown][open]'
         )) {
           return true;
