@@ -27,7 +27,7 @@ import { fetchPublic, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorrupted
 export { fetchWorkHtml, synthesizeHtmlForUrl, resolveArticleLinkedWorks, unquoteCorruptedText } from './persistence-net.js';
 import { validateAndNormalizeEmail, evaluatePublicPublishEligibility } from './auth-utils.js';
 import { type ExtractedWorkCandidate } from './site-rules/index.js';
-import { DEMO_STUDY_LIN, DEMO_WORKS, type DemoWork, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoSourceRef, type DemoUserStudy } from './data.js';
+import { DEMO_STUDY_LIN, DEMO_WORKS, type DemoWork, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoSourceRef, type DemoUserStudy, type NotificationItem } from './data.js';
 export interface LinkedOAuthAccount {
   id?: string;
   provider: string;
@@ -96,6 +96,7 @@ export interface WebPersistentState {
     label: string;
     createdAt: string;
   }>>;
+  notificationsByHandle?: Record<string, NotificationItem[]>;
 }
 const todayIso = () => new Date().toISOString().slice(0, 10);
 export function createWebStore(persistFilePath?: string, options?: { seedDemo?: boolean; enableDemoAuth?: boolean }) {

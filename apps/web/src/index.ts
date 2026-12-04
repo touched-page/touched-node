@@ -8,6 +8,7 @@ import { registerBlogRoutes } from './routes/blog.routes.js';
 import { registerAuthSettingsRoutes } from './routes/auth-settings.routes.js';
 import { registerPwaRoutes } from './routes/pwa.routes.js';
 import { registerGuidelinesRoutes } from './routes/guidelines.routes.js';
+import { registerNotificationWebRoutes } from './routes/notifications.routes.js';
 import { registerStandaloneDiscoverMutesRoutes } from './routes/discover-mutes.routes.js';
 import { registerAppAssetRoutes } from './assets.js';
 
@@ -80,6 +81,11 @@ export type {
   AddUserMuteInput,
   ArticleReaderData,
   AuthorWorkStateSummary,
+  NotificationActor,
+  NotificationArticleSummary,
+  NotificationEventType,
+  NotificationItem,
+  NotificationsPageResult,
   WriterPageDataResult,
   PublishArticleInput,
   PublishArticleResult,
@@ -460,6 +466,7 @@ export function createWebApp(options: CreateWebAppOptions = {}) {
   registerAuthSettingsRoutes(ctx);
   registerPwaRoutes(ctx);
   registerGuidelinesRoutes(ctx);
+  registerNotificationWebRoutes(ctx);
   registerStandaloneDiscoverMutesRoutes(ctx);
   options.registerExtraRoutes?.(ctx);
   if (ctx.options.apiFetch) {

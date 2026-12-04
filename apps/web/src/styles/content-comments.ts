@@ -83,9 +83,33 @@ export const CONTENT_COMMENTS_CSS = `
   .tp-comment-composer-box.is-near-limit .tp-comment-char-count { opacity: 1; color: var(--tp-amber); font-weight: 600; }
   .tp-comment-submit-group { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; flex-shrink: 0; }
   .tp-article-reply-form:not(.is-inline-mounted) .tp-comment-cancel-btn { display: none; }
-  .tp-article-comments-items { display: flex; flex-direction: column; gap: 0; }
-  .tp-article-comment-item { display: block; padding: 0.9rem 0; border-bottom: 1px solid var(--tp-border); font-size: 0.88rem; }
+  .tp-article-comments-items { display: flex; flex-direction: column; gap: 0; padding-bottom: 1.5rem; }
+  .tp-article-comment-item { position: relative; z-index: 0; display: block; padding: 0.9rem 0; border-bottom: 1px solid var(--tp-border); font-size: 0.88rem; scroll-margin-top: 84px; }
   .tp-article-comment-item:last-child { border-bottom: none; }
+  .comment-item.is-comment-highlighted,
+  .tp-article-comment-item.is-comment-highlighted {
+    position: relative;
+    z-index: 0;
+  }
+  .comment-item.is-comment-highlighted::before,
+  .tp-article-comment-item.is-comment-highlighted::before {
+    content: "";
+    position: absolute;
+    inset: 0.14rem -0.5rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tp-accent) 13%, transparent);
+    box-shadow: inset 3px 0 0 var(--tp-accent);
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+  }
+  .tp-article-comment-item.is-child-comment.is-comment-highlighted::before {
+    inset: 0.1rem -0.42rem;
+  }
+  html[data-theme="light"] .comment-item.is-comment-highlighted::before,
+  html[data-theme="light"] .tp-article-comment-item.is-comment-highlighted::before {
+    background: rgba(59, 130, 246, 0.11);
+  }
   .tp-comment-row { display: flex; gap: 0.65rem; align-items: flex-start; width: 100%; min-width: 0; }
   .tp-comment-avatar { width: 28px; height: 28px; min-width: 28px; flex: 0 0 28px; font-size: 0.74rem; font-weight: 700; margin: 1px 0 0; color: #FFFFFF; background: linear-gradient(135deg, #3B82F6, #6366F1); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); flex-shrink: 0; }
   html[data-theme="light"] .tp-comment-avatar { box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18); }

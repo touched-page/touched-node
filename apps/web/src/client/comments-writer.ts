@@ -462,6 +462,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
               replyBtn.setAttribute('data-comment-id', data.comment.id);
               replyBtn.setAttribute('data-reply-rid', data.comment.rid || data.comment.id);
             }
+            createdItem.id = 'comment-' + data.comment.id;
             createdItem.setAttribute('data-comment-id', data.comment.id);
             createdItem.setAttribute('data-comment-item', data.comment.id);
             createdItem.setAttribute('data-root-id', data.comment.rid || data.comment.id);

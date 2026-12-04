@@ -30,6 +30,7 @@ import { renderNsfwClientScript } from './nsfw-reveal.js';
 import { renderReportDialogScript } from './report-dialog.js';
 import { renderWorkReviewsSwitchScript } from './work-reviews-switch.js';
 import { renderTopicPageScript } from './topic-page.js';
+import { renderNotificationsClientScript } from './notifications.js';
 import { renderMobileSmartStickyScript } from './mobile-smart-sticky.js';
 import { renderSpaceLiveSyncScript } from './space-live-sync.js';
 import { renderSoftNavScript } from './soft-nav.js';
@@ -193,6 +194,26 @@ export interface ClientScriptConfig {
       linkCopied: string;
       copyFailed: string;
     };
+    notifications?: {
+      title: string;
+      bellAria: string;
+      bellUnreadAria: string;
+      markAllRead: string;
+      markedAllReadToast: string;
+      markReadFailed: string;
+      empty: string;
+      emptyDesc: string;
+      loadFailed: string;
+      retry: string;
+      loadMore: string;
+      actionComment: string;
+      actionReply: string;
+      actionFollow: string;
+      unreadLabel: string;
+      relMinutes: string;
+      relHours: string;
+      relDays: string;
+    };
     catalog?: {
       mediaAll: string;
       mediaGame: string;
@@ -288,24 +309,25 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const reportDialog = renderReportDialogScript(config);
   const workReviews = renderWorkReviewsSwitchScript();
   const topicPage = renderTopicPageScript(config);
+  const notifications = renderNotificationsClientScript(config);
   // Preserve short-circuit ordering, including outside-click dismissal before actions.
   const clicks = [
     nsfwClient.clicks.nsfw,
     reportDialog.clicks.report || '',
-    nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', workbench.clicks.filters, nav.clicks.theme,
+    nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', notifications.clicks.notifications, workbench.clicks.filters, nav.clicks.theme,
     topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

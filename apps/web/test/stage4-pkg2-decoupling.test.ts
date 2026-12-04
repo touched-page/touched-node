@@ -17,6 +17,7 @@ const EXPECTED_VIEWS = [
   'discover.view.ts',
   'guidelines.view.ts',
   'library-sidebar.view.ts',
+  'notifications.view.ts',
   'onboarding.view.ts',
   'poster.view.ts',
   'pwa-offline.view.ts',

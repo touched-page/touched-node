@@ -231,7 +231,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       document.fonts.ready.then(scheduleLiquidGliderSync);
     }
 
-    const switchSpaceTab = (target) => {
+    const switchSpaceTab = (target, opts) => {
       const panels = document.querySelectorAll('[data-np-tab-panel]');
       if (!panels.length) return false;
       const hasTargetPanel = Array.from(panels).some((p) => p.getAttribute('data-np-tab-panel') === target);
@@ -269,7 +269,7 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       if (typeof syncExternalNodesPanelVisibility === 'function') syncExternalNodesPanelVisibility(target);
       if (typeof applyDiscoverFilters === 'function') applyDiscoverFilters();
       requestAnimationFrame(syncWebScrollbar);
-      if (typeof location !== 'undefined' && location.pathname.startsWith('/articles/')) window.scrollTo({ top: 0, behavior: 'instant' });
+      if (!(opts && opts.preserveScroll) && typeof location !== 'undefined' && location.pathname.startsWith('/articles/')) window.scrollTo({ top: 0, behavior: 'instant' });
       return true;
     };
 ${NAV_SCROLLBAR_SCRIPT}

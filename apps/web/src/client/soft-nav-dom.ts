@@ -140,6 +140,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof syncThemeUi === 'function') syncThemeUi();
         if (typeof initCustomSelects === 'function') initCustomSelects();
         if (typeof initNavGliderMount === 'function') initNavGliderMount(signal);
+        if (typeof initNotificationsMount === 'function') initNotificationsMount();
         if (pendingPillMorphSnapshot !== undefined) {
           const morphSnap = pendingPillMorphSnapshot;
           pendingPillMorphSnapshot = undefined;

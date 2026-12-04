@@ -48,6 +48,8 @@ type AuthMethods = Pick<
   | 'listAdminInvites'
   | 'createAdminInvite'
   | 'revokeAdminInvite'
+  | 'getNotificationsPage'
+  | 'markNotificationsRead'
 >;
 
 export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
@@ -103,6 +105,7 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
         displayName: study.displayName,
         avatarUrl: study.avatarUrl,
         canPublishPublicly: store.canPublish(study.handle),
+        hasUnreadNotifications: (store.state.notificationsByHandle?.[study.handle] ?? []).some(n => !n.read),
         checkinDaysCount: store.profileFor(study.handle)?.checkinDays.length ?? 0,
         tierLabels: study.tierLabels,
         nsfwMode: getMemoryNsfwMode(store, study.handle),
@@ -259,6 +262,39 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
       row.revokedAt ??= new Date().toISOString();
       store.save();
       return { ok: true as const, id: row.id, revokedAt: row.revokedAt };
+    },
+    async getNotificationsPage(handle: string, opts?: { limit?: number; cursor?: string | null }) {
+      const limit = Math.min(50, Math.max(1, Number(opts?.limit) || 20));
+      const all = [...(store.state.notificationsByHandle?.[handle] ?? [])].sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+      );
+      const unreadCount = all.filter(item => !item.read).length;
+      const start = opts?.cursor ? Math.max(0, all.findIndex(item => item.id === opts.cursor) + 1) : 0;
+      const slice = all.slice(start, start + limit + 1);
+      const hasMore = slice.length > limit;
+      const items = hasMore ? slice.slice(0, limit) : slice;
+      return {
+        hasUnread: unreadCount > 0,
+        unreadCount,
+        items,
+        nextCursor: hasMore && items.length > 0 ? items[items.length - 1].id : null,
+      };
+    },
+    async markNotificationsRead(handle: string, input: { ids?: string[]; all?: boolean }) {
+      const list = store.state.notificationsByHandle?.[handle] ?? [];
+      const now = new Date().toISOString();
+      const idSet = input.ids ? new Set(input.ids) : null;
+      let markedRead = 0;
+      for (const item of list) {
+        if (item.read) continue;
+        if (input.all || !idSet || idSet.has(item.id)) {
+          item.read = true;
+          item.readAt = now;
+          markedRead += 1;
+        }
+      }
+      store.save();
+      return { ok: true as const, markedRead, hasUnread: list.some(item => !item.read) };
     },
   };
 }

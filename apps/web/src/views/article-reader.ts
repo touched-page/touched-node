@@ -188,7 +188,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       art.allowComments,
       art.comments,
       { type: 'article', id: art.id },
-      { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish },
+      { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish, includeCommentIds: false },
     ).replace('id="comments"', 'id="note-comments"');
 
     const readerLikeControlHtml = renderArticleLikeControl({

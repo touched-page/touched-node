@@ -42,7 +42,7 @@ export function renderInlineComments(
   allowComments: boolean,
   comments: DemoFootprint['comments'],
   target?: { type: 'work_state' | 'footprint' | 'article'; id: string },
-  options: { viewerHandle?: string | null; ownerHandle?: string; fullArticleThread?: boolean; viewerCanPublish?: boolean } = {},
+  options: { viewerHandle?: string | null; ownerHandle?: string; fullArticleThread?: boolean; viewerCanPublish?: boolean; includeCommentIds?: boolean } = {},
 ): string {
   if (!allowComments) {
     return `<div class="comment-list" data-comment-policy="${t('commentsAreDisabled')}"><span class="comment-quiet-note" title="${t('commentsAreDisabled2')}">${t('commentsOff')}</span><span class="sr-only">${t('commentsAreDisabled2')}</span></div>`;
@@ -111,8 +111,9 @@ export function renderInlineComments(
         childNodes.length > 0
           ? `<details class="comment-more-drawer tp-child-more-drawer" data-comment-replies-drawer${childNodes.length <= 3 ? ' open' : ''}><summary class="comment-more-summary"><svg class="tp-replies-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg><span class="tp-replies-expand-label">${t('comments.expandAllReplies', { count: childNodes.length })}</span><span class="tp-replies-collapse-label">${t('comments.collapseAllReplies', { count: childNodes.length })}</span><span class="sr-only"> ${t('comments.showMoreReplies', { count: Math.max(1, childNodes.length - 3) })}</span></summary><div class="comment-more-items">${childNodes.join('')}</div></details>`
           : '';
+      const idAttr = options.includeCommentIds === false ? '' : ` id="comment-${escapeHtml(c.id)}"`;
       return `
-        <div class="comment-item tp-article-comment-item${rootId ? ' is-child-comment' : ''}" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId || c.id)}" data-created-at="${escapeHtml(c.createdAt)}" data-likes="${Number(c.like) || 0}">
+        <div${idAttr} class="comment-item tp-article-comment-item${rootId ? ' is-child-comment' : ''}" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId || c.id)}" data-created-at="${escapeHtml(c.createdAt)}" data-likes="${Number(c.like) || 0}">
           <div class="tp-comment-row">
             ${renderUserAvatarHtml({ handle: c.authorHandle, name: cleanAuthor, avatarUrl: c.avatarUrl, className: 'author-avatar tp-comment-avatar' })}
             <div class="tp-comment-body">
@@ -173,8 +174,9 @@ export function renderInlineComments(
     const authorMarkup = `${escapeHtml(cleanAuthor)}${cleanAuthor !== c.authorName ? `<span class="sr-only"> ${escapeHtml(c.authorName)}</span>` : ''}`;
     const rootId = c.rid || (c.pid && byId.has(c.pid) ? byId.get(c.pid)!.rid || c.pid : undefined) || c.id;
     const floorLabel = floorMap.get(c.id) || `#${idx + 1}`;
+    const idAttr = options.includeCommentIds === false ? '' : ` id="comment-${escapeHtml(c.id)}"`;
     return `
-      <div class="comment-item" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId)}">
+      <div${idAttr} class="comment-item" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId)}">
         <span class="comment-prose"><span class="tp-comment-floor" data-comment-floor="${escapeHtml(floorLabel)}">${escapeHtml(floorLabel)}</span> <strong>${c.authorHandle ? `<a href="/@${escapeHtml(c.authorHandle)}" class="comment-author-link">${authorMarkup}</a>` : authorMarkup}</strong><span class="comment-colon">:</span>${renderCommentBody(c)}</span>
         <span class="comment-meta">
           <time>${escapeHtml(formatCommentTime(c.createdAt))}</time>

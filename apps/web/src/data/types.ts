@@ -1,4 +1,11 @@
 import type { ConsumptionStatus, WorkCategory } from '@touched/widgets';
+export type {
+  NotificationActor,
+  NotificationArticleSummary,
+  NotificationEventType,
+  NotificationItem,
+  NotificationsPageResult,
+} from './notification-types.js';
 
 export interface DemoComment {
   id: string;

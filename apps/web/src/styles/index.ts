@@ -21,6 +21,7 @@ import { SETTINGS_ACCOUNT_CONTROLS_CSS } from './settings-account-controls.js';
 import { SOFT_NAV_CSS } from './soft-nav.js';
 import { WORKS_SEARCH_CSS } from './works-search.js';
 import { WORK_EDITOR_UNIFIED_CSS } from './work-editor-unified.js';
+import { NOTIFICATIONS_CSS } from './notifications.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -52,5 +53,6 @@ export const GLOBAL_STUDY_CSS = [
   SOFT_NAV_CSS,
   WORKS_SEARCH_CSS,
   WORK_EDITOR_UNIFIED_CSS,
+  NOTIFICATIONS_CSS,
   RATING_OVERRIDES_CSS,
 ].join('');

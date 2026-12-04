@@ -85,7 +85,7 @@ export function classifySoftNavRoute(
     return 'topic';
   }
 
-  if (pathname === '/settings') return 'settings';
+  if (pathname === '/settings' || pathname === '/notifications') return 'settings';
 
   return null;
 }
@@ -155,7 +155,7 @@ export function renderSoftNavRouteMatcherScript(): string {
           if (userTopicMatch[1].toLowerCase() === 'new') return null;
           return 'topic';
         }
-        if (pathname === '/settings') return 'settings';
+        if (pathname === '/settings' || pathname === '/notifications') return 'settings';
         return null;
       };
 `;

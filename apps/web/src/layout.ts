@@ -23,6 +23,7 @@ export interface LayoutUser {
   displayName: string;
   avatarUrl?: string;
   canPublishPublicly?: boolean;
+  hasUnreadNotifications?: boolean;
   nsfwMode?: NsfwDisplayMode;
   defaultWorkVisibility?: DefaultWorkVisibility;
 }
@@ -58,6 +59,8 @@ export interface PageLayoutOptions {
   locale?: string;
   themeMode?: ThemePreference;
   currentUser?: LayoutUser | null;
+  hasUnreadNotifications?: boolean;
+  notificationsEnabled?: boolean;
   tierLabels?: CustomTierLabels;
   avatars?: Record<string, string>;
   og?: PageOpenGraphMeta;
@@ -107,6 +110,9 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const activeProfileTab = options.activeProfileTab || 'me';
   const isVisitingOther = Boolean(!pnState && options.studyHandle && options.studyHandle !== currentUser?.handle);
   const settingsHref = activeNav === 'discover' && !pnState ? '/settings?from=discover' : '/settings';
+  const showNotifications = options.notificationsEnabled !== undefined ? options.notificationsEnabled : Boolean(currentUser && !pnState);
+  const hasUnreadNotifs = Boolean(showNotifications && (options.hasUnreadNotifications ?? currentUser?.hasUnreadNotifications));
+  const bellIconSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
   const firstTabLabel = isVisitingOther ? escapeHtml(t('space.visitorTab')) : meLabel;
   const firstTabAriaAttrs = isVisitingOther
     ? ` aria-label="@${escapeHtml(options.studyHandle!)}" title="@${escapeHtml(options.studyHandle!)}"`
@@ -223,11 +229,27 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
         <a href="/@${escapeHtml(navHandle)}?tab=library" draggable="false" class="nav-link np-tab-trigger ${activeNav === 'study' && activeProfileTab === 'library' ? 'is-active' : ''}" data-np-tab-btn="library">${libLabel}</a>
       </nav>` : ''}
       <div class="header-actions">
+        ${showNotifications ? `<div class="tp-notif-wrap" data-notif-wrap>
+          <button type="button" class="tp-notif-btn" data-notif-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="tp-notif-popover" aria-label="${escapeHtml(hasUnreadNotifs ? t('notif.bellUnreadAria') : t('notif.bellAria'))}" title="${escapeHtml(t('notif.title'))}">
+            ${bellIconSvg}
+            <span class="tp-notif-dot tp-notif-btn-dot" data-notif-dot${hasUnreadNotifs ? '' : ' hidden'} aria-hidden="true"></span>
+          </button>
+          <div id="tp-notif-popover" class="tp-notif-popover" data-notif-popover role="dialog" aria-label="${escapeHtml(t('notif.title'))}" hidden>
+            <div class="tp-notif-popover-head">
+              <span class="tp-notif-popover-title">${escapeHtml(t('notif.title'))}</span>
+              <button type="button" class="tp-notif-mark-all-btn" data-notif-mark-all${hasUnreadNotifs ? '' : ' disabled'}>${escapeHtml(t('notif.markAllRead'))}</button>
+            </div>
+            <div class="tp-notif-popover-body" data-notif-popover-body></div>
+            <div class="tp-notif-popover-foot">
+              <a href="/notifications" class="tp-notif-view-all" data-notif-view-all>${escapeHtml(t('notif.viewAll'))}</a>
+            </div>
+          </div>
+        </div>` : ''}
         <div class="header-user-capsule">
           <a href="${studyUrl}" class="header-user-chip" data-header-avatar><span class="header-user-dot${guestDotCls}">${userAvatarMarkup}</span><span>${escapeHtml(currentUser?.displayName.replace(/\s*\(.*?\)\s*/g, '') || (pnState ? unlockLabel : signIn))}</span></a>
           <details class="header-dropdown" data-header-dropdown>
             <summary class="header-dropdown-trigger" aria-label="${t('userMenu')}">
-              <span class="header-mob-avatar-dot${guestDotCls}" aria-hidden="true">${userAvatarMarkup}</span>
+              <span class="header-mob-avatar-dot${guestDotCls}" aria-hidden="true">${userAvatarMarkup}</span>${showNotifications ? `<span class="tp-notif-dot tp-mob-avatar-notif-dot" data-notif-dot${hasUnreadNotifs ? '' : ' hidden'} aria-hidden="true"></span>` : ''}
               <svg class="header-dropdown-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="header-dropdown-menu">
@@ -238,6 +260,16 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
                   <span class="dropdown-user-handle">${currentUser ? `@${escapeHtml(currentUser.handle)}` : (pnState ? unlockLabel : signIn)}</span>
                 </div>
               </a>
+              ${showNotifications ? `<a href="/notifications" class="dropdown-menu-item tp-dropdown-notif-item" data-header-notifications-link>
+                <span class="dropdown-item-left">
+                  ${bellIconSvg}
+                  <span>${escapeHtml(t('notif.title'))}</span><span class="sr-only" data-notif-menu-sr>${hasUnreadNotifs ? ` (${escapeHtml(t('notif.unreadLabel'))})` : ''}</span>
+                </span>
+                <span class="tp-dropdown-item-right">
+                  <span class="tp-notif-dot tp-notif-menu-dot" data-notif-dot${hasUnreadNotifs ? '' : ' hidden'} aria-hidden="true"></span>
+                  <span class="dropdown-item-meta">↗</span>
+                </span>
+              </a>` : ''}
               ${currentUser ? `<a href="${settingsHref}" class="dropdown-menu-item" data-header-settings-link>
                 <span class="dropdown-item-left">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>

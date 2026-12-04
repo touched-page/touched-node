@@ -18,9 +18,10 @@ export type { TopicPageData, TopicPageItemData };
 import type {
   CommunityWorkTag, DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
   DiscoverFeedKind, DiscoverFeedPageResult, DiscoverFeedTab, DiscoverFollowingPerson, DiscoverViewerWorkState,
+  NotificationActor, NotificationArticleSummary, NotificationEventType, NotificationItem, NotificationsPageResult,
   UserMuteItem, UserMutesResult, ViewerMuteClientSummary,
 } from './types.js';
-export type { CommunityWorkTag };
+export type { CommunityWorkTag, NotificationActor, NotificationArticleSummary, NotificationEventType, NotificationItem, NotificationsPageResult };
 
 export interface ViewerSummary extends LayoutUser {
   checkinDaysCount: number;
@@ -484,6 +485,10 @@ export interface WebRepository extends Partial<WorkMergeRepository> {
   getWorksCatalog(): Promise<Record<string, DemoWork>>;
   saveOrPublishArticle(handle: string, input: PublishArticleInput): Promise<PublishArticleResult>;
   deleteArticle(handle: string, articleId: string): Promise<'deleted' | 'not_found' | 'forbidden'>;
+
+  // Notifications
+  getNotificationsPage?(handle: string, opts?: { limit?: number; cursor?: string | null }): Promise<NotificationsPageResult>;
+  markNotificationsRead?(handle: string, input: { ids?: string[]; all?: boolean }): Promise<{ ok: true; markedRead: number; hasUnread: boolean }>;
 
   // Network & persistence helpers
   fetchPublic(url: string): Promise<Response>;

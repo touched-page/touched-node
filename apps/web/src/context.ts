@@ -155,6 +155,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
             displayName: viewerSummary.displayName,
             avatarUrl: viewerSummary.avatarUrl,
             canPublishPublicly: viewerSummary.canPublishPublicly,
+            hasUnreadNotifications: viewerSummary.hasUnreadNotifications,
             nsfwMode: viewerSummary.nsfwMode ?? 'blur',
             defaultWorkVisibility: viewerSummary.defaultWorkVisibility ?? 'public',
           }
@@ -215,7 +216,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
         return c.json({ error: 'Read-only single-tenant mode' }, 403);
       }
-      if (c.req.method === 'GET' && (['/login', '/onboarding', '/settings', '/write', '/share'].includes(c.req.path) || /^\/@[^/]+\/blog\/new$/.test(c.req.path))) return c.notFound();
+      if (c.req.method === 'GET' && (['/login', '/onboarding', '/settings', '/write', '/share', '/notifications'].includes(c.req.path) || /^\/@[^/]+\/blog\/new$/.test(c.req.path))) return c.notFound();
     }
     if (
       c.req.path.startsWith('/api/') &&
@@ -225,6 +226,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
         (!c.req.path.startsWith('/api/reviews/') &&
           !c.req.path.startsWith('/api/articles/') &&
           !c.req.path.startsWith('/api/discover/') &&
+          !c.req.path.startsWith('/api/notifications') &&
           !c.req.path.startsWith('/api/me/mutes') &&
           !c.req.path.startsWith('/api/me/preferences') &&
           !c.req.path.startsWith('/api/me/oauth/') &&
