@@ -3,6 +3,7 @@ import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { isArticleNsfw, isWorkNsfw, shouldHideNsfwOnDiscover, shouldHideNsfwOnSpace } from '../utils/nsfw.js';
 import { buildPublicBinding } from '../utils/public-bindings.js';
 import { sanitizeFollowedDirectNodes } from '../utils/direct-node-dedup.js';
+import { hasVerifiedWorkSource } from '../utils/verified-sources.js';
 import { getSystemList, type DemoArticle, type DemoFootprint, type DemoUserState, type DemoUserStudy, type DiscoverFollowingPerson, type DiscoverViewerWorkState, type PublicBinding } from './types.js';
 import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stateToReview } from './review-mapper.js';
 import { collectAvatars, visibleStudyFor, type WebStoreInstance } from './memory-repository.js';
@@ -165,7 +166,7 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
 
       // Single source of truth for Reviews: 1 user × 1 work = 1 public non-archived qualifying state.
       const seenReviewPairs = new Set<string>();
-      const impressions: DemoFootprint[] = [];
+      const allImpressions: DemoFootprint[] = [];
       for (const study of Object.values(studies)) {
         for (const st of study.states) {
           const pairKey = `${study.handle}:${st.workId}`;
@@ -173,10 +174,11 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
           if (st.visibility === 'private' || getSystemList(st) === 'archive' || !isQualifyingReviewState(st)) continue;
           if (!allowedLangs.includes(resolveStateLanguage(st, study))) continue;
           seenReviewPairs.add(pairKey);
-          impressions.push(attachReviewLikes(stateToReview(st, study, works[st.workId]), viewerHandle));
+          allImpressions.push(attachReviewLikes(stateToReview(st, study, works[st.workId]), viewerHandle));
         }
       }
-      impressions.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      allImpressions.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      const impressions = allImpressions.filter(fp => hasVerifiedWorkSource(works[fp.workId]?.sourceRefs));
 
       const allArticles = [
         ...new Map(
@@ -203,7 +205,7 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
       const hasFollowingStream = Boolean(viewerHandle);
       const followingImpressions =
         viewerHandle && followingSet && followingSet.size > 0
-          ? impressions.filter(fp => followingSet.has(fp.userHandle) || fp.userHandle === viewerHandle)
+          ? allImpressions.filter(fp => followingSet.has(fp.userHandle) || fp.userHandle === viewerHandle)
           : [];
       const followingArticles =
         viewerHandle && followingSet && followingSet.size > 0
@@ -272,6 +274,7 @@ export function createMemorySpaceMethods(store: WebStoreInstance): SpaceMethods 
           const sys = getSystemList(st);
           const hasRating = typeof st.rating === 'number' && st.rating >= 1 && st.rating <= 5;
           if (st.visibility === 'private' || sys === 'archive' || sys === 'ready' || !hasRating || !showWork(st.workId)) continue;
+          if (!hasVerifiedWorkSource(works[st.workId]?.sourceRefs)) continue;
           const existing = byWork.get(st.workId);
           if (!existing) {
             byWork.set(st.workId, {

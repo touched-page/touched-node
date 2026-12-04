@@ -3,8 +3,11 @@ import { STARTER_RULE_PACK } from '../src/site-rules/index.js';
 import {
   createWebApp,
   filterPublicSourceRefs,
+  hasVerifiedWorkSource,
   isVerifiedSourceRef,
   isVerifiedSourceUrl,
+  isVerifiedWorkSourceRef,
+  passesPublicCatalogSourceGate,
   renderSourceBadgeSvg,
   resolveSourceBadge,
   VERIFIED_SOURCE_REGISTRY,
@@ -88,6 +91,30 @@ describe('Single-Source-of-Truth Verified Public Domains Registry & Declarative 
         externalId: '632470',
         canonicalUrl: 'https://store.steampowered.com/app/632470/',
       }),
+    ).toBe(true);
+
+    // Public WorkDB Verified-Source Gate (Scheme A): isVerifiedWorkSourceRef / hasVerifiedWorkSource / passesPublicCatalogSourceGate
+    expect(isVerifiedWorkSourceRef({ namespace: 'steam', externalId: '632470', canonicalUrl: 'https://store.steampowered.com/app/632470/' })).toBe(true);
+    expect(isVerifiedWorkSourceRef({ namespace: 'bgm', externalId: '400602', canonicalUrl: 'https://bgm.tv/subject/400602' })).toBe(true);
+    expect(isVerifiedWorkSourceRef({ namespace: 'douban_movie', externalId: '1292052', canonicalUrl: 'https://movie.douban.com/subject/1292052/' })).toBe(true);
+    expect(isVerifiedWorkSourceRef({ namespace: 'erogamescape', externalId: '13119' })).toBe(true);
+    // Synthetic `web` anchor, empty externalId, unverified namespace/URL, or namespace/host mismatch MUST return false
+    expect(isVerifiedWorkSourceRef({ namespace: 'web', externalId: 'abc12345', canonicalUrl: 'https://touched.page/works/abc12345' })).toBe(false);
+    expect(isVerifiedWorkSourceRef({ namespace: 'web', externalId: 'abc12345', canonicalUrl: '' })).toBe(false);
+    expect(isVerifiedWorkSourceRef({ namespace: 'steam', externalId: '', canonicalUrl: 'https://store.steampowered.com/app/632470/' })).toBe(false);
+    expect(isVerifiedWorkSourceRef({ namespace: 'steam', externalId: '632470', canonicalUrl: 'https://phish.example/app/632470/' })).toBe(false);
+    expect(isVerifiedWorkSourceRef({ namespace: 'steam', externalId: '632470', canonicalUrl: 'https://bgm.tv/subject/400602' })).toBe(false);
+    expect(isVerifiedWorkSourceRef({ namespace: 'custom', externalId: '632470', canonicalUrl: 'https://store.steampowered.com/app/632470/' })).toBe(false);
+    expect(isVerifiedWorkSourceRef({ namespace: 'github.com', externalId: 'alice/repo', canonicalUrl: 'https://github.com/alice/repo' })).toBe(false);
+    expect(hasVerifiedWorkSource([])).toBe(false);
+    expect(passesPublicCatalogSourceGate([])).toBe(false);
+    expect(passesPublicCatalogSourceGate([{ namespace: 'web', externalId: 'k7m4p9x2', canonicalUrl: 'https://touched.page/works/k7m4p9x2' }])).toBe(false);
+    expect(passesPublicCatalogSourceGate([{ namespace: 'notes.example', externalId: '1', canonicalUrl: 'https://notes.example/1' }])).toBe(false);
+    expect(
+      passesPublicCatalogSourceGate([
+        { namespace: 'web', externalId: 'k7m4p9x2', canonicalUrl: 'https://touched.page/works/k7m4p9x2' },
+        { namespace: 'bangumi', externalId: '400602', canonicalUrl: 'https://bgm.tv/subject/400602' },
+      ]),
     ).toBe(true);
   });
 

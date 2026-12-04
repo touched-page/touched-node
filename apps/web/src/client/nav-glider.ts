@@ -297,7 +297,11 @@ ${NAV_SCROLLBAR_SCRIPT}
       return Array.from(nav.querySelectorAll('.np-tab-trigger'));
     };
     const activatePillTabByElement = (targetBtn) => {
-      if (!targetBtn || targetBtn.hasAttribute('data-pill-return-link')) return false;
+      if (!targetBtn) return false;
+      if (targetBtn.hasAttribute('data-pill-return-link')) {
+        targetBtn.click();
+        return true;
+      }
       if (targetBtn.hasAttribute('data-discover-tab-switch') || targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-ws-studio-tab')) {
         targetBtn.click();
         return true;

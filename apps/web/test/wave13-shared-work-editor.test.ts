@@ -146,6 +146,9 @@ describe('Wave 13 — Lane B: Shared WorkEditor, Multi-Source Quick-Pick, Follow
         expect(reqDot.hidden).toBe(false);
         expect(missingHint.textContent?.trim()).toBe('还差：名称、类型');
         expect(form.querySelector('[data-edit-title-text]')?.textContent?.trim()).toBe('未命名作品');
+        expect(form.querySelector('[data-create-source-url-hint]')?.textContent?.trim()).toBe(
+          '填写权威站点链接可进入全站作品库；留空则仅保存在个人库。',
+        );
 
         // Type title -> live preview updates (including editorial fallback poster SVG!), still disabled until mediaType chosen
         titleIn.value = '球状闪电';
@@ -269,6 +272,28 @@ describe('Wave 13 — Lane B: Shared WorkEditor, Multi-Source Quick-Pick, Follow
         expect(topicItem).toMatchObject({ topicScore: 5, contextNote: '中国科幻里程碑' });
       } finally {
         await close();
+      }
+
+      // Verify Create Mode verified-source hint renders cleanly across all 5 locales
+      const expectedHints: Record<string, string> = {
+        'zh-CN': '填写权威站点链接可进入全站作品库；留空则仅保存在个人库。',
+        'zh-TW': '填寫權威站點連結可進入全站作品庫；留空則僅儲存在個人庫。',
+        en: 'Add a verified site link to list in the public catalog; leave blank to keep in your library only.',
+        ja: '対応サイトのURLを入力すると全サイトのカタログに掲載されます。空欄の場合は個人ライブラリのみに保存されます。',
+        ko: '지원 사이트 링크를 입력하면 전체 카탈로그에 등록됩니다. 비워 두면 개인 라이브러리에만 저장됩니다.',
+      };
+      for (const [loc, expectedText] of Object.entries(expectedHints)) {
+        const locHtml = await (
+          await app.request(`/works/search?mode=create&hl=${loc}`, {
+            headers: { accept: 'text/html', cookie: `tp_hl=${loc}` },
+          })
+        ).text();
+        const locParsed = parseDoc(locHtml, `http://localhost/works/search?mode=create&hl=${loc}`);
+        try {
+          expect(locParsed.doc.querySelector('[data-create-source-url-hint]')?.textContent?.trim()).toBe(expectedText);
+        } finally {
+          await locParsed.close();
+        }
       }
     } finally {
       cleanup();

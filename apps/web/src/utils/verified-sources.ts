@@ -93,6 +93,10 @@ for (const def of VERIFIED_SOURCE_REGISTRY) {
   }
 }
 
+export const VERIFIED_SOURCE_ALL_NAMESPACES: readonly string[] = Object.freeze([
+  ...VERIFIED_BY_NAMESPACE.keys(),
+]);
+
 function hostMatchesRule(hostname: string, pattern: string): boolean {
   if (pattern.startsWith('*.')) {
     const suffix = pattern.slice(1); // ".domain.tld"
@@ -146,14 +150,46 @@ export function isInternalManualSourceRef(ref?: SourceRefLike | null): boolean {
 }
 
 /**
- * Public catalog search gate:
- * - Works with 0 external source_refs (manually created works) pass once they have public activity.
- * - Works with >= 1 external source_ref pass ONLY if at least one external ref is on a verified domain.
+ * Single source of truth for whether a `source_ref` qualifies a work for Public WorkDB
+ * and public discovery traffic (Scheme A):
+ * - Must belong to a real Verified namespace (`VERIFIED_SOURCE_NAMESPACES` / alias, never `web`)
+ * - Must have a non-empty `externalId`
+ * - Must pass `isVerifiedSourceRef(ref)` and, when a URL is present, match the same Verified source definition
+ */
+export function isVerifiedWorkSourceRef(ref?: SourceRefLike | null): boolean {
+  if (!ref || isInternalManualSourceRef(ref)) return false;
+  const ns = (ref.namespace ?? '').trim().toLowerCase();
+  if (!ns || ns === 'web') return false;
+  const nsDef = VERIFIED_BY_NAMESPACE.get(ns);
+  if (!nsDef) return false;
+  const extId = (ref.externalId ?? '').trim();
+  if (!extId) return false;
+  if (!isVerifiedSourceRef(ref)) return false;
+  const candidateUrl = (ref.canonicalUrl ?? ref.url ?? ref.rawUrl ?? '').trim();
+  if (candidateUrl) {
+    const urlDef = matchVerifiedSourceByUrl(candidateUrl);
+    if (!urlDef || urlDef.namespace !== nsDef.namespace) return false;
+  }
+  return true;
+}
+
+/**
+ * Returns true if the work has at least 1 Verified `source_ref` qualifying it for
+ * public WorkDB search and public discovery surfaces (Home `/` 推荐 & 按作品找同好).
+ */
+export function hasVerifiedWorkSource(refs?: readonly SourceRefLike[] | null): boolean {
+  if (!refs || refs.length === 0) return false;
+  return refs.some(ref => isVerifiedWorkSourceRef(ref));
+}
+
+/**
+ * Public catalog search gate (Scheme A):
+ * A work qualifies for public WorkDB search for guests and other users ONLY IF
+ * it has >= 1 real Verified `source_ref` (synthetic `web` manual anchors and
+ * unverified external URLs never qualify for public discovery).
  */
 export function passesPublicCatalogSourceGate(refs: readonly SourceRefLike[]): boolean {
-  const externalRefs = refs.filter(ref => !isInternalManualSourceRef(ref));
-  if (externalRefs.length === 0) return true;
-  return externalRefs.some(ref => isVerifiedSourceRef(ref));
+  return hasVerifiedWorkSource(refs);
 }
 
 export function filterPublicSourceRefs<T extends SourceRefLike>(

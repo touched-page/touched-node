@@ -68,9 +68,21 @@ it('retains a memory merge endpoint with no inbound redirect while undo is still
   const add = (handle: string, title: string) => app.repo.createOrResolveWorkAndMark(handle, { title, justNowLabel: '' });
   const primary = await add('lin', 'Memory Undo Primary');
   const secondary = await add('lin', 'Memory Undo Secondary');
-  const shared = await add(bob, 'Memory Undo Secondary');
-  if (primary.kind !== 'ok' || secondary.kind !== 'ok' || shared.kind !== 'ok') throw new Error('Could not seed works');
-  expect(shared.work.id).toBe(secondary.work.id);
+  if (primary.kind !== 'ok' || secondary.kind !== 'ok') throw new Error('Could not seed works');
+  const shared = await app.repo.markWorkFromWeb(bob, secondary.work.id, {
+    status: '',
+    systemList: 'ready',
+    rating: undefined,
+    note: '',
+    tags: [],
+    topicTitle: '',
+    topicScore: undefined,
+    topicNote: '',
+    visibility: 'public',
+    allowComments: true,
+    justNowLabel: '',
+  });
+  expect(shared.kind).toBe('ok');
   expect(await app.repo.mutateWorkMerge?.('lin', primary.work.id, {
     kind: 'merge', otherWorkId: secondary.work.id, primaryWorkId: primary.work.id,
   })).toMatchObject({ ok: true, pending: true });

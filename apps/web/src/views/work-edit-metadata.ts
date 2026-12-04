@@ -341,7 +341,8 @@ export function renderWorkCreateBasicInfoCluster(opts: RenderWorkCreateBasicInfo
               <div class="pn-edit-overlay-grid">
                 <div class="pn-edit-field">
                   <label class="pn-edit-label" for="pn-create-source-url">${escapeHtml(t('wave2.sourceUrlLabel'))}</label>
-                  <input id="pn-create-source-url" type="url" name="sourceUrl" maxlength="${URL_MAX}" value="${escapeHtml(opts.initialSourceUrl)}" placeholder="${escapeHtml(t('wave2.sourceUrlPlaceholder'))}" class="pn-edit-input" />
+                  <input id="pn-create-source-url" type="url" name="sourceUrl" maxlength="${URL_MAX}" value="${escapeHtml(opts.initialSourceUrl)}" placeholder="${escapeHtml(t('wave2.sourceUrlPlaceholder'))}" class="pn-edit-input" aria-describedby="pn-create-source-url-hint" />
+                  <p id="pn-create-source-url-hint" class="pn-create-field-hint" data-create-source-url-hint>${escapeHtml(t('workEdit.createSourceUrlHint'))}</p>
                 </div>
 
                 <div class="pn-edit-field">

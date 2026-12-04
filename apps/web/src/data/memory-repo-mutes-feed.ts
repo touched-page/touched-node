@@ -18,6 +18,7 @@ import {
 } from '../utils/discover-feed-helpers.js';
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
 import { isArticleNsfw, isWorkNsfw, parseNsfwModeStrict, shouldHideNsfwOnDiscover, type NsfwDisplayMode } from '../utils/nsfw.js';
+import { hasVerifiedWorkSource } from '../utils/verified-sources.js';
 import {
   getSystemList,
   type DemoArticle,
@@ -222,7 +223,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
         return ids.some(id => mutedWorkIds.has(id));
       };
 
-      const collectReviews = (authorFilter?: Set<string>): DemoFootprint[] => {
+      const collectReviews = (authorFilter?: Set<string>, requireVerified = false): DemoFootprint[] => {
         const seen = new Set<string>();
         const out: DemoFootprint[] = [];
         for (const study of Object.values(studies)) {
@@ -230,6 +231,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
           if (authorFilter && !authorFilter.has(study.handle)) continue;
           for (const st of study.states) {
             if (mutedWorkIds.has(st.workId) || (hideNsfw && isWorkNsfw(works[st.workId]))) continue;
+            if (requireVerified && !hasVerifiedWorkSource(works[st.workId]?.sourceRefs)) continue;
             const pairKey = `${study.handle}:${st.workId}`;
             if (seen.has(pairKey)) continue;
             if (st.visibility === 'private' || getSystemList(st) === 'archive' || !isQualifyingReviewState(st)) continue;
@@ -346,7 +348,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
         if (kind !== 'posts') {
           entries.push(
             ...collapseSameDayBatchRatings({
-              reviews: collectReviews(),
+              reviews: collectReviews(undefined, true),
               works,
               avatars,
               viewerStatesByWorkId,
@@ -395,7 +397,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
       const scored: Array<{ entry: DiscoverFeedEntry; score: number; author: string }> = [];
 
       if (kind !== 'posts') {
-        for (const rev of collectReviews()) {
+        for (const rev of collectReviews(undefined, true)) {
           const text = (rev.content || '').trim();
           if (!text) continue; // exclude zero-text noise in personalized mode
           const peer = peerProfiles.get(rev.userHandle);

@@ -89,6 +89,12 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
     font-size: 0.76rem; font-weight: 500; color: var(--tp-ink-muted);
     white-space: nowrap; line-height: 1;
   }
+  .pn-create-field-hint {
+    margin: 0.24rem 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--tp-ink-muted);
+  }
+  html[data-theme="light"] .pn-create-field-hint {
+    color: #64748B;
+  }
   .pn-edit-save-btn:disabled,
   .tp-btn-solid.tp-btn-sm.pn-edit-save-btn:disabled {
     opacity: 0.45; cursor: not-allowed; box-shadow: none;

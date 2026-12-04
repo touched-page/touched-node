@@ -6,7 +6,7 @@ import { resolveMediaTypeSelection } from '../utils/footprint-fold.js';
 import { codePointLength, REVIEW_NOTE_MAX_WEIGHT, URL_MAX, weightedTextLength, WORK_TITLE_MAX } from '../utils/limits.js';
 import { isAdultNamespace, isWorkNsfw } from '../utils/nsfw.js';
 import { extractTouchedWorkKeyFromUrl, workMatchesSourceUrl } from '../utils/pwa-share-parse.js';
-import { filterPublicSourceRefs, passesPublicCatalogSourceGate } from '../utils/verified-sources.js';
+import { filterPublicSourceRefs, hasVerifiedWorkSource, passesPublicCatalogSourceGate } from '../utils/verified-sources.js';
 import { getAllWorkTitleAliases, matchesWorkSearchQuery, mergeTitlesI18n } from '../utils/work-titles.js';
 import { getSystemList, type DemoFootprint, type DemoUserState, type DemoWork } from './types.js';
 import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stateToReview } from './review-mapper.js';
@@ -192,8 +192,9 @@ export function createMemoryWorksMethods(
       } else {
         const norm = (s: string) => s.normalize('NFKC').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[\p{P}\p{S}\s]/gu, '').toLowerCase();
         const normTitle = norm(title);
+        const actorWorkIds = new Set(store.studyFor(handle).states.map(st => st.workId));
         work = Object.values(works).find(
-          w => w.category === category && getAllWorkTitleAliases(w).some(c => c && norm(c) === normTitle),
+          w => actorWorkIds.has(w.id) && w.category === category && getAllWorkTitleAliases(w).some(c => c && norm(c) === normTitle),
         );
         if (!work) {
           let id = generateShortId();
@@ -389,7 +390,8 @@ export function createMemoryWorksMethods(
             getSystemList(st) !== 'archive' &&
             st.rating !== undefined &&
             st.rating >= 4 &&
-            st.visibility !== 'private'
+            st.visibility !== 'private' &&
+            hasVerifiedWorkSource(works[st.workId]?.sourceRefs)
           ) {
             scores.set(st.workId, (scores.get(st.workId) || 0) + 1);
           }

@@ -37,10 +37,10 @@ function makeWork(id: string, title: string, category: DemoWork['category'] = 'g
       {
         id: `sr-${id}`,
         workId: id,
-        namespace: 'web',
-        label: 'Web',
+        namespace: 'steam',
+        label: 'Steam',
         externalId: id,
-        canonicalUrl: `https://touched.page/works/${id}`,
+        canonicalUrl: `https://store.steampowered.com/app/${id}/`,
         extractedTitle: title,
       },
     ],
