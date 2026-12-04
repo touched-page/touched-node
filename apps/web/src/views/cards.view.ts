@@ -289,12 +289,14 @@ export function renderFootprintCard(
   const workAliasesAttr = work ? ` data-work-aliases="${escapeHtml(getAllWorkTitleAliases(work).join(' '))}"` : '';
   const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef) ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"` : '';
   const authorFullName = localizedPersonName(fp.userName, fp.userHandle);
+  const ratingHtml = fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : '';
+  const trailingParts = `${ratingHtml}${subBtnHtml}`;
   const headerHtml = renderFeedCardHeader({
     avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName }),
-    hasReviewerAction: Boolean(subBtnHtml),
-    headlineHtml: `${renderFeedCardAuthorLink({ href: `/@${fp.userHandle}`, displayName: cleanPersonName(authorFullName), fullName: authorFullName })}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
+    hasReviewerAction: Boolean(trailingParts),
+    headlineHtml: `${renderFeedCardAuthorLink({ href: `/@${fp.userHandle}`, displayName: cleanPersonName(authorFullName), fullName: authorFullName })}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}`,
     sublineHtml: `<time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>`,
-    trailingHtml: subBtnHtml,
+    trailingHtml: trailingParts ? `<div class="tp-card-meta-actions">${trailingParts}</div>` : '',
   });
   const bodyHtml = showWorkTitle
     ? renderFeedCardMediaBody({

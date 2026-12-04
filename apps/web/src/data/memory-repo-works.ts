@@ -7,7 +7,7 @@ import { codePointLength, REVIEW_NOTE_MAX_WEIGHT, URL_MAX, weightedTextLength, W
 import { isAdultNamespace, isWorkNsfw } from '../utils/nsfw.js';
 import { extractTouchedWorkKeyFromUrl, workMatchesSourceUrl } from '../utils/pwa-share-parse.js';
 import { filterPublicSourceRefs, hasVerifiedWorkSource, passesPublicCatalogSourceGate } from '../utils/verified-sources.js';
-import { getAllWorkTitleAliases, matchesWorkSearchQuery, mergeTitlesI18n } from '../utils/work-titles.js';
+import { getAllWorkTitleAliases, matchesWorkSearchQuery, mergeTitlesI18n, stripOuterBookQuotes } from '../utils/work-titles.js';
 import { getSystemList, type DemoFootprint, type DemoUserState, type DemoWork } from './types.js';
 import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stateToReview } from './review-mapper.js';
 import { computeTasteAffinityScore, pairRatingAffinity, resolveWorkSortParam, sortWorkArticles, sortWorkReviews } from '../utils/taste-affinity.js';
@@ -147,7 +147,7 @@ export function createMemoryWorksMethods(
     },
 
     async createOrResolveWorkAndMark(handle: string, input: CreateWorkFromWebInput): Promise<CreateWorkFromWebResult> {
-      const title = (input.title || '').trim();
+      const title = stripOuterBookQuotes(input.title);
       const sourceUrl = (input.sourceUrl || '').trim();
       if (!title && !sourceUrl) {
         return { kind: 'error', status: 400, error: t('wave2.titleRequired') };

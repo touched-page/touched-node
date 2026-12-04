@@ -3,6 +3,64 @@ import { renderSettingsAccountModalsScript } from './settings-account-modals.js'
 
 export function renderSettingsProfileEvents(): string {
   return `${renderSettingsProtocolEvents()}${renderSettingsAccountModalsScript()}
+    const resolvePreviewAvatarSrc = (rawUrl) => {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('/api/proxy/image?')) return trimmed;
+      if (!/^https?:\\/\\//i.test(trimmed)) return '';
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+        const href = parsed.toString();
+        return /^https?:\\/\\/[^/]*\\.(?:doubanio\\.com|pximg\\.net|hdslb\\.com)\\//i.test(href)
+          ? '/api/proxy/image?url=' + encodeURIComponent(href)
+          : href;
+      } catch (err) {
+        console.warn('[touched.page] Invalid avatar preview URL:', err && err.name ? err.name : 'invalid_url');
+        return '';
+      }
+    };
+    const syncSettingsAvatarUi = (form) => {
+      if (!form) return;
+      const input = form.querySelector('[data-settings-avatar-input], input[name="avatarUrl"]');
+      if (!input) return;
+      const currentVal = String(input.value || '').trim();
+      const previewSrc = resolvePreviewAvatarSrc(currentVal);
+      form.querySelectorAll('[data-avatar-pick-url]').forEach((btn) => {
+        const active = Boolean(currentVal && btn.getAttribute('data-avatar-pick-url') === currentVal);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.classList.toggle('is-selected', active);
+      });
+      form.querySelectorAll('[data-avatar-pick-reset]').forEach((btn) => {
+        const active = !currentVal;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.classList.toggle('is-selected', active);
+      });
+      document.querySelectorAll('[data-settings-avatar-preview]').forEach((wrap) => {
+        const avatarEl = wrap.querySelector('.author-avatar');
+        if (!avatarEl) return;
+        if (previewSrc) {
+          avatarEl.classList.add('has-avatar-img');
+          avatarEl.removeAttribute('data-avatar-hue');
+          let img = avatarEl.querySelector('img.tp-avatar-img');
+          if (!img) {
+            avatarEl.textContent = '';
+            img = document.createElement('img');
+            img.className = 'tp-avatar-img';
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.alt = '';
+            avatarEl.appendChild(img);
+          }
+          if (img.getAttribute('src') !== previewSrc) img.setAttribute('src', previewSrc);
+        } else {
+          avatarEl.classList.remove('has-avatar-img');
+          const hue = wrap.getAttribute('data-avatar-hue') || '0';
+          const monogram = wrap.getAttribute('data-avatar-monogram') || 'T';
+          avatarEl.setAttribute('data-avatar-hue', hue);
+          avatarEl.textContent = monogram;
+        }
+      });
+    };
     const markSettingsDirty = (e) => {
       if (e.target.closest?.('[data-oauth-visibility-toggle], [data-oauth-unbind-trigger], [data-handle-change-trigger], .tp-account-modal')) return;
       const form = e.target.closest?.('[data-settings-profile-form]');
@@ -12,6 +70,9 @@ export function renderSettingsProfileEvents(): string {
         if (hint) hint.hidden = false;
         const mobDot = document.querySelector('[data-settings-mob-dirty-dot]');
         if (mobDot) mobDot.hidden = false;
+        if (e.target.matches?.('[data-settings-avatar-input], input[name="avatarUrl"]')) {
+          syncSettingsAvatarUi(form);
+        }
       }
       const toggleCheck = e.target.closest?.('[data-blog-public-toggle] input[type="checkbox"], [data-node-public-toggle] input[type="checkbox"]');
       if (toggleCheck) {
@@ -27,6 +88,20 @@ export function renderSettingsProfileEvents(): string {
     document.addEventListener('input', markSettingsDirty);
     document.addEventListener('change', markSettingsDirty);
     document.addEventListener('click', async (e) => {
+      const avatarChip = e.target.closest?.('[data-avatar-pick-url], [data-avatar-pick-reset]');
+      if (avatarChip) {
+        const form = avatarChip.closest('[data-settings-profile-form]');
+        const input = form?.querySelector('[data-settings-avatar-input], input[name="avatarUrl"]');
+        if (form && input) {
+          const nextUrl = avatarChip.hasAttribute('data-avatar-pick-reset')
+            ? ''
+            : (avatarChip.getAttribute('data-avatar-pick-url') || '').trim();
+          input.value = nextUrl;
+          syncSettingsAvatarUi(form);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return;
+      }
       const oauthToggle = e.target.closest?.('[data-oauth-visibility-toggle]');
       if (oauthToggle) {
         e.preventDefault();

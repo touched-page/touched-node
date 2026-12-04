@@ -190,12 +190,14 @@ describe('Wave 7 — Anonymous Invite Codes Settings UI, Login Banner & 5-Locale
           await loginDom.close();
         }
 
-        // Revoke from UI updates status pill to 已撤销 and removes revoke button
+        // Revoke from UI removes row cleanly from DOM and reveals empty-state hint (while DB retains revoked_at)
         const revokeBtn = rows[0].querySelector('[data-admin-invite-revoke]') as unknown as HappyElement;
         revokeBtn.click();
         await new Promise(r => setTimeout(r, 30));
-        expect(rows[0].getAttribute('data-invite-status')).toBe('revoked');
-        expect(rows[0].querySelector('[data-admin-invite-revoke]')).toBeNull();
+        expect(adminDom.doc.querySelectorAll('[data-admin-invite-row]')).toHaveLength(0);
+        expect((adminDom.doc.querySelector('[data-admin-invite-empty]') as unknown as { hidden?: boolean })?.hidden).toBe(false);
+        const reloadedHtml = await (await app.request('/settings')).text();
+        expect(reloadedHtml).not.toContain(createdCode);
       } finally {
         await adminDom.close();
       }

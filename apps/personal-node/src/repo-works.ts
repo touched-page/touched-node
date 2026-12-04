@@ -16,6 +16,7 @@ import {
   resolveMediaTypeSelection,
   REVIEW_NOTE_MAX_WEIGHT,
   STATUS_TEXT_MAX,
+  stripOuterBookQuotes,
   t,
   URL_MAX,
   weightedTextLength,
@@ -231,7 +232,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
       _handle: string,
       input: CreateWorkFromWebInput & { localizedTitles?: Record<string, string[]> },
     ): Promise<CreateWorkFromWebResult> {
-      const title = (input.title || '').trim();
+      const title = stripOuterBookQuotes(input.title);
       const sourceUrl = (input.sourceUrl || '').trim();
       if (!title && !sourceUrl) return { kind: 'error', status: 400, error: t('wave2.titleRequired') };
       if (codePointLength(title) > WORK_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.workTitleTooLong') };

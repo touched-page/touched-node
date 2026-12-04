@@ -40,6 +40,21 @@ const DIRTY_SITE_SUFFIX_PATTERNS: readonly RegExp[] = [
   /\s*[-－–—|｜]\s*(?:MyAnimeList(?:\.net)?|AniList|IMDb|TMDB|The Movie Database|Goodreads|Letterboxd|HowLongToBeat|IGDB|MobyGames|Rate Your Music|Discogs|MusicBrainz|MangaUpdates|Baka-Updates Manga|RanobeDB|Open Library|DLsite|FANZA|Getchu\.com|2DFan|TapTap|Filmarks|読書メーター|Bookmeter|Novel Updates|Archive of Our Own|AO3|Wikipedia|萌娘百科)$/i,
 ];
 
+const OUTER_BOOK_QUOTES_RE = /^(?:《([^《》]+)》|『([^『』]+)』)$/;
+
+/** Strips accidental matching outer CJK book quotes (`《...》` / `『...』`) around a single work title. */
+export function stripOuterBookQuotes(raw?: string | null): string {
+  let current = (raw ?? '').trim();
+  for (let pass = 0; pass < 3; pass += 1) {
+    const match = OUTER_BOOK_QUOTES_RE.exec(current);
+    if (!match) break;
+    const inner = (match[1] ?? match[2] ?? '').trim();
+    if (!inner) break;
+    current = inner;
+  }
+  return current;
+}
+
 export function normalizeWorkTitleText(raw?: string | null): string {
   const collapsed = (raw || '').replace(/\s+/g, ' ').trim();
   if (!collapsed) return '';

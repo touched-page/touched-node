@@ -13,7 +13,7 @@ import {
 } from '../utils/limits.js';
 import { CUSTOM_SUBTYPE_MAX } from '../utils/personal-overlay.js';
 import { normalizeKnownHdCoverUrl } from '../utils/verified-image-hosts.js';
-import { normalizeTitleLocaleKey } from '../utils/work-titles.js';
+import { normalizeTitleLocaleKey, stripOuterBookQuotes } from '../utils/work-titles.js';
 
 const CREATE_TITLE_LOCALES = new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
 
@@ -140,7 +140,7 @@ export function parseCreateWorkPayload(
   body: Record<string, unknown>,
   allowLiveFetchDefault: boolean,
 ): { ok: true; input: CreateWorkFromWebInput } | { ok: false; status: 400; error: string } {
-  const title = firstScalar(body.title).trim();
+  const title = stripOuterBookQuotes(firstScalar(body.title));
   const rawSourceUrl = firstScalar(body.sourceUrl).trim();
   if (!title && !rawSourceUrl) {
     return { ok: false, status: 400, error: t('wave2.titleRequired') };

@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import { cleanPersonName, renderUserAvatarHtml, t } from '../i18n.js';
+import { cleanPersonName, getAuthorMonogram, renderUserAvatarHtml, t } from '../i18n.js';
 
 export const SETTINGS_SECTION_IDS = [
   'settings-profile',
@@ -96,6 +96,8 @@ export function renderSettingsMobileOverview(opts: {
 }): string {
   const { handle, displayName, avatarUrl, checkinCount, eligible, isPersonalNode, cloudLinked } = opts;
   const cleanName = cleanPersonName(displayName);
+  const monogram = getAuthorMonogram(cleanName || handle || 'T');
+  const hue = Array.from(cleanName || handle || 'T').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
   const items = getSettingsSectionItems(isPersonalNode);
   const statusText = isPersonalNode
     ? (cloudLinked ? t('settingsNav.personalNodeCloudLinked') : t('settingsNav.personalNodeBadge'))
@@ -104,7 +106,7 @@ export function renderSettingsMobileOverview(opts: {
 
   return `<div class="tp-settings-mob-home" data-settings-mob-home>
     <div class="tp-settings-mob-account-card" data-settings-mob-account>
-      ${renderUserAvatarHtml({ handle, name: cleanName, avatarUrl, className: 'author-avatar tp-settings-mob-avatar' })}
+      <span class="tp-settings-avatar-preview" data-settings-avatar-preview data-avatar-monogram="${escapeHtml(monogram)}" data-avatar-hue="${hue}">${renderUserAvatarHtml({ handle, name: cleanName, avatarUrl, className: 'author-avatar tp-settings-mob-avatar' })}</span>
       <div class="tp-settings-mob-account-info">
         <div class="tp-settings-mob-account-name-row">
           <strong class="tp-settings-mob-account-name">${escapeHtml(cleanName)}</strong>

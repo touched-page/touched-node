@@ -5,6 +5,7 @@ import {
   inspectTitleScript,
   normalizeAliasDedupKey,
   normalizeWorkTitleText,
+  stripOuterBookQuotes,
 } from './work-title-clean.js';
 
 export {
@@ -12,6 +13,7 @@ export {
   cleanWorkAliasTitle,
   normalizeAliasDedupKey,
   normalizeWorkTitleText,
+  stripOuterBookQuotes,
 };
 
 export const WORK_TITLE_ALIASES_PER_LOCALE_CAP = 8;

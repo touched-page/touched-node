@@ -134,7 +134,7 @@ export const DISCOVERY_CSS = `
 
   /* Review Media Column & Feather-Light Heart Footer */
   .feed-media-layout {
-    align-items: start;
+    align-items: center;
   }
   .feed-mini-poster {
     align-self: start;
@@ -382,6 +382,19 @@ export const DISCOVERY_CSS = `
   .tp-card-meta-main {
     display: flex; flex-direction: column; line-height: 1.25;
     flex: 1 1 0; min-width: 0;
+  }
+  .tp-card-meta-actions {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-left: auto; flex-shrink: 0;
+  }
+  .tp-card-meta-actions .rating {
+    display: inline-flex; align-items: center; margin: 0; line-height: 1;
+  }
+  .tp-card-meta-actions .tp-inline-sub-form {
+    display: inline-flex; align-items: center; margin: 0;
+  }
+  .tp-card-meta-actions .tp-inline-sub-btn {
+    margin-left: 0;
   }
   .tp-inline-sub-form {
     margin: 0 0 0 auto; flex-shrink: 0;

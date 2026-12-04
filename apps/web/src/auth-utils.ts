@@ -150,3 +150,46 @@ export function evaluateOAuthAccountHighWeight(
   }
   return { highWeight: false, linuxdoTrustLevel: null };
 }
+
+export function sanitizeOAuthAvatarUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2048 || !/^https:\/\//i.test(trimmed)) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return undefined;
+    return parsed.toString();
+  } catch (error) {
+    console.warn('[touched.page] Ignored invalid OAuth avatar URL:', error instanceof Error ? error.name : 'invalid_url');
+    return undefined;
+  }
+}
+
+export interface PrivateOAuthAvatarInput {
+  provider: string;
+  providerAccountId?: string | null;
+  rawProfileSnapshot?: unknown;
+  avatarUrl?: string | null;
+}
+
+export function resolvePrivateOAuthAvatarUrl(input: PrivateOAuthAvatarInput): string | undefined {
+  const direct = sanitizeOAuthAvatarUrl(input.avatarUrl);
+  if (direct) return direct;
+  const snap =
+    input.rawProfileSnapshot && typeof input.rawProfileSnapshot === 'object'
+      ? (input.rawProfileSnapshot as Record<string, unknown>)
+      : null;
+  if (snap) {
+    const fromSnap =
+      sanitizeOAuthAvatarUrl(snap.avatarUrl) ??
+      sanitizeOAuthAvatarUrl(snap.avatar_url) ??
+      sanitizeOAuthAvatarUrl(snap.picture);
+    if (fromSnap) return fromSnap;
+  }
+  const provider = (input.provider || '').trim().toLowerCase();
+  const accountId = (input.providerAccountId ?? '').trim();
+  if (provider === 'github' && /^\d+$/.test(accountId)) {
+    return `https://avatars.githubusercontent.com/u/${accountId}?v=4`;
+  }
+  return undefined;
+}

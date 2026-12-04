@@ -112,7 +112,36 @@ export const cleanWorkTitle = (raw: string) => {
   if (currentLocale() === 'zh-CN' && raw.startsWith('Disco Elysium Original Soundtrack')) return '极乐迪斯科原声集';
   return raw.replace(/\s*\([^)]*\)\s*$/, '').trim() || raw;
 };
+const BOOK_QUOTE_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ['《', '》'],
+  ['『', '』'],
+  ['〈', '〉'],
+];
+function hasOuterBookQuotes(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 2) return false;
+  for (const [open, close] of BOOK_QUOTE_PAIRS) {
+    if (!trimmed.startsWith(open) || !trimmed.endsWith(close)) continue;
+    let depth = 0;
+    let closesEarly = false;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      const ch = trimmed[i];
+      if (ch === open) depth += 1;
+      else if (ch === close) {
+        depth -= 1;
+        if (depth === 0 && i < trimmed.length - 1) {
+          closesEarly = true;
+          break;
+        }
+      }
+    }
+    if (!closesEarly && depth === 0) return true;
+  }
+  return false;
+}
 export function formatWorkTitleRef(cleanTitle: string, localeOverride?: string): string {
+  const trimmed = cleanTitle.trim();
+  if (hasOuterBookQuotes(trimmed)) return trimmed;
   const loc = (localeOverride || currentLocale()).toLowerCase();
   if (loc.startsWith('zh')) return `《${cleanTitle}》`;
   if (loc.startsWith('ja')) return `『${cleanTitle}』`;
@@ -120,6 +149,7 @@ export function formatWorkTitleRef(cleanTitle: string, localeOverride?: string):
   return cleanTitle;
 }
 export function wrapWorkTitleHtml(escapedCleanTitle: string, srHtml = '', localeOverride?: string): string {
+  if (hasOuterBookQuotes(escapedCleanTitle)) return `${escapedCleanTitle}${srHtml}`;
   const loc = (localeOverride || currentLocale()).toLowerCase();
   if (loc.startsWith('zh')) return `《${escapedCleanTitle}${srHtml}》`;
   if (loc.startsWith('ja')) return `『${escapedCleanTitle}${srHtml}』`;

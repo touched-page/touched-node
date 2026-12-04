@@ -188,17 +188,12 @@ export function renderSettingsInvitesScript(): string {
               return;
             }
             const row = revokeBtn.closest('[data-admin-invite-row]');
-            if (row) {
-              row.setAttribute('data-invite-status', 'revoked');
-              const pill = row.querySelector('[data-invite-status-pill]');
-              if (pill) {
-                pill.className = 'tp-meta-status is-err';
-                pill.setAttribute('data-invite-status-pill', 'revoked');
-                pill.textContent = section.getAttribute('data-label-revoked') || 'Revoked';
-              }
-              row.querySelector('.tp-invite-row-actions')?.remove();
+            const listEl = section.querySelector('[data-admin-invite-list]');
+            const emptyEl = section.querySelector('[data-admin-invite-empty]');
+            if (row) row.remove();
+            if (emptyEl && listEl) {
+              emptyEl.hidden = listEl.querySelectorAll('[data-admin-invite-row]').length > 0;
             }
-            revokeBtn.remove();
             emitInviteToast(section.getAttribute('data-msg-revoked') || 'Revoked');
           } catch (err) {
             console.warn('[touched.page] Revoke invite request failed:', err);

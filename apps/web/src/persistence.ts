@@ -35,6 +35,7 @@ export interface LinkedOAuthAccount {
   isPublic?: boolean;
   username?: string;
   displayName?: string;
+  avatarUrl?: string;
   trustLevel?: number;
   active?: boolean;
   silenced?: boolean;

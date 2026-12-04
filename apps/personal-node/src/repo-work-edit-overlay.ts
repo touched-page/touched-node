@@ -6,6 +6,7 @@ import {
   parseSubmittedCustomReleaseYear,
   parseSubmittedCustomSubtype,
   SORT_TITLE_MAX,
+  stripOuterBookQuotes,
   t,
   truncateCodePoints,
 } from '@touched/web';
@@ -35,7 +36,7 @@ export function resolveWorkEditOverlayFields(
   let customNsfw = typeof prevState?.custom_nsfw === 'boolean' ? prevState.custom_nsfw : null;
 
   if (body.customTitle !== undefined) {
-    const raw = String(body.customTitle ?? '').trim();
+    const raw = stripOuterBookQuotes(String(body.customTitle ?? ''));
     if (codePointLength(raw) > SORT_TITLE_MAX) return { ok: false, error: t('limits.sortTitleTooLong') };
     customTitle = raw && raw !== defaultTitle ? raw : null;
     changed = true;

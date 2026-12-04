@@ -187,6 +187,10 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           btn.setAttribute('aria-pressed', String(sel));
         });
         const fmtTitleRef = (title) => {
+          const s = String(title || '').trim();
+          if ((s.startsWith('《') && s.endsWith('》')) || (s.startsWith('『') && s.endsWith('』')) || (s.startsWith('〈') && s.endsWith('〉'))) {
+            return s;
+          }
           const hl = (document.documentElement.lang || '').toLowerCase();
           if (hl.startsWith('zh')) return '《' + title + '》';
           if (hl.startsWith('ja')) return '『' + title + '』';

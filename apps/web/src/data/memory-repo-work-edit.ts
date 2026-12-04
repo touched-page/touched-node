@@ -11,7 +11,7 @@ import {
   URL_MAX,
   weightedTextLength,
 } from '../utils/limits.js';
-import { addWorkTitleAlias, removeWorkTitleAlias, titlesI18nEqual } from '../utils/work-titles.js';
+import { addWorkTitleAlias, removeWorkTitleAlias, stripOuterBookQuotes, titlesI18nEqual } from '../utils/work-titles.js';
 import {
   parseCustomCategory,
   parseCustomNsfwMode,
@@ -279,7 +279,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         const defaultCover = work.coverUrl || '';
         const hasTitleInput = body.customTitle !== undefined || body.sortTitle !== undefined;
         const rawCustomTitle = hasTitleInput
-          ? String(body.customTitle ?? body.sortTitle ?? '').trim()
+          ? stripOuterBookQuotes(String(body.customTitle ?? body.sortTitle ?? ''))
           : (userState.customTitle ?? userState.sortTitle ?? '');
         const nextCustomCategory =
           body.customCategory !== undefined

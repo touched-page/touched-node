@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { resolvePrivateOAuthAvatarUrl } from '../auth-utils.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { getMemoryDefaultWorkVisibility, getMemoryNsfwMode, getMemoryPersonalizationEnabled } from './memory-repo-mutes-feed.js';
 import { codePointLength } from '../utils/limits.js';
@@ -125,13 +126,21 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
       const isAdmin = isAdminHandle(handle);
       const adminInvites = isAdmin
         ? [...(store.state.inviteCodes ?? [])]
+            .filter(item => item.revokedAt == null)
             .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
             .slice(0, 100)
             .map(toInviteItem)
         : undefined;
+      const hydratedProfile = {
+        ...profile,
+        oauthAccounts: (profile.oauthAccounts ?? []).map(acc => {
+          const avatarUrl = resolvePrivateOAuthAvatarUrl(acc);
+          return avatarUrl ? { ...acc, avatarUrl } : { ...acc, avatarUrl: undefined };
+        }),
+      };
       return {
         study,
-        profile,
+        profile: hydratedProfile,
         canPublishPublicly: store.canPublish(handle),
         isAdmin,
         adminInvites,

@@ -17,7 +17,7 @@ import { API_KEY_NAME_MAX, BIO_MAX, DISPLAY_NAME_MAX, URL_MAX } from '../utils/l
 import { renderSettingsProtocolSection } from './settings-protocol.js';
 import { renderSettingsMcpSection } from './settings-mcp.js';
 import { renderSettingsCatalogByokSection } from './settings-catalog-byok.js';
-import { renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
+import { computeAvatarMonogramMeta, renderSettingsAvatarQuickPick, renderSettingsProfileExternalLinkRows } from './settings-profile-links.js';
 import { renderSettingsAdminInvitesSection, renderSettingsInviteRedeemSection } from './settings-invites.js';
 import type { AdminInviteCodeItem } from '../utils/invite-codes.js';
 import {
@@ -167,6 +167,14 @@ export function renderSettings(vm: SettingsViewModel): string {
         attrs: 'aria-current="page" data-settings-pill-current',
       },
     ];
+    const currentAvatarUrl = (study.avatarUrl || resolveUserAvatarUrl(study.handle) || '').trim();
+    const avatarMeta = computeAvatarMonogramMeta(study.displayName, study.handle);
+    const avatarQuickPickHtml = renderSettingsAvatarQuickPick({
+      accounts: isPersonalNode ? [] : accounts,
+      currentAvatarUrl,
+      displayName: study.displayName,
+      handle: study.handle,
+    });
     const bodyHtml = `
     <div class="tp-settings-shell" data-settings-shell data-mobile-view="${resolvedInitialSection ? 'section' : 'home'}"${resolvedInitialSection ? ` data-mobile-section="${resolvedInitialSection}"` : ''}>
       <h1 class="sr-only">${t('settings')}</h1>
@@ -189,7 +197,7 @@ export function renderSettings(vm: SettingsViewModel): string {
           <div class="tp-setting-control">
             <div class="tp-identity-inline">
               <span class="tp-identity-person">
-                ${renderUserAvatarHtml({ handle: study.handle, name: study.displayName, avatarUrl: study.avatarUrl })}
+                <span class="tp-settings-avatar-preview" data-settings-avatar-preview data-avatar-monogram="${escapeHtml(avatarMeta.monogram)}" data-avatar-hue="${avatarMeta.hue}">${renderUserAvatarHtml({ handle: study.handle, name: study.displayName, avatarUrl: study.avatarUrl })}</span>
                 <strong>${escapeHtml(study.displayName.replace(/\s*\([^)]*\)\s*$/, ''))}</strong>
                 <span class="np-profile-handle">@${escapeHtml(study.handle)}</span>
               </span>
@@ -224,7 +232,8 @@ export function renderSettings(vm: SettingsViewModel): string {
               <label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" type="text" maxlength="${DISPLAY_NAME_MAX}" value="${escapeHtml(cleanPersonName(study.displayName))}" class="tp-input" /></label>
               ${isPersonalNode ? '' : `<label class="tp-field-compact"><span>${t('email')}</span><input name="email" type="email" value="${escapeHtml(isSyntheticOAuthEmail(profile.email) ? '' : profile.email)}" placeholder="${escapeHtml(t('settings.emailPlaceholder'))}" class="tp-input" /></label>`}
             </div>
-            <label class="tp-field-compact" style="margin-top:0.65rem;"><span>${t('settings.avatarUrl')}</span><input name="avatarUrl" type="url" maxlength="${URL_MAX}" value="${escapeHtml(study.avatarUrl || resolveUserAvatarUrl(study.handle))}" class="tp-input" placeholder="https://..." /></label>
+            <label class="tp-field-compact" style="margin-top:0.65rem;"><span>${t('settings.avatarUrl')}</span><input name="avatarUrl" type="url" maxlength="${URL_MAX}" value="${escapeHtml(currentAvatarUrl)}" class="tp-input" placeholder="https://..." data-settings-avatar-input /></label>
+            ${avatarQuickPickHtml}
           </div>
         </div>
 

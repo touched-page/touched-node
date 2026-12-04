@@ -47,10 +47,42 @@ export const LOCALE_DICTIONARIES = {
 export type LocaleKey = keyof typeof LOCALE_DICTIONARIES;
 export type MessageKey = keyof (typeof LOCALE_DICTIONARIES)['zh-CN'];
 
+const LOCALE_BOOK_QUOTES: ReadonlyArray<readonly [string, string]> = [
+  ['《', '》'],
+  ['『', '』'],
+  ['〈', '〉'],
+];
+
+function isAlreadyBookQuoted(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.length < 2) return false;
+  for (const [open, close] of LOCALE_BOOK_QUOTES) {
+    if (!trimmed.startsWith(open) || !trimmed.endsWith(close)) continue;
+    let depth = 0;
+    let closesEarly = false;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      if (trimmed[i] === open) depth += 1;
+      else if (trimmed[i] === close) {
+        depth -= 1;
+        if (depth === 0 && i < trimmed.length - 1) {
+          closesEarly = true;
+          break;
+        }
+      }
+    }
+    if (!closesEarly && depth === 0) return true;
+  }
+  return false;
+}
+
 export function translate(locale: string, key: MessageKey, params?: Record<string, string | number>): string {
   const dictionary = Object.hasOwn(LOCALE_DICTIONARIES, locale)
     ? LOCALE_DICTIONARIES[locale as LocaleKey]
     : LOCALE_DICTIONARIES['zh-CN'];
-  return dictionary[key].replace(/\{([^{}]+)\}/g, (placeholder, name: string) =>
-    params && Object.hasOwn(params, name) ? String(params[name]) : placeholder);
+  return dictionary[key].replace(/([《『〈])?\{([^{}]+)\}([》』〉])?/g, (match, open: string | undefined, name: string, close: string | undefined) => {
+    if (!params || !Object.hasOwn(params, name)) return match;
+    const val = String(params[name]);
+    if (open && close && isAlreadyBookQuoted(val)) return val;
+    return `${open ?? ''}${val}${close ?? ''}`;
+  });
 }

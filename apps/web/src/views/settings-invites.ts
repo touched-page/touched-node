@@ -76,6 +76,7 @@ export function renderSettingsAdminInvitesSection(opts: {
   origin: string;
 }): string {
   const { invites, origin } = opts;
+  const visibleInvites = invites.filter(inv => inv.revokedAt == null && inv.status !== 'revoked');
   const cleanOrigin = origin.replace(/\/+$/, '');
   const usesOptions = [1, 5, 10] as const;
   const expiryOptions = [
@@ -133,9 +134,9 @@ export function renderSettingsAdminInvitesSection(opts: {
       <div class="tp-setting-label">${escapeHtml(t('invite.adminListLabel'))}</div>
       <div class="tp-setting-control">
         <div class="tp-key-list tp-invite-list" data-admin-invite-list>
-          ${invites.map(inv => renderAdminInviteRow(inv, cleanOrigin)).join('')}
+          ${visibleInvites.map(inv => renderAdminInviteRow(inv, cleanOrigin)).join('')}
         </div>
-        <p class="tp-meta-text" data-admin-invite-empty${invites.length > 0 ? ' hidden' : ''}>${escapeHtml(t('invite.adminEmpty'))}</p>
+        <p class="tp-meta-text" data-admin-invite-empty${visibleInvites.length > 0 ? ' hidden' : ''}>${escapeHtml(t('invite.adminEmpty'))}</p>
       </div>
     </div>
   </section>`;

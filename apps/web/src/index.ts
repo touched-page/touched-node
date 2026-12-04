@@ -187,6 +187,7 @@ export {
   STRICT_JAPANESE_NAMESPACES,
   normalizeTitleLocaleKey,
   normalizeWorkTitleText,
+  stripOuterBookQuotes,
   cleanWorkAliasTitle,
   normalizeAliasDedupKey,
   isRawSourceKeyLike,
@@ -267,21 +268,7 @@ export {
 } from './utils/catalog-edge-auth.js';
 export * from './utils/personal-overlay.js';
 export * from './utils/invite-codes.js';
-export {
-  validateAndNormalizeEmail,
-  isSyntheticOAuthEmail,
-  evaluatePublicPublishEligibility,
-  RESERVED_HANDLES,
-  validateHandle,
-  HANDLE_CHANGE_COOLDOWN_DAYS,
-  HANDLE_CHANGE_COOLDOWN_MS,
-  getHandleChangeCooldown,
-  evaluateOAuthAccountHighWeight,
-  type PublicPublishEligibilityInput,
-  type HandleValidationResult,
-  type HandleChangeCooldownInfo,
-  type OAuthAccountWeightInput,
-} from './auth-utils.js';
+export * from './auth-utils.js';
 export {
   DiskImageCache,
   createImageProxyHandler,

@@ -190,7 +190,7 @@ describe('Wave 19 Lane B — Unified Shared Feed Card Template & Unverified Essa
     }
   });
 
-  it('2. Shared CSS enforces identical 1.05rem/700 title, 0.92rem/1.64 body, align-items:start media grid, and 0.5rem footer rhythm', () => {
+  it('2. Shared CSS enforces identical 1.05rem/700 title, 0.92rem/1.64 body, align-items:center media grid, and 0.5rem footer rhythm', () => {
     expect(CONTENT_READING_CSS).toMatch(
       /\.tp-feed-card-title\s*\{[^}]*font-family:\s*var\(--tp-font-sans\);[^}]*font-size:\s*1\.05rem;[^}]*font-weight:\s*700;[^}]*line-height:\s*1\.42;[^}]*letter-spacing:\s*-0\.02em;[^}]*color:\s*var\(--tp-ink\);[^}]*margin:\s*0;/,
     );
@@ -204,7 +204,7 @@ describe('Wave 19 Lane B — Unified Shared Feed Card Template & Unverified Essa
       /\.tp-review-card-body\s*\{[^}]*margin:\s*0\.32rem 0 0;[^}]*font-size:\s*0\.92rem;[^}]*line-height:\s*1\.64;[^}]*color:\s*var\(--tp-ink-secondary\);/,
     );
     expect(CONTENT_READING_CSS).toContain('.blog-column .study-card h3:not(.tp-feed-card-title)');
-    expect(DISCOVERY_CSS).toMatch(/\.feed-media-layout\s*\{\s*align-items:\s*start;\s*\}/);
+    expect(DISCOVERY_CSS).toMatch(/\.feed-media-layout\s*\{\s*align-items:\s*center;\s*\}/);
     expect(DISCOVERY_CSS).toMatch(/\.feed-media-copy \.tp-review-lead \+ \.tp-review-card-body,\s*\.feed-media-copy \.tp-feed-card-title \+ \.tp-feed-card-body\s*\{\s*margin-top:\s*0\.32rem;/);
     expect(DISCOVER_STEAM_CSS).toContain('.tp-feed-card-footer { margin-top: 0.5rem; width: 100%; }');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-feed-card-headline');

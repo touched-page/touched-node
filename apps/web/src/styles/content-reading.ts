@@ -48,7 +48,7 @@ export const CONTENT_READING_CSS = `
   .tp-review-expand-btn:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; border-radius: 4px; }
   .tp-review-expand-btn[hidden] { display: none !important; }
 
-  .feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 0.95rem; align-items: start; }
+  .feed-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 0.95rem; align-items: center; }
   .feed-media-layout > :not(.feed-mini-poster) { grid-column: 1; grid-row: 1; min-width: 0; }
   .feed-media-layout > .feed-mini-poster { grid-column: 2; grid-row: 1; }
   .tp-card-expand-wrap.is-expanded > .feed-media-layout { display: flow-root; }
