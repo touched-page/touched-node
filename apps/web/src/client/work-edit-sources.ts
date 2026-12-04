@@ -325,15 +325,12 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
               list.appendChild(labelEl);
               field.appendChild(list);
             }
+            const normAliasKey = (v) => String(v || '').replace(/[\uFF5E\u301C\u223C]/g, '~').replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+            const resolvedKey = normAliasKey(resolvedTitle);
             const alreadyRendered = Array.from(list.querySelectorAll('[data-alias-chip]')).some((chip) => {
-              const cLoc = (chip.getAttribute('data-alias-locale') || '').trim();
-              const cBadge = (chip.querySelector('.pn-edit-alias-loc')?.textContent || formatAliasBadge(cLoc)).trim().toLowerCase();
               const cTitle = (chip.querySelector('[data-work-alias-delete]')?.getAttribute('data-alias-title')
-                || chip.querySelector('span:not(.pn-edit-alias-loc)')?.textContent || '').trim().toLowerCase();
-              const sameLocaleOrBadge = cLoc.toLowerCase() === resolvedLocale.toLowerCase()
-                || formatAliasBadge(cLoc).toLowerCase() === resolvedBadge.toLowerCase()
-                || cBadge === resolvedBadge.toLowerCase();
-              return sameLocaleOrBadge && cTitle === resolvedTitle.toLowerCase();
+                || chip.querySelector('span:not(.pn-edit-alias-loc)')?.textContent || '').trim();
+              return Boolean(resolvedKey && normAliasKey(cTitle) === resolvedKey);
             });
             if (!alreadyRendered) {
               const chipEl = document.createElement('span');

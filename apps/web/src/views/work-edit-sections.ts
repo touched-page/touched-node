@@ -5,7 +5,7 @@ import { LANGUAGE_OPTIONS } from '../locales/language-options.js';
 import { TOPIC_CONTEXT_NOTE_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderSourceBadgeSvg } from '../utils/verified-sources.js';
-import { formatAliasLocaleBadge } from '../utils/work-titles.js';
+import { formatAliasLocaleBadge, sanitizeWorkTitlesI18n } from '../utils/work-titles.js';
 import type { WorkEditTab } from './work-edit.view.js';
 import { renderWorkCoverImg } from './work-cover.js';
 import {
@@ -161,23 +161,14 @@ export interface RenderWorkEditAliasFieldOptions {
 export function renderWorkEditAliasField(options: RenderWorkEditAliasFieldOptions): string {
   const { handle, work, canManageGlobalMeta } = options;
 
-  const aliasEntriesByKey = new Map<string, { locale: string; badge: string; title: string }>();
-  for (const [loc, titles] of Object.entries(work.titlesI18n ?? {})) {
-    if (!Array.isArray(titles)) continue;
+  const sanitizedAliases = sanitizeWorkTitlesI18n(work.titlesI18n);
+  const existingAliasEntries: Array<{ locale: string; badge: string; title: string }> = [];
+  for (const [loc, titles] of Object.entries(sanitizedAliases)) {
     const badge = formatAliasLocaleBadge(loc);
-    for (const rawTitle of titles) {
-      const cleaned = typeof rawTitle === 'string' ? rawTitle.trim() : '';
-      if (!cleaned) continue;
-      const key = `${badge.toLowerCase()}::${cleaned.toLowerCase()}`;
-      const existing = aliasEntriesByKey.get(key);
-      if (!existing) {
-        aliasEntriesByKey.set(key, { locale: loc, badge, title: cleaned });
-      } else if (existing.locale.toLowerCase() === 'zh' && loc.toLowerCase() === 'zh-cn') {
-        existing.locale = loc;
-      }
+    for (const title of titles) {
+      existingAliasEntries.push({ locale: loc, badge, title });
     }
   }
-  const existingAliasEntries = [...aliasEntriesByKey.values()];
 
   const aliasAddAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/aliases`;
   const aliasDeleteAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/aliases/delete`;

@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { translate, type MessageKey } from './locales/index.js';
 import { type DemoWork } from './data.js';
-import { detectTitleLocale, isRawSourceKeyLike, type WorkTitleLike } from './utils/work-titles.js';
+import { cleanWorkAliasTitle, detectTitleLocale, isRawSourceKeyLike, sanitizeWorkTitlesI18n, type WorkTitleLike } from './utils/work-titles.js';
 import {
   buildNsfwCoverPresentation,
   currentNsfwMode,
@@ -133,8 +133,8 @@ function firstNonEmptyTitle(values?: string[] | null): string | undefined {
   if (!Array.isArray(values)) return undefined;
   for (const val of values) {
     if (typeof val === 'string') {
-      const trimmed = val.trim();
-      if (trimmed && !isRawSourceKeyLike(trimmed)) return trimmed;
+      const cleaned = cleanWorkAliasTitle(val);
+      if (cleaned && !isRawSourceKeyLike(cleaned)) return cleaned;
     }
   }
   return undefined;
@@ -143,8 +143,8 @@ function firstNonEmptyTitle(values?: string[] | null): string | undefined {
 export function localizedWorkTitle(work?: WorkTitleLike | null, localeOverride?: string): string {
   if (!work) return '';
   const locale = localeOverride || currentLocale();
-  const map = work.titlesI18n ?? {};
-  const rawPrimary = (work.primaryTitle || '').trim();
+  const map = sanitizeWorkTitlesI18n(work.titlesI18n);
+  const rawPrimary = cleanWorkAliasTitle(work.primaryTitle) || (work.primaryTitle || '').trim();
   const anyCleanAlias = () => {
     for (const values of Object.values(map)) {
       const found = firstNonEmptyTitle(values);
@@ -195,7 +195,8 @@ export function resolveWorkOriginalSubtitle(
 
   const displayedLocale = detectTitleLocale(displayed);
   if (displayedLocale !== 'ja') {
-    const jaTitle = firstNonEmptyTitle(work.titlesI18n?.ja);
+    const sanitized = sanitizeWorkTitlesI18n(work.titlesI18n);
+    const jaTitle = firstNonEmptyTitle(sanitized.ja);
     if (jaTitle && jaTitle.toLowerCase() !== displayedLower) {
       return jaTitle;
     }

@@ -30,7 +30,7 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
     display: inline-flex; align-items: center; justify-content: center; gap: 0.34rem;
     height: 52px; padding: 0 0.72rem; border: none; border-radius: 0;
     background: transparent; color: var(--tp-ink-secondary);
-    font-family: var(--tp-font-sans); font-size: 0.84rem; font-weight: 600;
+    font-family: var(--tp-font-sans); font-size: 0.8rem; font-weight: 600;
     line-height: 1; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.15s ease;

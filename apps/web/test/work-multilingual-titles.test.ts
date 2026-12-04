@@ -46,7 +46,9 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
     expect(detectTitleLocale('魔法使いの夜', 'bangumi')).toBe('ja');
     expect(detectTitleLocale('디스코 엘리시움')).toBe('ko');
     expect(detectTitleLocale('十三機兵防衛圏', 'erogamescape')).toBe('ja');
-    expect(detectTitleLocale('白色相簿2', 'dlsite')).toBe('ja');
+    expect(detectTitleLocale('幽遊白書', 'dlsite')).toBe('ja');
+    expect(detectTitleLocale('白色相簿2', 'dlsite')).toBe('zh-CN');
+    expect(detectTitleLocale('WHITE ALBUM2 ～closing chapter～', 'erogamescape')).toBe('en');
     expect(detectTitleLocale('兰斯 10', 'bangumi')).toBe('zh-CN');
     expect(detectTitleLocale('極樂迪斯科', 'douban', 'zh-TW')).toBe('zh-TW');
     expect(detectTitleLocale('Rance X', 'vndb')).toBe('en');

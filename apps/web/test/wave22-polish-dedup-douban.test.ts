@@ -91,7 +91,8 @@ describe('Wave 22 — Part 2: Discover card vertical center, CJK 《 spacing & e
     expect(GLOBAL_STUDY_CSS).toMatch(/\.card-meta-row\.has-reviewer-action\s*\{[^}]*align-items:\s*center;/);
     expect(GLOBAL_STUDY_CSS).toContain('.tp-card-expand-wrap.is-expanded > .feed-media-layout { display: flow-root; }');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-card-expand-wrap.is-expanded > .feed-media-layout > .feed-mini-poster { float: right;');
-    expect(GLOBAL_STUDY_CSS).toContain('.tp-feed-action-headline > .tp-feed-action-verb:has(+ .tp-feed-work-link.is-cjk-quoted) { margin-right: -0.32em; }');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-feed-action-headline > .tp-feed-action-verb:has(+ .tp-feed-work-link.is-cjk-quoted) { margin-right: 0; }');
+    expect(GLOBAL_STUDY_CSS).not.toContain('margin-right: -0.32em');
 
     const work: DemoWork = {
       id: 'wa2',
