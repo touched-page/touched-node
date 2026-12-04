@@ -96,11 +96,10 @@ describe('Option B article comments redesign & avatar halo fix', () => {
       expect(rootRow.querySelector('.comment-reply-trigger span')?.textContent).toBe('回复');
       expect(rootRow.querySelector('[data-like-count]')?.textContent).toBe('');
 
-      // Nested container sits as sibling after .tp-comment-row, open by default for <=3 replies
+      // Nested container sits as sibling after .tp-comment-row; <=3 replies render directly without a toggle drawer
       const childrenBox = Array.from(rootItem.children).find(el => el.getAttribute('data-comment-children') === 'c1')!;
       expect(childrenBox).not.toBeNull();
-      const drawer = childrenBox.querySelector('details.tp-child-more-drawer')!;
-      expect(drawer.hasAttribute('open')).toBe(true);
+      expect(childrenBox.querySelector('details.tp-child-more-drawer')).toBeNull();
 
       // Child #2 (monogram avatar -> keeps hue) and Child #3 (image avatar -> no hue, quiet 回复 #2)
       const child2 = childrenBox.querySelector('[data-comment-item="c2"].is-child-comment')!;

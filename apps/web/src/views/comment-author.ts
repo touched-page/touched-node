@@ -47,19 +47,22 @@ export function renderCommentAuthorInfo(c: CommentDisplayItem): {
   }
   const cleanAuthor = cleanPersonName(c.authorName);
   const authorMarkup = `${escapeHtml(cleanAuthor)}${cleanAuthor !== c.authorName ? `<span class="sr-only"> ${escapeHtml(c.authorName)}</span>` : ''}`;
-  const authorHtml = c.authorHandle
-    ? `<a href="/@${escapeHtml(c.authorHandle)}" class="comment-author-link">${authorMarkup}</a>`
+  const safeHandle = c.authorHandle && c.authorHandle !== 'deleted' ? c.authorHandle : undefined;
+  const authorHtml = safeHandle
+    ? `<a href="/@${escapeHtml(safeHandle)}" class="comment-author-link">${authorMarkup}</a>`
     : authorMarkup;
   return {
     deleted: false,
     cleanAuthor,
     replyTarget: cleanAuthor.replace(/^@+/, '').trim(),
-    replyHandle: c.authorHandle || '',
+    replyHandle: safeHandle || '',
     avatarHtml: renderUserAvatarHtml({
-      handle: c.authorHandle,
+      handle: safeHandle,
       name: cleanAuthor,
       avatarUrl: c.avatarUrl,
       className: 'author-avatar tp-comment-avatar',
+      href: safeHandle ? `/@${safeHandle}` : undefined,
+      ariaLabel: cleanAuthor,
     }),
     authorHtml,
   };

@@ -268,13 +268,21 @@ export function resolveUserAvatarUrl(handle?: string | null, explicitUrl?: strin
   if (fromCtx) return fromCtx;
   return '';
 }
-export function renderUserAvatarHtml(options: { handle?: string | null; name: string; avatarUrl?: string; className?: string }): string {
+export function renderUserAvatarHtml(options: { handle?: string | null; name: string; avatarUrl?: string; className?: string; href?: string; ariaLabel?: string }): string {
   const cleanName = cleanPersonName(options.name || options.handle || 'T');
   const monogram = getAuthorMonogram(cleanName);
   const hue = Array.from(cleanName).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
   const url = resolveUserAvatarUrl(options.handle, options.avatarUrl);
   const baseCls = options.className || 'author-avatar';
-  const cls = url ? `${baseCls} has-avatar-img` : baseCls;
+  const href = (options.href || '').trim();
+  const cls = [baseCls, url ? 'has-avatar-img' : '', href ? 'tp-avatar-link' : ''].filter(Boolean).join(' ');
   const hueAttr = url ? '' : ` data-avatar-hue="${hue}"`;
-  return `<span class="${escapeHtml(cls)}"${hueAttr} aria-hidden="true">${url ? `<img class="tp-avatar-img" referrerpolicy="no-referrer" src="${escapeHtml(proxyImageUrl(url))}" alt="" loading="lazy" />` : escapeHtml(monogram)}</span>`;
+  const inner = url
+    ? `<img class="tp-avatar-img" referrerpolicy="no-referrer" src="${escapeHtml(proxyImageUrl(url))}" alt="" loading="lazy" />`
+    : escapeHtml(monogram);
+  if (href) {
+    const label = (options.ariaLabel || cleanName || options.handle || '').trim();
+    return `<a href="${escapeHtml(href)}" class="${escapeHtml(cls)}"${hueAttr} aria-label="${escapeHtml(label)}">${inner}</a>`;
+  }
+  return `<span class="${escapeHtml(cls)}"${hueAttr} aria-hidden="true">${inner}</span>`;
 }

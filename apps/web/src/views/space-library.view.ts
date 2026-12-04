@@ -352,7 +352,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                     ${isOwner ? `<span role="status" class="badge-mono badge-accent" data-pn-inline-feedback hidden></span>` : ''}
                   </div>
                 </div>
-                ${renderWorkCoverBox({ tag: 'div', wrapId: 'pn-stage-boxart-wrap', wrapClass: 'pn-hero-boxart-wrap', id: 'pn-stage-boxart', className: 'pn-hero-boxart', src: stageCover.src, alt: stageFullTitle, isNsfw: stageCover.isNsfw, noProxy: stageCover.noProxy })}
+                ${renderWorkCoverBox({ tag: 'div', wrapId: 'pn-stage-boxart-wrap', wrapClass: 'pn-hero-boxart-wrap', id: 'pn-stage-boxart', className: 'pn-hero-boxart', src: stageCover.src, alt: stageFullTitle, isNsfw: stageCover.isNsfw, noProxy: stageCover.noProxy, lightbox: true })}
               </div>
 
               <div class="pn-editorial-lead">

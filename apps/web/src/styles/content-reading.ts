@@ -20,6 +20,14 @@ export const CONTENT_READING_CSS = `
   .author-avatar.has-avatar-img {
     background: transparent; border: 1px solid var(--tp-border); box-shadow: none;
   }
+  a.author-avatar,
+  a.tp-avatar-link {
+    text-decoration: none; color: #FFFFFF; transition: opacity 0.14s ease;
+  }
+  a.author-avatar:hover,
+  a.tp-avatar-link:hover { opacity: 0.88; color: #FFFFFF; text-decoration: none; }
+  a.author-avatar:focus-visible,
+  a.tp-avatar-link:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
   .tp-avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
   .card-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; }
   .card-meta-right { margin-left: auto; font-size: 0.75rem; color: var(--tp-ink-muted); }
@@ -28,6 +36,13 @@ export const CONTENT_READING_CSS = `
   .tp-feed-card-title a { color: inherit; font-weight: inherit; text-decoration: none; }
   .tp-feed-card-title a:hover { color: var(--tp-accent); }
   .tp-feed-card-body { font-size: 0.92rem; line-height: 1.64; color: var(--tp-ink-secondary); margin: 0.32rem 0 0; overflow-wrap: anywhere; }
+  .tp-post-excerpt-link { display: block; color: inherit; text-decoration: none; transition: color 0.14s ease; }
+  .tp-post-excerpt-link:hover { color: var(--tp-ink); text-decoration: none; }
+  .tp-post-excerpt-link:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; border-radius: 4px; }
+  .tp-unpublished-inline-notice { margin: 0.5rem 0 0; font-size: 0.78rem; line-height: 1.55; color: var(--tp-ink-muted); }
+  .tp-unpublished-inline-link { color: var(--tp-accent); font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .tp-unpublished-inline-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+  html[data-theme="light"] .tp-unpublished-inline-link { color: #1D4ED8; }
   .tp-feed-card-footer { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.5rem; min-height: var(--tp-ctrl-xs, 28px); width: 100%; }
   .tp-review-card-content { margin: 0.38rem 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
   .tp-review-lead { margin: 0; font-family: var(--tp-font-sans); font-size: 1.05rem; font-weight: 700; line-height: 1.42; letter-spacing: -0.02em; color: var(--tp-ink); overflow-wrap: anywhere; }

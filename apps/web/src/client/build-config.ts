@@ -70,6 +70,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
       copyFailed: t('growth.copyFailed'),
       emptyHistory: t('library.emptyHistory'),
       replyTargetTpl: t('comments.replyTarget'),
+      showMoreRepliesTpl: t('comments.showMoreReplies'),
       expandAllRepliesTpl: t('comments.expandAllReplies'),
       collapseAllRepliesTpl: t('comments.collapseAllReplies'),
       accountDeletedToast: t('accountActions.deletedToast'),
@@ -180,6 +181,11 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         veilRevealAria: t('nsfw.veilRevealAria'),
         veilHideAria: t('nsfw.veilHideAria'),
         prefSavedToast: t('nsfw.prefSavedToast'),
+      },
+      coverLightbox: {
+        openAria: t('coverLightbox.openAria'),
+        dialogAria: t('coverLightbox.dialogAria'),
+        closeAria: t('common.close'),
       },
       guardrails: {
         dialogTitle: t('guardrails.reportDialogTitle'),

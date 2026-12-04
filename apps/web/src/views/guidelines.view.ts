@@ -1,4 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
+import { getPublishUnlockThresholds } from '@touched/shared';
 import { t, withDisplayContext } from '../i18n.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 
@@ -22,6 +23,7 @@ export function renderGuidelinesPage(vm: GuidelinesViewModel): string {
   return withDisplayContext(vm.display, () => {
     const email = resolveConfiguredContactEmail(vm.contactEmail);
     const hasViewer = Boolean(vm.display.viewer);
+    const thresholds = getPublishUnlockThresholds();
 
     const bodyHtml = `
       <div class="tp-guidelines-shell" data-guidelines-page>
@@ -71,6 +73,17 @@ export function renderGuidelinesPage(vm: GuidelinesViewModel): string {
             </div>
             <p class="tp-guidelines-note">${escapeHtml(t('guardrails.sec4InAppHint'))}</p>
             <p class="tp-guidelines-note">${escapeHtml(t('guardrails.sec4EmailHint'))}</p>
+          </section>
+
+          <section id="publish-unlock" class="tp-guidelines-section" aria-labelledby="gl-sec-publish-unlock" style="scroll-margin-top:5rem;">
+            <h2 id="gl-sec-publish-unlock" class="tp-guidelines-sec-title">${escapeHtml(t('publishUnlock.faqTitle'))}</h2>
+            <p class="tp-guidelines-note">${escapeHtml(t('publishUnlock.faqIntro'))}</p>
+            <ul class="tp-guidelines-list">
+              <li>${escapeHtml(t('publishUnlock.faqWayInvite'))}</li>
+              <li>${escapeHtml(t('publishUnlock.faqWayLinuxdo', { tl: thresholds.linuxdoMinTrustLevel }))}</li>
+              <li>${escapeHtml(t('publishUnlock.faqWayGithub', { days: thresholds.githubMinAgeDays }))}</li>
+              <li>${escapeHtml(t('publishUnlock.faqWayCheckin', { days: thresholds.activeDaysRequired }))}</li>
+            </ul>
           </section>
         </article>
       </div>

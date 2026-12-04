@@ -1,4 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
+import { getPublishUnlockThresholds } from '@touched/shared';
 import { evaluateOAuthAccountHighWeight, getHandleChangeCooldown } from '../auth-utils.js';
 import { t } from '../i18n.js';
 import type { LinkedOAuthAccount } from '../persistence.js';
@@ -88,7 +89,7 @@ export function renderSettingsConnectedAccounts(input: ConnectedAccountsRenderIn
       }
 
       let willDropEligibility = false;
-      if (!isSoleMethod && eligible && !selfHost && !invitedUnlock && checkinCount < 30 && !domainVerified) {
+      if (!isSoleMethod && eligible && !selfHost && !invitedUnlock && checkinCount < getPublishUnlockThresholds().activeDaysRequired && !domainVerified) {
         const remainingHasHighWeight = accounts.some(
           (other, otherIdx) => otherIdx !== idx && evaluateOAuthAccountHighWeight(other).highWeight,
         );
@@ -182,7 +183,7 @@ export function renderSettingsAccountModals(opts: { handle: string }): string {
           <p class="tp-account-modal-desc">${escapeHtml(t('accountActions.unbindImpact'))}</p>
           <div class="tp-account-modal-warn" data-unbind-eligibility-warn hidden>
             ${ALERT_TRIANGLE_SVG}
-            <span>${escapeHtml(t('accountActions.unbindEligibilityWarn'))}</span>
+            <span>${escapeHtml(t('accountActions.unbindEligibilityWarn', { days: getPublishUnlockThresholds().activeDaysRequired }))}</span>
           </div>
           <p class="tp-dialog-inline-error" role="alert" data-unbind-error hidden></p>
           <div class="pn-modal-actions">

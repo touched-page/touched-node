@@ -57,6 +57,7 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
       copyFailed: '',
       emptyHistory: '',
       replyTargetTpl: '',
+      showMoreRepliesTpl: '',
       expandAllRepliesTpl: '',
       collapseAllRepliesTpl: '',
       accountDeletedToast: '',
@@ -140,6 +141,11 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
         veilRevealAria: '',
         veilHideAria: '',
         prefSavedToast: '',
+      },
+      coverLightbox: {
+        openAria: '',
+        dialogAria: '',
+        closeAria: '',
       },
       guardrails: {
         dialogTitle: '',

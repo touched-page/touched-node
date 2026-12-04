@@ -28,12 +28,19 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
       if (nsfwCover.hasAttribute('aria-pressed')) {
         nsfwCover.setAttribute('aria-pressed', nextRevealed ? 'true' : 'false');
       }
+      const hideLbl = nsfwCover.getAttribute('data-nsfw-hide-label') || ${veilHideAriaJs};
+      const revealLbl = nsfwCover.getAttribute('data-nsfw-reveal-label') || ${veilRevealAriaJs};
+      const isLightbox = nsfwCover.getAttribute('data-cover-lightbox') === '1';
       const lbl = nextRevealed
-        ? (nsfwCover.getAttribute('data-nsfw-hide-label') || ${veilHideAriaJs})
-        : (nsfwCover.getAttribute('data-nsfw-reveal-label') || ${veilRevealAriaJs});
+        ? (isLightbox ? (nsfwCover.getAttribute('data-cover-lightbox-label') || hideLbl) : hideLbl)
+        : revealLbl;
       nsfwCover.setAttribute('title', lbl);
       if (nsfwCover.hasAttribute('aria-label')) {
         nsfwCover.setAttribute('aria-label', lbl);
+      }
+      const reblurChip = nsfwCover.querySelector('[data-nsfw-reblur-chip]');
+      if (reblurChip && isLightbox) {
+        reblurChip.setAttribute('title', hideLbl);
       }
       if (nsfwCover.hasAttribute('data-work-cover')) {
         const ambientShell = nsfwCover.closest('.emby-ambient-shell');
@@ -54,13 +61,18 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
     clicks: {
       nsfw: `      const nsfwCover = e.target.closest('[data-nsfw-cover="1"]');
       if (nsfwCover) {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleNsfwCoverReveal(nsfwCover);
-        if (e.detail > 0 && document.activeElement === nsfwCover && typeof nsfwCover.blur === 'function') {
-          nsfwCover.blur();
+        const clickedReblurChip = Boolean(e.target.closest('[data-nsfw-reblur-chip]'));
+        const isBlurred = nsfwCover.classList.contains('is-nsfw-blurred');
+        const isLightboxTrigger = nsfwCover.getAttribute('data-cover-lightbox') === '1';
+        if (isBlurred || clickedReblurChip || !isLightboxTrigger) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleNsfwCoverReveal(nsfwCover);
+          if (e.detail > 0 && document.activeElement === nsfwCover && typeof nsfwCover.blur === 'function') {
+            nsfwCover.blur();
+          }
+          return;
         }
-        return;
       }
       const nsfwModeBtn = e.target.closest('[data-settings-nsfw-mode]');
       if (nsfwModeBtn) {
@@ -142,6 +154,7 @@ export function renderNsfwClientScript(config: ClientScriptConfig): ClientScript
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
       const nsfwCover = e.target && e.target.closest ? e.target.closest('[data-nsfw-cover="1"][tabindex]') : null;
       if (!nsfwCover || nsfwCover !== e.target) return;
+      if (!nsfwCover.classList.contains('is-nsfw-blurred') && nsfwCover.getAttribute('data-cover-lightbox') === '1') return;
       e.preventDefault();
       e.stopPropagation();
       toggleNsfwCoverReveal(nsfwCover);

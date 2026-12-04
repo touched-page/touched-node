@@ -67,11 +67,17 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         return a;
       };
       const makeAvatar = (profile) => {
-        const span = document.createElement('span');
         const name = (profile.displayName || profile.handle || 'T').trim();
         const safeAvatar = tpExternalNodes.sanitizeHttpUrl(profile.avatarUrl);
-        span.className = safeAvatar ? 'author-avatar has-avatar-img' : 'author-avatar';
-        span.setAttribute('aria-hidden', 'true');
+        const safeSpace = tpExternalNodes.sanitizeHttpUrl(profile.spaceUrl);
+        const cls = (safeAvatar ? 'author-avatar has-avatar-img' : 'author-avatar') + (safeSpace ? ' tp-avatar-link' : '');
+        const el = safeSpace ? makeExtAnchor(safeSpace, cls) : document.createElement('span');
+        if (safeSpace) {
+          el.setAttribute('aria-label', name);
+        } else {
+          el.className = cls;
+          el.setAttribute('aria-hidden', 'true');
+        }
         if (safeAvatar) {
           const img = document.createElement('img');
           img.className = 'tp-avatar-img';
@@ -79,13 +85,13 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
           img.setAttribute('loading', 'lazy');
           img.setAttribute('alt', '');
           img.setAttribute('src', safeAvatar);
-          span.appendChild(img);
+          el.appendChild(img);
         } else {
           const hue = Array.from(name).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
-          span.setAttribute('data-avatar-hue', String(hue));
-          span.textContent = (name.charAt(0) || 'T').toUpperCase();
+          el.setAttribute('data-avatar-hue', String(hue));
+          el.textContent = (name.charAt(0) || 'T').toUpperCase();
         }
-        return span;
+        return el;
       };
       const makeNodeBadge = (profile, isDirect) => {
         const cls = isDirect ? 'badge-mono tp-external-node-badge tp-direct-node-badge' : 'badge-mono tp-external-node-badge';
@@ -309,7 +315,8 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
           const p = document.createElement('p');
           p.className = 'impression-body essay-excerpt-clamp';
           p.style.color = 'var(--tp-ink-secondary)';
-          p.textContent = post.summary.length > 140 ? (post.summary.slice(0, 140).trim() + '…') : post.summary;
+          const excerptLink = makeExtAnchor(post.url, 'tp-post-excerpt-link', post.summary.length > 140 ? (post.summary.slice(0, 140).trim() + '…') : post.summary);
+          p.appendChild(excerptLink);
           art.appendChild(p);
         }
         const foot = document.createElement('div');

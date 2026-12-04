@@ -273,8 +273,8 @@ it('sends reply pid/rid, nests optimistic replies, toggles likes, and confirms c
     expect(window.document.querySelector('[data-comment-children="root"] .is-child-comment')).not.toBeNull();
     expect(window.document.querySelector('.is-child-comment .tp-avatar-img')?.getAttribute('src')).toBe('https://example.com/avatar.png');
     expect(window.document.querySelector('.is-child-comment .comment-mention')).toBeNull();
-    expect(window.document.querySelector('details.tp-child-more-drawer')?.hasAttribute('open')).toBe(true);
-    expect(window.document.querySelector('details.tp-child-more-drawer .comment-more-items .is-child-comment')).not.toBeNull();
+    expect(window.document.querySelector('[data-comment-children="root"] > .is-child-comment')).not.toBeNull();
+    expect(window.document.querySelector('details.tp-child-more-drawer')).toBeNull();
     expect(form.querySelector('[data-comment-char-count]')?.textContent).toBe('0 / 2000');
     expect(previousSibling()?.hasAttribute('data-reply-form-home')).toBe(true);
     expect(form.hasAttribute('data-reply-rid')).toBe(false);
@@ -388,8 +388,13 @@ it('omits root reply mentions, retains child reply mentions, and collapses artic
     expect(replyToBadge?.textContent).toBe('返信 #2');
     expect(replyToBadge?.getAttribute('data-reply-target-floor')).toBe('#2');
     expect(replyToBadge?.classList.contains('comment-mention')).toBe(false);
-    const more = window.document.querySelector('[data-comment-children="root"] .tp-child-more-drawer');
+    const childrenBox = window.document.querySelector('[data-comment-children="root"]')!;
+    const directChildren = Array.from(childrenBox.children).filter(el => el.classList.contains('is-child-comment'));
+    expect(directChildren).toHaveLength(3);
+    const more = childrenBox.querySelector('details.tp-child-more-drawer');
+    expect(more?.hasAttribute('open')).toBe(false);
     expect(more?.querySelector('summary')?.textContent).toContain('返信');
-    expect(more?.querySelectorAll('.is-child-comment')).toHaveLength(5);
+    expect(more?.querySelectorAll('.is-child-comment')).toHaveLength(2);
+    expect(childrenBox.querySelectorAll('.is-child-comment')).toHaveLength(5);
   } finally { await window.happyDOM.close(); }
 });

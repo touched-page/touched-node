@@ -374,7 +374,9 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
           const replyBadgeText = activeReplyFloor || ('@' + activeReplyTo);
           const headerReplyHtml = (activeRid && activePid && activePid !== activeRid && (activeReplyFloor || activeReplyTo))
             ? '<span class="tp-comment-reply-to"' + (activeReplyFloor ? ' data-reply-target-floor="' + escapeCommentText(activeReplyFloor) + '"' : '') + '>' + escapeCommentText(replyTargetTpl.replace('{target}', replyBadgeText)) + '</span>' : '';
-          const avatarHtml = '<span class="author-avatar tp-comment-avatar' + (avatarUrl ? ' has-avatar-img' : '') + '"' + (avatarUrl ? '' : ' data-avatar-hue="' + avatarHue + '"') + ' aria-hidden="true">' + (avatarUrl ? '<img class="tp-avatar-img" referrerpolicy="no-referrer" src="' + escapeCommentText(avatarUrl) + '" alt="" />' : escapeCommentText(monogram)) + '</span>';
+          const avatarTag = handleAttr ? 'a' : 'span';
+          const avatarAttrs = handleAttr ? (' href="/@' + escapeCommentText(handleAttr) + '" aria-label="' + escapeCommentText(authorName) + '"') : ' aria-hidden="true"';
+          const avatarHtml = '<' + avatarTag + avatarAttrs + ' class="author-avatar tp-comment-avatar' + (handleAttr ? ' tp-avatar-link' : '') + (avatarUrl ? ' has-avatar-img' : '') + '"' + (avatarUrl ? '' : ' data-avatar-hue="' + avatarHue + '"') + '>' + (avatarUrl ? '<img class="tp-avatar-img" referrerpolicy="no-referrer" src="' + escapeCommentText(avatarUrl) + '" alt="" />' : escapeCommentText(monogram)) + '</' + avatarTag + '>';
           const likeSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
           const replySvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
           const trashSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
@@ -392,10 +394,11 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
             (activeRid ? '' : '<div class="tp-comment-children" data-comment-children="pending"></div>');
           const childBox = activeRid ? Array.from(list.querySelectorAll('[data-comment-children]')).find(box => box.getAttribute('data-comment-children') === activeRid) : null;
           let moreDrawer = childBox ? childBox.querySelector('details.tp-child-more-drawer') : null;
-          if (childBox && !moreDrawer) {
-            moreDrawer = document.createElement('details'); moreDrawer.className = 'comment-more-drawer tp-child-more-drawer';
+          const directChildCount = childBox ? Array.from(childBox.children).filter(el => el.classList && el.classList.contains('is-child-comment')).length : 0;
+          if (childBox && !moreDrawer && directChildCount >= 3) {
+            moreDrawer = document.createElement('details'); moreDrawer.className = 'comment-more-drawer tp-child-more-drawer'; moreDrawer.setAttribute('data-comment-replies-drawer', '');
             moreDrawer.innerHTML = '<summary class="comment-more-summary"><svg class="tp-replies-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg><span class="tp-replies-expand-label"></span><span class="tp-replies-collapse-label"></span></summary><div class="comment-more-items"></div>';
-            Array.from(childBox.children).forEach(child => moreDrawer.lastElementChild.appendChild(child)); childBox.appendChild(moreDrawer);
+            childBox.appendChild(moreDrawer);
           }
           if (activeRid) {
             item.classList.add('is-child-comment');

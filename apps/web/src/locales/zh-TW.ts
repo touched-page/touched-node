@@ -58,7 +58,7 @@ export const zhTW: LocaleMessages = {
   'library.themeListNotFound': '主題清單不存在',
   "library.revisitOne": "1 次重溫",
   "comments.replyCountOne": "1 則回應",
-  "comments.showMoreReplies": "展開其餘 {count} 條回應",
+  "comments.showMoreReplies": "展開其餘 {count} 條回覆",
   "settings.avatarUrl": "頭像網址",
   "comments.expandAllReplies": "展開 {count} 條回覆",
   "comments.collapseAllReplies": "摺疊 {count} 條回覆",

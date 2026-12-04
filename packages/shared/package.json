@@ -16,7 +16,8 @@
     "./media-policy": "./src/media-policy.ts",
     "./catalog-protocol": "./src/catalog-protocol.ts",
     "./protocol": "./src/protocol.ts",
-    "./mirror-sources": "./src/mirror-sources.ts"
+    "./mirror-sources": "./src/mirror-sources.ts",
+    "./publish-unlock": "./src/publish-unlock.ts"
   },
   "scripts": {
     "test": "vitest run"

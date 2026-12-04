@@ -135,7 +135,11 @@ describe('Live Audit Fix Wave — Bundle 1 (TA + 4 P0s)', () => {
       expect(mainHtml, path).not.toContain('已累计活跃');
       expect(mainHtml, path).not.toContain('满 30 天');
       expect(mainHtml, path).not.toContain('<p class="study-card" role="status">');
-      expect(mainHtml, path).not.toContain('解锁公开发布');
+      if (path.startsWith('/@rookie_quiet?')) {
+        expect(mainHtml, path).not.toContain('解锁公开发布');
+      } else {
+        expect(mainHtml, path).toContain('data-unpublished-inline-notice');
+      }
     }
 
     const ownArticleRes = await app.request(`${ownArticlePath}?hl=zh-CN`, { headers: { cookie } });
@@ -163,6 +167,6 @@ describe('Live Audit Fix Wave — Bundle 1 (TA + 4 P0s)', () => {
     const settingsMain = extractMain(await settingsRes.text());
     expect(settingsMain).toContain('尚未解锁公开发布');
     expect(settingsMain).toContain('data-eligibility-details');
-    expect(settingsMain).toContain('(1/30)');
+    expect(settingsMain).toContain('(1/3)');
   });
 });

@@ -88,6 +88,7 @@ export interface WorkCoverBoxOptions extends WorkCoverImgOptions {
   wrapOnlyWhenBlurred?: boolean;
   beforeImgHtml?: string;
   afterVeilHtml?: string;
+  lightbox?: boolean;
 }
 
 export function renderWorkCoverBox(opts: WorkCoverBoxOptions): string {
@@ -103,7 +104,14 @@ export function renderWorkCoverBox(opts: WorkCoverBoxOptions): string {
   const idAttr = opts.wrapId ? ` id="${escapeHtml(opts.wrapId)}"` : '';
   const extraAttrs = opts.wrapAttrs ? ` ${opts.wrapAttrs}` : '';
   const unblurredAttrs = !nc.blurred && opts.unblurredWrapAttrs ? ` ${opts.unblurredWrapAttrs}` : '';
-  return `<${tag}${idAttr}${hrefAttr} class="${escapeHtml(opts.wrapClass)}${nc.wrapClass}"${nc.wrapAttrs}${extraAttrs}${unblurredAttrs}>${opts.beforeImgHtml ?? ''}${imgHtml}${nc.veilHtml}${opts.afterVeilHtml ?? ''}</${tag}>`;
+  const canLightbox = Boolean(opts.lightbox && resolved.hasArtwork);
+  const lightboxLabel = canLightbox ? t('coverLightbox.openAria') : '';
+  const lightboxAlt = canLightbox ? (opts.rawAlt ? (opts.alt ?? '') : escapeHtml(opts.alt ?? '')) : '';
+  const lightboxCls = canLightbox ? ' tp-cover-zoomable' : '';
+  const lightboxAttrs = canLightbox
+    ? ` data-cover-lightbox="1" data-cover-lightbox-src="${escapeHtml(resolved.src)}" data-cover-lightbox-alt="${lightboxAlt}" data-cover-lightbox-nsfw="${resolved.isNsfw ? '1' : '0'}" data-cover-lightbox-label="${escapeHtml(lightboxLabel)}"${!nc.blurred ? ` role="button" tabindex="0" aria-label="${escapeHtml(lightboxLabel)}" title="${escapeHtml(lightboxLabel)}"` : ''}`
+    : '';
+  return `<${tag}${idAttr}${hrefAttr} class="${escapeHtml(opts.wrapClass)}${nc.wrapClass}${lightboxCls}"${nc.wrapAttrs}${lightboxAttrs}${extraAttrs}${unblurredAttrs}>${opts.beforeImgHtml ?? ''}${imgHtml}${nc.veilHtml}${opts.afterVeilHtml ?? ''}</${tag}>`;
 }
 
 export function renderWorkMiniThumb(opts: {

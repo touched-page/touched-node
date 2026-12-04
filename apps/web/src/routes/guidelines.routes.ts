@@ -42,6 +42,8 @@ export function registerGuidelinesRoutes(ctx: WebAppContext) {
     return c.html(renderGuidelinesPage({ display }));
   });
 
+  app.get('/community', c => c.redirect('/guidelines', 302));
+
   const redirectToDocs = (c: any) => {
     const target = resolveDocsRedirectTarget(currentLocale(), c.req.path);
     c.header('Cache-Control', 'public, max-age=300');

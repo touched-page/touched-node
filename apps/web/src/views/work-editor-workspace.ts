@@ -99,6 +99,12 @@ function sanitizeEditableMediaUrl(raw?: string | null): string {
   return trimmed && !/^data:image\//i.test(trimmed) ? normalizeKnownHdCoverUrl(trimmed) : '';
 }
 
+export function renderUnpublishedInlineNoticeHtml(canPublishPublicly: boolean | undefined, extraLinkAttrs = ''): string {
+  if (canPublishPublicly !== false) return '';
+  const attrs = extraLinkAttrs ? ` ${extraLinkAttrs.trim()}` : '';
+  return `<p class="tp-unpublished-inline-notice" data-unpublished-inline-notice role="note">${escapeHtml(t('publishUnlock.inlinePrefix'))}<a href="/settings#settings-account" class="tp-unpublished-inline-link" data-unpublished-settings-link${attrs}>${escapeHtml(t('publishUnlock.settingsLink'))}</a><span class="tp-unpublished-inline-sep" aria-hidden="true"> · </span><a href="/guidelines#publish-unlock" class="tp-unpublished-inline-link" data-unpublished-faq-link${attrs}>${escapeHtml(t('publishUnlock.faqLink'))}</a></p>`;
+}
+
 function renderSharedReviewPanel(opts: {
   mode: WorkEditorMode;
   active: boolean;
@@ -111,8 +117,9 @@ function renderSharedReviewPanel(opts: {
   sysTier: string;
   summaryNote: string;
   visibility: 'public' | 'private';
+  canPublishPublicly?: boolean;
 }): string {
-  const { mode, active, locale, handle, workId, tierChoices, ratingChoiceVal, statusVal, sysTier, summaryNote, visibility } = opts;
+  const { mode, active, locale, handle, workId, tierChoices, ratingChoiceVal, statusVal, sysTier, summaryNote, visibility, canPublishPublicly } = opts;
   const noteId = mode === 'create' ? 'pn-create-review-note' : 'pn-edit-review-note';
   const noteCounter = formatReviewCounter(summaryNote, locale);
   const placementColHtml =
@@ -172,6 +179,7 @@ function renderSharedReviewPanel(opts: {
                 <label class="pn-tier-choice ${visibility === 'private' ? 'is-selected' : ''}" data-visibility="private"><input type="radio" name="visibility" value="private" ${visibility === 'private' ? 'checked' : ''} /><span>${t('private')}</span></label>
               </div>
             </div>
+            ${renderUnpublishedInlineNoticeHtml(canPublishPublicly, mode === 'edit' ? 'data-work-edit-leave-link' : '')}
           </section>`;
 }
 
@@ -240,6 +248,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
       sysTier: 'ready',
       summaryNote: '',
       visibility: defaultVisibility,
+      canPublishPublicly: opts.display.viewer?.canPublishPublicly,
     });
     const curationPanelHtml = renderWorkEditCurationPanel({
       mode: 'create',
@@ -342,6 +351,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
     sysTier,
     summaryNote: userState.summaryNote || '',
     visibility: userState.visibility === 'private' ? 'private' : 'public',
+    canPublishPublicly: opts.display.viewer?.canPublishPublicly,
   });
   const curationPanelHtml = renderWorkEditCurationPanel({
     mode: 'edit',

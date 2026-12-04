@@ -27,7 +27,7 @@ it('bridges public-email signup to BetterAuth and creates a locked personal stud
   expect(study).not.toContain('已累计 0/30 个创作与记录活跃日');
   const settings = await (await accountApp.request('/settings', { headers: { cookie } })).text();
   expect(settings).toContain('尚未解锁公开发布');
-  expect(settings).toContain('(0/30)');
+  expect(settings).toContain('(0/3)');
   expect(settings).toContain('reader@gmail.com');
   expect(await (await accountApp.request('/articles/art-disco-1')).text()).toContain('library_600x900.jpg');
 });

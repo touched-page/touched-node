@@ -77,7 +77,7 @@ export function initialWebState(persistFilePath?: string, options?: { seedDemo?:
   }
   state.profilesByHandle.lin ??= { email: state.userEmail, rssUrl: state.rssUrl, rssSyncMode: 'all', checkinDays: state.checkinDays, hasHighWeightOAuth: false, apiKeys: state.apiKeys, rssSyncLogs: state.rssSyncLogs };
   const seedStudy = makeSeedStudy(state.works);
-  for (const [handle, name, days] of [['haruka', '遥 (Haruka)', 12], ['seoyeon', '서연 (Seoyeon)', 42], ['newbie', '初来者 (Newbie)', 3], ['chen', '陈默', 32], ['claire', 'Claire', 35]] as const) {
+  for (const [handle, name, days] of [['haruka', '遥 (Haruka)', 12], ['seoyeon', '서연 (Seoyeon)', 42], ['newbie', '初来者 (Newbie)', 1], ['chen', '陈默', 32], ['claire', 'Claire', 35]] as const) {
     const fixture = structuredClone(DEMO_OTHER_STUDIES[handle]);
     const existing = state.studiesByHandle[handle];
     state.studiesByHandle[handle] ??= fixture;

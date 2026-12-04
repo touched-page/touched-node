@@ -146,7 +146,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
         : `<a href="${escapeHtml(buildLoginHref(articleReturnTo))}" class="pill is-active tp-follow-btn" data-author-follow-guest>${escapeHtml(t('follow'))}</a>`;
     const authorCardHtml = `
       <aside class="essay-author-card">
-        ${renderUserAvatarHtml({ handle: art.userHandle, name: art.userName, avatarUrl: author?.avatarUrl })}
+        ${renderUserAvatarHtml({ handle: art.userHandle, name: art.userName, avatarUrl: author?.avatarUrl, href: authorPath, ariaLabel: authorDisplay })}
         <div><h2 class="serif-heading" style="font-size:1.2rem;">${t('authorStudy', { name: escapeHtml(authorDisplay) })}</h2>
           <p style="color:var(--tp-ink-secondary);">${escapeHtml(author?.bio || t('defaultBio'))}</p>
           <div class="pill-bar tp-author-card-actions"><a href="${authorPath}?tab=blog" class="pill">${t('visitAuthor')}</a>${authorActionHtml}<a href="${authorPath}/rss.xml" class="pill tp-icon-pill" title="${escapeHtml(t('rssFeed'))}" aria-label="${escapeHtml(t('rssFeed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg><span class="sr-only">${t('rssFeed')}</span></a></div>
@@ -218,7 +218,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
               <div class="essay-reader-main tp-note-reader-card">
                 <header id="essay-top" class="tp-note-reader-header">
                   <div class="card-meta-row tp-note-reader-byline">
-                    ${renderUserAvatarHtml({ handle: art.userHandle, name: cleanPersonName(art.userName), avatarUrl: author?.avatarUrl })}
+                    ${renderUserAvatarHtml({ handle: art.userHandle, name: cleanPersonName(art.userName), avatarUrl: author?.avatarUrl, href: authorPath, ariaLabel: authorDisplay })}
                     <div class="tp-note-reader-author-col">
                       <strong><a href="${authorPath}" style="color:var(--tp-ink);">${escapeHtml(cleanPersonName(art.userName))}${cleanPersonName(art.userName) !== art.userName ? `<span class="sr-only"> ${escapeHtml(art.userName)}</span>` : ''} <span class="tp-note-reader-handle">@${escapeHtml(art.userHandle)}</span></a></strong>
                       <div class="tp-note-reader-meta-sub">
@@ -254,7 +254,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
                 <header id="essay-top" class="essay-life-header">
                   <div class="essay-header-copy"><h1 class="serif-heading essay-title">${escapeHtml(art.title)}</h1>
                 <div class="card-meta-row essay-byline">
-                  ${renderUserAvatarHtml({ handle: art.userHandle, name: cleanPersonName(art.userName), avatarUrl: author?.avatarUrl })}
+                  ${renderUserAvatarHtml({ handle: art.userHandle, name: cleanPersonName(art.userName), avatarUrl: author?.avatarUrl, href: authorPath, ariaLabel: authorDisplay })}
                   <strong><a href="${authorPath}" style="color:var(--tp-ink);">${escapeHtml(cleanPersonName(art.userName))}${cleanPersonName(art.userName) !== art.userName ? `<span class="sr-only"> ${escapeHtml(art.userName)}</span>` : ''} @${escapeHtml(art.userHandle)}</a></strong>
                   <span>${t('articleByline', { date: escapeHtml(formatArticleDate(art.publishedAt)), minutes: estimateReadingMinutes(art) })}</span>
                   ${privateBadgeHtml}${renderNsfwBadgeHtml(artNsfw)}
@@ -287,7 +287,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       <aside class="tp-comments-context-card" data-comments-context-card aria-label="${escapeHtml(t('wave2.replyingToContext'))}">
         <div class="tp-comments-ctx-top">
           <div class="tp-comments-ctx-author">
-            ${renderUserAvatarHtml({ handle: art.userHandle, name: authorDisplay, avatarUrl: author?.avatarUrl })}
+            ${renderUserAvatarHtml({ handle: art.userHandle, name: authorDisplay, avatarUrl: author?.avatarUrl, href: authorPath, ariaLabel: authorDisplay })}
             <div class="tp-comments-ctx-meta">
               <a href="${authorPath}" class="tp-comments-ctx-name"><strong>${escapeHtml(authorDisplay)}</strong> <span class="np-profile-handle">@${escapeHtml(art.userHandle)}</span></a>
               <time class="tp-comments-ctx-date">${escapeHtml(formatArticleDate(art.publishedAt))}</time>

@@ -168,7 +168,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       <section class="emby-ambient-shell" data-part-ref="Episode 11" data-discussion-policy="${t('discussionPolicy')}">
         ${ambientBgHtml}
         <div class="emby-hero-stage">
-          ${renderWorkCoverBox({ tag: 'div', wrapClass: 'emby-poster-frame', wrapAttrs: 'data-work-cover', src: workCover.src, alt: t('coverTitle', { title: escapeHtml(workFullTitle) }), rawAlt: true, isNsfw: workNsfw })}
+          ${renderWorkCoverBox({ tag: 'div', wrapClass: 'emby-poster-frame', wrapAttrs: 'data-work-cover', src: workCover.src, alt: t('coverTitle', { title: escapeHtml(workFullTitle) }), rawAlt: true, isNsfw: workNsfw, lightbox: true })}
           <div>
             <h1 class="serif-heading" style="font-size:2.35rem;color:var(--tp-ink);margin:0 0 ${originalSubtitle ? '0.24rem' : '0.65rem'};">
               ${escapeHtml(workDisplayTitle)}${workDisplayTitle !== workFullTitle ? `<span class="sr-only"> ${escapeHtml(workFullTitle)}</span>` : ''}

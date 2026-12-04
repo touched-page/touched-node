@@ -119,10 +119,13 @@ export function renderInlineComments(
       const proseMarkup = renderCommentBody(c, rootId);
       const floorLabel = floorMap.get(c.id) || '#1';
       const childNodes = !rootId ? (childrenByRoot.get(c.id) || []).map((child) => renderArticleCommentNode(child, c.id)) : [];
-      const childrenMarkup =
-        childNodes.length > 0
-          ? `<details class="comment-more-drawer tp-child-more-drawer" data-comment-replies-drawer${childNodes.length <= 3 ? ' open' : ''}><summary class="comment-more-summary"><svg class="tp-replies-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg><span class="tp-replies-expand-label">${t('comments.expandAllReplies', { count: childNodes.length })}</span><span class="tp-replies-collapse-label">${t('comments.collapseAllReplies', { count: childNodes.length })}</span><span class="sr-only"> ${t('comments.showMoreReplies', { count: Math.max(1, childNodes.length - 3) })}</span></summary><div class="comment-more-items">${childNodes.join('')}</div></details>`
+      const visibleChildren = childNodes.slice(0, 3);
+      const overflowChildren = childNodes.slice(3);
+      const overflowDrawerMarkup =
+        overflowChildren.length > 0
+          ? `<details class="comment-more-drawer tp-child-more-drawer" data-comment-replies-drawer><summary class="comment-more-summary"><svg class="tp-replies-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg><span class="tp-replies-expand-label">${t('comments.showMoreReplies', { count: overflowChildren.length })}</span><span class="tp-replies-collapse-label">${t('comments.collapseAllReplies', { count: overflowChildren.length })}</span></summary><div class="comment-more-items">${overflowChildren.join('')}</div></details>`
           : '';
+      const childrenMarkup = childNodes.length > 0 ? `${visibleChildren.join('')}${overflowDrawerMarkup}` : '';
       const idAttr = options.includeCommentIds === false ? '' : ` id="comment-${escapeHtml(c.id)}"`;
       return `
         <div${idAttr} class="comment-item tp-article-comment-item${rootId ? ' is-child-comment' : ''}" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId || c.id)}" data-created-at="${escapeHtml(c.createdAt)}" data-likes="${Number(c.like) || 0}">
@@ -292,7 +295,7 @@ export function renderFootprintCard(
   const ratingHtml = fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : '';
   const trailingParts = `${ratingHtml}${subBtnHtml}`;
   const headerHtml = renderFeedCardHeader({
-    avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName }),
+    avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, href: `/@${fp.userHandle}`, ariaLabel: cleanPersonName(authorFullName) }),
     hasReviewerAction: Boolean(trailingParts),
     headlineHtml: `${renderFeedCardAuthorLink({ href: `/@${fp.userHandle}`, displayName: cleanPersonName(authorFullName), fullName: authorFullName })}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}`,
     sublineHtml: `<time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>`,
@@ -433,7 +436,7 @@ export function renderArticleCard(
               <span class="pn-mob-meta-text">${escapeHtml(formatArticleDate(art.publishedAt))} · ${readMins} ${t('minRead')}</span>
               ${privateBadgeHtml}
             </div>
-            ${art.displayMode === 'title_only' ? '' : `<p class="impression-body essay-excerpt-clamp pn-mob-note">${escapeHtml(cappedSummary)}</p>`}
+            ${art.displayMode === 'title_only' || !cappedSummary ? '' : `<p class="impression-body essay-excerpt-clamp pn-mob-note"><a class="tp-post-excerpt-link" href="${escapeHtml(articleHref)}">${escapeHtml(cappedSummary)}</a></p>`}
           </div>
           ${coverHtml}
         </div>
@@ -458,7 +461,7 @@ export function renderArticleCard(
   const dateText = escapeHtml(formatArticleDate(art.publishedAt));
   const worksRowHtml = pillWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : '';
   const headerHtml = renderFeedCardHeader({
-    avatarHtml: renderUserAvatarHtml({ handle: art.userHandle, name: authorFullName }),
+    avatarHtml: renderUserAvatarHtml({ handle: art.userHandle, name: authorFullName, href: rawAuthorHref, ariaLabel: cleanPersonName(authorFullName) }),
     hasReviewerAction: Boolean(subBtnHtml),
     hasCardMore: Boolean(extraMenuHtml),
     headlineHtml: hasTitle
@@ -470,7 +473,7 @@ export function renderArticleCard(
     trailingHtml: `${subBtnHtml}${extraMenuHtml}`,
   });
   const copyHtml = hasTitle
-    ? `${renderFeedCardTitle({ tag: 'h3', text: cleanArtTitle, href: rawTitleHref, external: isExternalSummaryOnly, extraClass: 'serif-heading', suffixHtml: !coverWork ? renderNsfwBadgeHtml(artNsfw) : '' })}${art.displayMode === 'title_only' ? '' : `<p class="${FEED_CARD_BODY_CLASS} essay-excerpt-clamp">${escapeHtml(cappedSummary)}</p>`}${worksRowHtml}`
+    ? `${renderFeedCardTitle({ tag: 'h3', text: cleanArtTitle, href: rawTitleHref, external: isExternalSummaryOnly, extraClass: 'serif-heading', suffixHtml: !coverWork ? renderNsfwBadgeHtml(artNsfw) : '' })}${art.displayMode === 'title_only' || !cappedSummary ? '' : `<p class="${FEED_CARD_BODY_CLASS} essay-excerpt-clamp"><a class="tp-post-excerpt-link" href="${escapeHtml(articleHref)}">${escapeHtml(cappedSummary)}</a></p>`}${worksRowHtml}`
     : `<div class="tp-note-prose tp-note-card-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>${worksRowHtml}`;
   return renderFeedCardArticle({
     className: hasTitle ? 'study-card' : 'study-card is-quick-note',

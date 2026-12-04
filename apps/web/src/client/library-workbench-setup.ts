@@ -398,6 +398,9 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
         }
         boxartEl.setAttribute('src', cover); boxartEl.setAttribute('alt', fullTitle);
       }
+      if (boxartWrap && typeof syncCoverLightboxEl === 'function') {
+        syncCoverLightboxEl(boxartWrap, { src: cover, alt: fullTitle, isNsfw, blurred: shouldBlur });
+      }
       const tierEl = document.getElementById('pn-stage-tier');
       if (tierEl) { tierEl.textContent = tierLabel; tierEl.setAttribute('data-tier', tier); }
       const inlineTierSel = document.querySelector('[data-inline-tier-select]');

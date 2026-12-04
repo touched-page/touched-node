@@ -463,7 +463,7 @@ it('isolates multi-user sessions and keeps gated marks and essays private', asyn
     expect(own).toContain('初来者 (Newbie)');
     const newbieSettings = await (await multiApp.request('/settings', { headers: { cookie: newbie } })).text();
     expect(newbieSettings).toContain('尚未解锁公开发布');
-    expect(newbieSettings).toContain('(4/30)');
+    expect(newbieSettings).toContain('(2/3)');
     expect(await (await multiApp.request('/@newbie')).text()).not.toContain(secret);
     expect(await (await multiApp.request('/@newbie/bundle.json')).text()).not.toContain(secret);
     expect(await (await multiApp.request('/works/disco-elysium')).text()).not.toContain(secret);

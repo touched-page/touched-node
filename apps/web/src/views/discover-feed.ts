@@ -177,7 +177,7 @@ export function renderSteamReviewCard(
         <div class="tp-micro-main">
           <div class="tp-micro-headline">
             <div class="tp-micro-headline-main">
-              ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar' })}
+              ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar', href: rawAuthorHref, ariaLabel: authorDisplayName })}
               <div class="tp-micro-copy">
                 <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
                 <span class="tp-feed-action-verb">${ratedSentence}</span>${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
@@ -217,7 +217,7 @@ export function renderSteamReviewCard(
   });
 
   const headerHtml = renderFeedCardHeader({
-    avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName }),
+    avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, href: rawAuthorHref, ariaLabel: authorDisplayName }),
     rowExtraClass: 'tp-steam-meta-row',
     hasCardMore: Boolean(muteMenuHtml),
     headlineExtraClass: 'tp-feed-action-headline',
@@ -347,7 +347,7 @@ export function renderFollowingPeopleDialog(opts: {
       const fullName = localizedPersonName(person.displayName, person.handle);
       const displayName = cleanPersonName(fullName);
       return `<div class="np-follow-user" data-follow-row="${escapeHtml(person.handle)}">
-        <a href="/@${escapeHtml(person.handle)}" class="np-follow-avatar-link" style="text-decoration:none;flex-shrink:0;" aria-hidden="true">${renderUserAvatarHtml({ handle: person.handle, name: displayName, avatarUrl: person.avatarUrl, className: 'author-avatar np-follow-avatar' })}</a>
+        <a href="/@${escapeHtml(person.handle)}" class="np-follow-avatar-link" style="text-decoration:none;flex-shrink:0;" aria-label="${escapeHtml(displayName)}">${renderUserAvatarHtml({ handle: person.handle, name: displayName, avatarUrl: person.avatarUrl, className: 'author-avatar np-follow-avatar' })}</a>
         <div class="np-follow-user-copy">
           <div class="np-follow-user-head">
             <a href="/@${escapeHtml(person.handle)}" class="np-follow-user-name"><strong>${escapeHtml(displayName)}</strong>${displayName !== fullName ? `<span class="sr-only"> ${escapeHtml(fullName)}</span>` : ''} <span class="np-profile-handle np-follow-user-handle">@${escapeHtml(person.handle)}</span></a>

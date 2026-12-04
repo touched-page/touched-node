@@ -30,6 +30,7 @@ import { renderToastScript } from './toast.js';
 import { renderPopoverControllerScript } from './popover-controller.js';
 import { renderAjaxActionScript } from './ajax-action.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
+import { renderCoverLightboxScript } from './cover-lightbox.js';
 import { renderReportDialogScript } from './report-dialog.js';
 import { renderWorkReviewsSwitchScript } from './work-reviews-switch.js';
 import { renderTopicPageScript } from './topic-page.js';
@@ -89,6 +90,7 @@ export interface ClientScriptConfig {
     copyFailed: string;
     emptyHistory?: string;
     replyTargetTpl?: string;
+    showMoreRepliesTpl?: string;
     expandAllRepliesTpl?: string;
     collapseAllRepliesTpl?: string;
     accountDeletedToast?: string;
@@ -178,6 +180,11 @@ export interface ClientScriptConfig {
       veilRevealAria: string;
       veilHideAria: string;
       prefSavedToast: string;
+    };
+    coverLightbox?: {
+      openAria: string;
+      dialogAria: string;
+      closeAria: string;
     };
     guardrails: {
       dialogTitle: string;
@@ -311,6 +318,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const externalNodesRuntime = renderExternalNodesRuntimeScript();
   const externalNodesFeed = renderExternalNodesFeedScript(config);
   const nsfwClient = renderNsfwClientScript(config);
+  const coverLightbox = renderCoverLightboxScript(config);
   const reportDialog = renderReportDialogScript(config);
   const workReviews = renderWorkReviewsSwitchScript();
   const topicPage = renderTopicPageScript(config);
@@ -319,6 +327,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
   // Preserve short-circuit ordering, including outside-click dismissal before actions.
   const clicks = [
     nsfwClient.clicks.nsfw,
+    coverLightbox.clicks.coverLightbox,
     reportDialog.clicks.report || '',
     nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', sourcePopover.clicks.sourcePopover, notifications.clicks.notifications, workbench.clicks.filters, nav.clicks.theme,
     topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
@@ -326,14 +335,14 @@ export function renderClientScript(config: ClientScriptConfig): string {
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${sourcePopover.setup}${nsfwClient.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${sourcePopover.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${sourcePopover.after}${nsfwClient.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${sourcePopover.after}${nsfwClient.after}${coverLightbox.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

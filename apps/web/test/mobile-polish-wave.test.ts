@@ -136,13 +136,13 @@ describe('Mobile Polish Wave — Commit 2 Mobile /settings Scheme A Redesign', (
         }
       }
 
-      // Locked eligibility badge shows N/30 progress for newbie
+      // Locked eligibility badge shows N/3 progress for newbie (Tier A default)
       const newbieCookie = `tp_session_user=${await app.repo.createSession('newbie')}`;
       const newbieHtml = await (await app.request('/settings', { headers: { cookie: newbieCookie } })).text();
       const nw = new Window({ url: 'http://localhost/settings', width: 360, height: 700 });
       try {
         nw.document.write(newbieHtml);
-        expect(nw.document.querySelector('[data-settings-mob-status]')?.textContent).toMatch(/\/30\)/);
+        expect(nw.document.querySelector('[data-settings-mob-status]')?.textContent).toMatch(/\/3\)/);
       } finally {
         await nw.happyDOM.close();
       }

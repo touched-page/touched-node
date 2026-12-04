@@ -6,6 +6,7 @@ import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { POST_MARKDOWN_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, STATUS_TEXT_MAX, URL_MAX } from '../utils/limits.js';
 import { renderArticleMarkdownHtml } from './cards.view.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
+import { renderUnpublishedInlineNoticeHtml } from './work-editor-workspace.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { filterPublicSourceRefs } from '../utils/verified-sources.js';
 import { renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
@@ -168,6 +169,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
                     <label class="tp-field-compact"><span>${t('reply')}</span><select name="allowComments" data-tp-select class="tp-input tp-input-sm"><option value="true">${t('allowReplies')}</option><option value="false" ${draft.allowComments === false ? 'selected' : ''}>${t('quietPost')}</option></select></label>
                     <label class="tp-field-compact"><span>${t('visibility')}</span><select name="visibility" data-tp-select class="tp-input tp-input-sm"><option value="public">${t('public')}</option><option value="private" ${draft.visibility === 'private' ? 'selected' : ''}>${t('private')}</option></select></label>
                   </div>
+                  ${renderUnpublishedInlineNoticeHtml(vm.display.viewer?.canPublishPublicly)}
                 </div>
               </div>
               <div class="tp-setting-row">

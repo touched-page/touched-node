@@ -1,4 +1,9 @@
 import { createHash } from 'node:crypto';
+import {
+  isActiveCheckinDaysEligible,
+  isLinuxDoTrustLevelEligible,
+  isProviderAccountAgeEligible,
+} from '@touched/shared';
 
 const publicProviders = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'qq.com', 'foxmail.com', '163.com', '126.com', 'yahoo.com']);
 
@@ -40,7 +45,7 @@ export function evaluatePublicPublishEligibility(input: PublicPublishEligibility
     input.invitedUnlock === true ||
     input.hasHighWeightOAuth === true ||
     input.verifiedBlogDomain === true ||
-    input.checkinDaysCount >= 30
+    isActiveCheckinDaysEligible(input.checkinDaysCount)
   );
 }
 
@@ -131,7 +136,7 @@ export function evaluateOAuthAccountHighWeight(
     const trustLevel = hasNumericTl ? Math.max(0, Math.floor(Number(rawTl))) : 0;
     const snapHighWeight = snap?.highWeight !== undefined ? snap.highWeight : row.highWeight;
     const highWeight =
-      (active && !silenced && trustLevel >= 2) ||
+      (active && !silenced && isLinuxDoTrustLevelEligible(trustLevel)) ||
       (!hasNumericTl && snapHighWeight === true && active && !silenced);
     return { highWeight, linuxdoTrustLevel: trustLevel };
   }
@@ -143,7 +148,7 @@ export function evaluateOAuthAccountHighWeight(
         : typeof rawCreated === 'string'
           ? Date.parse(rawCreated)
           : NaN;
-    const ageVerified = Number.isFinite(createdMs) && createdMs <= nowMs - 365 * 86400000;
+    const ageVerified = isProviderAccountAgeEligible(createdMs, nowMs);
     const snapHighWeight = snap?.highWeight !== undefined ? snap.highWeight : row.highWeight;
     const highWeight = ageVerified || (Number.isNaN(createdMs) && snapHighWeight === true);
     return { highWeight, linuxdoTrustLevel: null };

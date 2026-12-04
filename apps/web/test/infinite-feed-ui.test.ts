@@ -241,6 +241,10 @@ describe('Infinite Feed UI, Batch Drawer, Personalization Toggle & Mutes', () =>
         expect(heroCover.getAttribute('aria-pressed')).toBe('true');
 
         heroCover.dispatchEvent(new win.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+        const lbDlg = doc.getElementById('tp-cover-lightbox');
+        expect(lbDlg?.hasAttribute('open')).toBe(true);
+        (lbDlg?.querySelector('[data-cover-lightbox-close]') as HappyElement | null)?.click();
+        (heroCover.querySelector('[data-nsfw-reblur-chip]') as HappyElement).click();
         expect(heroCover.classList.contains('is-nsfw-blurred')).toBe(true);
         expect(heroCover.getAttribute('aria-pressed')).toBe('false');
       } finally {

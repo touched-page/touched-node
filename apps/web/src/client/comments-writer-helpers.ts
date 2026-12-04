@@ -6,8 +6,8 @@ import { renderClientCommentMarkdownHelper } from '../utils/comment-markdown.js'
 export function renderCommentHelpersScript(config: ClientScriptConfig): string {
   const staticMode = isStaticRuntimeConfig(config);
   const expandTpl = staticMode
-    ? "(TP_CFG.i18nStrings?.expandAllRepliesTpl || 'View {count} replies')"
-    : JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.expandAllReplies')));
+    ? "(TP_CFG.i18nStrings?.showMoreRepliesTpl || TP_CFG.i18nStrings?.expandAllRepliesTpl || 'Show {count} more replies')"
+    : JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.showMoreReplies')));
   const collapseTpl = staticMode
     ? "(TP_CFG.i18nStrings?.collapseAllRepliesTpl || 'Hide {count} replies')"
     : JSON.stringify(localeContext.run(config.locale || 'zh-CN', () => t('comments.collapseAllReplies')));

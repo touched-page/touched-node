@@ -37,8 +37,8 @@ export const CONTENT_COMMENTS_CSS = `
   details.comment-more-drawer > summary.comment-more-summary::-webkit-details-marker { display: none; }
   details.comment-more-drawer:not(.tp-child-more-drawer)[open] > summary.comment-more-summary { display: none; }
   details.tp-child-more-drawer { margin: 0; }
-  details.tp-child-more-drawer > summary.comment-more-summary { width: 100%; padding: 0.05rem 0 0.28rem; border: none; background: transparent; color: var(--tp-ink-secondary); font-size: 0.77rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; transition: color 0.14s ease; }
-  details.tp-child-more-drawer:not([open]) > summary.comment-more-summary { padding-bottom: 0.05rem; }
+  details.tp-child-more-drawer > summary.comment-more-summary { width: 100%; padding: 0.42rem 0 0.14rem; border: none; background: transparent; color: var(--tp-accent); font-size: 0.77rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; transition: color 0.14s ease; }
+  details.tp-child-more-drawer:not([open]) > summary.comment-more-summary { padding-bottom: 0.08rem; }
   details.tp-child-more-drawer > summary.comment-more-summary:hover { color: var(--tp-ink); }
   details.tp-child-more-drawer:not([open]) .tp-replies-collapse-label { display: none; }
   details.tp-child-more-drawer[open] .tp-replies-expand-label { display: none; }

@@ -1,4 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
+import { getPublishUnlockThresholds } from '@touched/shared';
 import type { DemoUserStudy, UserMutesResult } from '../data.js';
 import { renderSettingsFeedPrefsSection } from './settings-feed-prefs.js';
 import type { NsfwDisplayMode } from '../utils/nsfw.js';
@@ -95,26 +96,27 @@ export function renderSettings(vm: SettingsViewModel): string {
     const { checkinDays, apiKeys } = profile;
     const checkinCount = Math.max(checkinDays.length, profile.checkinDaysCount ?? 0);
 
+    const thresholds = getPublishUnlockThresholds();
     const accounts = profile.oauthAccounts ?? [];
     const linuxdoAcc = accounts.find(a => a.provider === 'linuxdo');
     const githubAcc = accounts.find(a => a.provider === 'github');
     const specificUnlockSource = linuxdoAcc?.highWeight
-      ? t('settings.linuxdoVerified', { level: linuxdoAcc.trustLevel ?? 2 })
+      ? t('settings.linuxdoVerified', { level: linuxdoAcc.trustLevel ?? thresholds.linuxdoMinTrustLevel })
       : githubAcc?.highWeight || (profile.hasHighWeightOAuth && !linuxdoAcc?.highWeight)
         ? t('githubVerified')
         : profile.invitedUnlock
           ? t('invite.unlockedSource')
-          : checkinCount >= 30
-            ? t('settings.activeDaysUnlocked')
+          : checkinCount >= thresholds.activeDaysRequired
+            ? t('settings.activeDaysUnlocked', { days: thresholds.activeDaysRequired })
             : '';
     const statusSourceLabel = linuxdoAcc?.highWeight
-      ? t('settings.linuxdoVerified', { level: linuxdoAcc.trustLevel ?? 2 })
+      ? t('settings.linuxdoVerified', { level: linuxdoAcc.trustLevel ?? thresholds.linuxdoMinTrustLevel })
       : githubAcc?.highWeight || (profile.hasHighWeightOAuth && !linuxdoAcc?.highWeight)
         ? t('githubVerified')
         : profile.invitedUnlock
           ? t('invite.unlockedSource')
-          : checkinCount >= 30
-            ? t('settings.activeDaysUnlocked')
+          : checkinCount >= thresholds.activeDaysRequired
+            ? t('settings.activeDaysUnlocked', { days: thresholds.activeDaysRequired })
             : linuxdoAcc
               ? `Linux.DO TL${linuxdoAcc.trustLevel ?? 0}`
               : '';
@@ -124,7 +126,7 @@ export function renderSettings(vm: SettingsViewModel): string {
       ? t('settings.eligibilityUnlockedVia', { source: specificUnlockSource })
       : eligible
         ? t('publishingUnlocked')
-        : t('settings.eligibilityHint');
+        : t('settings.eligibilityHint', { tl: thresholds.linuxdoMinTrustLevel, days: thresholds.activeDaysRequired });
 
     const { accountsHtml, oauthVisibilityForms } = renderSettingsConnectedAccounts({
       accounts,
@@ -219,7 +221,7 @@ export function renderSettings(vm: SettingsViewModel): string {
               ? `<p class="tp-eligibility-note is-ok">${escapeHtml(eligibilityNote)}</p>`
               : `<details class="tp-eligibility-details" data-eligibility-details>
                   <summary class="tp-eligibility-summary">${escapeHtml(t('settings.eligibilitySummary'))}</summary>
-                  <p class="tp-eligibility-note">${escapeHtml(eligibilityNote)} (${checkinCount}/30)</p>
+                  <p class="tp-eligibility-note">${escapeHtml(eligibilityNote)} (${checkinCount}/${thresholds.activeDaysRequired})</p>
                 </details>`}
           </div>
         </div>`}

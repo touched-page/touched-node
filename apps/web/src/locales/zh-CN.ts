@@ -56,7 +56,7 @@ export const zhCN = {
   'library.themeListNotFound': '主题清单不存在',
   "library.revisitOne": "1 次重温",
   "comments.replyCountOne": "1 条回应",
-  "comments.showMoreReplies": "展开其余 {count} 条回应",
+  "comments.showMoreReplies": "展开其余 {count} 条回复",
   "settings.avatarUrl": "头像地址",
   "comments.expandAllReplies": "展开 {count} 条回复",
   "comments.collapseAllReplies": "折叠 {count} 条回复",

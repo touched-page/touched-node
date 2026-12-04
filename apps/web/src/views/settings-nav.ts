@@ -1,4 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
+import { getPublishUnlockThresholds } from '@touched/shared';
 import { cleanPersonName, getAuthorMonogram, renderUserAvatarHtml, t } from '../i18n.js';
 
 export const SETTINGS_SECTION_IDS = [
@@ -101,7 +102,7 @@ export function renderSettingsMobileOverview(opts: {
   const items = getSettingsSectionItems(isPersonalNode);
   const statusText = isPersonalNode
     ? (cloudLinked ? t('settingsNav.personalNodeCloudLinked') : t('settingsNav.personalNodeBadge'))
-    : (eligible ? t('settingsNav.unlockedShort') : t('settingsNav.lockedShort', { count: checkinCount }));
+    : (eligible ? t('settingsNav.unlockedShort') : t('settingsNav.lockedShort', { count: checkinCount, required: getPublishUnlockThresholds().activeDaysRequired }));
   const statusOk = isPersonalNode ? Boolean(cloudLinked) : eligible;
 
   return `<div class="tp-settings-mob-home" data-settings-mob-home>

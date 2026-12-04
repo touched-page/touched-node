@@ -150,8 +150,16 @@ describe('NSFW UI, Text/Media Separation, Click-to-Reveal, Settings & Cross-Node
         expect(frame.classList.contains('is-nsfw-blurred')).toBe(false);
         expect(frame.classList.contains('is-nsfw-revealed')).toBe(true);
         expect(ambientBg.classList.contains('is-nsfw-neutral')).toBe(true);
+        expect(doc.getElementById('tp-cover-lightbox')).toBeNull();
 
         frame.click();
+        const lbDlg = doc.getElementById('tp-cover-lightbox');
+        expect(lbDlg?.hasAttribute('open')).toBe(true);
+        expect(lbDlg?.querySelector('[data-cover-lightbox-img]')?.getAttribute('src')).not.toContain('/api/proxy/image');
+        (lbDlg?.querySelector('[data-cover-lightbox-close]') as HappyElement | null)?.click();
+
+        const reblurChip = frame.querySelector('[data-nsfw-reblur-chip]') as HappyElement;
+        reblurChip.click();
         expect(frame.classList.contains('is-nsfw-blurred')).toBe(true);
         expect(frame.classList.contains('is-nsfw-revealed')).toBe(false);
         expect(ambientBg.classList.contains('is-nsfw-neutral')).toBe(true);
