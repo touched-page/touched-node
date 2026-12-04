@@ -225,6 +225,7 @@ export function createWorkMergeOperations(db: PersonalNodeDb): WorkMergeReposito
           `LOCK TABLE articles, topics, works, source_refs, work_states, topic_items, article_works,
            work_merge_redirects, work_merge_pairs, work_source_merge_blocks, work_revisions IN SHARE ROW EXCLUSIVE MODE NOWAIT`,
         );
+        if (action.kind === 'consensus_vote') return fail(404, 'consensus_proposal_not_found');
         if (action.kind === 'undo') return undo(tx, handle, workId, action.revisionId);
         const work = await activeWork(tx, workId);
         if (!work) return fail(404, 'work_merge_not_found');

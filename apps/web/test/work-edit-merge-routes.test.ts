@@ -24,17 +24,20 @@ function setup(viewer: string | null = 'owner') {
 }
 
 describe('owner Work Editor merge routes', () => {
-  it('dispatches the four public operations to the owner repository', async () => {
+  it('dispatches the five public operations to the owner repository', async () => {
     const { post, mutateWorkMerge } = setup();
     expect((await post('merge', { otherWorkId: 'other', primaryWorkId: 'current', reviewChoice: 'concat' })).status).toBe(200);
     expect((await post('merge-dismiss', { otherWorkId: 'other' })).status).toBe(200);
     expect((await post('merge-undo', { revisionId: 'revision' })).status).toBe(200);
     expect((await post('source-split', { sourceRefId: 'ref' })).status).toBe(200);
+    expect((await post('consensus-vote', { proposalId: 'prop-1', vote: 'yes' })).status).toBe(200);
+    expect((await post('consensus-vote', { proposalId: 'prop-1', vote: 'invalid' })).status).toBe(400);
     expect(mutateWorkMerge.mock.calls).toEqual([
       ['owner', 'current', { kind: 'merge', otherWorkId: 'other', primaryWorkId: 'current', reviewChoice: 'concat' }],
       ['owner', 'current', { kind: 'dismiss', otherWorkId: 'other' }],
       ['owner', 'current', { kind: 'undo', revisionId: 'revision' }],
       ['owner', 'current', { kind: 'split', sourceRefId: 'ref' }],
+      ['owner', 'current', { kind: 'consensus_vote', proposalId: 'prop-1', vote: 'yes' }],
     ]);
   });
 

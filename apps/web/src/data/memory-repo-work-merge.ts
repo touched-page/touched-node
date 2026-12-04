@@ -233,7 +233,7 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
   return {
     async getWorkMergeContext(handle, workId, candidates) {
       const hasMergeSnapshot = [...data.revisions.values()].some(r => r.primaryId === workId && r.passive.has(handle));
-      const out = { duplicateDismissedWorkIds: [] as string[], lockedWorkIds: [] as string[], hasMergeSnapshot };
+      const out = { duplicateDismissedWorkIds: [] as string[], lockedWorkIds: [] as string[], hasMergeSnapshot, pendingProposals: [] };
       if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) return out;
       for (const candidate of candidates) {
         if (!Object.hasOwn(works, candidate) || candidate === workId) continue;
@@ -246,6 +246,7 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
     },
     async mutateWorkMerge(handle, workId, action) {
       if (!Object.hasOwn(studies, handle)) return fail(403, 'work_merge_requires_ownership');
+      if (action.kind === 'consensus_vote') return fail(404, 'consensus_proposal_not_found');
       if (action.kind === 'undo') {
         const revision = data.revisions.get(action.revisionId);
         if (!revision || revision.handle !== handle || ![revision.requestId, revision.primaryId].includes(workId)) {

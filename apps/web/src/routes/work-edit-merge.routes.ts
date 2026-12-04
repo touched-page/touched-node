@@ -7,6 +7,7 @@ const actions = {
   'merge-dismiss': 'dismiss',
   'merge-undo': 'undo',
   'source-split': 'split',
+  'consensus-vote': 'consensus_vote',
 } as const;
 
 function id(value: unknown): string | undefined {
@@ -22,6 +23,10 @@ export function parseWorkMergeAction(kind: WorkMergeAction['kind'], input: unkno
   } else if (kind === 'undo') {
     const revisionId = id(body.revisionId);
     if (revisionId) return { kind, revisionId };
+  } else if (kind === 'consensus_vote') {
+    const proposalId = id(body.proposalId);
+    const vote = body.vote;
+    if (proposalId && (vote === 'yes' || vote === 'no')) return { kind, proposalId, vote };
   } else {
     const otherWorkId = id(body.otherWorkId);
     if (!otherWorkId) return;

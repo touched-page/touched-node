@@ -7,6 +7,7 @@ import { renderBlogReader } from './blog-reader.js';
 import { renderQuickNoteScript } from './quick-note.js';
 import { renderWorkEditSources } from './work-edit-sources.js';
 import { renderWorkEditMetaPreviewScript } from './work-edit-meta-preview.js';
+import { renderWorkEditConsensusScript } from './work-edit-consensus.js';
 import { renderWorkEditMergeScript } from './work-edit-merge.js';
 import { renderWorkEditorCreateScript } from './work-editor-create.js';
 import { renderDiscourseCopyClickHandler } from './discourse-copy.js';
@@ -330,7 +331,7 @@ ${clicks}
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

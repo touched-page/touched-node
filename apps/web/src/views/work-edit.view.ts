@@ -1,5 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import type { WorkPendingConsensusProposal } from '../data/work-merge.js';
 import { localizedWorkTitle, t, withDisplayContext } from '../i18n.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { currentPersonalNodeState } from '../utils/auth-path.js';
@@ -58,6 +59,7 @@ export interface WorkEditViewModel {
   duplicateDismissedWorkIds?: string[];
   mergeBlockedWorkIds?: string[];
   hasMergeSnapshot?: boolean;
+  pendingConsensusProposals?: readonly WorkPendingConsensusProposal[];
   mergeLibraryWorks?: readonly DemoWork[];
   workMergeEnabled?: boolean;
   mergeLibraryStates?: readonly DemoUserState[];
@@ -147,6 +149,7 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
       duplicateDismissedWorkIds: vm.duplicateDismissedWorkIds,
       mergeBlockedWorkIds: vm.mergeBlockedWorkIds,
       hasMergeSnapshot: vm.hasMergeSnapshot,
+      pendingConsensusProposals: vm.pendingConsensusProposals,
       mergeLibraryWorks: vm.mergeLibraryWorks,
       mergeLibraryStates: vm.mergeLibraryStates,
     });

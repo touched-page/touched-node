@@ -1,5 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import type { WorkPendingConsensusProposal } from '../data/work-merge.js';
 import {
   cleanWorkTitle,
   getRatingSemanticLabel,
@@ -25,6 +26,7 @@ import {
 } from '../utils/personal-overlay.js';
 import { renderSourcePillHtml } from './space-library.view.js';
 import { renderWorkCoverBox, renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
+import { renderWorkEditConsensusSlot } from './work-edit-consensus.js';
 import { renderWorkEditMergeRegion } from './work-edit-merge.js';
 import {
   buildWorkEditMetaPreview,
@@ -72,6 +74,7 @@ export interface WorkEditorEditOptions {
   duplicateDismissedWorkIds?: string[];
   mergeBlockedWorkIds?: string[];
   hasMergeSnapshot?: boolean;
+  pendingConsensusProposals?: readonly WorkPendingConsensusProposal[];
   mergeLibraryWorks?: readonly DemoWork[];
   mergeLibraryStates?: readonly DemoUserState[];
 }
@@ -415,6 +418,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               active: normalizedTab === 'media', tierLabel: getStudyTierLabel,
             }) : ''}
             ${renderWorkEditSourcesSection({ handle, work, feedback: opts.sourceFeedback, canMerge })}
+            ${canMerge ? renderWorkEditConsensusSlot({ handle, workId: work.id, proposals: opts.pendingConsensusProposals }) : ''}
           </section>
 
           ${existingState ? `<footer class="pn-edit-footer" data-work-edit-footer>

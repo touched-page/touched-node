@@ -1,8 +1,11 @@
 import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWorkEditConsensusScript } from '../src/client/work-edit-consensus.js';
 import { renderWorkEditMergeScript } from '../src/client/work-edit-merge.js';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../src/data.js';
+import type { WorkPendingConsensusProposal } from '../src/data/work-merge.js';
 import { withDisplayContext } from '../src/i18n.js';
+import { renderWorkEditConsensusSlot } from '../src/views/work-edit-consensus.js';
 import { findWorkDuplicates, renderWorkEditMergeDialog, renderWorkEditMergeRegion } from '../src/views/work-edit-merge.js';
 import { renderWorkEditSourcesSection } from '../src/views/work-edit-sources.js';
 import { renderWorkEditPage } from '../src/views/work-edit.view.js';
@@ -71,13 +74,21 @@ describe('Wave 5 editor merge UI', () => {
   });
 });
 
-function setup(restored?: string, active = true, pageWork = current, showRegion = true) {
+function setup(
+  restored?: string,
+  active = true,
+  pageWork = current,
+  showRegion = true,
+  proposals: readonly WorkPendingConsensusProposal[] = [],
+  locale: 'en' | 'zh-CN' = 'en',
+) {
   const url = 'https://touched.page' + base + '/edit?tab=media';
   const win = new Window({ url });
-  win.document.body.innerHTML = withDisplayContext({ locale: 'en' }, () => `
+  win.document.body.innerHTML = withDisplayContext({ locale }, () => `
     <section data-work-edit-panel="media"${active ? '' : ' hidden'}>
       ${showRegion ? renderWorkEditMergeRegion({ ...opts, active, work: pageWork }) : ''}
       ${renderWorkEditSourcesSection({ handle: 'lin', work: current, canMerge: true })}
+      ${renderWorkEditConsensusSlot({ handle: 'lin', workId: pageWork.id, proposals })}
     </section>${renderWorkEditMergeDialog('/@lin/works/' + pageWork.id)}`);
   if (restored) win.sessionStorage.setItem('tp-editor-merge-toast-v1', restored);
   const location = { search: '?tab=media', assign: vi.fn(), reload: vi.fn() };
@@ -85,7 +96,7 @@ function setup(restored?: string, active = true, pageWork = current, showRegion 
   Object.assign(win, { __tpClearSoftNavCache: clearCache });
   const fetch = vi.fn();
   const toast = vi.fn();
-  new Function('window', 'document', 'location', 'fetch', 'showToast', renderWorkEditMergeScript())(
+  new Function('window', 'document', 'location', 'fetch', 'showToast', renderWorkEditMergeScript() + renderWorkEditConsensusScript())(
     win, win.document, location, fetch, toast,
   );
   const click = (selector: string) => win.document.querySelector<import('happy-dom').HTMLElement>(selector)!.click();
@@ -248,6 +259,102 @@ describe('Wave 5 editor merge interactions', () => {
       }
       await vi.waitFor(() => expect(ui.toast).toHaveBeenCalledWith({ message: expect.stringContaining(message), tone: 'error' }));
       expect(ui.location.assign).not.toHaveBeenCalled();
+    } finally {
+      await ui.win.happyDOM.close();
+    }
+  });
+
+  it('hides pending consensus section when empty and renders in-place row on split_proposed without error', async () => {
+    const ui = setup(undefined, true, current, true, [], 'zh-CN');
+    try {
+      expect(ui.doc.querySelector('[data-work-consensus-section]')).toBeNull();
+      expect(ui.doc.querySelector('[data-work-consensus-slot]')?.hasAttribute('hidden')).toBe(true);
+      const splitProposal: WorkPendingConsensusProposal = {
+        id: 'prop-split-1',
+        kind: 'split',
+        sourceNamespace: 'vndb',
+        sourceExternalId: '42',
+        targetWorkSlug: 'current',
+        targetWorkTitle: 'Steins;Gate',
+        yesCount: 1,
+        noCount: 3,
+        quorum: 3,
+        viewerVote: 'yes',
+        status: 'pending',
+      };
+      ui.fetch.mockResolvedValueOnce(Response.json({
+        ok: true,
+        status: 'split_proposed',
+        proposalId: splitProposal.id,
+        yesCount: 1,
+        noCount: 3,
+        quorum: 3,
+        viewerVote: 'yes',
+        proposal: splitProposal,
+      }));
+      ui.click('[data-source-split="vndb-source"]');
+      await vi.waitFor(() => expect(ui.doc.querySelector('[data-consensus-proposal="prop-split-1"]')).not.toBeNull());
+      expect(ui.doc.querySelector('[data-work-consensus-slot]')?.hasAttribute('hidden')).toBe(false);
+      expect(ui.doc.querySelector('[data-consensus-tally]')?.textContent).toContain('赞成 1 · 反对 3');
+      expect(ui.doc.querySelector('[data-consensus-vote="yes"]')?.getAttribute('aria-pressed')).toBe('true');
+      expect(ui.doc.querySelector('[data-consensus-vote="no"]')?.getAttribute('aria-pressed')).toBe('false');
+      expect(ui.toast).toHaveBeenCalledWith({ message: '已提交拆分共识投票', tone: 'info' });
+      expect(ui.location.assign).not.toHaveBeenCalled();
+    } finally {
+      await ui.win.happyDOM.close();
+    }
+  });
+
+  it('handles AJAX consensus-vote updates in-place and navigates cleanly on merged / split completion', async () => {
+    const mergeProposal: WorkPendingConsensusProposal = {
+      id: 'prop-merge-1',
+      kind: 'merge',
+      sourceNamespace: 'steam',
+      sourceExternalId: '42',
+      sourceCanonicalUrl: 'https://store.steampowered.com/app/42/',
+      targetWorkSlug: 'duplicate',
+      targetWorkTitle: '白色相簿2',
+      yesCount: 1,
+      noCount: 0,
+      quorum: 2,
+      viewerVote: null,
+      status: 'pending',
+    };
+    const ui = setup(undefined, true, current, true, [mergeProposal], 'zh-CN');
+    try {
+      expect(ui.doc.querySelector('[data-work-consensus-section]')).not.toBeNull();
+      expect(ui.doc.querySelector('[data-consensus-proposal="prop-merge-1"]')?.textContent).toContain('待合并共识 · 《白色相簿2》');
+      expect(ui.doc.querySelector('[data-consensus-tally]')?.textContent).toContain('赞成 1 · 反对 0');
+
+      ui.fetch.mockResolvedValueOnce(Response.json({
+        ok: true,
+        status: 'disputed',
+        proposalId: 'prop-merge-1',
+        yesCount: 1,
+        noCount: 1,
+        quorum: 2,
+        viewerVote: 'no',
+      }));
+      ui.click('[data-consensus-vote="no"]');
+      await vi.waitFor(() => expect(ui.doc.querySelector('[data-consensus-vote="no"]')?.getAttribute('aria-pressed')).toBe('true'));
+      expect(ui.doc.querySelector('[data-consensus-tally]')?.textContent).toContain('赞成 1 · 反对 1');
+      expect(ui.doc.querySelector('[data-consensus-disputed]')?.hasAttribute('hidden')).toBe(false);
+      expect(ui.fetch.mock.calls[0][0]).toBe(base + '/consensus-vote');
+      expect(JSON.parse(ui.fetch.mock.calls[0][1].body)).toEqual({ proposalId: 'prop-merge-1', vote: 'no' });
+
+      ui.fetch.mockResolvedValueOnce(Response.json({
+        ok: true,
+        status: 'merged',
+        proposalId: 'prop-merge-1',
+        yesCount: 2,
+        noCount: 0,
+        quorum: 2,
+        viewerVote: 'yes',
+        canonicalWorkSlug: 'duplicate',
+      }));
+      ui.click('[data-consensus-vote="yes"]');
+      await vi.waitFor(() => expect(ui.location.assign).toHaveBeenCalledWith('/@lin/works/duplicate/edit?tab=media'));
+      expect(ui.win.sessionStorage.getItem('tp-editor-merge-toast-v1')).toContain('consensusMerged');
     } finally {
       await ui.win.happyDOM.close();
     }

@@ -198,7 +198,7 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
         saved: c.req.query('saved') === '1', sourceFeedback, workEditGuard: data.workEditGuard,
         workMergeEnabled: Boolean(repo.mutateWorkMerge), mergeLibraryWorks: merge ? data.mergeLibraryWorks : undefined,
         duplicateDismissedWorkIds: merge?.duplicateDismissedWorkIds, mergeBlockedWorkIds: merge?.lockedWorkIds,
-        hasMergeSnapshot: merge?.hasMergeSnapshot,
+        hasMergeSnapshot: merge?.hasMergeSnapshot, pendingConsensusProposals: merge?.pendingProposals,
       }),
     );
   };

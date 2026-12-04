@@ -90,7 +90,7 @@ export function renderWorkEditMergeScript(): string {
           window.sessionStorage.removeItem(storageKey);
           const notice = JSON.parse(raw);
           if (notice.base === dlg.dataset.base && notice.expires > Date.now()
-            && (region || notice.key === 'splitSuccess')) showNotice(notice, readLabels(dlg));
+            && (region || notice.key === 'splitSuccess' || notice.key === 'consensusMerged' || notice.key === 'consensusSplit')) showNotice(notice, readLabels(dlg));
         } catch (error) {
           console.warn('[touched.page] Editor notice read failed:', error);
         }
@@ -103,9 +103,15 @@ export function renderWorkEditMergeScript(): string {
           try {
             const response = await fetch(editPath(region.dataset.base), { cache: 'no-store', headers: { accept: 'text/html' } });
             if (!response.ok) throw new Error('Editor fetch returned ' + response.status);
-            const loaded = new window.DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-work-merge]:not([data-merge-unloaded])');
+            const parsedDoc = new window.DOMParser().parseFromString(await response.text(), 'text/html');
+            const loaded = parsedDoc.querySelector('[data-work-merge]:not([data-merge-unloaded])');
             if (!loaded || loaded.dataset.base !== region.dataset.base || !region.isConnected) return null;
             region.replaceWith(document.importNode(loaded, true));
+            const curSlot = document.querySelector('[data-work-consensus-slot]');
+            const loadedSlot = parsedDoc.querySelector('[data-work-consensus-slot]');
+            if (curSlot && loadedSlot && loadedSlot.dataset.base === curSlot.dataset.base) {
+              curSlot.replaceWith(document.importNode(loadedSlot, true));
+            }
             return currentRegion();
           } catch (error) {
             console.warn('[touched.page] Merge options load failed:', error);
@@ -236,9 +242,19 @@ export function renderWorkEditMergeScript(): string {
             (next?.querySelector('[data-merge-dismiss]') || document.querySelector('[data-merge-search]'))?.focus();
             show(labels, 'dismissed');
           } else if (button.hasAttribute('data-source-split')) {
-            const { workId, stateMoved } = await post(base, 'source-split', { sourceRefId: button.dataset.sourceSplit });
-            const target = stateMoved && workId ? base.slice(0, base.lastIndexOf('/') + 1) + encodeURIComponent(workId) : base;
-            navigate(target, { key: 'splitSuccess', workId }, labels);
+            const sourceRefId = button.dataset.sourceSplit;
+            const res = await post(base, 'source-split', { sourceRefId });
+            if (res.status === 'split_proposed') {
+              clearCache();
+              if (res.proposal && typeof window.__tpUpsertConsensusProposal === 'function') {
+                window.__tpUpsertConsensusProposal(res.proposal, sourceRefId);
+              }
+              show(labels, 'splitProposed', 'info');
+            } else {
+              const workId = res.splitWorkSlug || res.workId;
+              const target = res.stateMoved && workId ? base.slice(0, base.lastIndexOf('/') + 1) + encodeURIComponent(workId) : base;
+              navigate(target, { key: 'splitSuccess', workId }, labels);
+            }
           } else if (session?.other && session.base === base && (!session.conflict || session.review)) {
             const { current, other, primary, review } = session;
             const payload = { otherWorkId: other.id, primaryWorkId: primary };
