@@ -18,6 +18,7 @@ import {
   t,
 } from '../i18n.js';
 import { isWorkNsfw } from '../utils/nsfw.js';
+import { hasVerifiedWorkSource } from '../utils/verified-sources.js';
 import { formatFeedReasonText } from '../utils/discover-feed-helpers.js';
 import { discoverContentHref, discoverTabHref, discoverWorkHref } from '../utils/discover-links.js';
 import { sanitizeEditorialStatus } from '../utils/format-editorial.js';
@@ -234,6 +235,7 @@ export function renderDiscoverFeedItemsHtml(opts: {
 }): { html: string; lastDayKey: string } {
   const { items, works, viewerHandle, viewerStatesByWorkId, tabName, cloudContentBase, localWorkByCloudId } = opts;
   const showDaySeparators = opts.showDaySeparators !== false;
+  const verifiedWorksOnly = tabName === 'latest';
   const returnTo = discoverTabHref(tabName);
   let lastDay = showDaySeparators ? (opts.initialLastDayKey || '') : '';
   const parts: string[] = [];
@@ -268,7 +270,18 @@ export function renderDiscoverFeedItemsHtml(opts: {
         }),
       );
     } else {
-      const linkedWork = item.article.workId ? works[item.article.workId] : undefined;
+      const candidateWorkIds = Array.from(
+        new Set([item.article.workId, ...(item.article.workIds ?? [])].filter(Boolean)),
+      );
+      const linkedWork = candidateWorkIds
+        .map(id => works[id])
+        .find((w): w is DemoWork => Boolean(w) && (!verifiedWorksOnly || hasVerifiedWorkSource(w.sourceRefs)));
+      const muteWorkId = linkedWork?.id || (!verifiedWorksOnly && item.article.workId ? item.article.workId : undefined);
+      const muteWorkTitle = linkedWork
+        ? localizedWorkTitle(linkedWork)
+        : !verifiedWorksOnly && item.article.workTitle
+          ? item.article.workTitle
+          : undefined;
       parts.push(
         renderArticleCard(item.article, works, {
           viewerHandle,
@@ -276,13 +289,14 @@ export function renderDiscoverFeedItemsHtml(opts: {
           cloudContentBase,
           localWorkByCloudId,
           steamActionHeadline: true,
+          verifiedWorksOnly,
           feedDay: item.dayKey,
           entryId: item.id,
           reasonHtml: renderFeedReasonLineHtml(item.reason),
           extraMenuHtml: cloudContentBase ? '' : renderCardMuteMenuHtml({
             viewerHandle,
-            workId: linkedWork?.id || item.article.workId || undefined,
-            workTitle: linkedWork ? localizedWorkTitle(linkedWork) : item.article.workTitle || undefined,
+            workId: muteWorkId,
+            workTitle: muteWorkTitle,
             authorHandle: item.article.userHandle,
             authorName: localizedPersonName(item.article.userName, item.article.userHandle),
             reportTargetType: 'article',

@@ -24,9 +24,14 @@ export const CONTENT_READING_CSS = `
   .card-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; }
   .card-meta-right { margin-left: auto; font-size: 0.75rem; color: var(--tp-ink-muted); }
   .impression-body { font-size: 0.93rem; line-height: 1.65; margin: 0.4rem 0 0; color: var(--tp-ink); }
+  .tp-feed-card-title { font-family: var(--tp-font-sans); font-size: 1.05rem; font-weight: 700; line-height: 1.42; letter-spacing: -0.02em; color: var(--tp-ink); margin: 0; overflow-wrap: anywhere; }
+  .tp-feed-card-title a { color: inherit; font-weight: inherit; text-decoration: none; }
+  .tp-feed-card-title a:hover { color: var(--tp-accent); }
+  .tp-feed-card-body { font-size: 0.92rem; line-height: 1.64; color: var(--tp-ink-secondary); margin: 0.32rem 0 0; overflow-wrap: anywhere; }
+  .tp-feed-card-footer { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.5rem; min-height: var(--tp-ctrl-xs, 28px); width: 100%; }
   .tp-review-card-content { margin: 0.38rem 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
-  .tp-review-lead { margin: 0; font-size: 0.93rem; font-weight: 600; line-height: 1.52; color: var(--tp-ink); overflow-wrap: anywhere; }
-  .tp-review-card-body { margin: 0; font-size: 0.88rem; line-height: 1.66; color: var(--tp-ink-secondary); overflow-wrap: anywhere; width: 100%; }
+  .tp-review-lead { margin: 0; font-family: var(--tp-font-sans); font-size: 1.05rem; font-weight: 700; line-height: 1.42; letter-spacing: -0.02em; color: var(--tp-ink); overflow-wrap: anywhere; }
+  .tp-review-card-body { margin: 0.32rem 0 0; font-size: 0.92rem; line-height: 1.64; color: var(--tp-ink-secondary); overflow-wrap: anywhere; width: 100%; }
   .tp-review-card-body.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .tp-review-card-body .tp-review-p { margin: 0 0 0.35em; }
   .tp-review-card-body > .tp-review-p:first-child { margin-top: 0; }
@@ -35,6 +40,8 @@ export const CONTENT_READING_CSS = `
   .tp-card-expand-wrap.is-truncated-lead:not(.is-expanded) .tp-review-card-body { display: none; }
   .tp-review-card-content.is-truncated-lead.is-expanded .tp-review-lead,
   .tp-card-expand-wrap.is-truncated-lead.is-expanded .tp-review-lead { display: none; }
+  .tp-review-card-content.is-truncated-lead.is-expanded .tp-review-card-body,
+  .tp-card-expand-wrap.is-truncated-lead.is-expanded .tp-review-card-body { margin-top: 0; }
   .tp-card-expand-wrap { display: block; width: 100%; min-width: 0; }
   .tp-review-expand-btn { border: none; background: transparent; padding: 0.14rem 0; margin: 0; color: var(--tp-accent); font-family: var(--tp-font-sans); font-size: 0.79rem; font-weight: 600; line-height: 1.3; cursor: pointer; display: inline-flex; align-items: center; gap: 0.2rem; transition: color 0.14s ease, opacity 0.14s ease; }
   .tp-review-expand-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -337,8 +344,8 @@ export const CONTENT_READING_CSS = `
     .essay-reader-actions { margin-bottom: 1.5rem; }
     .essay-author-card { gap: 0.7rem; }
     .blog-column .study-card { padding: 1.1rem 0; }
-    .blog-column .study-card h3,
-    .gh-thoughts-col .study-card h3 { font-size: 1.02rem !important; line-height: 1.4 !important; margin: 0.3rem 0 !important; }
+    .blog-column .study-card h3:not(.tp-feed-card-title),
+    .gh-thoughts-col .study-card h3:not(.tp-feed-card-title) { font-size: 1.02rem !important; line-height: 1.4 !important; margin: 0.3rem 0 !important; }
   }
   @media (max-width: 640px) {
     .feed-media-layout,

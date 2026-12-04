@@ -203,6 +203,7 @@ export type LinkWorkSourceResult =
       status: 'linked' | 'already_linked' | 'merged' | 'proposed';
       workId: string;
       canonicalKey: string;
+      canonicalWorkSlug?: string;
       sourceRef?: DemoSourceRef;
       verified?: boolean;
       badge?: { label: string; bg: string; fg: string; icon?: string };

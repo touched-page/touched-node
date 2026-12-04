@@ -196,7 +196,10 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
       const viewerStudy = viewerHandle && Object.hasOwn(studies, viewerHandle) ? studies[viewerHandle] : null;
       const { workIds: mutedWorkIds, handles: mutedHandles } = getMemoryViewerMuteSummary(store, viewerHandle);
       const hideNsfw = shouldHideNsfwOnDiscover(viewerHandle ? { nsfwMode: getMemoryNsfwMode(store, viewerHandle) } : null);
-      const visibleWorks = hideNsfw ? Object.fromEntries(Object.entries(works).filter(([, w]) => !isWorkNsfw(w))) : { ...works };
+      const requireVerifiedWorks = tab !== 'following';
+      const visibleWorks = Object.fromEntries(
+        Object.entries(works).filter(([, w]) => !(hideNsfw && isWorkNsfw(w)) && (!requireVerifiedWorks || hasVerifiedWorkSource(w.sourceRefs))),
+      );
       const viewerStatesByWorkId: Record<string, DiscoverViewerWorkState> = {};
       const viewerRatedByWork = new Map<string, number>();
       const viewerSeenWorkIds = new Set<string>();
@@ -243,7 +246,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
         return out;
       };
 
-      const collectArticles = (authorFilter?: Set<string>): DemoArticle[] => {
+      const collectArticles = (authorFilter?: Set<string>, requireVerified = false): DemoArticle[] => {
         const all = [
           ...new Map(
             [
@@ -262,7 +265,15 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
               (!authorFilter || authorFilter.has(a.userHandle)) &&
               allowedLangs.includes(a.language),
           )
-          .map(a => attachArticleLikes(a, viewerHandle));
+          .map(a => {
+            const liked = attachArticleLikes(a, viewerHandle);
+            if (!requireVerified) return liked;
+            const allowedIds = Array.from(new Set([a.workId, ...(a.workIds ?? [])].filter(Boolean))).filter(
+              id => Boolean(works[id]) && !(hideNsfw && isWorkNsfw(works[id])) && hasVerifiedWorkSource(works[id].sourceRefs),
+            );
+            const primaryId = allowedIds[0] ?? '';
+            return { ...liked, workId: primaryId, workIds: allowedIds, workTitle: primaryId ? works[primaryId].primaryTitle : '' };
+          });
       };
 
       const paginateChrono = (entries: DiscoverFeedEntry[], feedMode: DiscoverFeedPageResult['feedMode']) => {
@@ -294,30 +305,12 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
                 ...(skipBatches.length ? { skip: skipBatches } : {}),
               })
             : null;
-        return {
-          items: page,
-          works: visibleWorks,
-          avatars,
-          viewerStatesByWorkId,
-          nextCursor,
-          hasMore,
-          feedMode,
-          personalized: false,
-        };
+        return { items: page, works: visibleWorks, avatars, viewerStatesByWorkId, nextCursor, hasMore, feedMode, personalized: false };
       };
 
       if (tab === 'following') {
         if (!viewerStudy || viewerStudy.followingHandles.length === 0) {
-          return {
-            items: [],
-            works: visibleWorks,
-            avatars,
-            viewerStatesByWorkId,
-            nextCursor: null,
-            hasMore: false,
-            feedMode: 'following',
-            personalized: false,
-          };
+          return { items: [], works: visibleWorks, avatars, viewerStatesByWorkId, nextCursor: null, hasMore: false, feedMode: 'following', personalized: false };
         }
         const authorFilter = new Set(viewerStudy.followingHandles);
         const entries: DiscoverFeedEntry[] = [];
@@ -356,7 +349,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
           );
         }
         if (kind !== 'reviews') {
-          entries.push(...collectArticles().map(a => articleToFeedEntry(a, works)));
+          entries.push(...collectArticles(undefined, true).map(a => articleToFeedEntry(a, visibleWorks)));
         }
         return paginateChrono(entries, 'recommended_public');
       }
@@ -432,7 +425,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
       }
 
       if (kind !== 'reviews') {
-        for (const art of collectArticles()) {
+        for (const art of collectArticles(undefined, true)) {
           const peer = peerProfiles.get(art.userHandle);
           const isSelf = art.userHandle === viewerHandle;
           const ts = normalizeIsoTimestamp(art.publishedAt);
@@ -447,7 +440,7 @@ export function createMemoryMutesFeedMethods(store: WebStoreInstance): MutesFeed
             nowMs,
           });
           const reason = buildWhiteBoxReason({ peer, isSelf, kind: 'post' });
-          const base = articleToFeedEntry(art, works);
+          const base = articleToFeedEntry(art, visibleWorks);
           scored.push({
             author: art.userHandle,
             score,

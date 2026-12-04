@@ -52,6 +52,9 @@ export const CONTENT_NOTES_CSS = `
     display: flex; align-items: center; justify-content: space-between; gap: 0.45rem;
     font-size: 0.76rem; margin-top: 0.5rem; min-height: var(--tp-ctrl-xs, 28px);
   }
+  .tp-post-card-footer.tp-feed-card-footer {
+    margin-top: 0.5rem; width: 100%;
+  }
   .tp-post-card-footer-compact {
     margin-top: 0.35rem;
   }

@@ -7,6 +7,11 @@ import {
   splitReviewQuoteAndBody,
 } from '../utils/limits.js';
 import { buildLoginHref, sanitizeSafeRelativePath } from '../utils/auth-path.js';
+import {
+  FEED_CARD_BODY_CLASS,
+  FEED_CARD_FOOTER_CLASS,
+  FEED_CARD_TITLE_CLASS,
+} from './feed-card.js';
 
 const REVIEW_HEART_SVG =
   '<svg class="tp-review-like-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
@@ -97,7 +102,7 @@ export function renderArticleCardFooter(opts: {
       ? `<a href="${escapeHtml(art.originalUrl)}" target="_blank" rel="noopener noreferrer" class="tp-post-footer-ctrl tp-post-footer-icon tp-link-muted" title="${escapeHtml(t('originalPost'))}" aria-label="${escapeHtml(t('originalPost'))}">${EXT_LINK_SVG}<span class="sr-only">${t('originalPost')}</span></a>`
       : '';
   const rightHtml = `${editLinkHtml}${extLinkHtml}`;
-  return `<div class="tp-post-card-footer${compact ? ' tp-post-card-footer-compact' : ''}" data-post-card-footer><div class="tp-post-card-footer-left">${readLinkHtml}${commentHtml}${likeHtml}</div>${rightHtml ? `<div class="tp-post-card-footer-right tp-post-footer-right">${rightHtml}</div>` : ''}</div>`;
+  return `<div class="tp-post-card-footer${compact ? ' tp-post-card-footer-compact' : ` ${FEED_CARD_FOOTER_CLASS}`}" data-post-card-footer><div class="tp-post-card-footer-left">${readLinkHtml}${commentHtml}${likeHtml}</div>${rightHtml ? `<div class="tp-post-card-footer-right tp-post-footer-right">${rightHtml}</div>` : ''}</div>`;
 }
 
 export function renderReviewLikeFooter(opts: {
@@ -110,13 +115,14 @@ export function renderReviewLikeFooter(opts: {
   extraLeftHtml?: string;
   extraRightHtml?: string;
   readOnlyLikes?: boolean;
+  feedCard?: boolean;
 }): string {
   const count = Math.max(0, Math.floor(Number(opts.likeCount) || 0));
   const countHtml = `<span class="tp-review-like-count" data-review-like-count>${count > 0 ? count : ''}</span>`;
   const expandHtml = opts.expandBtnHtml || '';
   const extraLeft = opts.extraLeftHtml || '';
   const extraRight = opts.extraRightHtml || '';
-  const footerCls = `tp-review-card-footer${expandHtml ? ' has-expand' : ''}${extraRight ? ' has-right-action' : ''}`;
+  const footerCls = `tp-review-card-footer${opts.feedCard !== false ? ` ${FEED_CARD_FOOTER_CLASS}` : ''}${expandHtml ? ' has-expand' : ''}${extraRight ? ' has-right-action' : ''}`;
   const likeControlHtml = opts.readOnlyLikes ? renderPublicLikeCount(count) : !opts.viewerHandle
     ? (() => {
         const safeReturnTo = sanitizeSafeRelativePath(opts.returnTo) || '/';
@@ -150,7 +156,7 @@ export function renderCardReviewParts(rawNote: string | null | undefined): CardR
   if (!split.quote) return { bodyHtml: '', expandBtnHtml: '', hasExpandableBody: false, isTruncatedLead: false };
   if (!split.body && !split.quoteTruncated) {
     return {
-      bodyHtml: `<p class="tp-review-lead">${escapeHtml(split.quote)}</p>`,
+      bodyHtml: `<p class="tp-review-lead ${FEED_CARD_TITLE_CLASS}">${escapeHtml(split.quote)}</p>`,
       expandBtnHtml: '',
       hasExpandableBody: false,
       isTruncatedLead: false,
@@ -160,7 +166,7 @@ export function renderCardReviewParts(rawNote: string | null | undefined): CardR
   const expandLabel = escapeHtml(t('review.expandFull'));
   const collapseLabel = escapeHtml(t('review.collapse'));
   return {
-    bodyHtml: `<p class="tp-review-lead">${escapeHtml(split.quote)}</p><div class="impression-body tp-review-card-body${clamped ? ' is-clamped' : ''}" data-review-body>${renderReviewParagraphsHtml(split.body)}</div>`,
+    bodyHtml: `<p class="tp-review-lead ${FEED_CARD_TITLE_CLASS}">${escapeHtml(split.quote)}</p><div class="impression-body tp-review-card-body ${FEED_CARD_BODY_CLASS}${clamped ? ' is-clamped' : ''}" data-review-body>${renderReviewParagraphsHtml(split.body)}</div>`,
     expandBtnHtml: clamped
       ? `<button type="button" class="tp-review-expand-btn" data-review-expand aria-expanded="false" data-expand-label="${expandLabel}" data-collapse-label="${collapseLabel}">${expandLabel}</button>`
       : '',

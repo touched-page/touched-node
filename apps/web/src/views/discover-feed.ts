@@ -27,6 +27,12 @@ import { collectDedupWorkTitles, extractNormalizedSourceKeys } from '../utils/di
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { renderArticleCard } from './cards.view.js';
+import {
+  renderFeedCardArticle,
+  renderFeedCardAuthorLink,
+  renderFeedCardHeader,
+  renderFeedCardMediaBody,
+} from './feed-card.js';
 import { renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
 import { renderWorkCoverBox } from './work-cover.js';
 
@@ -140,7 +146,8 @@ export function renderSteamReviewCard(
   });
   const rawWorkHref = discoverWorkHref(fp.workId, opts.cloudContentBase, opts.localCollect?.workId);
   const workHref = escapeHtml(rawWorkHref);
-  const authorHref = escapeHtml(discoverContentHref('/@', fp.userHandle, opts.cloudContentBase));
+  const rawAuthorHref = discoverContentHref('/@', fp.userHandle, opts.cloudContentBase);
+  const authorHref = escapeHtml(rawAuthorHref);
   const workSr = cleanTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
   const workLinkHtml = `<a href="${workHref}" class="tp-feed-work-link">${wrapWorkTitleHtml(escapeHtml(cleanTitle), workSr)}</a>`;
   const reasonHtml = opts.reasonHtml || '';
@@ -160,6 +167,7 @@ export function renderSteamReviewCard(
       viewerHandle: opts.viewerHandle,
       returnTo: opts.returnTo,
       readOnlyLikes: Boolean(opts.cloudContentBase),
+      feedCard: false,
     });
     return `
       <article class="study-card tp-feed-micro-card" data-feed-kind="review" data-feed-compact="true"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
@@ -207,37 +215,30 @@ export function renderSteamReviewCard(
     extraRightHtml: collectHtml,
   });
 
-  return `
-    <article class="study-card tp-steam-review-card" data-feed-kind="review"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
-      ${reasonHtml}
-      <div class="card-meta-row tp-steam-meta-row${muteMenuHtml ? ' has-card-more' : ''}">
-        ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName })}
-        <div class="tp-card-meta-main">
-          <div class="tp-feed-action-headline">
-            <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
-            <span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>
-            ${workLinkHtml}
-            ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
-          </div>
-          <div class="tp-feed-review-subline">
-            <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
-            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
-          </div>
-        </div>
-        ${muteMenuHtml}
-      </div>
-      <div class="${expandWrapCls}"${expandRootAttr}>
-        <div class="feed-media-layout">
-          <div class="feed-media-main">
-            <div class="feed-media-copy">
-              ${reviewParts.bodyHtml}
-            </div>
-          </div>
-          ${renderFeedPoster('feed-mini-poster')}
-        </div>
-        ${likeFooterHtml}
-      </div>
-    </article>`;
+  const headerHtml = renderFeedCardHeader({
+    avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName }),
+    rowExtraClass: 'tp-steam-meta-row',
+    hasCardMore: Boolean(muteMenuHtml),
+    headlineExtraClass: 'tp-feed-action-headline',
+    sublineExtraClass: 'tp-feed-review-subline',
+    headlineHtml: `${renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: authorDisplayName, fullName: authorFullName })}\n            <span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>\n            ${workLinkHtml}\n            ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
+    sublineHtml: `<time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}`,
+    trailingHtml: muteMenuHtml,
+  });
+
+  return renderFeedCardArticle({
+    className: 'study-card tp-steam-review-card',
+    attrs: ` data-feed-kind="review"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}`,
+    reasonHtml,
+    headerHtml,
+    bodyHtml: renderFeedCardMediaBody({
+      copyHtml: reviewParts.bodyHtml,
+      posterHtml: renderFeedPoster('feed-mini-poster'),
+      footerHtml: likeFooterHtml,
+      wrapClass: expandWrapCls,
+      wrapAttrs: expandRootAttr,
+    }),
+  });
 }
 
 export function renderSteamActivityStream(opts: {
@@ -264,6 +265,7 @@ export function renderSteamActivityStream(opts: {
           viewerHandle,
           returnTo,
           steamActionHeadline: true,
+          verifiedWorksOnly: tabName === 'latest',
           feedDay: extractFeedDayKey(article.publishedAt),
         }),
     })),

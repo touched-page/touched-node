@@ -21,8 +21,16 @@ import { renderReviewerOverlapHtml, renderReviewerSubscribeHtml, type ReviewerCa
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { normalizeDedupTitle } from '../utils/direct-node-dedup.js';
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
-import { isVerifiedSourceRef } from '../utils/verified-sources.js';
+import { hasVerifiedWorkSource, isVerifiedSourceRef } from '../utils/verified-sources.js';
 import { renderCommentMarkdownHtml } from '../utils/comment-markdown.js';
+import {
+  FEED_CARD_BODY_CLASS,
+  renderFeedCardArticle,
+  renderFeedCardAuthorLink,
+  renderFeedCardHeader,
+  renderFeedCardMediaBody,
+  renderFeedCardTitle,
+} from './feed-card.js';
 export { computeHeatmapActivity, renderCheckinCalendarHtml } from '../utils/heatmap.js';
 export { renderArticleMarkdownHtml } from '../utils/article-markdown.js';
 const mdQuick = new MarkdownIt({ html: false, linkify: true, breaks: true });
@@ -276,42 +284,34 @@ export function renderFootprintCard(
     viewerHandle: options.viewerHandle ?? null,
     returnTo: options.returnTo ?? options.reviewerSocial?.returnTo,
     expandBtnHtml: reviewParts.expandBtnHtml,
+    feedCard: showWorkTitle,
   });
   const workAliasesAttr = work ? ` data-work-aliases="${escapeHtml(getAllWorkTitleAliases(work).join(' '))}"` : '';
   const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef) ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"` : '';
-  return `
-    <article class="study-card" data-feed-kind="review" data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
-      <div class="card-meta-row${subBtnHtml ? ' has-reviewer-action' : ''}">
-        ${renderUserAvatarHtml({ handle: fp.userHandle, name: localizedPersonName(fp.userName, fp.userHandle) })}
-        <div class="tp-card-meta-main">
-          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
-            <strong><a href="/@${escapeHtml(fp.userHandle)}" style="color:var(--tp-ink);font-size:0.9rem;">${escapeHtml(cleanPersonName(localizedPersonName(fp.userName, fp.userHandle)))}<span class="sr-only"> ${escapeHtml(localizedPersonName(fp.userName, fp.userHandle))}</span></a></strong>
-            ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
-            ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
-          </div>
-          <span style="font-size:0.74rem;color:var(--tp-ink-muted);margin-top:0.15rem;">${escapeHtml(formatEditorialDate(fp.createdAt))}</span>
-        </div>
-        ${subBtnHtml}
-      </div>
-      ${overlapHtml}
-      ${
-        showWorkTitle
-          ? `<div class="${expandWrapCls}"${expandRootAttr}><div class="feed-media-layout">
-        <div class="feed-media-main">
-          <div class="feed-media-copy">
-             <div class="feed-media-work-title"><a href="/works/${escapeHtml(fp.workId)}" style="color:var(--tp-ink);">${wrapWorkTitleHtml(escapeHtml(workClean), workSr)}</a></div>
-            ${reviewParts.bodyHtml}
-          </div>
-        </div>
-         ${renderWorkCoverBox({ tag: 'a', href: `/works/${fp.workId}`, wrapClass: 'feed-mini-poster', unblurredWrapAttrs: 'aria-hidden="true"', coverUrl: work?.coverUrl, fallbackTitle: cleanWorkTitle(fullTitle), alt: '', loading: 'lazy', isNsfw: nsfw, compact: true })}
-      </div>${reviewFooterHtml}</div>`
-          : `<div class="tp-review-card-stack${expandRootCls}"${expandRootAttr}>
-        ${reviewParts.bodyHtml}
-        ${reviewFooterHtml}
-      </div>`
-      }
-    </article>
-  `;
+  const authorFullName = localizedPersonName(fp.userName, fp.userHandle);
+  const headerHtml = renderFeedCardHeader({
+    avatarHtml: renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName }),
+    hasReviewerAction: Boolean(subBtnHtml),
+    headlineHtml: `${renderFeedCardAuthorLink({ href: `/@${fp.userHandle}`, displayName: cleanPersonName(authorFullName), fullName: authorFullName })}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
+    sublineHtml: `<time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>`,
+    trailingHtml: subBtnHtml,
+  });
+  const bodyHtml = showWorkTitle
+    ? renderFeedCardMediaBody({
+        copyHtml: `<div class="feed-media-work-title"><a href="/works/${escapeHtml(fp.workId)}">${wrapWorkTitleHtml(escapeHtml(workClean), workSr)}</a></div>${reviewParts.bodyHtml}`,
+        posterHtml: renderWorkCoverBox({ tag: 'a', href: `/works/${fp.workId}`, wrapClass: 'feed-mini-poster', unblurredWrapAttrs: 'aria-hidden="true"', coverUrl: work?.coverUrl, fallbackTitle: cleanWorkTitle(fullTitle), alt: '', loading: 'lazy', isNsfw: nsfw, compact: true }),
+        footerHtml: reviewFooterHtml,
+        wrapClass: expandWrapCls,
+        wrapAttrs: expandRootAttr,
+      })
+    : `<div class="tp-review-card-stack${expandRootCls}"${expandRootAttr}>${reviewParts.bodyHtml}${reviewFooterHtml}</div>`;
+  return renderFeedCardArticle({
+    className: 'study-card',
+    attrs: ` data-feed-kind="review" data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}`,
+    headerHtml,
+    overlapHtml,
+    bodyHtml,
+  });
 }
 export function renderHomeTimelineItem(fp: DemoFootprint, worksMap: Record<string, DemoWork>): string {
   const tierLabel = fp.ratingAtLog ? getRatingSemanticLabel(fp.ratingAtLog) : undefined;
@@ -349,15 +349,18 @@ function renderQuickNoteStreamHtml(art: DemoArticle): string {
 export function renderArticleCard(
   art: DemoArticle,
   worksMap?: Record<string, DemoWork>,
-  options: { compactAuthor?: boolean; showCommentMeta?: boolean; viewerHandle?: string | null; reviewerSocial?: ReviewerCardSocialOptions; returnTo?: string; steamActionHeadline?: boolean; feedDay?: string; entryId?: string; reasonHtml?: string; extraMenuHtml?: string; cloudContentBase?: string; localWorkByCloudId?: Record<string, { workId: string }> } = {},
+  options: { compactAuthor?: boolean; showCommentMeta?: boolean; viewerHandle?: string | null; reviewerSocial?: ReviewerCardSocialOptions; returnTo?: string; steamActionHeadline?: boolean; verifiedWorksOnly?: boolean; feedDay?: string; entryId?: string; reasonHtml?: string; extraMenuHtml?: string; cloudContentBase?: string; localWorkByCloudId?: Record<string, { workId: string }> } = {},
 ): string {
   const linkedWorkIds = Array.from(new Set([art.workId, ...(art.workIds ?? [])].filter(Boolean)));
-  const linkedWorks = linkedWorkIds.map(id => worksMap?.[id]).filter((w): w is DemoWork => Boolean(w));
-  const work = linkedWorks[0] ?? (art.workId ? worksMap?.[art.workId] : undefined);
+  const rawLinkedWorks = linkedWorkIds.map(id => worksMap?.[id]).filter((w): w is DemoWork => Boolean(w));
+  const linkedWorks = options.verifiedWorksOnly
+    ? rawLinkedWorks.filter(w => hasVerifiedWorkSource(w.sourceRefs))
+    : rawLinkedWorks;
+  const work = linkedWorks[0];
   const effectiveViewer = options.viewerHandle ?? null;
   const artNsfw = isArticleNsfw(art);
   const hideNsfwWorkCover = Boolean((options.steamActionHeadline && !effectiveViewer) || (currentNsfwMode() === 'hide' && (!effectiveViewer || effectiveViewer !== art.userHandle)));
-  const coverWork = hideNsfwWorkCover ? linkedWorks.find(w => !isWorkNsfw(w)) ?? (work && !isWorkNsfw(work) ? work : undefined) : work;
+  const coverWork = hideNsfwWorkCover ? linkedWorks.find(w => !isWorkNsfw(w)) : work;
   const fullTitle = localizedWorkTitle(coverWork);
   const covNsfw = isWorkNsfw(coverWork) || artNsfw;
   const hasTitle = !isTitlelessArticle(art);
@@ -371,8 +374,9 @@ export function renderArticleCard(
   const linkedAliases = linkedWorks.flatMap(w => getAllWorkTitleAliases(w)).join(' ');
   const linkedAliasesAttr = linkedAliases ? ` data-work-aliases="${escapeHtml(linkedAliases)}"` : '';
   const articleHref = discoverContentHref('/articles/', art.id, options.cloudContentBase);
-  const authorHref = escapeHtml(discoverContentHref('/@', art.userHandle, options.cloudContentBase));
-  const titleHref = escapeHtml(isExternalSummaryOnly && art.originalUrl ? art.originalUrl : articleHref);
+  const rawAuthorHref = discoverContentHref('/@', art.userHandle, options.cloudContentBase);
+  const rawTitleHref = isExternalSummaryOnly && art.originalUrl ? art.originalUrl : articleHref;
+  const titleHref = escapeHtml(rawTitleHref);
   const renderWorkChips = (cls: string, wrapQuotes = false) => linkedWorks.map(w => {
     const wFull = localizedWorkTitle(w);
     const wClean = cleanWorkTitle(wFull);
@@ -433,62 +437,44 @@ export function renderArticleCard(
   const feedDayAttr = options.feedDay ? ` data-feed-day="${escapeHtml(options.feedDay)}"` : '';
   const entryIdAttr = options.steamActionHeadline ? ` data-feed-entry-id="${escapeHtml(options.entryId || `post:${art.id}`)}"` : '';
   const workIdAttr = options.steamActionHeadline
-    ? (work ? ` data-work-id="${escapeHtml(work.id)}"` : (art.workId ? ` data-work-id="${escapeHtml(art.workId)}"` : ''))
+    ? (work
+        ? ` data-work-id="${escapeHtml(work.id)}"`
+        : (!options.verifiedWorksOnly && art.workId ? ` data-work-id="${escapeHtml(art.workId)}"` : ''))
     : '';
   const reasonHtml = options.reasonHtml || '';
   const extraMenuHtml = options.extraMenuHtml || '';
   const postedVerbHtml = options.steamActionHeadline ? `<span class="tp-feed-action-verb">${escapeHtml(t('feed.postedEssay'))}</span>` : '';
   const postDedupAttrs = ` data-feed-author-handle="${escapeHtml(art.userHandle.toLowerCase())}" data-feed-post-slug="${escapeHtml((art.id || '').trim().toLowerCase())}"${cleanArtTitle ? ` data-feed-post-title-norm="${escapeHtml(normalizeDedupTitle(cleanArtTitle))}"` : ''}`;
-  if (!hasTitle) {
-    const noteBodyHtml = `<div class="feed-media-copy">
-        <div class="tp-note-prose tp-note-card-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>
-        ${linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : ''}
-      </div>`;
-    return `
-    <article class="study-card is-quick-note" data-feed-kind="article"${entryIdAttr}${workIdAttr}${postDedupAttrs} data-feed-ts="${toEpochMsAttr(art.publishedAt)}"${feedDayAttr} data-note-kind="quick" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}" data-author-handle="${escapeHtml(art.userHandle)}"${linkedAliasesAttr}>
-      ${reasonHtml}
-      <div class="card-meta-row${subBtnHtml ? ' has-reviewer-action' : ''}${extraMenuHtml ? ' has-card-more' : ''}">
-        ${renderUserAvatarHtml({ handle: art.userHandle, name: localizedPersonName(art.userName, art.userHandle) })}
-        <div class="tp-card-meta-main">
-          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
-             <strong><a href="${authorHref}" style="color:var(--tp-ink);font-size:0.9rem;">${escapeHtml(cleanPersonName(localizedPersonName(art.userName, art.userHandle)))}<span class="sr-only"> ${escapeHtml(localizedPersonName(art.userName, art.userHandle))}</span></a></strong>
-             ${postedVerbHtml}
-             ${privateBadgeHtml}${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
-          </div>
-          <span style="font-size:0.74rem;color:var(--tp-ink-muted);margin-top:0.15rem;">${escapeHtml(formatArticleDate(art.publishedAt))}${readMins > 1 ? ` · ${readMins} ${t('minRead')}` : ''}</span>
-        </div>
-        ${subBtnHtml}${extraMenuHtml}
-      </div>
-      ${overlapHtml}
-      ${coverWork ? `<div class="feed-media-layout essay-feed-layout is-quick-note-layout"><div class="feed-media-main">${noteBodyHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', t('notes.viewDetail'))}</div>${footerHtml}` : `${noteBodyHtml}${footerHtml}`}
-    </article>`;
-  }
-
-  const postBodyHtml = `<div class="feed-media-copy">
-      <h3 class="serif-heading" style="font-size:1.05rem;margin:0 0 0.3rem;">
-          <a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''} style="color:var(--tp-ink);">${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
-      </h3>
-      ${art.displayMode === 'title_only' ? '' : `<p class="impression-body essay-excerpt-clamp" style="color:var(--tp-ink-secondary);">${escapeHtml(cappedSummary)}</p>`}
-      ${linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : ''}
-    </div>`;
-  return `
-    <article class="study-card" data-feed-kind="article"${entryIdAttr}${workIdAttr}${postDedupAttrs} data-feed-ts="${toEpochMsAttr(art.publishedAt)}"${feedDayAttr} data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}" data-author-handle="${escapeHtml(art.userHandle)}"${linkedAliasesAttr}>
-      ${reasonHtml}
-      <div class="card-meta-row${subBtnHtml ? ' has-reviewer-action' : ''}${extraMenuHtml ? ' has-card-more' : ''}">
-        ${renderUserAvatarHtml({ handle: art.userHandle, name: localizedPersonName(art.userName, art.userHandle) })}
-        <div class="tp-card-meta-main">
-          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
-             <strong><a href="${authorHref}" style="color:var(--tp-ink);font-size:0.9rem;">${escapeHtml(cleanPersonName(localizedPersonName(art.userName, art.userHandle)))}<span class="sr-only"> ${escapeHtml(localizedPersonName(art.userName, art.userHandle))}</span></a></strong>
-            ${postedVerbHtml}
-            ${privateBadgeHtml}
-            <span class="sr-only">${t('article')}</span>
-          </div>
-          <span style="font-size:0.74rem;color:var(--tp-ink-muted);margin-top:0.15rem;">${escapeHtml(formatArticleDate(art.publishedAt))} · ${readMins} ${t('minRead')}</span>
-        </div>
-        ${subBtnHtml}${extraMenuHtml}
-      </div>
-      ${overlapHtml}
-      ${coverWork ? `<div class="feed-media-layout essay-feed-layout"><div class="feed-media-main">${postBodyHtml}</div>${renderCover('feed-mini-poster essay-feed-cover', cleanArtTitle)}</div>${footerHtml}` : `${postBodyHtml}${footerHtml}`}
-    </article>
-  `;
+  const authorFullName = localizedPersonName(art.userName, art.userHandle);
+  const authorLinkHtml = renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: cleanPersonName(authorFullName), fullName: authorFullName });
+  const dateText = escapeHtml(formatArticleDate(art.publishedAt));
+  const worksRowHtml = linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : '';
+  const headerHtml = renderFeedCardHeader({
+    avatarHtml: renderUserAvatarHtml({ handle: art.userHandle, name: authorFullName }),
+    hasReviewerAction: Boolean(subBtnHtml),
+    hasCardMore: Boolean(extraMenuHtml),
+    headlineHtml: hasTitle
+      ? `${authorLinkHtml}${postedVerbHtml}${privateBadgeHtml}<span class="sr-only">${t('article')}</span>`
+      : `${authorLinkHtml}${postedVerbHtml}${privateBadgeHtml}${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}`,
+    sublineHtml: hasTitle
+      ? `<span><time class="tp-feed-time">${dateText}</time> · ${readMins} ${t('minRead')}</span>`
+      : `<span><time class="tp-feed-time">${dateText}</time>${readMins > 1 ? ` · ${readMins} ${t('minRead')}` : ''}</span>`,
+    trailingHtml: `${subBtnHtml}${extraMenuHtml}`,
+  });
+  const copyHtml = hasTitle
+    ? `${renderFeedCardTitle({ tag: 'h3', text: cleanArtTitle, href: rawTitleHref, external: isExternalSummaryOnly, extraClass: 'serif-heading', suffixHtml: !coverWork ? renderNsfwBadgeHtml(artNsfw) : '' })}${art.displayMode === 'title_only' ? '' : `<p class="${FEED_CARD_BODY_CLASS} essay-excerpt-clamp">${escapeHtml(cappedSummary)}</p>`}${worksRowHtml}`
+    : `<div class="tp-note-prose tp-note-card-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>${worksRowHtml}`;
+  return renderFeedCardArticle({
+    className: hasTitle ? 'study-card' : 'study-card is-quick-note',
+    attrs: ` data-feed-kind="article"${entryIdAttr}${workIdAttr}${postDedupAttrs} data-feed-ts="${toEpochMsAttr(art.publishedAt)}"${feedDayAttr}${hasTitle ? '' : ' data-note-kind="quick"'} data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}" data-author-handle="${escapeHtml(art.userHandle)}"${linkedAliasesAttr}`,
+    reasonHtml,
+    headerHtml,
+    overlapHtml,
+    bodyHtml: renderFeedCardMediaBody({
+      copyHtml,
+      posterHtml: coverWork ? renderCover('feed-mini-poster essay-feed-cover', hasTitle ? cleanArtTitle : t('notes.viewDetail')) : '',
+      mediaLayoutExtraClass: coverWork ? (hasTitle ? 'essay-feed-layout' : 'essay-feed-layout is-quick-note-layout') : '',
+      footerHtml,
+    }),
+  });
 }

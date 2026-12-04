@@ -14,7 +14,8 @@
     "./verified-sources": "./src/verified-sources.ts",
     "./media-policy": "./src/media-policy.ts",
     "./catalog-protocol": "./src/catalog-protocol.ts",
-    "./protocol": "./src/protocol.ts"
+    "./protocol": "./src/protocol.ts",
+    "./mirror-sources": "./src/mirror-sources.ts"
   },
   "scripts": {
     "test": "vitest run"

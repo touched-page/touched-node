@@ -30,6 +30,7 @@ export const DISCOVER_STEAM_CSS = `
     height: 1px;
     background: var(--tp-border);
   }
+  .tp-feed-card-headline { display: flex; align-items: center; gap: 0.38rem; flex-wrap: wrap; line-height: 1.32; min-width: 0; overflow-wrap: anywhere; }
   .tp-feed-action-headline {
     display: block;
     line-height: 1.32;
@@ -67,6 +68,7 @@ export const DISCOVER_STEAM_CSS = `
     line-height: 1;
     white-space: nowrap;
   }
+  .tp-feed-card-subline,
   .tp-feed-review-subline {
     display: inline-flex;
     align-items: center;
@@ -75,8 +77,11 @@ export const DISCOVER_STEAM_CSS = `
     margin-top: 0.15rem;
     font-size: 0.74rem;
     line-height: 1.25;
+    color: var(--tp-ink-muted);
+    font-variant-numeric: tabular-nums;
     min-width: 0;
   }
+  .tp-feed-card-subline .badge-mono,
   .tp-feed-review-subline .badge-mono {
     box-sizing: border-box;
     display: inline-flex;
@@ -89,6 +94,7 @@ export const DISCOVER_STEAM_CSS = `
     line-height: 1;
     white-space: nowrap;
   }
+  .tp-feed-card-subline .tp-feed-time,
   .tp-feed-review-subline .tp-feed-time {
     margin-top: 0;
     font-size: inherit;
@@ -129,6 +135,7 @@ export const DISCOVER_STEAM_CSS = `
     margin-top: 0.5rem;
     width: 100%;
   }
+  .tp-feed-card-footer { margin-top: 0.5rem; width: 100%; }
   .tp-review-card-footer.has-right-action {
     justify-content: space-between;
     flex-wrap: wrap;
@@ -313,6 +320,7 @@ export const DISCOVER_STEAM_CSS = `
   .tp-micro-footer-left .tp-review-card-footer {
     margin-top: 0;
     min-height: var(--tp-ctrl-xs, 28px);
+    width: auto;
   }
   .tp-micro-footer-left .tp-review-card-footer > .tp-review-like-btn:first-child:not(.is-liked) {
     margin-left: 0;

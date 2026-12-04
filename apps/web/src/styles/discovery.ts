@@ -128,13 +128,13 @@ export const DISCOVERY_CSS = `
 
   /* Review Media Column & Feather-Light Heart Footer */
   .feed-media-layout {
-    align-items: stretch;
+    align-items: start;
   }
   .feed-mini-poster {
     align-self: start;
   }
   .feed-media-main {
-    display: flex; flex-direction: column; justify-content: space-between;
+    display: flex; flex-direction: column; justify-content: flex-start;
     align-items: stretch; gap: 0.42rem; min-width: 0; margin: 0;
   }
   .feed-media-copy {
@@ -143,12 +143,19 @@ export const DISCOVERY_CSS = `
   .feed-media-work-title {
     font-weight: 700; font-size: 0.96rem; line-height: 1.4; margin: 0;
   }
+  .feed-media-work-title a { color: var(--tp-ink); text-decoration: none; }
+  .feed-media-work-title a:hover { color: var(--tp-accent); }
   .feed-media-work-title + .impression-body,
   .feed-media-work-title + .tp-review-lead {
     margin-top: 0.3rem;
   }
-  .feed-media-copy .tp-review-lead + .tp-review-card-body {
-    margin-top: 0.28rem;
+  .feed-media-copy .tp-review-lead + .tp-review-card-body,
+  .feed-media-copy .tp-feed-card-title + .tp-feed-card-body {
+    margin-top: 0.32rem;
+  }
+  .tp-review-card-stack > .tp-review-card-body,
+  .tp-review-card-content > .tp-review-card-body {
+    margin-top: 0;
   }
   .tp-review-card-stack {
     display: flex; flex-direction: column; align-items: stretch;
