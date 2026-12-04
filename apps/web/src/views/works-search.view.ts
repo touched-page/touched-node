@@ -49,6 +49,9 @@ const SEARCH_ICON_SVG =
 const CLEAR_ICON_SVG =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
+const EXTERNAL_ARROW_ICON_SVG =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+
 function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: boolean): string {
   const displayTitle = localizedWorkTitle(work) || work.primaryTitle;
   const cleanTitle = cleanWorkTitle(displayTitle);
@@ -190,7 +193,12 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           </div>
           ${submitBtnHtml}
         </div>
-        ${renderCatalogMediaPills(media, 'data-ws-media-pill')}
+        <div class="tp-ws-filter-bar">
+          ${renderCatalogMediaPills(media, 'data-ws-media-pill')}
+          <a href="/docs/guide/supported-sites" target="_blank" rel="noopener noreferrer" class="tp-ws-supported-sites-link" data-supported-sites-link>
+            <span>${escapeHtml(t('catalog.supportedSitesLink'))}</span>${EXTERNAL_ARROW_ICON_SVG}
+          </a>
+        </div>
       </form>
       ${
         isSignedIn

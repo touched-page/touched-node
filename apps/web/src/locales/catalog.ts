@@ -72,6 +72,7 @@ const catalogZhCN = {
   'catalog.urlExtractManualBtn': '带链接手动新建',
   'catalog.personalLinkTag': '仅自己可见',
   'catalog.sourceQidian': '起点',
+  'catalog.supportedSitesLink': '支持哪些站点？',
 } as const;
 
 export type CatalogMessageKey = keyof typeof catalogZhCN;
@@ -153,6 +154,7 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractManualBtn': '帶連結手動新建',
     'catalog.personalLinkTag': '僅自己可見',
     'catalog.sourceQidian': '起點',
+    'catalog.supportedSitesLink': '支援哪些站點？',
   },
   ja: {
     'catalog.mediaAll': 'すべて',
@@ -228,6 +230,7 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractManualBtn': 'URL付きで手動作成',
     'catalog.personalLinkTag': '自分のみ表示',
     'catalog.sourceQidian': 'Qidian',
+    'catalog.supportedSitesLink': '対応サイト一覧',
   },
   ko: {
     'catalog.mediaAll': '전체',
@@ -303,6 +306,7 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractManualBtn': 'URL 포함 직접 추가',
     'catalog.personalLinkTag': '나만 보기',
     'catalog.sourceQidian': 'Qidian',
+    'catalog.supportedSitesLink': '지원 사이트 목록',
   },
   en: {
     'catalog.mediaAll': 'All',
@@ -378,5 +382,6 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractManualBtn': 'Add manually with URL',
     'catalog.personalLinkTag': 'Personal link',
     'catalog.sourceQidian': 'Qidian',
+    'catalog.supportedSitesLink': 'Supported sites',
   },
 };

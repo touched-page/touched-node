@@ -1,6 +1,6 @@
 export const GUARDRAILS_MESSAGES = {
   'zh-CN': {
-    'guardrails.docsLink': '文档',
+    'guardrails.docsLink': '官网与文档',
     'guardrails.footerLink': '社区准则与反馈',
     'guardrails.pageTitle': '社区准则与隐私说明',
     'guardrails.pageLead': '本页说明 touched.page 的基本内容边界、隐私与数据归属规则，以及 NSFW 漏标与问题反馈方式。',
@@ -39,7 +39,7 @@ export const GUARDRAILS_MESSAGES = {
     'guardrails.reportFailed': '反馈提交失败，请稍后重试',
   },
   'zh-TW': {
-    'guardrails.docsLink': '文件',
+    'guardrails.docsLink': '官網與文件',
     'guardrails.footerLink': '社群準則與回饋',
     'guardrails.pageTitle': '社群準則與隱私說明',
     'guardrails.pageLead': '本頁說明 touched.page 的基本內容邊界、隱私與資料歸屬規則，以及 NSFW 漏標與問題回饋方式。',
@@ -78,7 +78,7 @@ export const GUARDRAILS_MESSAGES = {
     'guardrails.reportFailed': '回饋送出失敗，請稍後重試',
   },
   ja: {
-    'guardrails.docsLink': 'ドキュメント',
+    'guardrails.docsLink': '公式サイト・ガイド',
     'guardrails.footerLink': 'コミュニティ指針・報告',
     'guardrails.pageTitle': 'コミュニティ指針とプライバシー',
     'guardrails.pageLead': 'touched.page におけるコンテンツ基準、プライバシーとデータ主権、NSFW ラベル漏れや問題の報告方法について案内します。',
@@ -117,7 +117,7 @@ export const GUARDRAILS_MESSAGES = {
     'guardrails.reportFailed': '報告の送信に失敗しました。時間をおいて再試行してください',
   },
   ko: {
-    'guardrails.docsLink': '문서',
+    'guardrails.docsLink': '공식 사이트 · 문서',
     'guardrails.footerLink': '커뮤니티 가이드 및 신고',
     'guardrails.pageTitle': '커뮤니티 가이드 및 개인정보 안내',
     'guardrails.pageLead': 'touched.page의 기본 콘텐츠 기준, 익명성과 데이터 주권, NSFW 누락 및 문제 신고 방법을 안내합니다.',
@@ -156,7 +156,7 @@ export const GUARDRAILS_MESSAGES = {
     'guardrails.reportFailed': '신고 제출에 실패했습니다. 잠시 후 다시 시도해 주세요',
   },
   en: {
-    'guardrails.docsLink': 'Docs',
+    'guardrails.docsLink': 'Website & Docs',
     'guardrails.footerLink': 'Guidelines & Report',
     'guardrails.pageTitle': 'Community Guidelines & Privacy',
     'guardrails.pageLead': 'Plain rules covering content boundaries, pseudonymity and data ownership, NSFW separation, and how to report issues on touched.page.',
