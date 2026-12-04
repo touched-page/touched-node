@@ -72,6 +72,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
       replyTargetTpl: t('comments.replyTarget'),
       expandAllRepliesTpl: t('comments.expandAllReplies'),
       collapseAllRepliesTpl: t('comments.collapseAllReplies'),
+      accountDeletedToast: t('accountActions.deletedToast'),
       sourceNames: {
         steam: t('source.steam'), douban: t('source.douban'), bangumi: t('source.bangumi'),
         vndb: t('source.vndb'), erogamescape: t('source.erogamescape'), goodreads: t('source.goodreads'),

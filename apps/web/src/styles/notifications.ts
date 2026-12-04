@@ -8,30 +8,50 @@ export const NOTIFICATIONS_CSS = `
   .tp-notif-btn {
     box-sizing: border-box;
     position: relative;
-    width: var(--tp-ctrl-sm, 32px);
-    height: var(--tp-ctrl-sm, 32px);
+    width: calc(var(--tp-ctrl-sm, 32px) + 6px);
+    height: calc(var(--tp-ctrl-sm, 32px) + 6px);
     padding: 0;
     margin: 0;
     border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
+    border: 1px solid var(--tp-border-strong);
+    background: var(--tp-bg-elevated);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
     color: var(--tp-ink-secondary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    transition: border-color 0.18s ease, background 0.18s ease, color 0.16s ease, box-shadow 0.18s ease;
   }
   .tp-notif-btn:hover {
-    border-color: var(--tp-border);
+    border-color: var(--tp-accent);
     color: var(--tp-ink);
-    background: var(--tp-bg-inset);
+    background: var(--tp-bg-hover);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
   }
   .tp-notif-btn.is-open {
-    border-color: var(--tp-accent-border);
+    border-color: var(--tp-accent);
     background: var(--tp-accent-soft);
     color: var(--tp-accent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+  }
+  html[data-theme="light"] .tp-notif-btn {
+    background: #FFFFFF;
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  html[data-theme="light"] .tp-notif-btn:hover {
+    border-color: var(--tp-accent);
+    background: #FFFFFF;
+    color: var(--tp-ink);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
+  }
+  html[data-theme="light"] .tp-notif-btn.is-open {
+    border-color: var(--tp-accent);
+    background: rgba(59, 130, 246, 0.1);
+    color: #1D4ED8;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
   }
   .tp-notif-dot {
     width: 7px;
@@ -46,12 +66,18 @@ export const NOTIFICATIONS_CSS = `
   }
   .tp-notif-btn-dot {
     position: absolute;
-    top: 5px;
-    right: 6px;
-    box-shadow: 0 0 0 2px var(--tp-bg);
+    top: 7px;
+    right: 8px;
+    box-shadow: 0 0 0 2px var(--tp-bg-elevated);
+  }
+  .tp-notif-btn:hover .tp-notif-btn-dot {
+    box-shadow: 0 0 0 2px var(--tp-bg-hover);
   }
   html[data-theme="light"] .tp-notif-btn-dot {
-    box-shadow: 0 0 0 2px #F4F5F8;
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+  html[data-theme="light"] .tp-notif-btn:hover .tp-notif-btn-dot {
+    box-shadow: 0 0 0 2px #FFFFFF;
   }
   .tp-mob-avatar-notif-dot {
     display: none;

@@ -189,4 +189,33 @@ export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
   };
   app.post('/api/me/handle', handleChangeHandle);
   app.patch('/api/me/handle', handleChangeHandle);
+
+  app.delete('/api/me', async c => {
+    c.header('Cache-Control', 'private, no-store');
+    if (c.req.header('Authorization')) {
+      return c.json({ ok: false, error: 'api_key_not_allowed' }, 403);
+    }
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    const rawBody = (await c.req.json().catch((error: unknown) => {
+      console.warn('[touched.page] Invalid account delete payload:', error);
+      return null;
+    })) as Record<string, unknown> | null;
+    if (!repo.deleteAccount) return c.json({ ok: false, error: 'not_supported' }, 501);
+    const result = await repo.deleteAccount(viewer, rawBody?.confirmHandle);
+    if (!result.ok) {
+      return c.json({ ok: false, code: result.code, error: result.error }, result.status);
+    }
+    for (const name of [
+      'tp_session_user',
+      'better-auth.session_token',
+      'better-auth.session_data',
+      '__Secure-better-auth.session_token',
+      '__Secure-better-auth.session_data',
+    ]) {
+      const securePart = name.startsWith('__Secure-') ? '; Secure' : '';
+      c.header('Set-Cookie', `${name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${securePart}`, { append: true });
+    }
+    return c.json({ ok: true }, 200);
+  });
 }

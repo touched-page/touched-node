@@ -11,6 +11,7 @@ export interface DemoComment {
   id: string;
   authorHandle?: string;
   isGuest?: boolean;
+  isDeletedAuthor?: boolean;
   replyTo?: string;
   pid?: string;
   rid?: string;

@@ -91,6 +91,22 @@ export function renderSettingsInvitesScript(): string {
         return row;
       };
 
+      const prefillInviteInputFromUrl = () => {
+        try {
+          const input = document.querySelector('[data-invite-redeem-input]');
+          if (!input || String(input.value || '').trim()) return;
+          const raw = new URLSearchParams(window.location.search || '').get('invite') || '';
+          const cleaned = raw.trim().replace(/[\\s-]+/g, '').toUpperCase();
+          if (/^[A-Z0-9]{4,32}$/.test(cleaned)) {
+            input.value = cleaned;
+          }
+        } catch (err) {
+          console.warn('[touched.page] Invite query prefill skipped:', err);
+        }
+      };
+      if (typeof window !== 'undefined') window.__tpPrefillSettingsInvite = prefillInviteInputFromUrl;
+      prefillInviteInputFromUrl();
+
       document.addEventListener('click', async (e) => {
         const usesBtn = e.target?.closest?.('[data-admin-invite-uses]');
         if (usesBtn) {

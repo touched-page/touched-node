@@ -39,6 +39,7 @@ type AuthMethods = Pick<
   | 'setOAuthAccountVisibility'
   | 'unbindOAuthAccount'
   | 'changeHandle'
+  | 'deleteAccount'
   | 'verifyBlogDomain'
   | 'syncRssFeed'
   | 'syncAllRssFeeds'
@@ -155,6 +156,9 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
     },
     async changeHandle(handle: string, newHandle: unknown) {
       return store.changeHandle(handle, newHandle);
+    },
+    async deleteAccount(handle: string, confirmHandle: unknown) {
+      return store.deleteAccount(handle, confirmHandle);
     },
     async verifyBlogDomain(handle: string, trustedOrigin?: string) {
       return store.verifyBlogDomain(handle, trustedOrigin);

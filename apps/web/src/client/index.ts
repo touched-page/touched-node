@@ -23,6 +23,7 @@ import { renderPwaInstallScript } from './pwa-install.js';
 import { renderPwaShareScript } from './pwa-share.js';
 import { renderSettingsNavScript } from './settings-nav.js';
 import { renderSettingsInvitesScript } from './settings-invites.js';
+import { renderSettingsDeleteAccountScript } from './settings-delete-account.js';
 import { renderToastScript } from './toast.js';
 import { renderPopoverControllerScript } from './popover-controller.js';
 import { renderAjaxActionScript } from './ajax-action.js';
@@ -87,6 +88,7 @@ export interface ClientScriptConfig {
     replyTargetTpl?: string;
     expandAllRepliesTpl?: string;
     collapseAllRepliesTpl?: string;
+    accountDeletedToast?: string;
     sourceNames: Record<
       'steam' | 'douban' | 'bangumi' | 'vndb' | 'erogamescape' | 'goodreads' | 'imdb' |
       'letterboxd' | 'mal' | 'howlongtobeat' | 'taptap' | 'igdb' |
@@ -327,7 +329,7 @@ ${clicks}
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

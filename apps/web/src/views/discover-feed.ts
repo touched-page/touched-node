@@ -217,12 +217,10 @@ export function renderSteamReviewCard(
             <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
             <span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>
             ${workLinkHtml}
+            ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
           </div>
           <div class="tp-feed-review-subline">
-            <div class="tp-feed-review-rating-date">
-              ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}
-              <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
-            </div>
+            <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
             ${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
           </div>
         </div>

@@ -150,7 +150,7 @@ export function renderCardReviewParts(rawNote: string | null | undefined): CardR
   if (!split.quote) return { bodyHtml: '', expandBtnHtml: '', hasExpandableBody: false, isTruncatedLead: false };
   if (!split.body && !split.quoteTruncated) {
     return {
-      bodyHtml: `<p class="impression-body" style="color:var(--tp-ink-secondary);">${escapeHtml(split.quote)}</p>`,
+      bodyHtml: `<p class="tp-review-lead">${escapeHtml(split.quote)}</p>`,
       expandBtnHtml: '',
       hasExpandableBody: false,
       isTruncatedLead: false,

@@ -349,6 +349,64 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     align-self: flex-start;
   }
 
+  /* OAuth-Only /login Note & /settings Danger Zone */
+  .tp-auth-oauth-note {
+    margin: 0.72rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--tp-ink-secondary);
+  }
+  .tp-sec-bar-danger .tp-sec-title {
+    color: var(--tp-rose-ink);
+  }
+  html[data-theme="light"] .tp-sec-bar-danger .tp-sec-title {
+    color: #BE123C;
+  }
+  .tp-delete-account-desc {
+    margin: 0;
+    flex: 1 1 240px;
+  }
+  .tp-delete-account-actions > a,
+  .tp-delete-account-actions > button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--tp-ctrl-sm, 32px);
+    min-height: var(--tp-ctrl-sm, 32px);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .tp-btn-danger-outline {
+    color: var(--tp-rose-ink);
+    border-color: rgba(244, 63, 94, 0.36);
+    background: rgba(244, 63, 94, 0.05);
+  }
+  .tp-btn-danger-outline:hover {
+    border-color: rgba(244, 63, 94, 0.58);
+    background: rgba(244, 63, 94, 0.14);
+    color: #FDA4AF;
+  }
+  html[data-theme="light"] .tp-btn-danger-outline {
+    color: #BE123C;
+    border-color: rgba(190, 18, 60, 0.32);
+    background: rgba(225, 29, 72, 0.04);
+  }
+  html[data-theme="light"] .tp-btn-danger-outline:hover {
+    border-color: rgba(190, 18, 60, 0.56);
+    background: rgba(225, 29, 72, 0.1);
+    color: #9F1239;
+  }
+  .tp-delete-confirm-input {
+    font-family: var(--tp-font-mono);
+    font-size: 0.86rem;
+  }
+  @media (min-width: 769px) {
+    .tp-auth-shell {
+      padding-top: 2.75rem;
+    }
+  }
+
   /* Mobile /settings Scheme A Overrides (<= 860px, Zero Box-in-Box) */
   @media (max-width: 860px) {
     .tp-invite-redeem-form,

@@ -21,6 +21,18 @@ function isFalsyFlag(raw: string | undefined): boolean {
   return normalized === 'false' || normalized === '0' || normalized === 'no';
 }
 
+export function isEmailAuthAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = (env.TOUCHED_ALLOW_EMAIL_AUTH ?? '').trim().toLowerCase();
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  const hasOAuth = Boolean(
+    env.LINUXDO_CLIENT_ID?.trim() ||
+    env.GITHUB_CLIENT_ID?.trim() ||
+    env.GOOGLE_CLIENT_ID?.trim(),
+  );
+  return !hasOAuth;
+}
+
 export function isSelfHostMode(env: NodeJS.ProcessEnv = process.env): boolean {
   return isTruthyFlag(env.TOUCHED_SELF_HOST);
 }

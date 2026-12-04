@@ -42,7 +42,7 @@ function renderAdminInviteRow(invite: AdminInviteCodeItem, origin: string): stri
   </div>`;
 }
 
-export function renderSettingsInviteRedeemSection(): string {
+export function renderSettingsInviteRedeemSection(initialCode = ''): string {
   return `<section class="tp-settings-group" id="settings-invite-redeem" data-settings-invite-redeem-section
     data-label-default="${escapeHtml(t('invite.redeemBtn'))}"
     data-label-busy="${escapeHtml(t('invite.redeemingBtn'))}"
@@ -62,7 +62,7 @@ export function renderSettingsInviteRedeemSection(): string {
       <div class="tp-setting-label">${escapeHtml(t('invite.redeemLabel'))}</div>
       <div class="tp-setting-control" data-invite-redeem-body>
         <form class="tp-inline-input-group tp-invite-redeem-form" data-invite-redeem-form novalidate>
-          <input type="text" name="code" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t('invite.redeemPlaceholder'))}" aria-label="${escapeHtml(t('invite.redeemLabel'))}" class="tp-input tp-invite-code-input" data-invite-redeem-input />
+          <input type="text" name="code" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${escapeHtml(initialCode)}" placeholder="${escapeHtml(t('invite.redeemPlaceholder'))}" aria-label="${escapeHtml(t('invite.redeemLabel'))}" class="tp-input tp-invite-code-input" data-invite-redeem-input />
           <button type="submit" class="tp-btn-solid" data-invite-redeem-submit>${escapeHtml(t('invite.redeemBtn'))}</button>
         </form>
         <p class="tp-protocol-import-status" data-invite-redeem-status role="status" hidden></p>

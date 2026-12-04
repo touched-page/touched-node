@@ -1,5 +1,5 @@
 import { registerWebStudy, type Registration } from './persistence-identity.js';
-import { changeMemoryHandle, unbindMemoryOAuthAccount, type UnbindOAuthInput } from './persistence-account.js';
+import { changeMemoryHandle, deleteMemoryAccount, unbindMemoryOAuthAccount, type UnbindOAuthInput } from './persistence-account.js';
 import { rssActions, normalizeDateIso, calcReadingMinutes, networkErrorText } from './persistence-rss.js';
 import { initialWebState } from './persistence-defaults.js';
 import { mkdirSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -404,8 +404,9 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
   function revokeSession(token: string) { delete state.sessionsByToken[tokenHash(token)]; save(); }
   const unbindOAuthAccount = (handle: string, input: UnbindOAuthInput) => unbindMemoryOAuthAccount(state, handle, input, save);
   const changeHandle = (handle: string, newHandle: unknown) => changeMemoryHandle(state, handle, newHandle, save);
+  const deleteAccount = (handle: string, confirmHandle: unknown) => deleteMemoryAccount(state, handle, confirmHandle, save);
   const { syncRssFeed, syncAllRssFeeds } = rssActions({ studyFor, profileFor, save, canPublish, resolveOrCreateWork, fetchPublic: (url: string): Promise<Response> => api.fetchPublic(url) }, () => state.profilesByHandle);
-  const api = { state, fileBacked: Boolean(persistFilePath), save, fetchPublic, resolveOrCreateWork, studyFor, profileFor, canPublish, registerStudy, createSession, resolveSession, revokeSession, addOrUpdateWorkFromExtraction, performQuickWorkAction, performDailyCheckin, updateProfileSettings, setOAuthAccountVisibility, unbindOAuthAccount, changeHandle, verifyBlogDomain, generateApiKey, resolveApiKey, revokeApiKey, publishArticle, syncRssFeed, syncAllRssFeeds };
+  const api = { state, fileBacked: Boolean(persistFilePath), save, fetchPublic, resolveOrCreateWork, studyFor, profileFor, canPublish, registerStudy, createSession, resolveSession, revokeSession, addOrUpdateWorkFromExtraction, performQuickWorkAction, performDailyCheckin, updateProfileSettings, setOAuthAccountVisibility, unbindOAuthAccount, changeHandle, deleteAccount, verifyBlogDomain, generateApiKey, resolveApiKey, revokeApiKey, publishArticle, syncRssFeed, syncAllRssFeeds };
   if (cleanRssLogs()) save();
   return api;
 }

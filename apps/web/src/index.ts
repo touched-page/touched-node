@@ -44,6 +44,7 @@ export type {
   UnbindOAuthInput,
   UnbindOAuthResult,
   ChangeHandleResult,
+  DeleteAccountResult,
   SettingsPageData,
   SpacePageData,
   RssFeedData,
@@ -434,6 +435,7 @@ export {
 } from './utils/external-nodes.js';
 export {
   TOUCHED_JSON_CORS_HEADERS,
+  isEmailAuthAllowed,
   isSelfHostMode,
   getSignupPolicyMode,
   isSignupAllowedForUserCount,

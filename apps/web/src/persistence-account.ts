@@ -47,6 +47,15 @@ export type ChangeHandleResult =
       remainingDays?: number;
     };
 
+export type DeleteAccountResult =
+  | { ok: true }
+  | {
+      ok: false;
+      status: 400 | 404;
+      code: 'confirm_handle_mismatch' | 'user_not_found';
+      error: string;
+    };
+
 export function unbindMemoryOAuthAccount(
   state: WebPersistentState,
   handle: string,
@@ -209,4 +218,79 @@ export function changeMemoryHandle(
     handleChangedAt: now.toISOString(),
     nextChangeAt: new Date(now.getTime() + HANDLE_CHANGE_COOLDOWN_MS).toISOString(),
   };
+}
+
+export function deleteMemoryAccount(
+  state: WebPersistentState,
+  currentHandle: string,
+  confirmHandle: unknown,
+  save: () => void,
+): DeleteAccountResult {
+  const study = state.studiesByHandle[currentHandle];
+  const profile = state.profilesByHandle[currentHandle];
+  if (!study || !profile) {
+    return { ok: false, status: 404, code: 'user_not_found', error: 'user_not_found' };
+  }
+  const normalizedConfirm = String(confirmHandle ?? '').trim().replace(/^@+/, '').toLowerCase();
+  if (!normalizedConfirm || normalizedConfirm !== currentHandle.toLowerCase()) {
+    return { ok: false, status: 400, code: 'confirm_handle_mismatch', error: 'confirm_handle_mismatch' };
+  }
+
+  delete state.studiesByHandle[currentHandle];
+  delete state.profilesByHandle[currentHandle];
+  for (const [token, session] of Object.entries(state.sessionsByToken)) {
+    if (session.handle === currentHandle) delete state.sessionsByToken[token];
+  }
+  const ownArticleIds = new Set(study.articles.map(a => a.id));
+  for (const otherStudy of Object.values(state.studiesByHandle)) {
+    otherStudy.followingHandles = otherStudy.followingHandles.filter(h => h !== currentHandle);
+    for (const art of otherStudy.articles) {
+      for (const comment of art.comments ?? []) {
+        if (comment.authorHandle === currentHandle) {
+          comment.authorHandle = 'deleted';
+          comment.authorName = '';
+          comment.isGuest = true;
+          comment.isDeletedAuthor = true;
+        }
+      }
+    }
+  }
+  for (const work of Object.values(state.works)) {
+    work.impressions = work.impressions.filter(fp => fp.userHandle !== currentHandle);
+    work.articles = work.articles.filter(art => art.userHandle !== currentHandle && !ownArticleIds.has(art.id));
+    for (const art of work.articles) {
+      for (const comment of art.comments ?? []) {
+        if (comment.authorHandle === currentHandle) {
+          comment.authorHandle = 'deleted';
+          comment.authorName = '';
+          comment.isGuest = true;
+          comment.isDeletedAuthor = true;
+        }
+      }
+    }
+  }
+  state.discoverImpressions = state.discoverImpressions.filter(fp => fp.userHandle !== currentHandle);
+  if (state.reviewLikes) {
+    for (const [key, list] of Object.entries(state.reviewLikes)) {
+      state.reviewLikes[key] = list.filter(h => h !== currentHandle);
+    }
+  }
+  if (state.articleLikes) {
+    for (const artId of ownArticleIds) delete state.articleLikes[artId];
+    for (const [key, list] of Object.entries(state.articleLikes)) {
+      state.articleLikes[key] = list.filter(h => h !== currentHandle);
+    }
+  }
+  delete state.personalizationByHandle?.[currentHandle];
+  delete state.nsfwModeByHandle?.[currentHandle];
+  delete state.defaultWorkVisibilityByHandle?.[currentHandle];
+  delete state.mutesByHandle?.[currentHandle];
+  if (state.mutesByHandle) {
+    for (const [h, list] of Object.entries(state.mutesByHandle)) {
+      state.mutesByHandle[h] = list.filter(m => !(m.targetType === 'user' && m.targetHandle === currentHandle));
+    }
+  }
+  delete state.notificationsByHandle?.[currentHandle];
+  save();
+  return { ok: true };
 }

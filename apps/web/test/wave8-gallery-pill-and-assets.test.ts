@@ -322,7 +322,7 @@ describe('Wave 8 — Gallery Pill Tier Walls (Desktop Left-Lane + 88×132 + Hove
     }
   });
 
-  it('2. Tightens Home / review card header into 2 tidy lines ([tier] + date inline in .tp-feed-review-subline)', async () => {
+  it('2. Tightens Home / review card header into 2 tidy lines (Line 1 tier badge after work title + Line 2 date in .tp-feed-review-subline)', async () => {
     const env = createIsolatedApp('haruka');
     try {
       await env.app.repo.setPersonalizationEnabled('haruka', false);
@@ -340,13 +340,13 @@ describe('Wave 8 — Gallery Pill Tier Walls (Desktop Left-Lane + 88×132 + Hove
         expect(headline).not.toBeNull();
         expect(subline).not.toBeNull();
 
-        // Line 1 holds author + verb + work title ONLY (tier pill moved to Line 2!)
+        // Line 1 holds author + verb + work title + inline [tier] badge (Wave 17)
         expect(headline!.querySelector('.tp-feed-author-link')).not.toBeNull();
         expect(headline!.querySelector('.tp-feed-work-link')).not.toBeNull();
-        expect(headline!.querySelector('.rating')).toBeNull();
+        expect(headline!.querySelector('.rating .rating-score[data-tier]')).not.toBeNull();
 
-        // Line 2 holds [tier] pill AND date together inline
-        expect(subline!.querySelector('.rating .rating-score[data-tier]')).not.toBeNull();
+        // Line 2 holds crisp date (+ optional statusText) matching Post cards
+        expect(subline!.querySelector('.rating')).toBeNull();
         expect(subline!.querySelector('time.tp-feed-time')).not.toBeNull();
       } finally {
         await win.happyDOM.close();

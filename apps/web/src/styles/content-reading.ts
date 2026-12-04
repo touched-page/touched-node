@@ -27,7 +27,10 @@ export const CONTENT_READING_CSS = `
   .tp-review-card-content { margin: 0.38rem 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
   .tp-review-lead { margin: 0; font-size: 0.93rem; font-weight: 600; line-height: 1.52; color: var(--tp-ink); overflow-wrap: anywhere; }
   .tp-review-card-body { margin: 0; font-size: 0.88rem; line-height: 1.66; color: var(--tp-ink-secondary); overflow-wrap: anywhere; width: 100%; }
-  .tp-review-card-body.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .tp-review-card-body.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .tp-review-card-body .tp-review-p { margin: 0 0 0.35em; }
+  .tp-review-card-body > .tp-review-p:first-child { margin-top: 0; }
+  .tp-review-card-body .tp-review-p:last-child { margin-bottom: 0; }
   .tp-review-card-content.is-truncated-lead:not(.is-expanded) .tp-review-card-body,
   .tp-card-expand-wrap.is-truncated-lead:not(.is-expanded) .tp-review-card-body { display: none; }
   .tp-review-card-content.is-truncated-lead.is-expanded .tp-review-lead,

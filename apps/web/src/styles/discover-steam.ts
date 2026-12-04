@@ -33,6 +33,7 @@ export const DISCOVER_STEAM_CSS = `
   .tp-feed-action-headline {
     display: block;
     line-height: 1.32;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
   .tp-feed-action-headline > strong,
@@ -43,24 +44,39 @@ export const DISCOVER_STEAM_CSS = `
   .tp-micro-headline .rating {
     margin-left: 0 !important;
   }
+  .tp-feed-action-headline .rating {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin-left: 0.32rem !important;
+    line-height: 1;
+    transform: translateY(-1px);
+  }
+  .tp-feed-action-headline .rating-score {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    min-height: 20px;
+    min-width: 24px;
+    padding: 0 0.44rem;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
   .tp-feed-review-subline {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.3rem 0.45rem;
     margin-top: 0.15rem;
-    line-height: 1.2;
+    font-size: 0.74rem;
+    line-height: 1.25;
     min-width: 0;
   }
-  .tp-feed-review-subline .rating {
-    margin-left: 0 !important;
-    display: inline-flex;
-    align-items: center;
-  }
-  .tp-feed-review-rating-date {
-    display: inline-flex; align-items: center; gap: 0.45rem;
-  }
-  .tp-feed-review-subline .rating-score,
   .tp-feed-review-subline .badge-mono {
     box-sizing: border-box;
     display: inline-flex;
@@ -75,7 +91,8 @@ export const DISCOVER_STEAM_CSS = `
   }
   .tp-feed-review-subline .tp-feed-time {
     margin-top: 0;
-    line-height: 1.2;
+    font-size: inherit;
+    line-height: 1.25;
     white-space: nowrap;
   }
   .tp-feed-author-link {
@@ -105,8 +122,7 @@ export const DISCOVER_STEAM_CSS = `
   .tp-steam-review-card .tp-review-card-content {
     margin-top: 0;
   }
-  .tp-steam-review-card .feed-media-copy > .impression-body:first-child,
-  .tp-steam-review-card .feed-media-copy > .tp-review-lead:first-child {
+  .tp-steam-review-card .feed-media-copy > :first-child {
     margin-top: 0;
   }
   .tp-card-expand-wrap > .tp-review-card-footer {

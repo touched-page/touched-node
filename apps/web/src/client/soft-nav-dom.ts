@@ -163,6 +163,7 @@ export function renderSoftNavDomHelpersScript(): string {
         const hasSettingsShell = Boolean(document.getElementById('settings-profile') || document.getElementById('settings-keys'));
         if (hasSettingsShell) {
           if (typeof window.__tpMountSettingsNav === 'function') window.__tpMountSettingsNav(signal);
+          if (typeof window.__tpPrefillSettingsInvite === 'function') window.__tpPrefillSettingsInvite();
           if (typeof initCatalogByokSettingsMount === 'function') initCatalogByokSettingsMount();
           if (typeof syncSettingsExternalNodesSummary === 'function') syncSettingsExternalNodesSummary();
           if (typeof window.__tpReadSettingsFlashToast === 'function') window.__tpReadSettingsFlashToast();
@@ -176,6 +177,7 @@ export function renderSoftNavDomHelpersScript(): string {
         }
         if (typeof window.__tpSyncPwaInstallUi === 'function') window.__tpSyncPwaInstallUi();
         if (typeof window.__tpSyncSpaceWs === 'function') window.__tpSyncSpaceWs();
+        if (typeof window.__tpCheckAccountDeletedToast === 'function') window.__tpCheckAccountDeletedToast();
         if (typeof syncWebScrollbar === 'function') requestAnimationFrame(syncWebScrollbar);
         syncSoftNavUrlKey();
       };

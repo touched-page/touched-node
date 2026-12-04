@@ -1,22 +1,18 @@
-import { WORK_CARD_STYLES } from '@touched/widgets';
 import { t } from '../i18n.js';
 import { renderLogin, renderSettings, demoEnabled } from '../views/settings.view.js';
 import type { SettingsSectionId } from '../views/settings-nav.js';
 import type { OAuthProviderAvailability } from '../persistence.js';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { validateAndNormalizeEmail } from '../auth-utils.js';
 import { httpUrl } from '../data/memory-repository.js';
 import { createImageProxyHandler } from '../utils/image-cache.js';
 import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
-import { getDefaultOgPngBuffer } from '../utils/og-default-png.js';
-import { registerBrandIconRoutes } from '../utils/brand-icons.js';
+import { normalizeInviteCode } from '../utils/invite-codes.js';
 import { sanitizeSafeRelativePath } from '../utils/work-discovery.js';
-import { isSignupAllowedForUserCount } from '../utils/self-host.js';
+import { isEmailAuthAllowed, isSignupAllowedForUserCount } from '../utils/self-host.js';
 import { registerOnboardingAndConsentRoutes } from './onboarding.routes.js';
 import { applyInviteCodeAfterEmailAuth, registerStandaloneInviteRoutes, resolveLoginInviteCode } from './invites.routes.js';
+import { registerAuthSettingsStaticRoutes } from './auth-settings-static.js';
 import type { WebAppContext } from '../context.js';
 
 export const isDemoAuthEnabled = (override?: boolean): boolean => demoEnabled(override);
@@ -41,6 +37,7 @@ const OAUTH_ERROR_KEYS = {
   account_already_linked: 'auth.err.account_already_linked',
   sign_in_required: 'auth.err.sign_in_required',
   signup_closed: 'auth.err.signup_closed',
+  email_auth_disabled: 'auth.err.email_auth_disabled',
   oauth_error: 'auth.err.oauth_error',
 } as const;
 
@@ -102,12 +99,24 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         { handle: 'guest', label: t('switchGuest') },
       ];
     }
-    return renderLogin({ display, message, isError, providers, isDemoEnabled, demoAccounts, activeAuthTab: signupOpen ? activeAuthTab : 'signin', returnTo, inviteCode, signupOpen });
+    return renderLogin({
+      display,
+      message,
+      isError,
+      providers,
+      isDemoEnabled,
+      demoAccounts,
+      activeAuthTab: signupOpen ? activeAuthTab : 'signin',
+      returnTo,
+      inviteCode,
+      signupOpen,
+      emailAuthAllowed: isEmailAuthAllowed(),
+    });
   };
 
   const renderSettingsResponse = async (
     c: any, handle: string, message = '', rawKey = '', status: 200 | 400 = 200,
-    isError = status >= 400, initialSection: SettingsSectionId | '' = '', mobileSavedNotice = false, fromOverride = '',
+    isError = status >= 400, initialSection: SettingsSectionId | '' = '', mobileSavedNotice = false, fromOverride = '', inviteCode = '',
   ) => {
     const data = await repo.getSettingsPageData(handle);
     if (!data) return c.redirect(ctx.loginPath, 302);
@@ -117,7 +126,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     return c.html(
       renderSettings({
         display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
-        isAdmin: data.isAdmin, adminInvites: data.adminInvites,
+        isAdmin: data.isAdmin, adminInvites: data.adminInvites, inviteCode,
         personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, mutes: data.mutes,
         providers: getConfiguredOAuthProviders(), message, isError, rawKey,
         publicOrigin: origin, extraProtocolHtml: data.extraProtocolHtml,
@@ -147,6 +156,11 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
 
   if (!ctx.options.skipLoginRoute) {
   app.get('/login', async c => {
+    const viewer = currentHandle();
+    const rawQueryInvite = normalizeInviteCode(c.req.query('invite'));
+    if (viewer && rawQueryInvite) {
+      return c.redirect(`/settings?invite=${encodeURIComponent(rawQueryInvite)}#settings-account`, 302);
+    }
     const errorMessage = mapOAuthErrorMessage(c.req.query('error'));
     const inviteCode = resolveLoginInviteCode(c, publicOrigin(c).startsWith('https:'));
     const rawMode = c.req.query('mode');
@@ -167,6 +181,14 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
   });
 
   const authenticateEmail = async (c: any, signup: boolean) => {
+    if (!isEmailAuthAllowed()) {
+      const isJsonReq =
+        c.req.header('accept')?.includes('application/json') ||
+        c.req.header('content-type')?.includes('application/json') ||
+        c.req.header('x-requested-with') === 'fetch';
+      if (isJsonReq) return c.json({ error: 'email_auth_disabled' }, 403);
+      return c.redirect('/login?error=email_auth_disabled', 303);
+    }
     if (signup && !isSignupAllowedForUserCount(await repo.countUsers())) {
       return c.json({ error: 'signup_closed', message: t('selfHost.signupClosed') }, 403);
     }
@@ -263,6 +285,9 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
 
   app.all('/api/auth/*', async c => {
     try {
+      if (!isEmailAuthAllowed() && (c.req.path === '/api/auth/sign-up/email' || c.req.path === '/api/auth/sign-in/email')) {
+        return c.json({ error: 'email_auth_disabled' }, 403);
+      }
       if (c.req.method === 'GET' && c.req.path === '/api/auth/sign-in/social') {
         const provider = encodeURIComponent(c.req.query('provider') || '');
         const params = new URLSearchParams();
@@ -331,78 +356,24 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
   app.get('/api/proxy/image', handleImageProxy);
   app.get('/api/image-proxy', handleImageProxy);
 
-  app.get('/og-default.png', () =>
-    new Response(new Uint8Array(getDefaultOgPngBuffer()), {
-      status: 200,
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=604800, immutable',
-        'Access-Control-Allow-Origin': '*',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    }),
-  );
-
-  registerBrandIconRoutes(app);
-
-  app.get('/extension.zip', c => {
-    const archive = resolve(dirname(fileURLToPath(import.meta.url)), '../../public/extension.zip');
-    return c.body(new Uint8Array(readFileSync(archive)), 200, {
-      'content-type': 'application/zip',
-      'content-disposition': 'attachment; filename="touched-page-extension.zip"',
-    });
-  });
+  registerAuthSettingsStaticRoutes(ctx);
 
   app.get('/settings', async c => {
     const handle = currentHandle();
     if (!handle) return c.redirect(ctx.loginPath, 302);
     const errCode = c.req.query('error');
     const linked = c.req.query('linked');
+    const inviteCode = normalizeInviteCode(c.req.query('invite')) || '';
     if (errCode) {
-      return renderSettingsResponse(c, handle, mapOAuthErrorMessage(errCode), '', 200, true, 'settings-profile');
+      return renderSettingsResponse(c, handle, mapOAuthErrorMessage(errCode), '', 200, true, 'settings-profile', false, '', inviteCode);
     }
     if (linked) {
-      return renderSettingsResponse(c, handle, t('settings.accountLinked', { provider: oauthProviderName(linked) }), '', 200, false, 'settings-profile');
+      return renderSettingsResponse(c, handle, t('settings.accountLinked', { provider: oauthProviderName(linked) }), '', 200, false, 'settings-profile', false, '', inviteCode);
     }
     const saved = c.req.query('saved') === '1';
     const keyCreated = c.req.query('keyCreated') === '1';
-    const initialSection: SettingsSectionId | '' = keyCreated ? 'settings-keys' : saved ? 'settings-profile' : '';
-    return renderSettingsResponse(c, handle, saved ? t('profileSaved') : '', '', 200, false, initialSection, saved);
-  });
-
-  app.get('/themes/:name', c => {
-    const themes: Record<string, string> = {
-      'parchment.css': `:root, :root[data-theme="dark"] {
-      --tp-bg: #29231d; --tp-bg-solid: #352c23; --tp-bg-elevated: #352c23; --tp-bg-inset: #211c17;
-      --tp-ink: #f0e3ca; --tp-ink-secondary: #c2b294; --tp-ink-muted: #ab987a;
-      --tp-accent: #e0b675; --tp-accent-hover: #f5d299; --tp-accent-soft: #57422b;
-      --tp-border: #514435; --tp-border-strong: #766146; --tp-surface-glass: #352c23;
-      --tp-liquid-rim: inset 0 1px #766146; --tp-liquid-shadow: 0 12px 30px #17120e66;
-    }
-    :root[data-theme="light"] {
-      --tp-bg: #f3ead6; --tp-bg-solid: #fff8e8; --tp-bg-elevated: #fff8e8; --tp-bg-inset: #eaddc3;
-      --tp-ink: #382c20; --tp-ink-secondary: #66543e; --tp-ink-muted: #806c51;
-      --tp-accent: #865223; --tp-accent-hover: #623711; --tp-accent-soft: #e8d6b7;
-      --tp-border: #d8c6a6; --tp-border-strong: #b29a72; --tp-surface-glass: #fff8e8;
-      --tp-liquid-rim: inset 0 1px #fffdf5; --tp-liquid-shadow: 0 12px 30px #63431b18;
-    }`,
-      'magazine.css': `:root, :root[data-theme="dark"] {
-      --tp-bg: #141414; --tp-bg-solid: #1c1c1c; --tp-bg-elevated: #1c1c1c; --tp-bg-inset: #101010;
-      --tp-ink: #fafafa; --tp-ink-secondary: #bcbcbc; --tp-ink-muted: #929292;
-      --tp-accent: #ff7c70; --tp-accent-hover: #ffaaa2; --tp-accent-soft: #442321;
-      --tp-border: #333; --tp-border-strong: #555; --tp-surface-glass: #1c1c1c;
-      --tp-shadow: none; --tp-liquid-rim: none; --tp-liquid-shadow: none;
-    }
-    :root[data-theme="light"] {
-      --tp-bg: #fafafa; --tp-bg-solid: #fff; --tp-bg-elevated: #fff; --tp-bg-inset: #f0f0f0;
-      --tp-ink: #171717; --tp-ink-secondary: #525252; --tp-ink-muted: #737373;
-      --tp-accent: #b52d25; --tp-accent-hover: #8c1f19; --tp-accent-soft: #fce9e7;
-      --tp-border: #dedede; --tp-border-strong: #aaa; --tp-surface-glass: #fff;
-    }`,
-    };
-    const name = c.req.param('name');
-    if (!Object.hasOwn(themes, name)) return c.notFound();
-    return c.body(themes[name], 200, { 'content-type': 'text/css; charset=utf-8' });
+    const initialSection: SettingsSectionId | '' = keyCreated ? 'settings-keys' : saved ? 'settings-profile' : inviteCode ? 'settings-account' : '';
+    return renderSettingsResponse(c, handle, saved ? t('profileSaved') : '', '', 200, false, initialSection, saved, '', inviteCode);
   });
 
   app.post('/settings/profile', async c => {
@@ -470,23 +441,5 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const fromVal = typeof body.from === 'string' ? body.from : '';
     await repo.revokeApiKey(handle, String(body.id ?? ''));
     return renderSettingsResponse(c, handle, t('keyRevoked'), '', 200, false, 'settings-keys', false, fromVal);
-  });
-
-  app.get('/widgets.js', c => {
-    let script = `var TouchedWidgets = { WORK_CARD_STYLES: ${JSON.stringify(WORK_CARD_STYLES)} };\nif (typeof window !== 'undefined') { window.TouchedWidgets = TouchedWidgets; window.__TOUCHED_WIDGET_STYLES__ = TouchedWidgets.WORK_CARD_STYLES; }\n`;
-    try {
-      const bundlePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../packages/widgets/dist/widgets.browser.js');
-      script =
-        readFileSync(bundlePath, 'utf8') +
-        `\nif (typeof window !== 'undefined') { window.TouchedWidgets = TouchedWidgets; window.__TOUCHED_WIDGET_STYLES__ = TouchedWidgets.WORK_CARD_STYLES; }\n`;
-    } catch (error) {
-      /* fallback to inline stub */
-      console.warn('[touched.page] Fallback:', error);
-    }
-    return c.body(script, 200, {
-      'content-type': 'application/javascript; charset=utf-8',
-      'access-control-allow-origin': '*',
-      'cross-origin-resource-policy': 'cross-origin',
-    });
   });
 }

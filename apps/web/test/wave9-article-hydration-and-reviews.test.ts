@@ -372,8 +372,8 @@ describe('Wave 9 (Web) — Live Inline <touched-work-card> Hydration, Unrated Re
 
     // CSS geometry alignment rules on .tp-steam-review-card
     expect(GLOBAL_STUDY_CSS).toContain('.tp-steam-review-card .tp-review-card-content');
-    expect(GLOBAL_STUDY_CSS).toContain('.tp-steam-review-card .feed-media-copy > .impression-body:first-child');
-    expect(GLOBAL_STUDY_CSS).toContain('margin-top: 0.15rem;\n    line-height: 1.2;');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-steam-review-card .feed-media-copy > :first-child');
+    expect(GLOBAL_STUDY_CSS).toContain('margin-top: 0.15rem;\n    font-size: 0.74rem;\n    line-height: 1.25;');
     expect(GLOBAL_STUDY_CSS).toContain('line-height: 1.32;');
     expect(GLOBAL_STUDY_CSS).toMatch(/\.tp-card-expand-wrap > \.tp-review-card-footer\s*\{\s*margin-top:\s*0\.5rem;/);
   });

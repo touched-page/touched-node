@@ -11,6 +11,12 @@ import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticl
 import { COMMENT_BODY_MAX, splitReviewQuoteAndBody } from '../utils/limits.js';
 import { renderArticleCardFooter, renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
+import {
+  isDeletedCommentAuthor,
+  renderCommentAuthorInfo,
+  resolveCommentReplyTargetName,
+  type CommentDisplayItem,
+} from './comment-author.js';
 import { renderReviewerOverlapHtml, renderReviewerSubscribeHtml, type ReviewerCardSocialOptions } from '../utils/work-discovery.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { normalizeDedupTitle } from '../utils/direct-node-dedup.js';
@@ -47,7 +53,7 @@ export function renderInlineComments(
   if (!allowComments) {
     return `<div class="comment-list" data-comment-policy="${t('commentsAreDisabled')}"><span class="comment-quiet-note" title="${t('commentsAreDisabled2')}">${t('commentsOff')}</span><span class="sr-only">${t('commentsAreDisabled2')}</span></div>`;
   }
-  type CommentItem = DemoFootprint['comments'][number] & { pid?: string; rid?: string; like?: number; sticky?: boolean; avatarUrl?: string };
+  type CommentItem = CommentDisplayItem;
   const typedComments = comments as CommentItem[];
   const byId = new Map(typedComments.map((c) => [c.id, c]));
   const roots: CommentItem[] = [];
@@ -74,12 +80,12 @@ export function renderInlineComments(
     if (!effectiveViewer) return false;
     const viewerLower = effectiveViewer.toLowerCase();
     if (options.ownerHandle && options.ownerHandle.toLowerCase() === viewerLower) return true;
-    if (c.isGuest || !c.authorHandle) return false;
+    if (c.isGuest || isDeletedCommentAuthor(c) || !c.authorHandle) return false;
     return c.authorHandle.toLowerCase() === viewerLower;
   };
   const renderCommentBody = (c: CommentItem, rootId?: string) => {
     const parent = c.pid ? byId.get(c.pid) : undefined;
-    const replyTargetName = c.replyTo || (parent ? cleanPersonName(parent.authorName) : undefined);
+    const replyTargetName = c.replyTo || (parent ? resolveCommentReplyTargetName(parent) : undefined);
     const cleanTarget = replyTargetName ? replyTargetName.replace(/^@+/, '').trim() : '';
     if (options.fullArticleThread && rootId) {
       const rawContent = c.content || '';
@@ -95,11 +101,9 @@ export function renderInlineComments(
     const articleReplyingBarHtml = `<div class="comment-replying-bar" data-replying-bar hidden><span class="tp-replying-prefix">${t('comments.replyingToPrefix')}</span> <span class="comment-replying-label" data-replying-label></span></div>`;
     const mdToolbarHtml = `<div class="tp-comment-md-toolbar" role="toolbar" aria-label="Markdown"><button type="button" data-comment-md="bold" title="Bold" aria-label="Bold"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button><button type="button" data-comment-md="italic" title="Italic" aria-label="Italic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button><button type="button" data-comment-md="heading" title="Heading" aria-label="Heading"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M4 18V6"/><path d="M20 18V6"/></svg></button><button type="button" data-comment-md="quote" title="Quote" aria-label="Quote"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button type="button" data-comment-md="code" title="Code" aria-label="Code"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button><button type="button" data-comment-md="link" title="Link" aria-label="Link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" data-comment-md="list" title="List" aria-label="List"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button><button type="button" data-comment-md="strike" title="Strikethrough" aria-label="Strikethrough"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" y1="12" x2="20" y2="12"/></svg></button><button type="button" data-comment-md="spoiler" title="Spoiler" aria-label="Spoiler"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div>`;
     const renderArticleCommentNode = (c: CommentItem, rootId?: string): string => {
-      const cleanAuthor = cleanPersonName(c.authorName);
-      const replyTarget = cleanAuthor.replace(/^@+/, '').trim();
-      const authorMarkup = `${escapeHtml(cleanAuthor)}${cleanAuthor !== c.authorName ? `<span class="sr-only"> ${escapeHtml(c.authorName)}</span>` : ''}`;
+      const authorInfo = renderCommentAuthorInfo(c);
       const parent = c.pid ? byId.get(c.pid) : undefined;
-      const rawTarget = c.replyTo || (parent ? cleanPersonName(parent.authorName) : undefined);
+      const rawTarget = c.replyTo || (parent ? resolveCommentReplyTargetName(parent) : undefined);
       const cleanTarget = rawTarget ? rawTarget.replace(/^@+/, '').trim() : '';
       const targetFloor = c.pid ? floorMap.get(c.pid) : undefined;
       const showHeaderReplyTo = Boolean(rootId && c.pid && c.pid !== rootId && (targetFloor || cleanTarget));
@@ -115,11 +119,11 @@ export function renderInlineComments(
       return `
         <div${idAttr} class="comment-item tp-article-comment-item${rootId ? ' is-child-comment' : ''}" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId || c.id)}" data-created-at="${escapeHtml(c.createdAt)}" data-likes="${Number(c.like) || 0}">
           <div class="tp-comment-row">
-            ${renderUserAvatarHtml({ handle: c.authorHandle, name: cleanAuthor, avatarUrl: c.avatarUrl, className: 'author-avatar tp-comment-avatar' })}
+            ${authorInfo.avatarHtml}
             <div class="tp-comment-body">
               <div class="tp-comment-head">
                 <span class="tp-comment-author-meta">
-                  <strong class="tp-comment-author-name">${c.authorHandle ? `<a href="/@${escapeHtml(c.authorHandle)}" class="comment-author-link">${authorMarkup}</a>` : authorMarkup}</strong>
+                  <strong class="tp-comment-author-name">${authorInfo.authorHtml}</strong>
                   ${showHeaderReplyTo ? `<span class="tp-comment-reply-to"${targetFloor ? ` data-reply-target-floor="${escapeHtml(targetFloor)}"` : ''}>${escapeHtml(t('comments.replyTarget', { target: replyToDisplay }))}</span>` : ''}
                   <time class="tp-comment-time">${escapeHtml(formatCommentTime(c.createdAt))}</time>
                 </span>
@@ -128,7 +132,7 @@ export function renderInlineComments(
               <div class="comment-prose">${proseMarkup}</div>
               <div class="comment-meta tp-comment-actions-row">
                 <button type="button" class="comment-action-btn comment-like-btn" data-like-comment="${escapeHtml(c.id)}" aria-label="Like"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg><span data-like-count>${Number(c.like) > 0 ? Number(c.like) : ''}</span></button>
-                ${isViewerIneligible ? '' : `<button type="button" class="comment-action-btn comment-reply-trigger" data-reply-to="${escapeHtml(replyTarget)}" data-reply-handle="${escapeHtml(c.authorHandle || '')}" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId || c.id)}" title="${escapeHtml(replyActionLabel)}" aria-label="${escapeHtml(replyActionLabel)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span>${escapeHtml(replyActionLabel)}</span></button>`}
+                ${isViewerIneligible ? '' : `<button type="button" class="comment-action-btn comment-reply-trigger" data-reply-to="${escapeHtml(authorInfo.replyTarget)}" data-reply-handle="${escapeHtml(authorInfo.replyHandle)}" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId || c.id)}" title="${escapeHtml(replyActionLabel)}" aria-label="${escapeHtml(replyActionLabel)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span>${escapeHtml(replyActionLabel)}</span></button>`}
                 ${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
               </div>
             </div>
@@ -170,17 +174,16 @@ export function renderInlineComments(
     `;
   }
   const itemNodes = typedComments.map((c, idx) => {
-    const cleanAuthor = cleanPersonName(c.authorName);
-    const authorMarkup = `${escapeHtml(cleanAuthor)}${cleanAuthor !== c.authorName ? `<span class="sr-only"> ${escapeHtml(c.authorName)}</span>` : ''}`;
+    const authorInfo = renderCommentAuthorInfo(c);
     const rootId = c.rid || (c.pid && byId.has(c.pid) ? byId.get(c.pid)!.rid || c.pid : undefined) || c.id;
     const floorLabel = floorMap.get(c.id) || `#${idx + 1}`;
     const idAttr = options.includeCommentIds === false ? '' : ` id="comment-${escapeHtml(c.id)}"`;
     return `
       <div${idAttr} class="comment-item" data-comment-item="${escapeHtml(c.id)}" data-root-id="${escapeHtml(rootId)}">
-        <span class="comment-prose"><span class="tp-comment-floor" data-comment-floor="${escapeHtml(floorLabel)}">${escapeHtml(floorLabel)}</span> <strong>${c.authorHandle ? `<a href="/@${escapeHtml(c.authorHandle)}" class="comment-author-link">${authorMarkup}</a>` : authorMarkup}</strong><span class="comment-colon">:</span>${renderCommentBody(c)}</span>
+        <span class="comment-prose"><span class="tp-comment-floor" data-comment-floor="${escapeHtml(floorLabel)}">${escapeHtml(floorLabel)}</span> <strong>${authorInfo.authorHtml}</strong><span class="comment-colon">:</span>${renderCommentBody(c)}</span>
         <span class="comment-meta">
           <time>${escapeHtml(formatCommentTime(c.createdAt))}</time>
-          <button type="button" class="comment-action-btn" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId)}" data-reply-to="${escapeHtml(cleanAuthor.replace(/^@+/, '').trim())}" data-reply-handle="${escapeHtml(c.authorHandle || '')}" title="${escapeHtml(t('reply'))}" aria-label="${escapeHtml(t('reply'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span class="sr-only">${t('reply')}</span></button>
+          <button type="button" class="comment-action-btn" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId)}" data-reply-to="${escapeHtml(authorInfo.replyTarget)}" data-reply-handle="${escapeHtml(authorInfo.replyHandle)}" title="${escapeHtml(t('reply'))}" aria-label="${escapeHtml(t('reply'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span class="sr-only">${t('reply')}</span></button>
           ${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
         </span>
       </div>`;

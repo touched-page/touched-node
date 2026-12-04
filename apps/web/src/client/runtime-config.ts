@@ -59,6 +59,7 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
       replyTargetTpl: '',
       expandAllRepliesTpl: '',
       collapseAllRepliesTpl: '',
+      accountDeletedToast: '',
       sourceNames: emptyObj as ClientScriptConfig['i18nStrings']['sourceNames'],
       wave2: {
         addToLibBtn: '',

@@ -91,13 +91,27 @@ export const NAV_CSS = `
     grid-column: 3; justify-self: end;
   }
   .header-user-capsule {
-    display: inline-flex; align-items: center; border-radius: 999px; background: var(--tp-bg-elevated);
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; height: calc(var(--tp-ctrl-sm, 32px) + 6px);
+    border-radius: 999px; background: var(--tp-bg-elevated);
     border: 1px solid var(--tp-border-strong); padding: 2px;
-    box-shadow: none; transition: border-color 0.18s ease, background 0.18s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   }
   .header-user-capsule:hover,
   .header-user-capsule:has(.header-dropdown[open]) {
-    border-color: var(--tp-accent); box-shadow: none;
+    border-color: var(--tp-accent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+  }
+  html[data-theme="light"] .header-user-capsule {
+    background: #FFFFFF;
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  html[data-theme="light"] .header-user-capsule:hover,
+  html[data-theme="light"] .header-user-capsule:has(.header-dropdown[open]) {
+    border-color: var(--tp-accent);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
   }
   .header-user-chip {
     box-sizing: border-box;
@@ -339,7 +353,12 @@ export const NAV_CSS = `
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    .header-user-capsule {
+    .header-user-capsule,
+    .header-user-capsule:hover,
+    .header-user-capsule:has(.header-dropdown[open]),
+    html[data-theme="light"] .header-user-capsule,
+    html[data-theme="light"] .header-user-capsule:hover,
+    html[data-theme="light"] .header-user-capsule:has(.header-dropdown[open]) {
       width: auto; height: 44px; border-radius: 0 999px 999px 0; padding: 0;
       background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
       border: none; box-shadow: none; justify-content: center;

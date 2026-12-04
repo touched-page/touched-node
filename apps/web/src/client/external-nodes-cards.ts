@@ -131,8 +131,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         if (!split.quote) return null;
         if (!split.body && !split.quoteTruncated) {
           const p = document.createElement('p');
-          p.className = 'impression-body';
-          p.style.color = 'var(--tp-ink-secondary)';
+          p.className = 'tp-review-lead';
           p.textContent = split.quote;
           return p;
         }

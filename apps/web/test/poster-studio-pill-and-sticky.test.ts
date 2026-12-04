@@ -169,8 +169,13 @@ describe('Wave 7 — Anonymous Invite Codes Settings UI, Login Banner & 5-Locale
         expect(rows[0].textContent).toContain('已用 0/5');
         expect(rows[0].textContent).toContain('给朋友试玩');
 
-        // Login page with ?invite=CODE displays banner, defaults to signup tab, and carries hidden input + OAuth query
-        const loginRes = await app.request(`/login?invite=${createdCode}`);
+        // Signed-in user visiting /login?invite=CODE redirects 302 to /settings?invite=CODE#settings-account
+        const signedInInviteRes = await app.request(`/login?invite=${createdCode}`);
+        expect(signedInInviteRes.status).toBe(302);
+        expect(signedInInviteRes.headers.get('location')).toBe(`/settings?invite=${encodeURIComponent(createdCode)}#settings-account`);
+
+        // Guest visiting /login?invite=CODE displays banner, defaults to signup tab, and carries hidden input + OAuth query
+        const loginRes = await app.request(`/login?invite=${createdCode}`, { headers: { cookie: 'tp_session_user=guest' } });
         expect(loginRes.status).toBe(200);
         expect(loginRes.headers.get('set-cookie')).toContain(`tp_invite_code=${createdCode}`);
         const loginHtml = await loginRes.text();

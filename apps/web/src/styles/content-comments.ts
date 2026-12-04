@@ -119,24 +119,28 @@ export const CONTENT_COMMENTS_CSS = `
   .tp-comment-avatar[data-avatar-hue="4"] { background: linear-gradient(135deg, #F59E0B, #EA580C); }
   .tp-comment-avatar:has(img),
   .tp-comment-avatar.has-avatar-img { background: transparent; border: 1px solid var(--tp-border); box-shadow: none; }
+  .tp-comment-avatar.is-deleted-user,
+  html[data-theme="light"] .tp-comment-avatar.is-deleted-user { background: var(--tp-bg-inset); color: var(--tp-ink-muted); border: 1px solid var(--tp-border); box-shadow: none; }
   .tp-comment-body { display: flex; flex-direction: column; gap: 0; flex: 1; min-width: 0; }
   .tp-comment-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; min-height: 22px; }
   .tp-comment-author-meta { display: inline-flex; align-items: baseline; gap: 0.42rem; flex-wrap: wrap; min-width: 0; line-height: 1.35; }
   .tp-comment-author-name { font-size: 0.86rem; font-weight: 700; color: var(--tp-ink); }
+  .tp-comment-author-deleted { color: var(--tp-ink-muted); font-weight: 600; }
   .tp-comment-floor { font-family: var(--tp-font-mono); font-size: 0.72rem; font-weight: 500; color: var(--tp-ink-muted); opacity: 0.72; padding: 0; border-radius: 0; background: transparent; flex-shrink: 0; margin-left: auto; font-variant-numeric: tabular-nums; }
   .tp-comment-reply-to { font-size: 0.74rem; font-weight: 500; color: var(--tp-ink-muted); background: transparent; padding: 0; border-radius: 0; white-space: nowrap; }
   .tp-comment-time { font-size: 0.73rem; color: var(--tp-ink-muted); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tp-article-comment-item .comment-prose { width: 100%; font-size: 0.9rem; line-height: 1.65; color: var(--tp-ink); margin: 0.22rem 0 0.35rem; padding: 0; }
-  .tp-comment-actions-row { display: flex; align-items: center; justify-content: flex-start; gap: 0.22rem; margin: 0 0 0 -0.45rem; padding: 0; }
+  .tp-comment-actions-row { display: flex; align-items: center; justify-content: flex-start; gap: 0.22rem; margin: 0 0 0 -0.45rem; padding: 0; width: calc(100% + 0.45rem); box-sizing: border-box; }
   .tp-comment-actions-row .comment-action-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.28rem; height: var(--tp-ctrl-xs); min-height: var(--tp-ctrl-xs); padding: 0 0.45rem; border-radius: 7px; background: transparent; border: none; color: var(--tp-ink-muted); font-family: inherit; font-size: 0.75rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease; }
   .tp-comment-actions-row .comment-action-btn:hover { background: rgba(255, 255, 255, 0.07); color: var(--tp-ink); }
   html[data-theme="light"] .tp-comment-actions-row .comment-action-btn:hover { background: rgba(15, 23, 42, 0.06); color: var(--tp-ink); }
   .tp-comment-actions-row .comment-like-btn [data-like-count]:empty { display: none; }
   .tp-comment-actions-row .comment-like-btn.is-liked,
   .tp-comment-actions-row .comment-reply-trigger.is-active { color: var(--tp-accent) !important; background: var(--tp-accent-soft) !important; }
-  .tp-comment-actions-row .comment-delete-btn { margin-left: auto; width: var(--tp-ctrl-xs); min-width: var(--tp-ctrl-xs); padding: 0; opacity: 0.65; }
+  .tp-comment-actions-row .comment-delete-btn { margin-left: auto; width: auto; min-width: var(--tp-ctrl-xs); justify-content: flex-end; padding: 4px 0 4px 10px; opacity: 0.65; }
+  .tp-comment-actions-row .comment-delete-btn svg { display: block; flex-shrink: 0; }
   .tp-comment-actions-row .comment-delete-btn:hover { opacity: 1; color: #E11D48; background: rgba(225, 29, 72, 0.1); }
-  .tp-comment-actions-row .comment-delete-btn[data-confirming="true"] { width: auto; padding: 0 0.45rem; opacity: 1; }
+  .tp-comment-actions-row .comment-delete-btn[data-confirming="true"] { margin-left: auto; width: auto; justify-content: flex-end; padding: 0 0.45rem; opacity: 1; }
   .tp-comment-children { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.5rem; margin-left: calc(28px + 0.65rem); padding: 0.65rem 0.75rem; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: none; }
   html[data-theme="light"] .tp-comment-children { background: rgba(15, 23, 42, 0.035); }
   .tp-comment-children:empty { display: none; }
