@@ -12,7 +12,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     font-variant-numeric: tabular-nums; color: var(--tp-ink-secondary); line-height: 1; flex-shrink: 0;
   }
   .pn-sidebar-actions {
-    display: inline-flex; align-items: center; gap: 0.26rem; margin: 0; padding: 0; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 0.375rem; margin: 0; padding: 0; flex-shrink: 0;
   }
   .pn-sidebar-rank-btn {
     box-sizing: border-box; height: 32px; padding: 0 0.54rem; margin: 0; border-radius: 8px;
@@ -40,12 +40,12 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: var(--tp-btn-solid-bg); color: #FFFFFF;
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    box-shadow: var(--tp-btn-solid-shadow);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
   }
   .pn-sidebar-add-btn:hover {
     filter: brightness(1.08);
-    box-shadow: 0 5px 14px -2px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.24);
   }
   .pn-sidebar-add-btn:active {
     transform: translateY(0.5px);
@@ -53,7 +53,7 @@ export const WORKBENCH_FILTER_POPOVER_CSS = `
   html[data-theme="light"] .pn-sidebar-add-btn {
     background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
     border-color: rgba(37, 99, 235, 0.36);
-    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   .pn-sidebar-ghost-btn {
     box-sizing: border-box; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 8px; flex-shrink: 0;

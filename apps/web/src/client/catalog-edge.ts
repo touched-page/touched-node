@@ -154,29 +154,49 @@ export function renderCatalogEdgeClientScript(): string {
       return await res.json();
     };
 
+    const TP_EDGE_CLIENT_TIMEOUT_MS = 9500;
+
+    const parseEdgeSearchPayload = (data, label) => {
+      if (!data || !Array.isArray(data.candidates) || !Array.isArray(data.degradedProviders)) {
+        throw new Error(label || 'Invalid edge catalog response');
+      }
+      return data;
+    };
+
+    const requestEdgeSingleFallbackProvider = async (base, query, media, locale, provider, signal, authEl) => {
+      const params = new URLSearchParams({ q: query, media, locale, providers: provider });
+      const data = await fetchEdgeJsonWithAuth(
+        base + '/v1/fallback/search?' + params.toString(),
+        { headers: { accept: 'application/json' } },
+        TP_EDGE_CLIENT_TIMEOUT_MS,
+        signal,
+        authEl,
+      );
+      return parseEdgeSearchPayload(data, 'Invalid edge fallback catalog response');
+    };
+
+    const requestEdgeSingleProvider = async (base, query, media, locale, provider, signal, authEl) => {
+      const params = new URLSearchParams({ q: query, media, locale });
+      const data = await fetchEdgeJsonWithAuth(
+        base + '/v1/' + provider + '/search?' + params.toString(),
+        { headers: { accept: 'application/json' } },
+        TP_EDGE_CLIENT_TIMEOUT_MS,
+        signal,
+        authEl,
+      );
+      return parseEdgeSearchPayload(data, 'Invalid edge catalog response');
+    };
+
     const requestEdgeCatalogProviders = async (base, query, media, locale, providers, signal, fallback, authEl) => {
-      const request = async (route, selected) => {
-        const params = new URLSearchParams({ q: query, media, locale });
-        if (route === 'fallback') params.set('providers', selected.join(','));
-        const data = await fetchEdgeJsonWithAuth(
-          base + '/v1/' + route + '/search?' + params.toString(),
-          { headers: { accept: 'application/json' } },
-          5000,
-          signal,
-          authEl,
-        );
-        if (!data || !Array.isArray(data.candidates) || !Array.isArray(data.degradedProviders)) {
-          throw new Error('Invalid edge catalog response');
-        }
-        return data;
-      };
-      if (fallback) return request('fallback', providers);
-      const results = await Promise.all(providers.map(async (provider) => {
+      const list = Array.isArray(providers) ? providers : [];
+      const results = await Promise.all(list.map(async (provider) => {
         try {
-          return await request(provider, [provider]);
+          return fallback
+            ? await requestEdgeSingleFallbackProvider(base, query, media, locale, provider, signal, authEl)
+            : await requestEdgeSingleProvider(base, query, media, locale, provider, signal, authEl);
         } catch (error) {
           if (signal?.aborted || error?.name === 'AbortError') throw error;
-          console.warn('[touched.page] Edge catalog provider failed (' + provider + ')');
+          console.warn('[touched.page] Edge catalog ' + (fallback ? 'fallback ' : '') + 'provider failed (' + provider + '):', error);
           return { candidates: [], degradedProviders: [provider] };
         }
       }));
@@ -194,14 +214,11 @@ export function renderCatalogEdgeClientScript(): string {
       const data = await fetchEdgeJsonWithAuth(
         base + '/v1/keyless/search?' + params.toString(),
         { headers: { accept: 'application/json' } },
-        6500,
+        TP_EDGE_CLIENT_TIMEOUT_MS,
         signal,
         authEl,
       );
-      if (!data || !Array.isArray(data.candidates) || !Array.isArray(data.degradedProviders)) {
-        throw new Error('Invalid edge keyless catalog response');
-      }
-      return data;
+      return parseEdgeSearchPayload(data, 'Invalid edge keyless catalog response');
     };
 
     const requestEdgeExtractUrl = async (base, targetUrl, locale, outerSignal, authEl) => {
@@ -212,7 +229,7 @@ export function renderCatalogEdgeClientScript(): string {
           headers: { 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({ url: targetUrl, locale }),
         },
-        9500,
+        TP_EDGE_CLIENT_TIMEOUT_MS,
         outerSignal,
         authEl,
       );

@@ -130,12 +130,15 @@ export function renderCatalogUrlExtractScript(): string {
           const candidate = {
             ...rawCand,
             namespace: ns,
-            sourceName: rawCand.sourceName || meta?.name || ns,
+            sourceName: typeof resolveCatalogSourceName === 'function'
+              ? resolveCatalogSourceName(ns, rawCand.sourceName)
+              : (rawCand.sourceName || meta?.name || ns),
             badge: rawCand.badge || meta?.badge,
             sourceVerified: Boolean(res.source?.verified),
             _fromUrlExtract: true,
           };
           if (!candidate.canonicalUrl && res.source?.url) candidate.canonicalUrl = res.source.url;
+          if (!candidate.sourceUrl && !candidate.canonicalUrl && res.source?.url) candidate.sourceUrl = res.source.url;
           await fetchCatalogOverlayClient([candidate], signal);
           if (!isCurrent()) return;
           if (loadingEl) loadingEl.hidden = true;

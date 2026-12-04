@@ -4,6 +4,7 @@ export const FALLBACK_PROVIDERS = ['bangumi', 'vndb', 'itunes', 'googlebooks'] a
 export const KEYLESS_PROVIDERS = [
   'ranobedb', 'syosetsu', 'openlibrary', 'mangaupdates', 'anilist',
   'imdb', 'mal', 'gog', 'applepodcasts', 'musicbrainz',
+  'weread', 'qidian', 'naverseries', 'novelpia', 'bookwalker',
 ] as const;
 
 export type Locale = (typeof LOCALES)[number];
@@ -47,6 +48,12 @@ export interface Candidate {
 
 export interface SignedCandidate extends Candidate {
   catalogSig: string;
+}
+
+export interface KeylessProviderEntry {
+  media?: Candidate['mediaType'];
+  mediaTypes?: readonly Candidate['mediaType'][];
+  search: (input: ProviderInput) => Promise<Candidate[]>;
 }
 
 export interface ExtractSourceMeta {
@@ -226,6 +233,55 @@ export async function providerJson(url: URL | string, signal: AbortSignal, init?
     throw new Error(`upstream_http_${response.status || 302}`);
   }
   return readUpstreamJson(response);
+}
+
+export async function providerText(
+  url: URL | string,
+  signal: AbortSignal,
+  init?: RequestInit,
+  opts?: { maxBytes?: number; allow404Empty?: boolean },
+): Promise<string> {
+  const headers = new Headers(init?.headers);
+  if (!headers.has('accept')) headers.set('accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8');
+  if (!headers.has('user-agent')) headers.set('user-agent', 'touched.page catalog-edge/1.0 (+https://touched.page)');
+  const response = await fetch(String(url), { ...init, headers, signal, redirect: 'manual' });
+  if (response.type === 'opaqueredirect') {
+    await response.body?.cancel();
+    throw new Error(`upstream_http_${response.status || 302}`);
+  }
+  if (opts?.allow404Empty && response.status === 404) {
+    await response.body?.cancel();
+    return '';
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`upstream_http_${response.status || 302}`);
+  }
+  const maxBytes = opts?.maxBytes ?? 1536 * 1024;
+  const contentLength = response.headers.get('content-length');
+  if (contentLength !== null && Number(contentLength) > maxBytes) {
+    await response.body?.cancel();
+    throw new Error('invalid_upstream_size');
+  }
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let result = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return result + decoder.decode();
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new Error('invalid_upstream_size');
+      }
+      result += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 export function jsonPost(body: object): RequestInit {

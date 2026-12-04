@@ -4,6 +4,7 @@ import { renderCatalogClientProvidersScript } from './catalog-client-providers.j
 import { renderCatalogRenderHelpersScript } from './catalog-render-helpers.js';
 import { renderCatalogLinkExistingScript } from './catalog-link-existing.js';
 import { renderCatalogEdgeClientScript } from './catalog-edge.js';
+import { renderCatalogExternalSearchScript } from './catalog-external-search.js';
 import { renderCatalogUrlExtractScript } from './catalog-url-extract.js';
 
 const CATALOG_DEFAULTS = {
@@ -34,6 +35,7 @@ const CATALOG_DEFAULTS = {
   urlExtractManualBtn: 'Add manually with URL', personalLinkTag: 'Personal link',
   guestExternalHint: 'Sign in to search external catalogs and add works',
   guestUrlExtractHint: 'Sign in to parse work links automatically, or add works manually',
+  sourceQidian: 'Qidian',
 };
 
 export function renderCatalogSearchSharedScript(config: ClientScriptConfig): ClientScriptParts {
@@ -55,12 +57,14 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
 
   return {
     setup: `    const TP_CATALOG_STR = ${catalogStrExpr};
+    const TP_CATALOG_SOURCE_NAMES = ${cfgJs(config, 'TP_CFG.i18nStrings?.sourceNames || {}', config.i18nStrings.sourceNames)};
     const TP_CATALOG_MEDIA_LABELS = ${mediaLabelsExpr};
     const TP_CATALOG_NSFW_STR = ${nsfwStrExpr};
     const TP_CATALOG_PROXY_RE = /^https?:\\/\\/[^/]*\\.(?:doubanio\\.com|pximg\\.net|hdslb\\.com)\\//i;
     const TP_CATALOG_EYE_OFF_SVG = '<svg class="tp-nsfw-eye-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 ${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
     const tpCatalogCandidates = new Map();
+    const tpCatalogMaterialized = new Map();
     let tpCatalogCandidateSeq = 0, tpWsLocalTimer = null, tpWsLocalAbort = null, tpWsExternalAbort = null;
 
     const abortQuietly = (ctrl, tag) => {
@@ -75,172 +79,7 @@ ${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
       const lbl = btn.querySelector('[data-catalog-btn-label]');
       if (lbl) lbl.textContent = loading ? (labelOverride || TP_CATALOG_STR.searchingExternal) : TP_CATALOG_STR.searchExternalBtn;
     };
-${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtractScript()}
-    const fetchExternalCatalog = async (opts) => {
-      const { query, media, edgeUrl, authEl, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;
-      const titleEl = sectionEl ? sectionEl.querySelector('[data-ws-external-title]') : null;
-      if (titleEl) titleEl.textContent = TP_CATALOG_STR.externalSectionTitle;
-      if (sectionEl) sectionEl.hidden = false;
-      if (loadingEl) loadingEl.hidden = false;
-      if (resultsEl) resultsEl.innerHTML = '';
-      if (chipsEl) { chipsEl.innerHTML = ''; chipsEl.hidden = true; }
-      if (statusEl) { statusEl.hidden = true; statusEl.textContent = ''; }
-      if (noteEl) { noteEl.hidden = true; noteEl.textContent = ''; }
-      setCatalogTriggerLoading(triggerBtn, true);
-
-      const signal = abortCtrl ? abortCtrl.signal : undefined;
-      const locale = resolveCatalogLocale();
-      const byok = typeof readCatalogByok === 'function' ? readCatalogByok() : { tmdbToken: '', omdbKey: '', googleBooksKey: '' };
-      const plan = planClientCatalogProviders(media || 'all', byok);
-      const lists = [];
-      const degraded = new Set();
-      let succeededCount = 0;
-      let edgeFailed = false;
-
-      try {
-        const directFreeTasks = plan.directFree.map((pid) =>
-          runSingleClientProvider(pid, query, media || 'all', locale, signal, byok)
-            .then((items) => ({ pid, ok: true, items }))
-            .catch((error) => ({ pid, ok: false, error })),
-        );
-        const directByokTasks = plan.directByok.map((pid) =>
-          runSingleClientProvider(pid, query, media || 'all', locale, signal, byok)
-            .then((items) => ({ pid, ok: true, items }))
-            .catch((error) => ({ pid, ok: false, error })),
-        );
-        const edgeTask = edgeUrl && plan.edgeProviders.length > 0
-          ? requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, plan.edgeProviders, signal, false, authEl)
-              .then((data) => ({ ok: true, data }))
-              .catch((error) => ({ ok: false, error }))
-          : Promise.resolve({ ok: true, skipped: true, data: null });
-        const keylessList = Array.isArray(plan.keylessEdgeProviders) ? plan.keylessEdgeProviders : [];
-        const keylessTask = edgeUrl && keylessList.length > 0
-          ? requestEdgeKeylessProviders(edgeUrl, query, media || 'all', locale, keylessList, signal, authEl)
-              .then((data) => ({ ok: true, data }))
-              .catch((error) => ({ ok: false, error }))
-          : Promise.resolve({ ok: true, skipped: true, data: null });
-
-        const [freeSettled, byokSettled, edgeSettled, keylessSettled] = await Promise.all([
-          Promise.all(directFreeTasks),
-          Promise.all(directByokTasks),
-          edgeTask,
-          keylessTask,
-        ]);
-        if (typeof isCurrent === 'function' && !isCurrent()) return;
-
-        const allCandidates = [];
-        const consumeEdgeBatch = (settled, expectedCount, tag) => {
-          if (settled.ok && settled.data) {
-            if (Array.isArray(settled.data.candidates) && settled.data.candidates.length > 0) {
-              succeededCount += 1;
-              lists.push(settled.data.candidates);
-              allCandidates.push(...settled.data.candidates);
-            } else if (Array.isArray(settled.data.degradedProviders) && settled.data.degradedProviders.length < expectedCount) {
-              succeededCount += 1;
-            }
-            if (Array.isArray(settled.data.degradedProviders)) settled.data.degradedProviders.forEach((p) => degraded.add(p));
-            return false;
-          }
-          if (!settled.ok) {
-            if (settled.error && settled.error.name === 'AbortError') return true;
-            console.warn('[touched.page] ' + tag + ' fetch failed:', settled.error);
-          }
-          return false;
-        };
-        if (consumeEdgeBatch(edgeSettled, plan.edgeProviders.length, 'Edge catalog provider')) return;
-        if (!edgeSettled.ok) edgeFailed = true;
-        if (consumeEdgeBatch(keylessSettled, keylessList.length, 'Edge keyless catalog')) return;
-        if (!keylessSettled.ok) keylessList.forEach((p) => degraded.add(p));
-
-        const failedDirectFree = [];
-        for (const r of freeSettled) {
-          if (r.ok) {
-            succeededCount += 1;
-            if (r.items.length > 0) { lists.push(r.items); allCandidates.push(...r.items); }
-          } else {
-            if (signal && signal.aborted) return;
-            failedDirectFree.push(r.pid);
-          }
-        }
-        for (const r of byokSettled) {
-          if (r.ok) {
-            succeededCount += 1;
-            if (r.items.length > 0) { lists.push(r.items); allCandidates.push(...r.items); }
-          } else {
-            if (signal && signal.aborted) return;
-            degraded.add(r.pid);
-            console.warn('[touched.page] BYOK catalog provider failed (' + r.pid + '):', r.error);
-          }
-        }
-
-        if (failedDirectFree.length > 0) {
-          const fallbackPool = new Set(['bangumi', 'vndb', 'itunes', 'googlebooks']);
-          const fallbackEligible = failedDirectFree.filter((p) => fallbackPool.has(p));
-          failedDirectFree.filter((p) => !fallbackPool.has(p)).forEach((p) => degraded.add(p));
-          if (edgeUrl && fallbackEligible.length > 0) {
-            try {
-              const fbData = await requestEdgeCatalogProviders(edgeUrl, query, media || 'all', locale, fallbackEligible, signal, true, authEl);
-              if (typeof isCurrent === 'function' && !isCurrent()) return;
-              if (fbData) {
-                if (Array.isArray(fbData.candidates) && fbData.candidates.length > 0) {
-                  succeededCount += 1;
-                  lists.push(fbData.candidates);
-                  allCandidates.push(...fbData.candidates);
-                } else if (Array.isArray(fbData.degradedProviders) && fbData.degradedProviders.length < fallbackEligible.length) {
-                  succeededCount += 1;
-                }
-                if (Array.isArray(fbData.degradedProviders)) fbData.degradedProviders.forEach((p) => degraded.add(p));
-              }
-            } catch (error) {
-              if (error && error.name === 'AbortError') return;
-              fallbackEligible.forEach((p) => degraded.add(p));
-              console.warn('[touched.page] Edge catalog fallback failed:', error);
-            }
-          } else {
-            fallbackEligible.forEach((p) => degraded.add(p));
-          }
-        }
-
-        if (allCandidates.length > 0) {
-          await fetchCatalogOverlayClient(allCandidates, signal);
-          if (typeof isCurrent === 'function' && !isCurrent()) return;
-        }
-
-        if (loadingEl) loadingEl.hidden = true;
-
-        const filtered = mergeAndInterleaveCatalogCandidates(lists, {
-          hideNsfw: isClientNsfwHidden(),
-          localIds: collectVisibleLocalWorkIds(localResultsEl),
-        });
-
-        if (noteEl && degraded.size > 0) {
-          noteEl.textContent = TP_CATALOG_STR.partialDegraded;
-          noteEl.hidden = false;
-        }
-        if (!filtered.length) {
-          if (statusEl) {
-            statusEl.textContent =
-              succeededCount === 0 && (edgeFailed || degraded.size > 0)
-                ? TP_CATALOG_STR.externalFailed
-                : TP_CATALOG_STR.externalEmpty;
-            statusEl.hidden = false;
-          }
-          return;
-        }
-        if (resultsEl) {
-          resultsEl.innerHTML = renderCatalogCandidateRowsHtml(filtered, variant);
-          renderCatalogSourceChipsFromRows(chipsEl, resultsEl);
-        }
-      } catch (error) {
-        if (error && error.name === 'AbortError') return;
-        if (typeof isCurrent === 'function' && !isCurrent()) return;
-        console.warn('[touched.page] External catalog search failed:', error);
-        if (loadingEl) loadingEl.hidden = true;
-        if (statusEl) { statusEl.textContent = TP_CATALOG_STR.externalFailed; statusEl.hidden = false; }
-      } finally {
-        if (typeof isCurrent !== 'function' || isCurrent()) setCatalogTriggerLoading(triggerBtn, false);
-      }
-    };
+${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtractScript()}${renderCatalogExternalSearchScript()}
 
     const syncWsUrl = (q, media) => {
       try {
@@ -334,6 +173,10 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
             const data = await res.json().catch((error) => { console.warn('[touched.page] Catalog materialize JSON parse fallback:', error); return null; });
             if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || TP_CATALOG_STR.materializeFailed);
             const createdId = data.publicId || data.workId || (data.work && data.work.id) || '';
+            candidate.inLibrary = true;
+            if (createdId) candidate.existingPublicId = createdId;
+            const matKey = String(candidate.namespace || '').trim().toLowerCase() + ':' + String(candidate.externalId || '').trim();
+            if (matKey !== ':') tpCatalogMaterialized.set(matKey, { existingPublicId: createdId, inLibrary: true });
             const targetHref = data.canonicalPath || (createdId ? ('/works/' + encodeURIComponent(createdId)) : (data.redirectUrl || '/works/search'));
             const wrap = document.createElement('div');
             wrap.className = 'tp-ws-action';
@@ -476,6 +319,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
     });
     const initWorksSearchMount = () => {
       clearTimeout(tpWsLocalTimer); tpWsLocalAbort = null; tpWsExternalAbort = null;
+      tpCatalogMaterialized.clear();
       closeWsLinkPopover(false);
       const root = document.querySelector('[data-works-search-page]');
       if (!root) { tpWsLocalWorks = []; return; }

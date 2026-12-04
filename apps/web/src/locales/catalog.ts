@@ -71,6 +71,7 @@ const catalogZhCN = {
   'catalog.urlExtractUnavailable': '当前实例未配置边缘解析服务，请手动新建。',
   'catalog.urlExtractManualBtn': '带链接手动新建',
   'catalog.personalLinkTag': '仅自己可见',
+  'catalog.sourceQidian': '起点',
 } as const;
 
 export type CatalogMessageKey = keyof typeof catalogZhCN;
@@ -151,6 +152,7 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractUnavailable': '目前實例未設定邊緣解析服務，請手動新建。',
     'catalog.urlExtractManualBtn': '帶連結手動新建',
     'catalog.personalLinkTag': '僅自己可見',
+    'catalog.sourceQidian': '起點',
   },
   ja: {
     'catalog.mediaAll': 'すべて',
@@ -225,6 +227,7 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractUnavailable': 'エッジ抽出サービスが未設定のため、手動で作成してください。',
     'catalog.urlExtractManualBtn': 'URL付きで手動作成',
     'catalog.personalLinkTag': '自分のみ表示',
+    'catalog.sourceQidian': 'Qidian',
   },
   ko: {
     'catalog.mediaAll': '전체',
@@ -299,6 +302,7 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractUnavailable': '엣지 추출 서비스가 설정되지 않아 직접 추가해야 합니다.',
     'catalog.urlExtractManualBtn': 'URL 포함 직접 추가',
     'catalog.personalLinkTag': '나만 보기',
+    'catalog.sourceQidian': 'Qidian',
   },
   en: {
     'catalog.mediaAll': 'All',
@@ -373,5 +377,6 @@ export const CATALOG_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'en', Ca
     'catalog.urlExtractUnavailable': 'Edge extraction is not configured on this instance. Add manually instead.',
     'catalog.urlExtractManualBtn': 'Add manually with URL',
     'catalog.personalLinkTag': 'Personal link',
+    'catalog.sourceQidian': 'Qidian',
   },
 };

@@ -5,17 +5,20 @@ const COMPACT_SOURCE_META: Record<string, { name: string; badge: unknown }> = {}
 for (const def of VERIFIED_SOURCE_REGISTRY) {
   const entry = { name: def.displayName, badge: def.badge };
   COMPACT_SOURCE_META[def.namespace.toLowerCase()] = entry;
-  for (const alias of def.aliases ?? []) {
-    const key = alias.toLowerCase();
-    if (!COMPACT_SOURCE_META[key]) COMPACT_SOURCE_META[key] = entry;
-  }
+  for (const alias of def.aliases ?? []) COMPACT_SOURCE_META[alias.toLowerCase()] ??= entry;
 }
 const SOURCE_META_JSON = JSON.stringify(COMPACT_SOURCE_META).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
 export function renderCatalogClientProvidersScript(): string {
-  return `    const TP_CLIENT_DIRECT_TIMEOUT_MS = 2500;
+  return `    const TP_CLIENT_DIRECT_TIMEOUT_MS = 4500;
     const TP_CLIENT_BYOK_TIMEOUT_MS = 4500;
     const TP_CATALOG_SOURCE_META = ${SOURCE_META_JSON};
+    const resolveCatalogSourceName = (ns, fallbackName) => {
+      const k = String(ns || '').trim().toLowerCase();
+      if (k === 'qidian' && typeof TP_CATALOG_STR === 'object' && TP_CATALOG_STR.sourceQidian) return TP_CATALOG_STR.sourceQidian;
+      const loc = typeof TP_CATALOG_SOURCE_NAMES === 'object' && TP_CATALOG_SOURCE_NAMES ? TP_CATALOG_SOURCE_NAMES[k] : '';
+      return loc || fallbackName || TP_CATALOG_SOURCE_META[k]?.name || k;
+    };
 
     const normalizeClientHttps = (raw) => {
       if (typeof raw !== 'string') return '';
@@ -33,18 +36,13 @@ export function renderCatalogClientProvidersScript(): string {
     };
 
     const extractClientYear = (raw) => {
-      if (typeof raw === 'number') {
-        const y = Math.trunc(raw);
-        return y >= 1800 && y <= 2200 ? y : undefined;
-      }
+      if (typeof raw === 'number') { const y = Math.trunc(raw); return y >= 1800 && y <= 2200 ? y : undefined; }
       const m = /\\b(1[89]\\d{2}|20\\d{2}|21\\d{2})\\b/.exec(String(raw || ''));
-      if (!m) return undefined;
-      const y = Number(m[1]);
+      const y = m ? Number(m[1]) : 0;
       return y >= 1800 && y <= 2200 ? y : undefined;
     };
 
-    const isClientNsfwHidden = () =>
-      (document.documentElement.getAttribute('data-nsfw-mode') || '').trim().toLowerCase() === 'hide';
+    const isClientNsfwHidden = () => (document.documentElement.getAttribute('data-nsfw-mode') || '').trim().toLowerCase() === 'hide';
     const isCatalogCandidateNsfw = (candidate) => Boolean(candidate.isNsfw || candidate.overlayIsNsfw);
     const markCatalogCandidateNsfw = (candidate) => {
       // WorkDB/dedup flags affect presentation, not the provider value covered by the signature.
@@ -53,9 +51,7 @@ export function renderCatalogClientProvidersScript(): string {
     };
 
     const fetchProviderJsonDirect = async (url, init, timeoutMs, outerSignal) => {
-      if (outerSignal && outerSignal.aborted) {
-        const abErr = new Error('Aborted'); abErr.name = 'AbortError'; throw abErr;
-      }
+      if (outerSignal?.aborted) { const abErr = new Error('Aborted'); abErr.name = 'AbortError'; throw abErr; }
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       let timedOut = false;
       const onOuterAbort = () => { if (ctrl) ctrl.abort(); };
@@ -66,9 +62,7 @@ export function renderCatalogClientProvidersScript(): string {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return await res.json();
       } catch (error) {
-        if (timedOut) {
-          const tErr = new Error('Timeout'); tErr.name = 'TimeoutError'; throw tErr;
-        }
+        if (timedOut) { const tErr = new Error('Timeout'); tErr.name = 'TimeoutError'; throw tErr; }
         throw error;
       } finally {
         clearTimeout(timer);
@@ -366,8 +360,17 @@ export function renderCatalogClientProvidersScript(): string {
     };
 
 ${renderCatalogClientExtraProvidersScript()}
-    const planClientCatalogProviders = (media, byok) => {
+    const planClientCatalogProviders = (media, byok, query) => {
       const m = media || 'all';
+      const q = String(query || '');
+      const hasHangul = /[\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F]/.test(q);
+      const hasHan = /[\\u4E00-\\u9FFF\\u3400-\\u4DBF]/.test(q);
+      const hasKana = /[\\u3040-\\u30FF\\uFF66-\\uFF9F]/.test(q);
+      const cjkBookProviders = Array.from(new Set([
+        ...(hasHangul ? ['novelpia', 'naverseries'] : []),
+        ...(hasHan ? ['weread', 'qidian'] : []),
+        ...(hasKana ? ['bookwalker'] : []),
+      ]));
       const hasTmdb = Boolean(byok && byok.tmdbToken);
       const hasOmdb = Boolean(byok && byok.omdbKey);
       const byokList = [];
@@ -375,13 +378,13 @@ ${renderCatalogClientExtraProvidersScript()}
       if ((m === 'all' || m === 'film') && hasOmdb) byokList.push('omdb');
       if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: ['gog'] };
       if (m === 'film') return { directFree: ['bangumi', 'anilist'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'], keylessEdgeProviders: ['imdb'] };
-      if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['ranobedb', 'openlibrary'] };
+      if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist'], directByok: [], edgeProviders: [], keylessEdgeProviders: [...cjkBookProviders, 'ranobedb', 'openlibrary'] };
       if (m === 'audio') return { directFree: ['itunes', 'applepodcasts', 'bangumi'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['musicbrainz'] };
       return {
         directFree: ['bangumi', 'vndb', 'itunes', 'applepodcasts', 'googlebooks', 'anilist'],
         directByok: byokList,
         edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'],
-        keylessEdgeProviders: ['ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz'],
+        keylessEdgeProviders: [...cjkBookProviders, 'ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz'],
       };
     };
 
@@ -418,11 +421,13 @@ ${renderCatalogClientExtraProvidersScript()}
             continue;
           }
           const meta = TP_CATALOG_SOURCE_META[ns];
+          const mat = typeof tpCatalogMaterialized === 'object' && tpCatalogMaterialized ? tpCatalogMaterialized.get(key) : null;
           const item = {
             ...raw,
             namespace: ns,
             externalId: extId,
-            sourceName: raw.sourceName || meta?.name || ns,
+            ...(mat ? { inLibrary: true, ...(mat.existingPublicId ? { existingPublicId: mat.existingPublicId } : {}) } : {}),
+            sourceName: resolveCatalogSourceName(ns, raw.sourceName),
             badge: raw.badge || meta?.badge,
           };
           byKey.set(key, item);
@@ -449,8 +454,7 @@ ${renderCatalogClientExtraProvidersScript()}
     };
 
     const fetchCatalogOverlayClient = async (candidates, outerSignal) => {
-      const keys = [];
-      const seen = new Set();
+      const keys = [], seen = new Set();
       for (const c of candidates || []) {
         if (!c || !c.namespace || !c.externalId || c.existingWorkId || c.existingPublicId) continue;
         const key = String(c.namespace).trim().toLowerCase() + ':' + String(c.externalId).trim();
@@ -467,21 +471,17 @@ ${renderCatalogClientExtraProvidersScript()}
         });
         if (!res.ok) return;
         const data = await res.json().catch((error) => { console.warn('[touched.page] Catalog overlay JSON parse fallback:', error); return null; });
-        const overlay = data && data.overlay && typeof data.overlay === 'object' ? data.overlay : null;
+        const overlay = data?.overlay && typeof data.overlay === 'object' ? data.overlay : null;
         if (!overlay) return;
         for (const c of candidates) {
-          const key = String(c.namespace || '').trim().toLowerCase() + ':' + String(c.externalId || '').trim();
-          const hit = overlay[key];
+          const hit = overlay[String(c.namespace || '').trim().toLowerCase() + ':' + String(c.externalId || '').trim()];
           if (!hit) continue;
-          c.existingWorkId = hit.existingWorkId;
-          c.existingPublicId = hit.existingPublicId;
+          c.existingWorkId = hit.existingWorkId; c.existingPublicId = hit.existingPublicId;
           c.inLibrary = Boolean(hit.inLibrary);
           if (hit.isNsfw) markCatalogCandidateNsfw(c);
         }
       } catch (error) {
-        if (!error || error.name !== 'AbortError') {
-          console.warn('[touched.page] Catalog overlay request skipped:', error);
-        }
+        if (!error || error.name !== 'AbortError') console.warn('[touched.page] Catalog overlay request skipped:', error);
       }
     };
 `;

@@ -26,6 +26,19 @@ export function renderCatalogRenderHelpersScript(): string {
       });
       return ids;
     };
+    const safeCatalogSourceHref = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s || s.length > 2048 || /[\\s\\u0000-\\u001f\\u007f]/.test(s) || !/^https?:\\/\\//i.test(s)) return '';
+      try {
+        const u = new URL(s);
+        if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !u.hostname) return '';
+        if (u.username || u.password) return '';
+        return u.href;
+      } catch (error) {
+        console.warn('[touched.page] Catalog source href skipped:', error);
+        return '';
+      }
+    };
     const renderCatalogSourceChipsFromRows = (chipsEl, extEl) => {
       if (!chipsEl || !extEl) return;
       const seen = new Map();
@@ -33,9 +46,10 @@ export function renderCatalogRenderHelpersScript(): string {
         const ns = (row.getAttribute('data-catalog-namespace') || '').trim().toLowerCase();
         if (!ns || seen.has(ns)) return;
         const meta = TP_CATALOG_SOURCE_META[ns];
+        const rowSourceName = row.getAttribute('data-catalog-source-name');
         seen.set(ns, {
           ns,
-          name: row.getAttribute('data-catalog-source-name') || meta?.name || ns,
+          name: (typeof resolveCatalogSourceName === 'function' ? resolveCatalogSourceName(ns, rowSourceName) : (rowSourceName || meta?.name || ns)),
           badge: meta?.badge || null,
         });
       });
@@ -282,7 +296,7 @@ export function renderCatalogRenderHelpersScript(): string {
         const ns = String(c.namespace || '').trim().toLowerCase();
         const isPersonalSource = c.sourceVerified === false || ns === 'web' || ns === 'podcast_rss';
         const sourceMeta = TP_CATALOG_SOURCE_META[ns];
-        const sourceName = String(c.sourceName || sourceMeta?.name || ns || '').trim();
+        const sourceName = String((typeof resolveCatalogSourceName === 'function' ? resolveCatalogSourceName(ns, c.sourceName) : (c.sourceName || sourceMeta?.name || ns)) || '').trim();
         const badgeHtml = '<span class="tp-catalog-source-badge" aria-hidden="true">' + renderSourceBadgeSvgClient(c.badge || sourceMeta?.badge || null) + '</span>';
         const personalTagHtml = isPersonalSource ? '<span class="tp-catalog-personal-tag">' + escapeClientHtml(TP_CATALOG_STR.personalLinkTag) + '</span>' : '';
         const subKey = String(c.subtype || '').trim().toLowerCase();
@@ -290,7 +304,18 @@ export function renderCatalogRenderHelpersScript(): string {
           || TP_CATALOG_MEDIA_LABELS[c.mediaType] || TP_CATALOG_MEDIA_LABELS[c.category]
           || (subKey ? subKey.replace(/_/g, ' ') : '') || c.mediaType || '';
         const isSquareArtwork = c.mediaType === 'audio' || c.category === 'audio';
-        const subParts = [sourceName, String(c.creator || c.creatorText || '').trim(), Number(c.releaseYear) > 0 ? String(c.releaseYear) : '', mediaText].filter(Boolean);
+        const restParts = [String(c.creator || c.creatorText || '').trim(), Number(c.releaseYear) > 0 ? String(c.releaseYear) : '', mediaText].filter(Boolean);
+        const sourceHref = safeCatalogSourceHref(c.sourceUrl || c.canonicalUrl || '');
+        let subLineHtml = '';
+        if (sourceHref && sourceName) {
+          subLineHtml = '<a href="' + escapeClientHtml(sourceHref) + '" target="_blank" rel="noopener noreferrer" class="tp-catalog-source-link" data-catalog-source-link>'
+            + badgeHtml + '<span class="tp-catalog-source-link-name">' + escapeClientHtml(sourceName) + '</span></a>'
+            + personalTagHtml
+            + (restParts.length ? '<span class="tp-catalog-sub-sep" aria-hidden="true">·</span><span class="tp-catalog-sub-text">' + escapeClientHtml(restParts.join(' · ')) + '</span>' : '');
+        } else {
+          const subParts = [sourceName, ...restParts].filter(Boolean);
+          subLineHtml = badgeHtml + personalTagHtml + (subParts.length ? '<span class="tp-catalog-sub-text">' + escapeClientHtml(subParts.join(' · ')) + '</span>' : '');
+        }
         const altTitle = c._fromUrlExtract ? pickDistinctAltTitle(c, title) : '';
         const altTitleHtml = altTitle ? '<div class="tp-catalog-alt-title">' + escapeClientHtml(altTitle) + '</div>' : '';
         const coverHtml = buildCatalogCoverWrapHtml({ wrapClass, imgClass, coverUrl: c.coverUrl || '', coverFallbackUrl: c.coverFallbackUrl || c.fallbackCoverUrl || '', isNsfw, isSquareArtwork, title, subLabel: mediaText, href: existingHref });
@@ -313,7 +338,7 @@ export function renderCatalogRenderHelpersScript(): string {
         return '<div class="tp-catalog-row" role="listitem" data-catalog-namespace="' + escapeClientHtml(ns) + '" data-catalog-source-name="' + escapeClientHtml(sourceName) + '"' + existingAttr + '>'
           + coverHtml + '<div class="tp-catalog-meta"><div class="tp-catalog-item-title-row">' + titleEl + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
           + altTitleHtml
-          + '<div class="tp-catalog-item-sub">' + badgeHtml + personalTagHtml + (subParts.length ? '<span class="tp-catalog-sub-text">' + escapeClientHtml(subParts.join(' · ')) + '</span>' : '') + '</div></div>'
+          + '<div class="tp-catalog-item-sub">' + subLineHtml + '</div></div>'
           + actionHtml + '</div>';
       }).join('');
     };

@@ -1,9 +1,15 @@
 import {
   aliases, asRecord, cover, creator, id, jsonPost, localeOf, providerJson, records,
   RESULTS_PER_PROVIDER, rows, searchUrl, text, year,
-  type Candidate, type KeylessProvider, type ProviderInput,
+  type Candidate, type KeylessProvider, type KeylessProviderEntry, type ProviderInput,
 } from './catalog.ts';
 import { decodeEntities } from './html-utils.ts';
+import { CJK_BOOK_PROVIDERS } from './providers-books-cjk.ts';
+
+export type { KeylessProviderEntry };
+
+const CJK_SCRIPT_RE = /[\u3040-\u30ff\uff66-\uff9f\p{Script=Han}\p{Script=Hangul}]/u;
+const GOG_STOPWORDS = new Set(['the', 'of', 'and', 'in', 'to', 'for', 'on', 'at', 'by', 'a', 'an']);
 
 const resultCap = String(RESULTS_PER_PROVIDER);
 const IMDB_QIDS = new Set(['movie', 'tvSeries', 'tvMiniSeries', 'tvMovie', 'tvSpecial', 'short']);
@@ -209,6 +215,13 @@ async function mal({ query, media, locale, signal }: ProviderInput): Promise<Can
 }
 
 async function gog({ query, signal }: ProviderInput): Promise<Candidate[]> {
+  const latinTokens = query.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [];
+  if (CJK_SCRIPT_RE.test(query) && latinTokens.length === 0) return [];
+  const filteredTokens = latinTokens.filter(tok => !GOG_STOPWORDS.has(tok));
+  const tokens = filteredTokens.length > 0 ? filteredTokens : latinTokens;
+  const normPhrase = query.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const minMatches = Math.max(1, Math.ceil(tokens.length * 0.6));
+
   const data = asRecord(await providerJson(searchUrl('https://catalog.gog.com/v1/catalog', {
     limit: resultCap, query: `like:${query}`, productType: 'in:game,pack',
   }), signal));
@@ -217,6 +230,10 @@ async function gog({ query, signal }: ProviderInput): Promise<Candidate[]> {
     const externalId = id(item.slug, /^[a-z0-9_-]+$/i);
     const title = text(item.title);
     if (!externalId || !title) return [];
+    const haystack = `${title} ${externalId.replace(/[_-]+/g, ' ')}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const matchesPhrase = Boolean(normPhrase && haystack.includes(normPhrase));
+    const matchedTokens = tokens.filter(tok => haystack.includes(tok)).length;
+    if (!matchesPhrase && (tokens.length === 0 || matchedTokens < minMatches)) return [];
     return [{
       namespace: 'gog', externalId, title, altTitles: aliases([[undefined, title]]),
       mediaType: 'game',
@@ -272,12 +289,6 @@ async function musicbrainz({ query, signal }: ProviderInput): Promise<Candidate[
   });
 }
 
-export interface KeylessProviderEntry {
-  media?: Candidate['mediaType'];
-  mediaTypes?: readonly Candidate['mediaType'][];
-  search: (input: ProviderInput) => Promise<Candidate[]>;
-}
-
 export const KEYLESS_PROVIDER_REGISTRY: Record<KeylessProvider, KeylessProviderEntry> = {
   ranobedb: { media: 'book', search: ranobedb },
   syosetsu: { media: 'book', search: syosetsu },
@@ -289,4 +300,5 @@ export const KEYLESS_PROVIDER_REGISTRY: Record<KeylessProvider, KeylessProviderE
   gog: { media: 'game', search: gog },
   applepodcasts: { media: 'audio', search: applepodcasts },
   musicbrainz: { media: 'audio', search: musicbrainz },
+  ...CJK_BOOK_PROVIDERS,
 };

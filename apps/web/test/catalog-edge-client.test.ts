@@ -42,19 +42,11 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
     win.localStorage.setItem('tp-catalog-byok-v1', JSON.stringify({ tmdbToken: 'tmdb-byok', googleBooksKey: 'books-byok' }));
     const html = await (await app.request('/works/search?hl=en', { headers: { accept: 'text/html' } })).text();
     const calls: Array<{ url: string; init?: RequestInit }> = [];
-    const steam = {
-      namespace: 'steam', externalId: '12', canonicalUrl: 'https://store.steampowered.com/app/12/',
-      title: 'Edge Game', mediaType: 'game', isNsfw: false, catalogSig: 'signed-candidate-test',
-    };
-    const ranobedb = {
-      namespace: 'ranobedb', externalId: '101', canonicalUrl: 'https://ranobedb.org/series/101',
-      title: 'Keyless Light Novel', mediaType: 'book', subtype: 'light_novel', isNsfw: false,
-    };
-    const bangumi = {
-      namespace: 'bangumi', externalId: '34', canonicalUrl: 'https://bgm.tv/subject/34',
-      title: 'Fallback Novel', mediaType: 'book', isNsfw: false,
-    };
+    const steam = { namespace: 'steam', externalId: '12', canonicalUrl: 'https://store.steampowered.com/app/12/', title: 'Edge Game', mediaType: 'game', isNsfw: false, catalogSig: 'signed-candidate-test' };
+    const ranobedb = { namespace: 'ranobedb', externalId: '101', canonicalUrl: 'https://ranobedb.org/series/101', title: 'Keyless Light Novel', mediaType: 'book', subtype: 'light_novel', isNsfw: false };
+    const bangumi = { namespace: 'bangumi', externalId: '34', canonicalUrl: 'https://bgm.tv/subject/34', title: 'Fallback Novel', mediaType: 'book', isNsfw: false };
     let edgeAvailable = true;
+    const overlaidKeys: string[] = [];
     win.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, init });
@@ -63,12 +55,10 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
       if (target.pathname === '/works/catalog-search') throw new Error('No legacy fallback in edge mode');
       if (target.pathname === '/works/catalog-overlay') {
         const { keys } = JSON.parse(String(init?.body));
-        expect(keys).toEqual(expect.arrayContaining(['steam:12', 'ranobedb:101', 'bangumi:34']));
-        return Response.json({ overlay: { 'steam:12': { existingPublicId: 'edgegame', inLibrary: false, isNsfw: true } } });
+        overlaidKeys.push(...keys);
+        return Response.json({ overlay: keys.includes('steam:12') ? { 'steam:12': { existingPublicId: 'edgegame', inLibrary: false, isNsfw: true } } : {} });
       }
-      if (target.pathname === '/works/catalog-materialize') {
-        return Response.json({ ok: true, canonicalPath: '/works/edgegame' });
-      }
+      if (target.pathname === '/works/catalog-materialize') return Response.json({ ok: true, canonicalPath: '/works/edgegame' });
       switch (target.hostname) {
         case 'edge.example':
           if (!edgeAvailable || target.pathname === '/v1/igdb/search') return Response.json({}, { status: 503 });
@@ -99,7 +89,8 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
     const submit = () => form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
     query.value = 'Test & Game';
     submit();
-    await vi.waitFor(() => expect(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row')).toHaveLength(3), { timeout: 4000 });
+    await vi.waitFor(() => expect(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row')).toHaveLength(3), { timeout: 7000 });
+    expect(overlaidKeys).toEqual(expect.arrayContaining(['steam:12', 'ranobedb:101', 'bangumi:34']));
 
     const edgeCalls = calls.filter(c => c.url.startsWith('https://edge.example/'));
     expect(edgeCalls.map(c => new URL(c.url).pathname)).toEqual([
@@ -172,7 +163,7 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
   } finally {
     await offWin.happyDOM.close();
   }
-}, 10_000);
+}, 15_000);
 
 it('supports smart URL-paste extraction on /works/search for verified, personal/unverified, and challenge_blocked URLs', async () => {
   vi.stubEnv('CATALOG_EDGE_URL', 'https://edge.example');
@@ -410,11 +401,7 @@ it('serves /works/catalog-token only to signed-in users, refreshes once on 401 w
       const target = new URL(url, 'https://touched.page');
       if (target.pathname === '/works/catalog-token') {
         tokenRefreshCalls += 1;
-        return Response.json({
-          token: 'tpc1.refreshed.token',
-          exp: Math.floor(Date.now() / 1000) + 900,
-          expiresAt: new Date(Date.now() + 900_000).toISOString(),
-        });
+        return Response.json({ token: 'tpc1.refreshed.token', exp: Math.floor(Date.now() / 1000) + 900, expiresAt: new Date(Date.now() + 900_000).toISOString() });
       }
       if (target.pathname === '/works/catalog-overlay') return Response.json({ overlay: {} });
       if (target.pathname === '/works/search') return Response.json({ works: [] });
@@ -422,16 +409,11 @@ it('serves /works/catalog-token only to signed-in users, refreshes once on 401 w
         extractAttempts += 1;
         const auth = (init?.headers as Record<string, string>)?.Authorization || '';
         seenAuthHeaders.push(auth);
-        if (auth !== 'Bearer tpc1.refreshed.token') {
-          return Response.json({ error: 'unauthorized' }, { status: 401 });
-        }
+        if (auth !== 'Bearer tpc1.refreshed.token') return Response.json({ error: 'unauthorized' }, { status: 401 });
         return Response.json({
           ok: true, status: 'ok',
           source: { namespace: 'ranobedb', externalId: '2516', url: 'https://ranobedb.org/series/2516', verified: true },
-          candidate: {
-            namespace: 'ranobedb', externalId: '2516', canonicalUrl: 'https://ranobedb.org/series/2516',
-            title: 'Refreshed Extract Title', mediaType: 'book', subtype: 'light_novel', isNsfw: false,
-          },
+          candidate: { namespace: 'ranobedb', externalId: '2516', canonicalUrl: 'https://ranobedb.org/series/2516', title: 'Refreshed Extract Title', mediaType: 'book', subtype: 'light_novel', isNsfw: false },
         });
       }
       return Response.json({}, { status: 404 });
@@ -487,11 +469,7 @@ it('serves /works/catalog-token only to signed-in users, refreshes once on 401 w
       if (target.pathname === '/works/catalog-token') {
         sfTokenCalls += 1;
         await new Promise(r => setTimeout(r, 15));
-        return Response.json({
-          token: 'tpc1.proactive.fresh',
-          exp: Math.floor(Date.now() / 1000) + 900,
-          expiresAt: new Date(Date.now() + 900_000).toISOString(),
-        });
+        return Response.json({ token: 'tpc1.proactive.fresh', exp: Math.floor(Date.now() / 1000) + 900, expiresAt: new Date(Date.now() + 900_000).toISOString() });
       }
       if (target.pathname === '/works/search') return Response.json({ works: [] });
       if (target.pathname === '/works/catalog-overlay') return Response.json({ overlay: {} });

@@ -79,6 +79,9 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         howlongtobeat: t('source.howlongtobeat'), taptap: t('source.taptap'), igdb: t('source.igdb'),
         qidian: t('source.qidian'), tmdb: t('source.tmdb'), bilibili: t('source.bilibili'),
         weread: t('source.weread'), rym: t('source.rym'), musicbrainz: t('source.musicbrainz'),
+        naverseries: t('source.naverseries'), novelpia: t('source.novelpia'), bookwalker: t('source.bookwalker'),
+        ranobedb: t('source.ranobedb'), openlibrary: t('source.openlibrary'), syosetsu: t('source.syosetsu'),
+        gog: t('source.gog'), anilist: t('source.anilist'), applepodcasts: t('source.applepodcasts'),
       },
       wave2: {
         addToLibBtn: t('wave2.addToLibBtn'),
@@ -211,7 +214,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         linkMatchedGroup: t('catalog.linkMatchedGroup'), linkCurrentResultsGroup: t('catalog.linkCurrentResultsGroup'), linkOtherCurrentGroup: t('catalog.linkOtherCurrentGroup'), linkSearchPrompt: t('catalog.linkSearchPrompt'), manualCreateHint: t('catalog.manualCreateHint'),
         searchInputPlaceholder: t('catalog.searchInputPlaceholder'), urlExtractSectionTitle: t('catalog.urlExtractSectionTitle'), urlExtracting: t('catalog.urlExtracting'), urlExtractBlocked: t('catalog.urlExtractBlocked'),
         urlExtractFailed: t('catalog.urlExtractFailed'), urlExtractUnavailable: t('catalog.urlExtractUnavailable'), urlExtractManualBtn: t('catalog.urlExtractManualBtn'), personalLinkTag: t('catalog.personalLinkTag'),
-        guestExternalHint: t('catalog.guestExternalHint'), guestUrlExtractHint: t('catalog.guestUrlExtractHint'),
+        guestExternalHint: t('catalog.guestExternalHint'), guestUrlExtractHint: t('catalog.guestUrlExtractHint'), sourceQidian: t('catalog.sourceQidian'),
       },
     },
   };

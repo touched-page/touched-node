@@ -28,28 +28,23 @@ import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { filterPublicSourceRefs, getVerifiedSourceDisplayName, renderSourcePillHtml as renderVerifiedSourcePillHtml } from '../utils/verified-sources.js';
 import { buildTierHoverAttrs } from '../utils/tier-hover.js';
 
+const SOURCE_LOCALE_KEY_MAP = {
+  steam: 'source.steam', douban: 'source.douban', bangumi: 'source.bangumi', vndb: 'source.vndb',
+  erogamescape: 'source.erogamescape', goodreads: 'source.goodreads', letterboxd: 'source.letterboxd',
+  mal: 'source.mal', howlongtobeat: 'source.howlongtobeat', taptap: 'source.taptap', igdb: 'source.igdb',
+  imdb: 'source.imdb', qidian: 'source.qidian', tmdb: 'source.tmdb', bilibili: 'source.bilibili',
+  weread: 'source.weread', rym: 'source.rym', musicbrainz: 'source.musicbrainz',
+  naverseries: 'source.naverseries', novelpia: 'source.novelpia', bookwalker: 'source.bookwalker',
+  ranobedb: 'source.ranobedb', openlibrary: 'source.openlibrary', syosetsu: 'source.syosetsu',
+  gog: 'source.gog', anilist: 'source.anilist', applepodcasts: 'source.applepodcasts',
+} as const;
+
 export function getSourcePlatformName(ns: string, rawUrl?: string): string | undefined {
-  switch ((ns || '').toLowerCase()) {
-    case 'steam': return t('source.steam');
-    case 'douban': return t('source.douban');
-    case 'bangumi': return t('source.bangumi');
-    case 'vndb': return t('source.vndb');
-    case 'erogamescape': return t('source.erogamescape');
-    case 'goodreads': return t('source.goodreads');
-    case 'letterboxd': return t('source.letterboxd');
-    case 'mal': return t('source.mal');
-    case 'howlongtobeat': return t('source.howlongtobeat');
-    case 'taptap': return t('source.taptap');
-    case 'igdb': return t('source.igdb');
-    case 'imdb': return t('source.imdb');
-    case 'qidian': return t('source.qidian');
-    case 'tmdb': return t('source.tmdb');
-    case 'bilibili': return t('source.bilibili');
-    case 'weread': return t('source.weread');
-    case 'rym': return t('source.rym');
-    case 'musicbrainz': return t('source.musicbrainz');
-    default: return getVerifiedSourceDisplayName(ns, rawUrl);
+  const key = (ns || '').toLowerCase();
+  if (Object.hasOwn(SOURCE_LOCALE_KEY_MAP, key)) {
+    return t(SOURCE_LOCALE_KEY_MAP[key as keyof typeof SOURCE_LOCALE_KEY_MAP]);
   }
+  return getVerifiedSourceDisplayName(ns, rawUrl);
 }
 
 export function renderSourcePillHtml(

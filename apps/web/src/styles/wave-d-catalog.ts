@@ -100,6 +100,18 @@ export const WAVE_D_CATALOG_CSS = `
   }
   .tp-catalog-source-badge, .tp-catalog-badge-strip { display: inline-flex; align-items: center; gap: 0.24rem; flex-shrink: 0; margin-top: 0.08rem; }
   .tp-catalog-source-badge svg, .tp-catalog-badge-strip svg { width: 18px; height: 18px; border-radius: 50%; display: block; flex-shrink: 0; }
+  .tp-catalog-source-link {
+    display: inline-flex; align-items: center; gap: 0.34rem; flex-shrink: 0;
+    color: inherit; text-decoration: none; line-height: 1.42; transition: color 0.14s ease;
+  }
+  .tp-catalog-source-link .tp-catalog-source-badge { margin-top: 0; }
+  .tp-catalog-source-link:hover, .tp-catalog-source-link:focus-visible { color: var(--tp-accent); outline: none; }
+  .tp-catalog-source-link:hover .tp-catalog-source-link-name,
+  .tp-catalog-source-link:focus-visible .tp-catalog-source-link-name { text-decoration: underline; text-underline-offset: 2px; }
+  .tp-catalog-source-link:focus-visible { border-radius: 4px; outline: 2px solid var(--tp-accent); outline-offset: 2px; }
+  html[data-theme="light"] .tp-catalog-source-link:hover,
+  html[data-theme="light"] .tp-catalog-source-link:focus-visible { color: var(--tp-accent); }
+  .tp-catalog-sub-sep { flex-shrink: 0; color: var(--tp-ink-muted); user-select: none; }
   .tp-catalog-personal-tag {
     display: inline-flex; align-items: center; flex-shrink: 0; height: 18px; padding: 0 0.44rem; border-radius: 999px;
     border: 1px solid var(--tp-border); background: var(--tp-bg-inset); color: var(--tp-ink-muted);

@@ -25,9 +25,31 @@ const ROUTES: ReadonlyMap<string, Route> = new Map([
   ['/v1/gog/search', 'gog'],
   ['/v1/applepodcasts/search', 'applepodcasts'],
   ['/v1/musicbrainz/search', 'musicbrainz'],
+  ['/v1/weread/search', 'weread'],
+  ['/v1/qidian/search', 'qidian'],
+  ['/v1/naverseries/search', 'naverseries'],
+  ['/v1/novelpia/search', 'novelpia'],
+  ['/v1/bookwalker/search', 'bookwalker'],
   ['/v1/keyless/search', 'keyless'],
   ['/v1/extract', 'extract'],
 ]);
+
+const NON_CJK_KEYLESS_PROVIDERS: readonly KeylessProvider[] = [
+  'ranobedb', 'syosetsu', 'openlibrary', 'mangaupdates', 'anilist',
+  'imdb', 'mal', 'gog', 'applepodcasts', 'musicbrainz',
+];
+
+function defaultKeylessProviders(query: string): readonly KeylessProvider[] {
+  const hasHangul = /\p{Script=Hangul}/u.test(query);
+  const hasHan = /\p{Script=Han}/u.test(query);
+  const hasKana = /[\u3040-\u30ff\uff66-\uff9f]/u.test(query);
+  if (!hasHangul && !hasHan && !hasKana) return NON_CJK_KEYLESS_PROVIDERS;
+  const extra: KeylessProvider[] = [];
+  if (hasHan) extra.push('weread', 'qidian');
+  if (hasHangul) extra.push('naverseries', 'novelpia');
+  if (hasKana) extra.push('bookwalker');
+  return [...NON_CJK_KEYLESS_PROVIDERS, ...extra];
+}
 
 const CACHE_CONTROL = 'public, max-age=86400';
 const DEFAULT_ORIGIN = 'https://touched.page';
@@ -92,7 +114,12 @@ function parseQuery(url: URL, route: SearchRoute): Query | undefined {
   const rawProvider = params.get('provider');
   if (rawProviders !== null && rawProvider !== null) return;
   const selection = rawProviders ?? rawProvider;
-  if (selection === null) return { query, media, locale, limit, providers: pool };
+  if (selection === null) {
+    return {
+      query, media, locale, limit,
+      providers: route === 'fallback' ? FALLBACK_PROVIDERS : defaultKeylessProviders(query),
+    };
+  }
   const providers = selection.split(',').map(value => value.trim());
   if (providers.some(value => !(pool as readonly string[]).includes(value))) return;
   return { query, media, locale, limit, providers: [...new Set(providers)] as Provider[] };
@@ -106,7 +133,7 @@ function providerEnabled(provider: Provider, env: Env): boolean {
 
 async function fetchCandidates(origin: string, provider: Provider, query: Query, env: Env, ctx: ExecutionContext) {
   // Dedicated versioned key uses only normalized public fields; never clone incoming headers.
-  const key = new URL('/__catalog-cache/v1/' + provider, origin);
+  const key = new URL('/__catalog-cache/v2/' + provider, origin);
   key.search = new URLSearchParams({ q: query.query, locale: query.locale, media: query.media }).toString();
   const cache = (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)?.default;
   if (cache) {
@@ -118,7 +145,7 @@ async function fetchCandidates(origin: string, provider: Provider, query: Query,
     }
   }
   const candidates = (await getProviderEntry(provider).search({
-    query: query.query, media: query.media, locale: query.locale, env, signal: AbortSignal.timeout(6000),
+    query: query.query, media: query.media, locale: query.locale, env, signal: AbortSignal.timeout(7500),
   })).slice(0, RESULTS_PER_PROVIDER);
   if (cache) {
     const entry = Response.json(candidates, { headers: { 'Cache-Control': CACHE_CONTROL } });

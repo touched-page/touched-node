@@ -195,6 +195,15 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
       weread: t('source.weread'),
       rym: t('source.rym'),
       musicbrainz: t('source.musicbrainz'),
+      naverseries: t('source.naverseries'),
+      novelpia: t('source.novelpia'),
+      bookwalker: t('source.bookwalker'),
+      ranobedb: t('source.ranobedb'),
+      openlibrary: t('source.openlibrary'),
+      syosetsu: t('source.syosetsu'),
+      gog: t('source.gog'),
+      anilist: t('source.anilist'),
+      applepodcasts: t('source.applepodcasts'),
     };
     const previewNsfwVeil = buildNsfwCoverPresentation(true, {
       compact: true,

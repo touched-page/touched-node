@@ -31,7 +31,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
   }
   .pn-sidebar-searchrow {
     position: relative; width: 100%; box-sizing: border-box; display: flex; align-items: center;
-    gap: 0.38rem; padding: 0;
+    gap: 0.375rem; padding: 0;
   }
   .pn-new-topic-bar {
     display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.45rem;
@@ -241,7 +241,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
   html[data-theme="light"] .pn-filter-trigger:not(.is-active) {
-    background: rgba(238, 241, 246, 0.78);
+    background: rgba(238, 241, 246, 0.78); border-color: rgba(15, 23, 42, 0.14);
   }
   .pn-filter-trigger:not(.is-active):hover {
     border-color: rgba(96, 165, 250, 0.45); background: rgba(59, 130, 246, 0.14); color: var(--tp-ink);
@@ -252,7 +252,7 @@ export const WORKBENCH_SIDEBAR_CSS = `
   .pn-filter-trigger.is-active,
   html[data-theme="light"] .pn-filter-trigger.is-active {
     background: linear-gradient(135deg, #3B82F6, #2563EB); border-color: #60A5FA; color: #FFFFFF;
-    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.45);
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   .pn-filter-trigger.is-active:hover,
   html[data-theme="light"] .pn-filter-trigger.is-active:hover {

@@ -86,7 +86,9 @@ export interface ClientScriptConfig {
     sourceNames: Record<
       'steam' | 'douban' | 'bangumi' | 'vndb' | 'erogamescape' | 'goodreads' | 'imdb' |
       'letterboxd' | 'mal' | 'howlongtobeat' | 'taptap' | 'igdb' |
-      'qidian' | 'tmdb' | 'bilibili' | 'weread' | 'rym' | 'musicbrainz', string
+      'qidian' | 'tmdb' | 'bilibili' | 'weread' | 'rym' | 'musicbrainz' |
+      'naverseries' | 'novelpia' | 'bookwalker' | 'ranobedb' | 'openlibrary' |
+      'syosetsu' | 'gog' | 'anilist' | 'applepodcasts', string
     >;
     wave2: {
       addToLibBtn: string;
@@ -247,6 +249,7 @@ export interface ClientScriptConfig {
       personalLinkTag?: string;
       guestExternalHint?: string;
       guestUrlExtractHint?: string;
+      sourceQidian?: string;
     };
   };
 }
