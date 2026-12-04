@@ -51,6 +51,9 @@ importers:
       '@touched/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
+      '@touched/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@touched/web':
         specifier: workspace:*
         version: link:../web
@@ -81,6 +84,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: ^3.33.0
         version: 3.35.1
+      '@touched/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@touched/widgets':
         specifier: workspace:*
         version: link:../../packages/widgets
@@ -137,6 +143,8 @@ importers:
       vitest:
         specifier: ^3.0.8
         version: 3.2.7(@types/node@22.20.7)(happy-dom@17.6.3)(tsx@4.23.15)
+
+  packages/shared: {}
 
   packages/widgets:
     devDependencies:

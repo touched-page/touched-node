@@ -1,3 +1,4 @@
+import { ADULT_SOURCE_NAMESPACES } from '@touched/shared';
 import {
   EXTERNAL_NODE_CACHE_TTL_MS,
   EXTERNAL_NODE_FETCH_TIMEOUT_MS,
@@ -19,7 +20,7 @@ export function renderExternalNodesRuntimeScript(): string {
       const TIMEOUT_MS = ${EXTERNAL_NODE_FETCH_TIMEOUT_MS};
       const PROTOCOL_V1 = ${JSON.stringify(TOUCHED_PROTOCOL_V1)};
       const FOLLOWING_V1 = ${JSON.stringify(TOUCHED_FOLLOWING_V1)};
-      const ADULT_NS = new Set(['erogamescape', 'fanza', 'getchu', 'dlsite']);
+      const ADULT_NS = new Set(${JSON.stringify(ADULT_SOURCE_NAMESPACES)});
       const RAW_ENUMS = new Set(['wish','doing','done','on_hold','dropped','plan_to_watch','completed','watching','playing','reading']);
       const asObj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
       const cleanStr = (v, max) => {

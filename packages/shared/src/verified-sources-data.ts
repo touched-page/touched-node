@@ -1,4 +1,4 @@
-import type { DeclarativeRuleBadge } from '../site-rules/index.js';
+import type { DeclarativeRuleBadge } from './badge-schema.ts';
 
 export interface VerifiedSourceDefinition {
   namespace: string;
@@ -7,32 +7,6 @@ export interface VerifiedSourceDefinition {
   hosts: readonly string[];
   badge: DeclarativeRuleBadge;
 }
-
-export const STARTER_EXTRA_HOSTS: Record<string, readonly string[]> = {
-  qidian: ['qidian.com', 'www.qidian.com', 'm.qidian.com', 'read.qidian.com'],
-  bilibili: ['m.bilibili.com'],
-  weread: ['weread.qq.com'],
-};
-
-export const STARTER_DISPLAY_NAMES: Record<string, string> = {
-  letterboxd: 'Letterboxd',
-  mal: 'MyAnimeList',
-  goodreads: 'Goodreads',
-  howlongtobeat: 'HowLongToBeat',
-  taptap: 'TapTap',
-  igdb: 'IGDB',
-  qidian: 'Qidian',
-  tmdb: 'TMDB',
-  bilibili: 'Bilibili',
-  weread: 'WeRead',
-  rym: 'RateYourMusic',
-  musicbrainz: 'MusicBrainz',
-};
-
-export const STARTER_ALIASES: Record<string, readonly string[]> = {
-  mal: ['myanimelist'],
-  rym: ['rateyourmusic'],
-};
 
 const def = (
   namespace: string,
@@ -43,7 +17,12 @@ const def = (
 ): VerifiedSourceDefinition =>
   aliases ? { namespace, aliases, displayName, hosts, badge } : { namespace, displayName, hosts, badge };
 
-export const CURATED_VERIFIED_SOURCES: readonly VerifiedSourceDefinition[] = [
+/**
+ * Canonical 84 authoritative verified media catalog & store sources (216 host patterns).
+ * Combines the 72 curated authoritative catalog sources and the 12 official starter pack sites.
+ */
+export const AUTHORITATIVE_VERIFIED_SOURCES: readonly VerifiedSourceDefinition[] = [
+  // Curated authoritative catalog & store domains (72)
   def('steam', 'Steam', ['store.steampowered.com', 'steamcommunity.com', 'steampowered.com'], { label: 'ST', bg: '#132E53', fg: '#FFFFFF', icon: 'steam' }),
   def('douban', 'Douban', ['douban.com', 'www.douban.com', 'book.douban.com', 'movie.douban.com', 'music.douban.com', 'm.douban.com'], { label: 'DB', bg: '#00B51D', fg: '#FFFFFF', icon: 'douban' }, ['douban_game', 'douban_book', 'douban_movie', 'douban_music']),
   def('bangumi', 'Bangumi', ['bgm.tv', 'bangumi.tv', 'chii.in'], { label: 'BG', bg: '#F09199', fg: '#FFFFFF', icon: 'bangumi' }, ['bgm']),
@@ -124,4 +103,18 @@ export const CURATED_VERIFIED_SOURCES: readonly VerifiedSourceDefinition[] = [
   def('wikipedia', 'Wikipedia', ['wikipedia.org', '*.wikipedia.org'], { label: 'WK', bg: '#27272A', fg: '#FFFFFF', icon: 'globe' }, ['wiki']),
   def('wikidata', 'Wikidata', ['wikidata.org', 'www.wikidata.org'], { label: 'WD', bg: '#334155', fg: '#FFFFFF', icon: 'globe' }),
   def('moegirl', 'Moegirlpedia', ['moegirl.org.cn', 'zh.moegirl.org.cn', 'mzh.moegirl.org.cn', 'moegirl.org', 'zh.moegirl.org'], { label: 'MG', bg: '#15803D', fg: '#FFFFFF', icon: 'globe' }),
+
+  // Official community starter pack sites (12)
+  def('letterboxd', 'Letterboxd', ['letterboxd.com', 'www.letterboxd.com'], { label: 'LB', bg: '#14181C', fg: '#00E054', icon: 'film' }),
+  def('mal', 'MyAnimeList', ['myanimelist.net', 'www.myanimelist.net'], { label: 'MAL', bg: '#2E51A2', fg: '#FFFFFF', icon: 'film' }, ['myanimelist']),
+  def('goodreads', 'Goodreads', ['goodreads.com', 'www.goodreads.com'], { label: 'GR', bg: '#553B08', fg: '#F4F1EA', icon: 'book' }),
+  def('howlongtobeat', 'HowLongToBeat', ['howlongtobeat.com', 'www.howlongtobeat.com'], { label: 'HLB', bg: '#1E3A5F', fg: '#FFFFFF', icon: 'game' }),
+  def('taptap', 'TapTap', ['taptap.cn', 'www.taptap.cn', 'taptap.io', 'www.taptap.io'], { label: 'TT', bg: '#0D7A76', fg: '#FFFFFF', icon: 'game' }),
+  def('igdb', 'IGDB', ['igdb.com', 'www.igdb.com'], { label: 'IG', bg: '#6441A5', fg: '#FFFFFF', icon: 'game' }),
+  def('qidian', 'Qidian', ['book.qidian.com', 'qidian.com', 'www.qidian.com', 'm.qidian.com', 'read.qidian.com'], { label: 'QD', bg: '#BF2C24', fg: '#FFFFFF', icon: 'qidian' }),
+  def('tmdb', 'TMDB', ['themoviedb.org', 'www.themoviedb.org'], { label: 'TM', bg: '#032541', fg: '#90CEA1', icon: 'tmdb' }),
+  def('bilibili', 'Bilibili', ['www.bilibili.com', 'bilibili.com', 'm.bilibili.com'], { label: 'BL', bg: '#CC3363', fg: '#FFFFFF', icon: 'bilibili' }),
+  def('weread', 'WeRead', ['weread.qq.com'], { label: 'WR', bg: '#1B6EF3', fg: '#FFFFFF', icon: 'weread' }),
+  def('rym', 'RateYourMusic', ['rateyourmusic.com', 'www.rateyourmusic.com'], { label: 'RYM', bg: '#1D4E89', fg: '#FFFFFF', icon: 'music' }, ['rateyourmusic']),
+  def('musicbrainz', 'MusicBrainz', ['musicbrainz.org', 'www.musicbrainz.org'], { label: 'MB', bg: '#BA478F', fg: '#FFFFFF', icon: 'music' }),
 ];

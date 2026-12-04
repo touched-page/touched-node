@@ -1,3 +1,4 @@
+import { isAdultSourceNamespace, isAdultSourceUrl } from '../../../packages/shared/src/media-policy.ts';
 import type { ExtractSourceMeta } from './catalog.ts';
 
 type Classifier = (u: URL, host: string, path: string) => ExtractSourceMeta | null;
@@ -6,7 +7,16 @@ function meta(
   namespace: string, externalId: string, canonicalUrl: string,
   extra: Partial<Omit<ExtractSourceMeta, 'namespace' | 'externalId' | 'url' | 'canonicalUrl' | 'verified'>> = {},
 ): ExtractSourceMeta {
-  return { namespace, externalId, url: canonicalUrl, canonicalUrl, verified: true, ...extra };
+  const adult = Boolean(extra.isAdultNamespace || isAdultSourceNamespace(namespace) || isAdultSourceUrl(canonicalUrl));
+  return {
+    namespace,
+    externalId,
+    url: canonicalUrl,
+    canonicalUrl,
+    verified: true,
+    ...extra,
+    ...(adult ? { isAdultNamespace: true } : {}),
+  };
 }
 
 function rx(

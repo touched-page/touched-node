@@ -1,3 +1,9 @@
+import {
+  canonicalizeCatalogCandidatePayload,
+  CATALOG_SIG_TTL_SECONDS,
+  encodeBase64Url,
+} from '../../../packages/shared/src/catalog-protocol.ts';
+
 export const LOCALES = ['zh-CN', 'zh-TW', 'ja', 'ko', 'en'] as const;
 export const MEDIA = ['all', 'game', 'film', 'book', 'audio'] as const;
 export const FALLBACK_PROVIDERS = ['bangumi', 'vndb', 'itunes', 'googlebooks'] as const;
@@ -73,7 +79,7 @@ export type ExtractResponse =
   | { ok: false; status: 'challenge_blocked' | 'not_found' | 'unsupported' | 'error'; source?: ExtractSourceMeta; reason: string; cached: boolean };
 
 const encoder = new TextEncoder();
-export const CATALOG_SIG_TTL_SEC = 600;
+export const CATALOG_SIG_TTL_SEC = CATALOG_SIG_TTL_SECONDS;
 export const RESULTS_PER_PROVIDER = 8;
 
 async function importHmacKey(secret: string): Promise<CryptoKey> {
@@ -88,27 +94,9 @@ export async function signCandidate(
 ): Promise<SignedCandidate> {
   const hmacKey = key ?? await importHmacKey(secret);
   const expiry = Math.floor(now / 1000) + CATALOG_SIG_TTL_SEC;
-  // Matches the production verifier's catalogSig wire format.
-  const altTitles = Object.entries(candidate.altTitles ?? {})
-    .filter(([, list]) => Array.isArray(list) && list.length > 0)
-    .map(([loc, list]) => [loc, list.map(v => String(v))] as [string, string[]])
-    .sort(([a], [b]) => a.localeCompare(b, 'en'));
-  const payload = JSON.stringify([
-    expiry,
-    candidate.namespace.trim().toLowerCase(),
-    candidate.externalId.trim(),
-    candidate.canonicalUrl.trim(),
-    candidate.title.trim(),
-    altTitles,
-    candidate.mediaType,
-    (candidate.subtype ?? '').trim(),
-    (candidate.creator ?? '').trim(),
-    candidate.releaseYear ?? null,
-    Boolean(candidate.isNsfw),
-  ]);
+  const payload = canonicalizeCatalogCandidatePayload(candidate, expiry);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(payload)));
-  const base64url = btoa(String.fromCharCode(...mac)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return { ...candidate, catalogSig: `${expiry}.${base64url}` };
+  return { ...candidate, catalogSig: `${expiry}.${encodeBase64Url(mac)}` };
 }
 
 export async function signCandidates(candidates: Candidate[], secret: string, now = Date.now()): Promise<SignedCandidate[]> {

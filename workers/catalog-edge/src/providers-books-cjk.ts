@@ -1,4 +1,9 @@
 import {
+  normalizeKnownHdCoverUrl,
+  upgradeNaverSeriesCoverUrl,
+  upgradeWeReadCoverUrl,
+} from '../../../packages/shared/src/media-policy.ts';
+import {
   aliases, asRecord, cover, id, providerJson, providerText, records,
   RESULTS_PER_PROVIDER, searchUrl, text, year,
   type Candidate, type KeylessProviderEntry, type ProviderInput,
@@ -56,7 +61,7 @@ async function weread({ query, signal }: ProviderInput): Promise<Candidate[]> {
     if (!isRelevantQidianRecord(query, title, authorName)) continue;
     seen.add(externalId);
     const rawCover = cover(info.cover, ['.myqcloud.com', '.weread.qq.com', '.qpic.cn']);
-    const hiCover = rawCover?.replace(/\/s_([^/?#]+)(\?.*)?$/, '/t6_$1$2');
+    const hiCover = rawCover ? upgradeWeReadCoverUrl(rawCover) : undefined;
     out.push({
       namespace: 'weread',
       externalId,
@@ -95,7 +100,7 @@ async function qidian({ query, signal }: ProviderInput): Promise<Candidate[]> {
     if (!isRelevantQidianRecord(query, title, authorName)) continue;
     seen.add(externalId);
     const rawCover = cover(rec.imgUrl, ['.yuewen.com', '.qidian.com', '.qpic.cn']);
-    const hiCover = rawCover?.replace(/(\/qdbimg\/\d+\/\d+)\/180(?:\/)?$/i, '$1/600');
+    const hiCover = rawCover ? normalizeKnownHdCoverUrl(rawCover) : undefined;
     out.push({
       namespace: 'qidian',
       externalId,
@@ -151,7 +156,7 @@ async function naverseries({ query, signal }: ProviderInput): Promise<Candidate[
         rawCover = cover(decoded, ['.pstatic.net']);
         if (rawCover) break;
       }
-      const hiCover = rawCover?.replace(/([?&]type=)m79\b/, '$1m260');
+      const hiCover = rawCover ? upgradeNaverSeriesCoverUrl(rawCover) : undefined;
       out.push({
         namespace: 'naverseries',
         externalId,
@@ -207,23 +212,7 @@ async function novelpia({ query, signal }: ProviderInput): Promise<Candidate[]> 
       : rawImg;
     const rawCover = cover(item.cover_url, ['novelpia.com', '.novelpia.com'])
       ?? cover(prefixedImg, ['novelpia.com', '.novelpia.com']);
-    let hiCover = rawCover;
-    if (rawCover) {
-      try {
-        const parsed = new URL(rawCover);
-        if (
-          parsed.protocol === 'https:'
-          && parsed.hostname.toLowerCase() === 'images.novelpia.com'
-          && parsed.pathname.startsWith('/imagebox/cover/')
-          && /\.wimg$/i.test(parsed.pathname)
-        ) {
-          parsed.pathname = parsed.pathname.replace(/\.wimg$/i, '.file');
-          hiCover = parsed.toString();
-        }
-      } catch (error) {
-        console.warn('[catalog-edge] Novelpia cover upgrade skipped:', error instanceof Error ? error.message : String(error));
-      }
-    }
+    const hiCover = rawCover ? normalizeKnownHdCoverUrl(rawCover) : undefined;
     const isNsfw = Number(item.novel_age ?? 0) >= 19
       || Number(item.is_adult_achievement ?? 0) === 1
       || (Array.isArray(item.novel_genre_arr) && item.novel_genre_arr.some(g => /성인|19금/u.test(String(g))));

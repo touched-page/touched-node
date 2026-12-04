@@ -1,13 +1,8 @@
-import { DeclarativeRuleBadgeSchema, type DeclarativeRuleBadge } from '../site-rules/index.js';
+import { DEFAULT_UNVERIFIED_BADGE, validateRuleBadge, type DeclarativeRuleBadge } from '@touched/shared';
 import { escapeHtml } from '@touched/widgets';
 import { MONOGRAM_STROKE_GLYPHS, renderMonogramStrokeBody } from './source-badge-glyphs.js';
 
-export const DEFAULT_UNVERIFIED_BADGE: DeclarativeRuleBadge = {
-  label: 'WEB',
-  bg: '#334155',
-  fg: '#FFFFFF',
-  icon: 'globe',
-};
+export { DEFAULT_UNVERIFIED_BADGE };
 
 const CIRCLE_24 = 'M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24Z';
 
@@ -84,8 +79,8 @@ const ICONIC_BADGE_GLYPHS: Record<string, { viewBox: string; body: string }> = {
 };
 
 export function sanitizeDeclarativeBadge(badge?: unknown): DeclarativeRuleBadge {
-  const parsed = DeclarativeRuleBadgeSchema.safeParse(badge);
-  return parsed.success ? parsed.data : DEFAULT_UNVERIFIED_BADGE;
+  const parsed = validateRuleBadge(badge);
+  return parsed.ok ? parsed.badge : DEFAULT_UNVERIFIED_BADGE;
 }
 
 /**

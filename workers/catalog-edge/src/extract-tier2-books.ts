@@ -1,3 +1,4 @@
+import { normalizeKnownHdCoverUrl } from '../../../packages/shared/src/media-policy.ts';
 import {
   aliases, asRecord, inferLocale, providerJson, text, year,
   type Candidate, type ExtractSourceMeta,
@@ -260,8 +261,8 @@ export async function extractTier2Books(
         /<img\b[^>]*class=["'][^"']*(?:wr_bookCover_img|ResponsiveImage)[^"']*["'][^>]*src=["']([^"']+)["']/i,
       ]), baseUrl);
   }
-  if (s.namespace === 'qidian' && coverUrl) {
-    coverUrl = coverUrl.replace(/(\/qdbimg\/\d+\/\d+)\/180(?:\/)?$/i, '$1/600');
+  if (coverUrl) {
+    coverUrl = normalizeKnownHdCoverUrl(coverUrl);
   }
   if (s.namespace === 'douban' && !s.mediaTypeHint) {
     const ogType = (meta.get('og:type') ?? '').toLowerCase();

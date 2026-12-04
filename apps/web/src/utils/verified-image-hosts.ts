@@ -1,3 +1,7 @@
+import { matchesHostPattern, normalizeKnownHdCoverUrl } from '@touched/shared';
+
+export { normalizeKnownHdCoverUrl };
+
 export const VERIFIED_IMAGE_HOSTS: readonly string[] = Object.freeze([
   // Steam
   '*.steamstatic.com',
@@ -164,15 +168,6 @@ function isIpOrLocalHostname(host: string): boolean {
   return false;
 }
 
-function hostMatchesPattern(host: string, pattern: string): boolean {
-  const normalized = pattern.toLowerCase();
-  if (normalized.startsWith('*.')) {
-    const suffix = normalized.slice(1);
-    return host.endsWith(suffix) && host.length > suffix.length;
-  }
-  return host === normalized;
-}
-
 export function isVerifiedImageHostUrl(rawUrl?: string | null): boolean {
   const trimmed = (rawUrl ?? '').trim();
   if (!trimmed) return false;
@@ -187,28 +182,7 @@ export function isVerifiedImageHostUrl(rawUrl?: string | null): boolean {
   if (parsed.username || parsed.password) return false;
   const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
   if (!host || !host.includes('.') || isIpOrLocalHostname(host)) return false;
-  return VERIFIED_IMAGE_HOSTS.some(pattern => hostMatchesPattern(host, pattern));
-}
-
-export function normalizeKnownHdCoverUrl(rawUrl?: string | null): string {
-  const trimmed = (rawUrl ?? '').trim();
-  if (!trimmed || !trimmed.startsWith('https://') || !URL.canParse(trimmed)) return trimmed;
-  const parsed = new URL(trimmed);
-  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return trimmed;
-  const host = parsed.hostname.toLowerCase();
-  if (
-    host === 'images.novelpia.com' &&
-    parsed.pathname.startsWith('/imagebox/cover/') &&
-    /_ori\.wimg$/i.test(parsed.pathname)
-  ) {
-    parsed.pathname = parsed.pathname.replace(/\.wimg$/i, '.file');
-    return parsed.toString();
-  }
-  if (host === 'bookcover.yuewen.com' && /^\/qdbimg\/\d+\/\d+\/180\/?$/i.test(parsed.pathname)) {
-    parsed.pathname = parsed.pathname.replace(/\/180\/?$/i, '/600');
-    return parsed.toString();
-  }
-  return trimmed;
+  return VERIFIED_IMAGE_HOSTS.some(pattern => matchesHostPattern(host, pattern));
 }
 
 export function sanitizeGlobalCoverUrl(rawUrl?: string | null): string | undefined {

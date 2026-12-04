@@ -10,15 +10,27 @@ import {
   passesPublicCatalogSourceGate,
   renderSourceBadgeSvg,
   resolveSourceBadge,
+  VERIFIED_SOURCE_HOSTS,
   VERIFIED_SOURCE_REGISTRY,
 } from '../src/index.js';
 
 describe('Single-Source-of-Truth Verified Public Domains Registry & Declarative Badges', () => {
   it('includes all 12 starter pack sites plus curated authoritative catalog/store domains', () => {
-    const starterNamespaces = new Set(STARTER_RULE_PACK.rules.map(r => r.namespace.toLowerCase()));
-    const registryNamespaces = new Set(VERIFIED_SOURCE_REGISTRY.map(d => d.namespace.toLowerCase()));
-    for (const ns of starterNamespaces) {
-      expect(registryNamespaces.has(ns)).toBe(true);
+    expect(VERIFIED_SOURCE_REGISTRY.length).toBeGreaterThanOrEqual(84);
+    expect(VERIFIED_SOURCE_HOSTS.length).toBeGreaterThanOrEqual(216);
+
+    const byNamespace = new Map(VERIFIED_SOURCE_REGISTRY.map(d => [d.namespace.toLowerCase(), d]));
+    for (const rule of STARTER_RULE_PACK.rules) {
+      const def = byNamespace.get(rule.namespace.toLowerCase());
+      expect(def, `missing starter namespace in @touched/shared: ${rule.namespace}`).toBeDefined();
+      for (const host of rule.hosts) {
+        expect(def!.hosts, `missing starter host ${host} for ${rule.namespace}`).toContain(host.toLowerCase());
+      }
+      if (rule.badge) {
+        expect(def!.badge.label).toBe(rule.badge.label);
+        expect(def!.badge.bg).toBe(rule.badge.bg);
+        expect(def!.badge.fg).toBe(rule.badge.fg);
+      }
     }
 
     const verifiedUrls = [

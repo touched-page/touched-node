@@ -4,6 +4,7 @@ WORKDIR /build
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/mcp ./packages/mcp
+COPY packages/shared ./packages/shared
 COPY packages/widgets ./packages/widgets
 COPY apps/web ./apps/web
 COPY apps/personal-node ./apps/personal-node
