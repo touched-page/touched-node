@@ -104,8 +104,8 @@ describe('Wave 26 — Official 4-Color Google G SVG, OAuth Avatar Quick-Pick, Re
       const emptyHtml = await (await app.request('/settings')).text();
       expect(emptyHtml).not.toContain('data-settings-avatar-picker');
 
-      // Add Linux.DO + GitHub (fallback) + Google OAuth avatars
-      const ldUrl = 'https://linux.do/user_avatar/linux.do/lin/240/10_2.png';
+      // Add Linux.DO (cdn.ldstatic.com) + GitHub (fallback) + Google OAuth avatars
+      const ldUrl = 'https://cdn.ldstatic.com/user_avatar/linux.do/lin/288/10_2.png';
       const ghUrl = 'https://avatars.githubusercontent.com/u/7654321?v=4';
       const ggUrl = 'https://lh3.googleusercontent.com/a/lin-gg=s96-c';
       app.store.profileFor('lin').oauthAccounts = [
@@ -133,10 +133,12 @@ describe('Wave 26 — Official 4-Color Google G SVG, OAuth Avatar Quick-Pick, Re
         const form = doc.querySelector('[data-settings-profile-form]') as unknown as HappyElement;
         const input = doc.querySelector('[data-settings-avatar-input]') as unknown as HappyInput;
         const resetBtn = doc.querySelector('[data-avatar-pick-reset]') as unknown as HappyElement;
+        const ldBtn = doc.querySelector(`[data-avatar-pick-url="${ldUrl}"]`) as unknown as HappyElement;
         const ghBtn = doc.querySelector(`[data-avatar-pick-url="${ghUrl}"]`) as unknown as HappyElement;
         const ggBtn = doc.querySelector(`[data-avatar-pick-url="${ggUrl}"]`) as unknown as HappyElement;
         const previews = Array.from(doc.querySelectorAll('[data-settings-avatar-preview]')) as unknown as HappyElement[];
 
+        expect(ldBtn.querySelector('img')?.getAttribute('referrerpolicy')).toBe('no-referrer');
         expect(previews.length).toBeGreaterThanOrEqual(2);
         expect(input.value).toBe('');
         expect(resetBtn.getAttribute('aria-pressed')).toBe('true');
