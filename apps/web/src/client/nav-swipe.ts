@@ -26,6 +26,14 @@ export const NAV_SWIPE_SCRIPT = `    let tabSwipeStart = null;
       const dx = e.changedTouches[0].clientX - start.clientX;
       const dy = e.changedTouches[0].clientY - start.clientY;
       if (Math.abs(dx) <= 56 || Math.abs(dx) <= Math.abs(dy) * 1.5 || stripOwnsSwipe(start.strips, dx)) return;
+      const cardTabs = Array.from(document.querySelectorAll('[data-work-edit-tablist] [role="tab"][data-work-edit-tab]'))
+        .filter((b) => !b.closest('[hidden]'));
+      if (cardTabs.length >= 2) {
+        const idx = cardTabs.findIndex((b) => b.classList.contains('is-active'));
+        const nextIdx = idx + (dx < 0 ? 1 : -1);
+        if (idx >= 0 && cardTabs[nextIdx]) cardTabs[nextIdx].click();
+        return;
+      }
       const tabs = getVisiblePillTabs();
       const idx = tabs.findIndex((b) => b.classList.contains('is-active'));
       const nextIdx = idx + (dx < 0 ? 1 : -1);

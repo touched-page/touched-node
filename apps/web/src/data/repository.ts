@@ -296,9 +296,16 @@ export interface CatalogOverlayEntry {
   isNsfw: boolean;
 }
 
+export interface CreateWorkTopicEntryInput {
+  key: string;
+  score?: number;
+  note?: string;
+}
+
 export interface CreateWorkFromWebInput {
   title: string;
   mediaType?: string;
+  subtype?: string;
   sourceUrl?: string;
   sourceNamespace?: string;
   sourceExternalId?: string;
@@ -309,9 +316,13 @@ export interface CreateWorkFromWebInput {
   note?: string;
   visibility?: 'public' | 'private';
   coverUrl?: string;
+  backdropUrl?: string;
   originalTitle?: string;
   releaseYear?: number;
   creatorText?: string;
+  tags?: string[];
+  topicIds?: string[];
+  topicEntries?: CreateWorkTopicEntryInput[];
   isNsfw?: boolean;
   justNowLabel: string;
   allowLiveFetch?: boolean;

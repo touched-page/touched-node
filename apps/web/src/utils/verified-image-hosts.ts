@@ -190,10 +190,32 @@ export function isVerifiedImageHostUrl(rawUrl?: string | null): boolean {
   return VERIFIED_IMAGE_HOSTS.some(pattern => hostMatchesPattern(host, pattern));
 }
 
+export function normalizeKnownHdCoverUrl(rawUrl?: string | null): string {
+  const trimmed = (rawUrl ?? '').trim();
+  if (!trimmed || !trimmed.startsWith('https://') || !URL.canParse(trimmed)) return trimmed;
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return trimmed;
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'images.novelpia.com' &&
+    parsed.pathname.startsWith('/imagebox/cover/') &&
+    /_ori\.wimg$/i.test(parsed.pathname)
+  ) {
+    parsed.pathname = parsed.pathname.replace(/\.wimg$/i, '.file');
+    return parsed.toString();
+  }
+  if (host === 'bookcover.yuewen.com' && /^\/qdbimg\/\d+\/\d+\/180\/?$/i.test(parsed.pathname)) {
+    parsed.pathname = parsed.pathname.replace(/\/180\/?$/i, '/600');
+    return parsed.toString();
+  }
+  return trimmed;
+}
+
 export function sanitizeGlobalCoverUrl(rawUrl?: string | null): string | undefined {
   const trimmed = (rawUrl ?? '').trim();
   if (!trimmed) return undefined;
-  return isVerifiedImageHostUrl(trimmed) ? trimmed : undefined;
+  const normalized = normalizeKnownHdCoverUrl(trimmed);
+  return isVerifiedImageHostUrl(normalized) ? normalized : undefined;
 }
 
 export function isStrictPublicCustomCoverAllowlistEnabled(

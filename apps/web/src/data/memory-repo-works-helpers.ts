@@ -1,7 +1,67 @@
+import { normalizeRating } from '@touched/widgets';
+import { t } from '../i18n.js';
+import { codePointLength, TOPIC_CONTEXT_NOTE_MAX, TOPIC_TITLE_MAX } from '../utils/limits.js';
 import { isWorkNsfw } from '../utils/nsfw.js';
 import { getSystemList, type DemoUserState, type DemoUserStudy, type DemoWork } from './types.js';
 import { collectAvatars } from './memory-repository.js';
-import type { CatalogOverlayEntry, PovPageData, PovRankedItem } from './repository.js';
+import type { CatalogOverlayEntry, CreateWorkTopicEntryInput, PovPageData, PovRankedItem } from './repository.js';
+
+export function attachMemoryCreateWorkTopics(
+  study: DemoUserStudy,
+  work: DemoWork,
+  rating: number | undefined,
+  topicEntries?: CreateWorkTopicEntryInput[],
+  topicIds?: string[],
+): { ok: true } | { ok: false; error: string } {
+  const entries: CreateWorkTopicEntryInput[] =
+    topicEntries && topicEntries.length > 0
+      ? topicEntries
+      : (topicIds ?? []).map((key) => ({ key }));
+  if (entries.length === 0) return { ok: true };
+
+  for (const entry of entries.slice(0, 50)) {
+    const key = (entry.key || '').trim();
+    if (!key) continue;
+    const isPrefixedNew = key.startsWith('new:') || key.startsWith('tag:');
+    const titleCandidate = (isPrefixedNew ? key.slice(4) : key).trim();
+    let tp = isPrefixedNew
+      ? study.topics.find((item) => item.title === titleCandidate)
+      : study.topics.find((item) => item.id === key || item.title === key);
+    if (!tp && titleCandidate) {
+      if (codePointLength(titleCandidate) > TOPIC_TITLE_MAX) {
+        return { ok: false, error: t('library.invalidThemeListTitle') };
+      }
+      if (study.topics.length >= 50) {
+        return { ok: false, error: t('organizationLimit') };
+      }
+      tp = {
+        id: `topic-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        title: titleCandidate,
+        description: titleCandidate,
+        items: [],
+      };
+      study.topics.push(tp);
+    }
+    if (!tp) continue;
+    const note = (entry.note || '').trim();
+    if (codePointLength(note) > TOPIC_CONTEXT_NOTE_MAX) {
+      return { ok: false, error: t('limits.topicNoteTooLong') };
+    }
+    const score = normalizeRating(entry.score) ?? 0;
+    const existing = tp.items.find((i) => i.workId === work.id);
+    const item = {
+      workId: work.id,
+      workTitle: work.primaryTitle,
+      category: work.category,
+      globalRating: rating || 0,
+      topicScore: score,
+      contextNote: note,
+    };
+    if (existing) Object.assign(existing, item);
+    else tp.items.push(item);
+  }
+  return { ok: true };
+}
 
 export function lookupMemoryCatalogOverlay(
   works: Record<string, DemoWork>,

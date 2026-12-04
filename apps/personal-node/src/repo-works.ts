@@ -51,7 +51,7 @@ import {
   type WorkStateRow,
 } from './repo-types.js';
 import { applyWorkStateOverlayColumns, resolveCaptureOverlayFields } from './repo-work-edit-overlay.js';
-import { upsertWorkAndSource, upsertWorkState } from './repo-work-upsert.js';
+import { attachPersonalNodeCreateTopics, upsertWorkAndSource, upsertWorkState } from './repo-work-upsert.js';
 
 export { upsertWorkAndSource, upsertWorkState };
 
@@ -237,7 +237,9 @@ export function createWorksOperations(db: PersonalNodeDb) {
       if (codePointLength(title) > WORK_TITLE_MAX) return { kind: 'error', status: 400, error: t('limits.workTitleTooLong') };
       if (sourceUrl.length > URL_MAX) return { kind: 'error', status: 400, error: t('limits.urlTooLong') };
       if (weightedTextLength(input.note || '') > REVIEW_NOTE_MAX_WEIGHT) return { kind: 'error', status: 400, error: t('limits.reviewNoteTooLong') };
-      const { category, subtype } = resolveMediaTypeSelection(input.mediaType);
+      const resolvedMedia = resolveMediaTypeSelection(input.mediaType);
+      const category = resolvedMedia.category;
+      const subtype = input.subtype !== undefined ? input.subtype.trim() : resolvedMedia.subtype;
       const owner = await loadOwnerConfig(db);
 
       let resolved: { workRow: WorkRow; sourceRefRow: SourceRefRow; created: boolean };
@@ -254,10 +256,11 @@ export function createWorksOperations(db: PersonalNodeDb) {
           originalTitle: input.originalTitle?.trim() || ext.originalTitle,
           localizedTitles: input.localizedTitles ?? ext.localizedTitles,
           category: input.mediaType ? category : ext.extractedCategory,
-          subtype: input.mediaType ? subtype : ext.extractedSubtype,
+          subtype: input.subtype !== undefined ? subtype : (input.mediaType ? subtype : ext.extractedSubtype),
           creator: input.creatorText?.trim() || ext.creatorText,
           releaseYear: input.releaseYear ?? ext.releaseYear,
           coverUrl: input.coverUrl?.trim() || ext.extractedCoverUrl,
+          backdropUrl: input.backdropUrl?.trim(),
           isNsfw: input.isNsfw === true || ext.isNsfw === true || isAdultNamespace(ns),
         });
       } else {
@@ -273,6 +276,7 @@ export function createWorksOperations(db: PersonalNodeDb) {
           creator: input.creatorText?.trim(),
           releaseYear: input.releaseYear,
           coverUrl: input.coverUrl?.trim(),
+          backdropUrl: input.backdropUrl?.trim(),
           isNsfw: input.isNsfw === true,
           preferredPublicId: pubId,
         });
@@ -282,13 +286,17 @@ export function createWorksOperations(db: PersonalNodeDb) {
         `SELECT * FROM work_states WHERE work_id = $1 LIMIT 1`,
         [resolved.workRow.id],
       );
+      const hasTags = Boolean(input.tags && input.tags.length > 0);
+      const hasTopics = Boolean((input.topicIds && input.topicIds.length > 0) || (input.topicEntries && input.topicEntries.length > 0));
       const keepActiveState =
         Boolean(existingState && existingState.system_list !== 'archive') &&
         input.systemList === undefined &&
         input.rating === undefined &&
         !(input.statusText || '').trim() &&
         !(input.note || '').trim() &&
-        input.visibility === undefined;
+        input.visibility === undefined &&
+        !hasTags &&
+        !hasTopics;
       const stateRow = keepActiveState
         ? existingState!
         : await upsertWorkState(db, resolved.workRow, resolved.sourceRefRow, {
@@ -296,10 +304,13 @@ export function createWorksOperations(db: PersonalNodeDb) {
             rating: input.rating ?? null,
             statusText: (input.statusText || '').trim(),
             summaryNote: (input.note || '').trim(),
+            ...(input.tags !== undefined ? { tags: input.tags } : {}),
             visibility: input.visibility,
             defaultVisibility: owner.defaultWorkVisibility,
             language: owner.preferredLanguage,
           });
+      const topicRes = await attachPersonalNodeCreateTopics(db, resolved.workRow.id, input.topicEntries, input.topicIds);
+      if (!topicRes.ok) return { kind: 'error', status: 400, error: topicRes.error };
       const refs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [resolved.workRow.id]);
       const work = mapWork(resolved.workRow, refs, stateRow);
       const state = mapUserState(stateRow, work, mapSourceRef(resolved.sourceRefRow, resolved.workRow.public_id));

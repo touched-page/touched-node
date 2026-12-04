@@ -43,6 +43,7 @@ export function renderCatalogExternalSearchScript(): string {
         const filtered = mergeAndInterleaveCatalogCandidates(Array.from(providerResults.values()), {
           hideNsfw: isClientNsfwHidden(),
           localIds: collectVisibleLocalWorkIds(localResultsEl),
+          query,
         });
         if (filtered.length > 0) {
           if (loadingEl) loadingEl.hidden = true;

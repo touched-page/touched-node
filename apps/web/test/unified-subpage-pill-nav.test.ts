@@ -211,7 +211,7 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
     }
   }, 15000);
 
-  it('3. Work Editor: exact [ 库  评价  主题  媒体 ] pill even from /works/:id, unsaved guard on 库, card-header Save with dynamic title, zero huddled [←][保存]', async () => {
+  it('3. Work Editor: exact 2-item [ 库  编辑 ] pill even from /works/:id, inline card-bar tabs [ 评价 主题 媒体 ], unsaved guard on 库, card-header Save, zero huddled [←][保存]', async () => {
     const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
     try {
       // Even when entered with ?from=work, first pill item stays exact 库 targeting Library
@@ -220,29 +220,33 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
       try {
         assertZeroPillSymbols(fromWork.doc);
         const items = Array.from(fromWork.doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
-        expect(items.map(el => el.textContent?.trim())).toEqual(['库', '评价', '主题', '媒体']);
+        expect(items.map(el => el.textContent?.trim())).toEqual(['库', '编辑']);
         expect(items[0].getAttribute('href')).toBe('/@lin?tab=library&work=disco-elysium');
         expect(items[0].hasAttribute('data-work-edit-leave-link')).toBe(true);
+        const cardTabs = Array.from(fromWork.doc.querySelectorAll('.pn-edit-card-bar [role="tab"][data-work-edit-tab]'));
+        expect(cardTabs.map(el => el.textContent?.trim())).toEqual(['评价', '主题', '媒体']);
       } finally {
         await fromWork.close();
       }
 
-      const locales: Array<[string, [string, string, string, string]]> = [
-        ['zh-CN', ['库', '评价', '主题', '媒体']],
-        ['zh-TW', ['庫', '評價', '主題', '媒體']],
-        ['en', ['Library', 'Review', 'Themes', 'Media']],
-        ['ja', ['ライブラリ', 'レビュー', 'テーマ', 'メディア']],
-        ['ko', ['라이브러리', '평가', '테마', '미디어']],
+      const locales: Array<[string, [string, string], [string, string, string]]> = [
+        ['zh-CN', ['库', '编辑'], ['评价', '主题', '媒体']],
+        ['zh-TW', ['庫', '編輯'], ['評價', '主題', '媒體']],
+        ['en', ['Library', 'Edit'], ['Review', 'Themes', 'Media']],
+        ['ja', ['ライブラリ', '編集'], ['レビュー', 'テーマ', 'メディア']],
+        ['ko', ['라이브러리', '편집'], ['평가', '테마', '미디어']],
       ];
-      for (const [hl, expected] of locales) {
+      for (const [hl, expectedPill, expectedCardTabs] of locales) {
         const html = await (await app.request(`/@lin/works/disco-elysium/edit?hl=${hl}`)).text();
         const { doc, close } = parseDoc(html, `http://localhost/@lin/works/disco-elysium/edit?hl=${hl}`);
         try {
           assertZeroPillSymbols(doc);
           const items = Array.from(doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
-          expect(items.map(el => el.textContent?.trim())).toEqual(expected);
+          expect(items.map(el => el.textContent?.trim())).toEqual(expectedPill);
           expect(items[0].getAttribute('href')).toBe('/@lin?tab=library&work=disco-elysium');
           expect(items[0].hasAttribute('data-work-edit-leave-link')).toBe(true);
+          const cardTabs = Array.from(doc.querySelectorAll('.pn-edit-card-bar [role="tab"][data-work-edit-tab]'));
+          expect(cardTabs.map(el => el.textContent?.trim())).toEqual(expectedCardTabs);
           expect(doc.querySelector('.pn-edit-topbar')).toBeNull();
           expect(doc.querySelector('.pn-work-edit-back')).toBeNull();
         } finally {
@@ -250,7 +254,7 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
         }
       }
 
-      // Interactive: zero redundant card header title; tab switch toggles panels; dirty form + click 库 opens unsaved confirm with _pendingLeaveHref
+      // Interactive: zero redundant card header title; card-bar tab switch toggles panels; dirty form + click 库 opens unsaved confirm with _pendingLeaveHref
       const html = await (await app.request('/@lin/works/disco-elysium/edit')).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit');
       try {
@@ -268,11 +272,11 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
         expect(curationP.hidden).toBe(true);
         expect(mediaP.hidden).toBe(true);
 
-        (doc.querySelector('.header-space-tabs [data-work-edit-tab="curation"]') as unknown as HappyElement).click();
+        (doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="curation"]') as unknown as HappyElement).click();
         expect(generalP.hidden).toBe(true);
         expect(curationP.hidden).toBe(false);
 
-        (doc.querySelector('.header-space-tabs [data-work-edit-tab="general"]') as unknown as HappyElement).click();
+        (doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="general"]') as unknown as HappyElement).click();
         expect(generalP.hidden).toBe(false);
         expect(curationP.hidden).toBe(true);
 

@@ -152,13 +152,16 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
       reviewCountByWork.set(rev.workId, (reviewCountByWork.get(rev.workId) || 0) + 1);
     }
 
-    const searchEmptyCardHtml = `<div class="study-card tp-discover-search-empty" data-discover-search-empty hidden><p class="tp-discover-search-empty-text">${escapeHtml(t('wave2.discoverSearchEmpty'))}</p><button type="button" class="tp-btn-outline" data-discover-search-reset>${escapeHtml(t('wave2.clearSearch'))}</button></div>`;
+    const searchEmptyCardHtml = `<div class="study-card tp-discover-search-empty" data-discover-search-empty hidden><p class="tp-discover-search-empty-text" data-default-text="${escapeHtml(t('wave2.discoverSearchEmpty'))}">${escapeHtml(t('wave2.discoverSearchEmpty'))}</p><button type="button" class="tp-btn-outline" data-discover-search-reset>${escapeHtml(t('wave2.clearSearch'))}</button></div>`;
+    const followingEmptyAttrs = `data-following-count="${followingCount}" data-empty-zero="${escapeHtml(t('discover.subsEmptyTitle'))}" data-empty-all="${escapeHtml(t('discover.followingEmptyAll'))}" data-empty-review="${escapeHtml(t('discover.followingEmptyReviews'))}" data-empty-article="${escapeHtml(t('discover.followingEmptyPosts'))}"`;
+    const followingInitialEmptyTitle =
+      followingCount > 0 ? t('discover.followingEmptyAll') : t('discover.subsEmptyTitle');
     const subsEmptyCardHtml = `
-      <section class="study-card tp-subs-empty-card" data-discover-subs-empty aria-label="${escapeHtml(t('discover.tabFollowing'))}">
+      <section class="study-card tp-subs-empty-card" data-discover-subs-empty ${followingEmptyAttrs} aria-label="${escapeHtml(t('discover.tabFollowing'))}">
         <span class="tp-subs-empty-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </span>
-        <h2 class="serif-heading tp-subs-empty-title">${escapeHtml(t('discover.subsEmptyTitle'))}</h2>
+        <h2 class="serif-heading tp-subs-empty-title">${escapeHtml(followingInitialEmptyTitle)}</h2>
         <div class="tp-subs-empty-actions">
           <a href="${discoverTabHref('latest')}" class="tp-btn-solid" data-discover-tab-switch="latest" data-subs-switch-latest>${escapeHtml(t('discover.subsEmptyLatestCta'))}</a>
           <button type="button" class="tp-btn-outline" data-discover-focus-search>${escapeHtml(t('discover.subsEmptySearchCta'))}</button>
@@ -311,7 +314,7 @@ export function renderDiscoverPage(vm: DiscoverViewModel): string {
           </div>
         </div>
 
-        ${showFollowingTab ? `<div data-tab-panel="following" data-np-tab-panel="following" style="${effectiveTab === 'following' ? '' : 'display:none;'}" data-discover-panel="following" data-feed-tab="following" data-feed-next-cursor="${escapeHtml(folNextCursor)}" data-feed-has-more="${folHasMore ? 'true' : 'false'}" data-feed-last-day="${escapeHtml(folRendered.lastDayKey)}">
+        ${showFollowingTab ? `<div data-tab-panel="following" data-np-tab-panel="following" style="${effectiveTab === 'following' ? '' : 'display:none;'}" data-discover-panel="following" data-feed-tab="following" ${followingEmptyAttrs} data-feed-next-cursor="${escapeHtml(folNextCursor)}" data-feed-has-more="${folHasMore ? 'true' : 'false'}" data-feed-last-day="${escapeHtml(folRendered.lastDayKey)}">
           ${followingItemsCount > 0
             ? `<div class="tp-discover-stream" data-following-stream data-feed-stream="following">${folRendered.html}</div>${searchEmptyCardHtml}${renderInfiniteFooter({ panelKey: 'following', hasMore: folHasMore, hasItems: true })}`
             : `<div class="tp-discover-stream" data-following-stream data-feed-stream="following" hidden></div>${subsEmptyCardHtml}${searchEmptyCardHtml}${renderInfiniteFooter({ panelKey: 'following', hasMore: false, hasItems: false })}`}

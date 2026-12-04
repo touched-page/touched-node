@@ -111,7 +111,7 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
         expect(visibleTagSugs).toEqual(['Sci-Fi', '治愈']);
 
         // Clicking suggestion pill #Sci-Fi marks Tab 2 dirty, and removing it reverts dirty state cleanly
-        const curationTabBtn = doc.querySelector('.header-space-tabs [data-work-edit-tab="curation"]')!;
+        const curationTabBtn = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="curation"]')!;
         const sciFiSug = tagsSec.querySelector('[data-toggle-personal-tag-sug="Sci-Fi"]') as unknown as HappyButton;
         sciFiSug.click();
         expect(hiddenTags.value).toBe('时间循环, 推理, Sci-Fi');
@@ -127,7 +127,7 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
         expect(curationTabBtn.classList.contains('is-dirty')).toBe(false);
 
         // Switching tabs after reverting MUST NOT trigger unsaved-changes dialog
-        const mediaTab = doc.querySelector('.header-space-tabs [data-work-edit-tab="media"]') as unknown as HappyButton;
+        const mediaTab = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="media"]') as unknown as HappyButton;
         const confirmDlg = doc.getElementById('pn-edit-confirm-dialog')!;
         mediaTab.click();
         expect(confirmDlg.hasAttribute('open')).toBe(false);

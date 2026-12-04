@@ -8,6 +8,7 @@ import { renderQuickNoteScript } from './quick-note.js';
 import { renderWorkEditSources } from './work-edit-sources.js';
 import { renderWorkEditMetaPreviewScript } from './work-edit-meta-preview.js';
 import { renderWorkEditMergeScript } from './work-edit-merge.js';
+import { renderWorkEditorCreateScript } from './work-editor-create.js';
 import { renderDiscourseCopyClickHandler } from './discourse-copy.js';
 import { renderWave2ClientScript } from './library-add-work.js';
 import { renderCatalogByokScript } from './catalog-byok.js';
@@ -302,7 +303,7 @@ ${clicks}
     document.addEventListener('submit', (e) => {
 ${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${nsfwClient.after}${reportDialog.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderPwaInstallScript()}${renderPwaShareScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

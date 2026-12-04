@@ -17,20 +17,21 @@ const CLOSE_ICON_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
 export interface RenderWorkEditCurationOptions {
+  mode?: 'create' | 'edit';
   handle: string;
-  work: DemoWork;
-  study: DemoUserStudy;
-  userState: DemoUserState;
+  work?: DemoWork | null;
+  study?: DemoUserStudy | null;
+  userState?: DemoUserState | null;
   normalizedTab: WorkEditTab;
   getStudyTierLabel: (rating: number) => string;
 }
 
 export function renderWorkEditCurationPanel(options: RenderWorkEditCurationOptions): string {
-  const { handle, work, study, userState, normalizedTab, getStudyTierLabel } = options;
+  const { mode = 'edit', handle, work, study, userState, normalizedTab, getStudyTierLabel } = options;
 
   const studyTopics = study?.topics ?? [];
   const topicEntries = studyTopics.map((tp) => {
-    const memberItem = tp.items.find((i) => i.workId === work.id);
+    const memberItem = work ? tp.items.find((i) => i.workId === work.id) : undefined;
     return {
       id: tp.id,
       title: tp.title,
@@ -41,7 +42,7 @@ export function renderWorkEditCurationPanel(options: RenderWorkEditCurationOptio
   });
   const attachedTopics = topicEntries.filter((tp) => tp.isAttached);
 
-  const userTags = [...new Set((userState.tags || []).map((tg) => tg.trim().replace(/^#+/, '').trim()).filter(Boolean))].slice(0, 50);
+  const userTags = [...new Set((userState?.tags || []).map((tg) => tg.trim().replace(/^#+/, '').trim()).filter(Boolean))].slice(0, 50);
   const allStudyTags = [
     ...new Set([
       ...userTags,
@@ -74,7 +75,7 @@ export function renderWorkEditCurationPanel(options: RenderWorkEditCurationOptio
           <input type="hidden" name="topicIds" value="${escapeHtml(tp.id)}" />
           <span class="badge-mono badge-topic">${escapeHtml(tp.title)}</span>
         </div>
-        <select name="topicScore_${escapeHtml(tp.id)}" class="pn-edit-select" aria-label="${escapeHtml(tp.title)} ${t('library.themeRating')}">
+        <select name="topicScore_${escapeHtml(tp.id)}" class="pn-edit-select" data-tp-select aria-label="${escapeHtml(tp.title)} ${t('library.themeRating')}">
           <option value="">${t('library.themeRatingOptional')}</option>
           ${[5, 4, 3, 2, 1]
             .map(
@@ -106,13 +107,18 @@ export function renderWorkEditCurationPanel(options: RenderWorkEditCurationOptio
           .join('')}</div>`
       : '';
 
+  const newTopicLinkHtml =
+    mode === 'edit' && work && handle
+      ? `<a href="/@${escapeHtml(handle)}/topics/new?workId=${encodeURIComponent(work.id)}" class="tp-link-muted" data-work-edit-leave-link>${t('topicEdit.newBtn')}</a>`
+      : '';
+
   return `
           <section class="pn-edit-panel" data-work-edit-panel="curation"${normalizedTab === 'curation' ? '' : ' hidden'}>
             <div class="pn-edit-tag-cluster">
               <input type="hidden" name="topicsPresent" value="1" />
               <div class="pn-edit-sec-head">
                 <label class="pn-edit-label" for="pn-edit-tag-draft">${t('sidebar.filterThemes')}</label>
-                <a href="/@${escapeHtml(handle)}/topics/new?workId=${encodeURIComponent(work.id)}" class="tp-link-muted" data-work-edit-leave-link>${t('topicEdit.newBtn')}</a>
+                ${newTopicLinkHtml}
               </div>
               <div class="pn-tag-composer-row">
                 <input id="pn-edit-tag-draft" type="text" class="pn-edit-input" data-tag-draft-input placeholder="${t('workEdit.tagInputPlaceholder')}" list="pn-edit-tags-datalist" />

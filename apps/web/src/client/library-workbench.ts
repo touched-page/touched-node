@@ -141,7 +141,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
       }).join('');
       const rowHtml = '<div class="pn-topic-edit-row" data-topic-edit-row data-active-topic-row="' + escapeClientHtml(cleanTitle) + '" data-topic-key="' + escapeClientHtml(topicKey) + '">' +
         '<div class="pn-topic-row-badge"><input type="hidden" name="topicIds" value="' + escapeClientHtml(topicKey) + '" /><span class="badge-mono badge-topic">' + escapeClientHtml(cleanTitle) + '</span></div>' +
-        '<select name="topicScore_' + escapeClientHtml(topicKey) + '" class="pn-edit-select" aria-label="' + escapeClientHtml(cleanTitle + ' ' + ratingAria) + '"><option value="">' + escapeClientHtml(optUnrated) + '</option>' + optsHtml + '</select>' +
+        '<select name="topicScore_' + escapeClientHtml(topicKey) + '" class="pn-edit-select" data-tp-select aria-label="' + escapeClientHtml(cleanTitle + ' ' + ratingAria) + '"><option value="">' + escapeClientHtml(optUnrated) + '</option>' + optsHtml + '</select>' +
         '<input type="text" name="topicNote_' + escapeClientHtml(topicKey) + '" value="' + escapeClientHtml(initNote || '') + '" placeholder="' + escapeClientHtml(notePh) + '" class="pn-edit-input" />' +
         '<button type="button" class="pn-fp-action-btn is-danger pn-topic-remove-btn" data-remove-work-topic="' + escapeClientHtml(cleanTitle) + '" aria-label="' + escapeClientHtml(remAria) + '">×</button>' +
         '</div>';
@@ -300,6 +300,7 @@ export function renderLibraryWorkbench(config: ClientScriptConfig): ClientScript
         const editForm = document.querySelector('[data-work-edit-form]');
         if (editForm) {
           e.preventDefault();
+          if (editForm.getAttribute('data-work-editor-mode') === 'create' && editForm.querySelector('[data-add-work-submit]')?.disabled) return;
           const draftIn = editForm.querySelector('[data-tag-draft-input]');
           if (draftIn && draftIn.value.trim()) commitWorkEditDraftTags(draftIn);
           const pTagIn = editForm.querySelector('[data-personal-tag-input]');

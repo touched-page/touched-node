@@ -247,6 +247,7 @@ ${renderCatalogLinkRankingScript()}
           sourceIn.value = prefillUrl;
           if (titleIn && titleIn.value.trim() === prefillUrl) titleIn.value = '';
         } else if (titleIn && searchVal && !titleIn.value.trim()) titleIn.value = searchVal;
+        if (typeof window.__tpSyncCreateEditor === 'function') window.__tpSyncCreateEditor();
         if (titleIn && (!opts || opts.focusInput !== false)) setTimeout(() => titleIn.focus(), 16);
       } else if (opts && opts.focusInput) {
         const searchIn = root.querySelector('[data-ws-search-input]');

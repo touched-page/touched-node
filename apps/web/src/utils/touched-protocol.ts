@@ -3,6 +3,7 @@ import type { PublicBinding } from '../data/types.js';
 import { sanitizeEditorialStatus } from './format-editorial.js';
 import { normalizeExternalNodeUrl } from './node-url.js';
 import { isAdultNamespace } from './nsfw.js';
+import { normalizeKnownHdCoverUrl } from './verified-image-hosts.js';
 import { filterPublicSourceRefs } from './verified-sources.js';
 
 export const TOUCHED_PROTOCOL_V1 = 'touched.page/v1' as const;
@@ -249,7 +250,7 @@ export function buildTouchedProtocolPayload(
             typeof review.work.releaseYear === 'number' && review.work.releaseYear > 0
               ? review.work.releaseYear
               : null,
-          coverUrl: review.work.coverUrl?.trim() || null,
+          coverUrl: normalizeKnownHdCoverUrl(review.work.coverUrl) || null,
           workUrl: `${origin}/works/${encodeURIComponent(review.work.publicId)}`,
           sources: filterPublicSourceRefs(review.work.sources).map(src => ({
             namespace: src.namespace,

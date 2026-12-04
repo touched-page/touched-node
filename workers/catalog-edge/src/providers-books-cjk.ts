@@ -94,6 +94,8 @@ async function qidian({ query, signal }: ProviderInput): Promise<Candidate[]> {
     if (!externalId || !title || seen.has(externalId)) continue;
     if (!isRelevantQidianRecord(query, title, authorName)) continue;
     seen.add(externalId);
+    const rawCover = cover(rec.imgUrl, ['.yuewen.com', '.qidian.com', '.qpic.cn']);
+    const hiCover = rawCover?.replace(/(\/qdbimg\/\d+\/\d+)\/180(?:\/)?$/i, '$1/600');
     out.push({
       namespace: 'qidian',
       externalId,
@@ -102,7 +104,8 @@ async function qidian({ query, signal }: ProviderInput): Promise<Candidate[]> {
       mediaType: 'book',
       subtype: 'web_novel',
       creator: authorName || undefined,
-      coverUrl: cover(rec.imgUrl, ['.yuewen.com', '.qidian.com', '.qpic.cn']),
+      coverUrl: hiCover || rawCover,
+      coverFallbackUrl: hiCover && hiCover !== rawCover ? rawCover : undefined,
       canonicalUrl: `https://book.qidian.com/info/${externalId}/`,
       isNsfw: false,
     });
@@ -202,8 +205,25 @@ async function novelpia({ query, signal }: ProviderInput): Promise<Candidate[]> 
     const prefixedImg = rawImg.startsWith('/') && !rawImg.startsWith('//')
       ? `https://images.novelpia.com${rawImg}`
       : rawImg;
-    const coverUrl = cover(item.cover_url, ['novelpia.com', '.novelpia.com'])
+    const rawCover = cover(item.cover_url, ['novelpia.com', '.novelpia.com'])
       ?? cover(prefixedImg, ['novelpia.com', '.novelpia.com']);
+    let hiCover = rawCover;
+    if (rawCover) {
+      try {
+        const parsed = new URL(rawCover);
+        if (
+          parsed.protocol === 'https:'
+          && parsed.hostname.toLowerCase() === 'images.novelpia.com'
+          && parsed.pathname.startsWith('/imagebox/cover/')
+          && /\.wimg$/i.test(parsed.pathname)
+        ) {
+          parsed.pathname = parsed.pathname.replace(/\.wimg$/i, '.file');
+          hiCover = parsed.toString();
+        }
+      } catch (error) {
+        console.warn('[catalog-edge] Novelpia cover upgrade skipped:', error instanceof Error ? error.message : String(error));
+      }
+    }
     const isNsfw = Number(item.novel_age ?? 0) >= 19
       || Number(item.is_adult_achievement ?? 0) === 1
       || (Array.isArray(item.novel_genre_arr) && item.novel_genre_arr.some(g => /성인|19금/u.test(String(g))));
@@ -216,7 +236,8 @@ async function novelpia({ query, signal }: ProviderInput): Promise<Candidate[]> 
       subtype: 'web_novel',
       creator: text(item.writer_nick, 200) || undefined,
       releaseYear: year(item.start_date || item.reg_date),
-      coverUrl,
+      coverUrl: hiCover || rawCover,
+      coverFallbackUrl: hiCover && hiCover !== rawCover ? rawCover : undefined,
       canonicalUrl: `https://novelpia.com/novel/${externalId}`,
       isNsfw,
     });

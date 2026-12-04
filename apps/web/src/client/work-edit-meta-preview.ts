@@ -20,7 +20,8 @@ export function renderWorkEditMetaPreviewScript(): string {
       const syncMetaPreview = (panel) => {
         if (!panel) return;
         const cfg = readMetaConfig(panel);
-        const previewEl = document.querySelector('[data-edit-meta-preview]');
+        const form = panel.closest ? panel.closest('[data-work-edit-form]') : null;
+        const previewEl = (form || document).querySelector('[data-edit-meta-preview]');
         if (!cfg || !previewEl) return;
 
         const catSel = panel.querySelector('[data-edit-custom-category]');
@@ -30,19 +31,24 @@ export function renderWorkEditMetaPreviewScript(): string {
         const yearIn = panel.querySelector('[data-edit-custom-year-input]');
 
         const selectedCat = (catSel?.value || '').trim();
-        const effCat = selectedCat || cfg.baseCategory || 'other';
+        const isCreate = cfg.mode === 'create';
+        const effCat = selectedCat || cfg.baseCategory || (isCreate ? '' : 'other');
         const rawSubSel = (subSel?.value || '').trim();
         const rawSubCustom = (subCustomIn?.value || '').trim();
         const effSubtype =
           rawSubSel === '__custom__'
             ? rawSubCustom
-            : rawSubSel || (effCat === cfg.baseCategory ? cfg.baseSubtype || '' : '');
+            : rawSubSel || (effCat && effCat === cfg.baseCategory ? cfg.baseSubtype || '' : '');
 
-        const catLabel = (cfg.catLabels && cfg.catLabels[effCat]) || (cfg.catLabels && cfg.catLabels.other) || effCat;
+        const catLabel = effCat ? ((cfg.catLabels && cfg.catLabels[effCat]) || (cfg.catLabels && cfg.catLabels.other) || effCat) : '';
         const subLabel = effSubtype ? ((cfg.subtypeLabels && cfg.subtypeLabels[effSubtype.toLowerCase()]) || effSubtype) : '';
-        const catText = subLabel && subLabel !== catLabel ? catLabel + ' · ' + subLabel : catLabel;
+        const catText = catLabel
+          ? (subLabel && subLabel !== catLabel ? catLabel + ' · ' + subLabel : catLabel)
+          : subLabel;
 
-        const baseCatLabel = (cfg.catLabels && cfg.catLabels[cfg.baseCategory]) || (cfg.catLabels && cfg.catLabels.other) || '';
+        const baseCatLabel = cfg.baseCategory
+          ? ((cfg.catLabels && cfg.catLabels[cfg.baseCategory]) || (cfg.catLabels && cfg.catLabels.other) || '')
+          : '';
         const baseSubLabel = cfg.baseSubtype
           ? ((cfg.subtypeLabels && cfg.subtypeLabels[String(cfg.baseSubtype).toLowerCase()]) || cfg.baseSubtype)
           : '';
@@ -67,6 +73,40 @@ export function renderWorkEditMetaPreviewScript(): string {
         previewEl.hidden = parts.length === 0;
       };
 
+      const getQuickPickFieldCurrentValue = (panel, field) => {
+        if (!panel) return '';
+        if (field === 'title') return (panel.querySelector('[data-edit-custom-title-input]')?.value || '').trim();
+        if (field === 'category') return (panel.querySelector('[data-edit-custom-category]')?.value || '').trim();
+        if (field === 'subtype') {
+          const sel = panel.querySelector('[data-edit-custom-subtype-select]');
+          const customIn = panel.querySelector('[data-edit-custom-subtype-input]');
+          const v = (sel?.value || '').trim();
+          return v === '__custom__' ? (customIn?.value || '').trim() : v;
+        }
+        if (field === 'creator') return (panel.querySelector('[data-edit-custom-creator-input]')?.value || '').trim();
+        if (field === 'releaseYear') return (panel.querySelector('[data-edit-custom-year-input]')?.value || '').trim();
+        if (field === 'backdropUrl') return (panel.querySelector('[data-edit-backdrop-input], input[name="customBackdropUrl"]')?.value || '').trim();
+        return '';
+      };
+
+      const syncMetaQuickPickActive = (panel) => {
+        if (!panel) return;
+        const cache = {};
+        panel.querySelectorAll('[data-meta-quick-pick-field]').forEach((chip) => {
+          const field = chip.getAttribute('data-meta-quick-pick-field') || '';
+          const chipVal = (chip.getAttribute('data-meta-quick-pick-value') || '').trim();
+          if (!(field in cache)) cache[field] = getQuickPickFieldCurrentValue(panel, field);
+          const curVal = cache[field];
+          const matched = Boolean(
+            curVal && (field === 'subtype' || field === 'category'
+              ? curVal.toLowerCase() === chipVal.toLowerCase()
+              : curVal === chipVal),
+          );
+          chip.classList.toggle('is-active', matched);
+          chip.setAttribute('aria-pressed', matched ? 'true' : 'false');
+        });
+      };
+
       const rebuildSubtypeOptions = (panel, opts = {}) => {
         if (!panel) return;
         const cfg = readMetaConfig(panel);
@@ -77,8 +117,9 @@ export function renderWorkEditMetaPreviewScript(): string {
         if (!cfg || !subSel) return;
 
         const selectedCat = (catSel?.value || '').trim();
-        const effCat = selectedCat || cfg.baseCategory || 'other';
-        const nextPresets = (cfg.presets && cfg.presets[effCat]) || [];
+        const isCreate = cfg.mode === 'create';
+        const effCat = selectedCat || cfg.baseCategory || (isCreate ? '' : 'other');
+        const nextPresets = (effCat && cfg.presets && cfg.presets[effCat]) || [];
         let nextVal = opts.forceValue !== undefined ? opts.forceValue : (subSel.value || '');
 
         if (opts.onCategoryChange && nextVal && nextVal !== '__custom__' && !nextPresets.includes(nextVal)) {
@@ -102,7 +143,7 @@ export function renderWorkEditMetaPreviewScript(): string {
         const baseSubLabel = baseSub ? ((cfg.subtypeLabels && cfg.subtypeLabels[baseSub.toLowerCase()]) || baseSub) : '';
         if (defaultOpt) {
           defaultOpt.textContent =
-            effCat === cfg.baseCategory && baseSubLabel
+            effCat && effCat === cfg.baseCategory && baseSubLabel
               ? String(cfg.followDefaultPrefix || '').replace('{value}', baseSubLabel)
               : (cfg.followDefaultSimple || '');
         }
@@ -130,6 +171,64 @@ export function renderWorkEditMetaPreviewScript(): string {
         if (typeof rebuildCustomSelectMenu === 'function') rebuildCustomSelectMenu(subSel);
       };
 
+      const applyMetaQuickPick = (panel, field, value) => {
+        if (!panel || !field) return;
+        if (field === 'title') {
+          const inp = panel.querySelector('[data-edit-custom-title-input]');
+          if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        } else if (field === 'category') {
+          const catSel = panel.querySelector('[data-edit-custom-category]');
+          if (catSel) {
+            catSel.value = value;
+            if (typeof rebuildCustomSelectMenu === 'function') rebuildCustomSelectMenu(catSel);
+            catSel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        } else if (field === 'subtype') {
+          const subSel = panel.querySelector('[data-edit-custom-subtype-select]');
+          const subCustomIn = panel.querySelector('[data-edit-custom-subtype-input]');
+          const subWrap = panel.querySelector('[data-edit-subtype-custom-wrap]');
+          if (subSel) {
+            subSel.removeAttribute('data-promoted-preset');
+            const lowerVal = value.toLowerCase();
+            const matchedOpt = Array.from(subSel.options).find(
+              (o) => o.value && o.value !== '__custom__' && o.value.toLowerCase() === lowerVal,
+            );
+            if (matchedOpt) {
+              subSel.value = matchedOpt.value;
+              if (subCustomIn) subCustomIn.value = '';
+              if (subWrap) subWrap.hidden = true;
+              if (typeof rebuildCustomSelectMenu === 'function') rebuildCustomSelectMenu(subSel);
+              subSel.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+              subSel.value = '__custom__';
+              if (subWrap) subWrap.hidden = false;
+              if (subCustomIn) subCustomIn.value = value;
+              if (typeof rebuildCustomSelectMenu === 'function') rebuildCustomSelectMenu(subSel);
+              subSel.dispatchEvent(new Event('change', { bubbles: true }));
+              if (subCustomIn) subCustomIn.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }
+        } else if (field === 'creator') {
+          const inp = panel.querySelector('[data-edit-custom-creator-input]');
+          if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        } else if (field === 'releaseYear') {
+          const inp = panel.querySelector('[data-edit-custom-year-input]');
+          if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        } else if (field === 'backdropUrl') {
+          const inp = panel.querySelector('[data-edit-backdrop-input], input[name="customBackdropUrl"]');
+          if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        }
+        syncMetaQuickPickActive(panel);
+        syncMetaPreview(panel);
+      };
+
+      if (typeof window !== 'undefined') {
+        window.__tpSyncWorkMetaPreview = (panel) => {
+          syncMetaPreview(panel);
+          syncMetaQuickPickActive(panel);
+        };
+      }
+
       document.addEventListener('change', (e) => {
         const target = e.target;
         if (!target || !target.matches) return;
@@ -138,6 +237,7 @@ export function renderWorkEditMetaPreviewScript(): string {
         if (target.matches('[data-edit-custom-category]')) {
           rebuildSubtypeOptions(panel, { onCategoryChange: true });
           syncMetaPreview(panel);
+          syncMetaQuickPickActive(panel);
           return;
         }
         if (target.matches('[data-edit-custom-subtype-select]')) {
@@ -146,16 +246,18 @@ export function renderWorkEditMetaPreviewScript(): string {
           const isCustom = target.value === '__custom__';
           if (subWrap) subWrap.hidden = !isCustom;
           target.removeAttribute('data-promoted-preset');
-          if (isCustom && subCustomIn && typeof subCustomIn.focus === 'function') {
+          if (isCustom && subCustomIn && typeof subCustomIn.focus === 'function' && !subCustomIn.value) {
             subCustomIn.focus();
           } else if (!isCustom && subCustomIn && !subCustomIn.defaultValue) {
             subCustomIn.value = '';
           }
           syncMetaPreview(panel);
+          syncMetaQuickPickActive(panel);
           return;
         }
-        if (target.matches('[data-edit-custom-subtype-input], [data-edit-custom-creator-input], [data-edit-custom-year-input]')) {
+        if (target.matches('[data-edit-custom-title-input], [data-edit-custom-subtype-input], [data-edit-custom-creator-input], [data-edit-custom-year-input], [data-edit-backdrop-input], input[name="customBackdropUrl"]')) {
           syncMetaPreview(panel);
+          syncMetaQuickPickActive(panel);
         }
       });
 
@@ -170,12 +272,26 @@ export function renderWorkEditMetaPreviewScript(): string {
             subSel.removeAttribute('data-promoted-preset');
           }
           syncMetaPreview(panel);
+          syncMetaQuickPickActive(panel);
+          return;
+        }
+        if (target.matches('[data-edit-custom-title-input], [data-edit-backdrop-input], input[name="customBackdropUrl"]')) {
+          syncMetaQuickPickActive(panel);
         }
       });
 
       document.addEventListener('click', (e) => {
         const target = e.target;
         if (!target || !target.closest) return;
+        const qpChip = target.closest('[data-meta-quick-pick-field]');
+        if (qpChip) {
+          e.preventDefault();
+          const panel = qpChip.closest('[data-work-edit-panel="media"]');
+          const field = qpChip.getAttribute('data-meta-quick-pick-field') || '';
+          const val = qpChip.getAttribute('data-meta-quick-pick-value') || '';
+          applyMetaQuickPick(panel, field, val);
+          return;
+        }
         const resetSubtypeBtn = target.closest('[data-reset-subtype-btn]');
         if (resetSubtypeBtn) {
           e.preventDefault();
@@ -193,6 +309,7 @@ export function renderWorkEditMetaPreviewScript(): string {
             subSel.dispatchEvent(new Event('change', { bubbles: true }));
           }
           syncMetaPreview(panel);
+          syncMetaQuickPickActive(panel);
           return;
         }
         const discardBtn = target.closest('[data-confirm-discard]');
@@ -210,6 +327,7 @@ export function renderWorkEditMetaPreviewScript(): string {
             if (subSel) subSel.removeAttribute('data-promoted-preset');
             rebuildSubtypeOptions(panel, { forceValue: forceVal });
             syncMetaPreview(panel);
+            syncMetaQuickPickActive(panel);
           });
         }
       });
@@ -217,7 +335,10 @@ export function renderWorkEditMetaPreviewScript(): string {
       if (typeof window !== 'undefined') {
         window.addEventListener('tp:soft-nav:swap', () => {
           const panel = document.querySelector('[data-work-edit-panel="media"]');
-          if (panel) syncMetaPreview(panel);
+          if (panel) {
+            syncMetaPreview(panel);
+            syncMetaQuickPickActive(panel);
+          }
         });
       }
     })();

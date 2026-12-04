@@ -1,5 +1,6 @@
 import { VERIFIED_SOURCE_REGISTRY } from '../utils/verified-sources.js';
 import { renderCatalogClientExtraProvidersScript } from './catalog-client-extra.js';
+import { renderCatalogMergeScript } from './catalog-merge.js';
 
 const COMPACT_SOURCE_META: Record<string, { name: string; badge: unknown }> = {};
 for (const def of VERIFIED_SOURCE_REGISTRY) {
@@ -400,59 +401,7 @@ ${renderCatalogClientExtraProvidersScript()}
       return Promise.resolve([]);
     };
 
-    const mergeAndInterleaveCatalogCandidates = (lists, opts) => {
-      const hideNsfw = Boolean(opts && opts.hideNsfw);
-      const localIds = (opts && opts.localIds) || null;
-      const byKey = new Map();
-      const order = [];
-      for (const list of lists || []) {
-        for (const raw of list || []) {
-          if (!raw || !raw.namespace || !raw.externalId) continue;
-          const ns = String(raw.namespace).trim().toLowerCase();
-          const extId = String(raw.externalId).trim();
-          const key = ns + ':' + extId;
-          const prev = byKey.get(key);
-          if (prev) {
-            if (!prev.existingWorkId && raw.existingWorkId) prev.existingWorkId = raw.existingWorkId;
-            if (!prev.existingPublicId && raw.existingPublicId) prev.existingPublicId = raw.existingPublicId;
-            if (!prev.inLibrary && raw.inLibrary) prev.inLibrary = true;
-            if (isCatalogCandidateNsfw(raw)) markCatalogCandidateNsfw(prev);
-            if (!prev.coverUrl && raw.coverUrl) prev.coverUrl = raw.coverUrl;
-            continue;
-          }
-          const meta = TP_CATALOG_SOURCE_META[ns];
-          const mat = typeof tpCatalogMaterialized === 'object' && tpCatalogMaterialized ? tpCatalogMaterialized.get(key) : null;
-          const item = {
-            ...raw,
-            namespace: ns,
-            externalId: extId,
-            ...(mat ? { inLibrary: true, ...(mat.existingPublicId ? { existingPublicId: mat.existingPublicId } : {}) } : {}),
-            sourceName: resolveCatalogSourceName(ns, raw.sourceName),
-            badge: raw.badge || meta?.badge,
-          };
-          byKey.set(key, item);
-          order.push(item);
-        }
-      }
-      const buckets = new Map();
-      for (const item of order) {
-        if (hideNsfw && isCatalogCandidateNsfw(item)) continue;
-        const eid = String(item.existingPublicId || item.existingWorkId || '').trim();
-        if (localIds && eid && localIds.has(eid)) continue;
-        if (!buckets.has(item.namespace)) buckets.set(item.namespace, []);
-        buckets.get(item.namespace).push(item);
-      }
-      const bucketLists = Array.from(buckets.values());
-      const maxLen = bucketLists.reduce((m, b) => Math.max(m, b.length), 0);
-      const out = [];
-      for (let i = 0; i < maxLen && out.length < 32; i += 1) {
-        for (const b of bucketLists) {
-          if (b[i] && out.length < 32) out.push(b[i]);
-        }
-      }
-      return out;
-    };
-
+${renderCatalogMergeScript()}
     const fetchCatalogOverlayClient = async (candidates, outerSignal) => {
       const keys = [], seen = new Set();
       for (const c of candidates || []) {

@@ -5,52 +5,16 @@ import { renderWorksSearchPage } from '../views/works-search.view.js';
 import type { WebAppContext } from '../context.js';
 import { httpUrl } from '../data/memory-repository.js';
 import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
-import { codePointLength, truncateCodePoints, URL_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { isWorkNsfw, shouldHideNsfwOnDiscover } from '../utils/nsfw.js';
 import { resolveWorkSortParam } from '../utils/taste-affinity.js';
 import { filterPublicSourceRefs, resolveSourceBadge } from '../utils/verified-sources.js';
 import { parseWorkTabParam, parseWorkTierParam, type WorkDetailTab, type WorkTierFilter } from '../utils/work-discovery.js';
-import { normalizeTitleLocaleKey } from '../utils/work-titles.js';
+import { parseCreateWorkPayload } from './works-create-parse.js';
 import {
   catalogMediaToCategory,
   normalizeCatalogMedia,
   registerWorksCatalogRoutes,
 } from './works-catalog.routes.js';
-
-const CREATE_TITLE_LOCALES = new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
-
-function sanitizeCreateLocalizedTitles(raw: unknown): Record<string, string[]> | undefined {
-  let obj: unknown = raw;
-  if (typeof raw === 'string' && raw.trim().startsWith('{')) {
-    try {
-      obj = JSON.parse(raw);
-    } catch (error) {
-      console.warn('[touched.page] Invalid JSON localizedTitles in /works/create:', error);
-      return undefined;
-    }
-  }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined;
-  const out: Record<string, string[]> = {};
-  for (const [rawLocale, rawList] of Object.entries(obj as Record<string, unknown>)) {
-    const normalized = normalizeTitleLocaleKey(rawLocale);
-    const localeKey = normalized === 'zh' ? 'zh-CN' : normalized;
-    if (!localeKey || !CREATE_TITLE_LOCALES.has(localeKey) || !Array.isArray(rawList)) continue;
-    const cleaned: string[] = [];
-    const seen = new Set<string>();
-    for (const item of rawList) {
-      if (typeof item !== 'string') continue;
-      const trimmed = item.trim();
-      if (!trimmed || codePointLength(trimmed) > WORK_TITLE_MAX || /https?:\/\//i.test(trimmed)) continue;
-      const dedupKey = trimmed.toLowerCase();
-      if (seen.has(dedupKey)) continue;
-      seen.add(dedupKey);
-      cleaned.push(trimmed);
-      if (cleaned.length >= 8) break;
-    }
-    if (cleaned.length > 0) out[localeKey] = cleaned;
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-}
 
 export function registerWorksRoutes(ctx: WebAppContext) {
   const { app, repo, currentHandle, buildDisplayContext, rejectUnauthenticated, readMutationBody } = ctx;
@@ -128,7 +92,14 @@ export function registerWorksRoutes(ctx: WebAppContext) {
       viewerHandle: viewer,
     });
     let inLibIds = new Set<string>();
-    if (viewer && matches.length > 0) {
+    let viewerStudy: Awaited<ReturnType<typeof repo.getSpacePageData>> extends infer S
+      ? S extends { study: infer St } ? St | null : null
+      : null = null;
+    if (viewer && !wantsJson) {
+      const space = await repo.getSpacePageData(viewer, viewer);
+      viewerStudy = space?.study ?? null;
+      inLibIds = new Set((viewerStudy?.states ?? []).map(st => st.workId));
+    } else if (viewer && matches.length > 0) {
       if (repo.getViewerLibraryWorkKeys) {
         inLibIds = await repo.getViewerLibraryWorkKeys(viewer, matches.map(m => m.id));
       } else {
@@ -138,8 +109,9 @@ export function registerWorksRoutes(ctx: WebAppContext) {
     }
     if (!wantsJson) {
       c.header('Cache-Control', 'private, no-store');
-      const tab = c.req.query('tab') === 'create' && viewer ? 'create' : 'search';
+      const tab = (c.req.query('tab') === 'create' || c.req.query('mode') === 'create') && viewer ? 'create' : 'search';
       const from = String(c.req.query('from') || '').trim();
+      const initialSourceUrl = String(c.req.query('sourceUrl') || '').trim();
       const display = await buildDisplayContext({ tierLabels: viewerSummary?.tierLabels });
       const mintedEdgeToken = viewer && ctx.catalogEdgeUrl ? ctx.mintCatalogEdgeToken(viewer) : null;
       return c.html(
@@ -155,6 +127,8 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           referer: c.req.header('referer') || '',
           requestOrigin: ctx.publicOrigin(c),
           viewerHandle: viewer,
+          study: viewerStudy,
+          initialSourceUrl: initialSourceUrl || undefined,
           catalogEdgeUrl: viewer ? ctx.catalogEdgeUrl : undefined,
           catalogEdgeToken: mintedEdgeToken?.token,
           catalogEdgeTokenExp: mintedEdgeToken?.exp,
@@ -199,87 +173,18 @@ export function registerWorksRoutes(ctx: WebAppContext) {
     if (!viewer) return rejectUnauthenticated(c);
     const contentType = c.req.header('content-type') || '';
     const isJson = contentType.includes('application/json');
-    const body: Record<string, any> = isJson
+    const body: Record<string, unknown> = isJson
       ? await c.req.json().catch((error: unknown) => {
           console.warn('[touched.page] Invalid JSON create-work payload:', error);
           return {};
         })
-      : await c.req.parseBody().catch((error: unknown) => {
+      : await c.req.parseBody({ all: true }).catch((error: unknown) => {
           console.warn('[touched.page] Invalid form create-work payload:', error);
           return {};
         });
-    const rawSourceUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl.trim() : '';
-    if (rawSourceUrl.length > URL_MAX) {
-      return c.json({ error: t('limits.urlTooLong') }, 400);
-    }
-    const rawCoverUrl = typeof body.coverUrl === 'string' ? body.coverUrl.trim() : '';
-    if (rawCoverUrl.length > URL_MAX) {
-      return c.json({ error: t('limits.urlTooLong') }, 400);
-    }
-    let coverUrl: string | undefined;
-    if (rawCoverUrl) {
-      const candidateCover = httpUrl(rawCoverUrl);
-      if (candidateCover) {
-        const parsedCover = new URL(candidateCover);
-        if (
-          parsedCover.protocol === 'https:' &&
-          !/^\/api\/(?:proxy\/image|image-proxy)(?:\/|$)/i.test(parsedCover.pathname)
-        ) {
-          coverUrl = candidateCover;
-        }
-      }
-    }
-    const rawOriginalTitle = typeof body.originalTitle === 'string' ? body.originalTitle.trim() : '';
-    if (rawOriginalTitle && codePointLength(rawOriginalTitle) > WORK_TITLE_MAX) {
-      return c.json({ error: t('limits.workTitleTooLong') }, 400);
-    }
-    const originalTitle = rawOriginalTitle || undefined;
-    const localizedTitles = sanitizeCreateLocalizedTitles(body.localizedTitles ?? body.altTitles);
-    const rawCreator =
-      typeof body.creatorText === 'string'
-        ? body.creatorText.trim()
-        : typeof body.creator === 'string'
-          ? body.creator.trim()
-          : '';
-    const creatorText = rawCreator ? truncateCodePoints(rawCreator, 200) : undefined;
-    const rawYear = body.releaseYear;
-    const parsedYear =
-      rawYear !== undefined && rawYear !== null && String(rawYear).trim() !== '' ? Number(rawYear) : NaN;
-    const releaseYear = Number.isInteger(parsedYear) && parsedYear >= 1800 && parsedYear <= 2200 ? parsedYear : undefined;
-    const rawSubtype = typeof body.subtype === 'string' ? body.subtype.trim().toLowerCase().slice(0, 60) : '';
-    const rawMedia = String(body.mediaType ?? body.category ?? (rawSubtype === 'anime' ? 'anime' : 'game')).trim();
-    const lowerMedia = rawMedia.toLowerCase();
-    const effectiveMediaType =
-      lowerMedia === 'film' || lowerMedia === 'screen'
-        ? (rawSubtype === 'anime' ? 'anime' : 'movie')
-        : rawMedia;
-    const hasSuppliedMetadata = Boolean(
-      coverUrl || originalTitle || localizedTitles || creatorText || releaseYear !== undefined || rawSubtype,
-    );
-    const skipLiveFetch =
-      body.skipLiveFetch === true ||
-      body.skipLiveFetch === 'true' ||
-      body.skipLiveFetch === '1' ||
-      hasSuppliedMetadata;
-    const rawTier = String(body.rating ?? body.systemList ?? 'ready').trim();
-    const rating = rawTier === 'ready' || rawTier === 'archive' ? undefined : (normalizeRating(rawTier) ?? undefined);
-    const result = await repo.createOrResolveWorkAndMark(viewer, {
-      title: String(body.title ?? '').trim(),
-      mediaType: effectiveMediaType,
-      sourceUrl: rawSourceUrl ? httpUrl(rawSourceUrl) : undefined,
-      ...(coverUrl ? { coverUrl } : {}),
-      ...(originalTitle ? { originalTitle } : {}),
-      ...(localizedTitles ? { localizedTitles } : {}),
-      ...(creatorText ? { creatorText } : {}),
-      ...(releaseYear !== undefined ? { releaseYear } : {}),
-      systemList: rating ? String(rating) : 'ready',
-      rating,
-      note: String(body.note ?? '').trim(),
-      isNsfw: body.isNsfw === true || body.isNsfw === 'true' || body.isNsfw === 'on' || body.isNsfw === '1',
-      ...(body.visibility === 'private' || body.visibility === 'public' ? { visibility: body.visibility } : {}),
-      justNowLabel: t('justNow'),
-      allowLiveFetch: skipLiveFetch ? false : ctx.options.allowLiveFetch !== false,
-    });
+    const parsed = parseCreateWorkPayload(body, ctx.options.allowLiveFetch !== false);
+    if (!parsed.ok) return c.json({ error: parsed.error }, parsed.status);
+    const result = await repo.createOrResolveWorkAndMark(viewer, parsed.input);
     if (result.kind === 'error') return c.json({ error: result.error }, result.status);
     const redirectUrl = `/@${encodeURIComponent(viewer)}?tab=library&work=${encodeURIComponent(result.work.id)}`;
     if (isJson || c.req.header('accept')?.includes('application/json') || c.req.header('x-requested-with') === 'fetch') {

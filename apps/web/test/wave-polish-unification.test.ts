@@ -68,7 +68,7 @@ describe('Wave UI/UX Unification & Polish — 5 Deliverables', () => {
         noteInput.dispatchEvent(new win.Event('input', { bubbles: true }));
         expect(dirtyDot.hasAttribute('hidden')).toBe(false);
         expect(saveBtn.classList.contains('is-dirty')).toBe(true);
-        expect(doc.querySelector('.header-space-tabs [data-work-edit-tab="general"]')?.classList.contains('is-dirty')).toBe(true);
+        expect(doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="general"]')?.classList.contains('is-dirty')).toBe(true);
 
         // Mobile CSS removes floating sticky chrome from .pn-edit-footer
         const mobileBlock = GLOBAL_STUDY_CSS.slice(GLOBAL_STUDY_CSS.lastIndexOf('@media (max-width: 768px)'));

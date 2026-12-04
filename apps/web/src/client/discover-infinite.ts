@@ -67,6 +67,8 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           stream.hidden = stream.querySelectorAll('article').length === 0;
           const emptyRow = panel.querySelector('[data-discover-empty-row]');
           if (emptyRow) emptyRow.hidden = stream.querySelectorAll('article').length > 0;
+          const subsEmpty = panel.querySelector('[data-discover-subs-empty]');
+          if (subsEmpty) subsEmpty.hidden = stream.querySelectorAll('article').length > 0;
         } else {
           const seenIds = new Set(
             Array.from(stream.querySelectorAll('[data-feed-entry-id]')).map((el) => el.getAttribute('data-feed-entry-id')),

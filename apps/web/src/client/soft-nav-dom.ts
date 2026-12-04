@@ -172,6 +172,7 @@ export function renderSoftNavDomHelpersScript(): string {
         }
         if (typeof initLibraryAddWorkMount === 'function') initLibraryAddWorkMount();
         if (typeof initWorksSearchMount === 'function') initWorksSearchMount();
+        if (typeof window.__tpInitWorkEditorCreateMount === 'function') window.__tpInitWorkEditorCreateMount();
         if (typeof initFollowDialogDeepLinkMount === 'function') initFollowDialogDeepLinkMount();
         if (typeof syncReviewNoteCounter === 'function' && document.getElementsByTagName('textarea').length > 0) {
           document.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);

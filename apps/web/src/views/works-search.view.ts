@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import { makeEditorialCoverDataUri, type DemoWork } from '../data.js';
+import { makeEditorialCoverDataUri, type DemoUserStudy, type DemoWork } from '../data.js';
 import {
   cleanWorkTitle,
   getCategoryBadgeLabel,
@@ -19,7 +19,7 @@ import {
   renderCatalogSkeletonRows,
   type CatalogMediaFilter,
 } from './library-add-work.js';
-import { renderWorksSearchCreatePanel } from './works-search-create.js';
+import { renderWorkEditorWorkspace } from './work-editor-workspace.js';
 
 export type WorksSearchStudioTab = 'search' | 'create';
 
@@ -35,6 +35,8 @@ export interface WorksSearchPageInput {
   referer?: string;
   requestOrigin?: string;
   viewerHandle?: string | null;
+  study?: DemoUserStudy | null;
+  initialSourceUrl?: string;
   catalogEdgeUrl?: string;
   catalogEdgeToken?: string;
   catalogEdgeTokenExp?: number;
@@ -237,11 +239,21 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
     </div>`;
 
     const createPanelHtml = isSignedIn
-      ? renderWorksSearchCreatePanel({
-          active: activeTab === 'create',
-          initialQuery: query,
-          tierLabels: effectiveTierLabels,
-        })
+      ? `<div class="tp-ws-panel tp-ws-create-panel" data-ws-panel="create"${activeTab === 'create' ? '' : ' hidden'}>
+          ${renderWorkEditorWorkspace({
+            mode: 'create',
+            display,
+            handle: viewerHandle,
+            study: input.study,
+            tierLabels: effectiveTierLabels,
+            initialQuery: query,
+            initialSourceUrl: input.initialSourceUrl,
+          })}
+          <div class="tp-ws-ext-tip tp-desktop-only-ext">
+            <span>${escapeHtml(t('wave2.extensionQuickTip'))}</span>
+            <a href="/extension.zip" download="touched-page-extension.zip" class="tp-inline-link">${escapeHtml(t('wave2.extensionQuickLink'))}</a>
+          </div>
+        </div>`
       : '';
 
     const edgeAttr = isSignedIn && input.catalogEdgeUrl

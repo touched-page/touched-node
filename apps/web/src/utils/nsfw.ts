@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { escapeHtml } from '@touched/widgets';
+import { normalizeKnownHdCoverUrl } from './verified-image-hosts.js';
 
 export type NsfwDisplayMode = 'hide' | 'blur' | 'show';
 
@@ -113,9 +114,9 @@ export function resolveSafeWorkImageUrl(
   const trimmed = (rawUrl || '').trim();
   if (!trimmed) return '';
   if (isNsfw) {
-    return unwrapProxyImageUrl(trimmed);
+    return normalizeKnownHdCoverUrl(unwrapProxyImageUrl(trimmed));
   }
-  return proxyFn(trimmed);
+  return proxyFn(normalizeKnownHdCoverUrl(trimmed));
 }
 
 const NSFW_EYE_OFF_SVG =

@@ -141,6 +141,11 @@ export interface DemoSourceRef {
   canonicalUrl: string;
   extractedTitle: string;
   extractedCoverUrl?: string;
+  extractedCategory?: WorkCategory;
+  extractedSubtype?: string;
+  extractedCreator?: string;
+  extractedReleaseYear?: number;
+  extractedBackdropUrl?: string;
   isNsfw?: boolean;
   partContext?: string;
   relationType?: 'EQUIVALENT' | 'EDITION' | 'PART_OF';

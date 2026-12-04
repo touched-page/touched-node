@@ -83,7 +83,8 @@ describe('Wave D — In-App Federated Catalog UI (Full-Page Add Work Studio /wor
           expect(createPanel?.hidden).toBe(true);
           expect(createPanel?.querySelector('[data-add-work-create-form]')).not.toBeNull();
           expect(createPanel?.querySelector('select[name="mediaType"][data-tp-select]')).not.toBeNull();
-          expect(createPanel?.querySelector('select[name="rating"][data-tp-select]')).not.toBeNull();
+          expect(createPanel?.querySelector('select[name="subtype"][data-tp-select]')).not.toBeNull();
+          expect(createPanel?.querySelector('input[type="radio"][name="rating"]')).not.toBeNull();
 
           const studioText = studio?.textContent || '';
           expect(emojiRe.test(studioText)).toBe(false);

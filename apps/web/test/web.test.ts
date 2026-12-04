@@ -169,7 +169,7 @@ describe('@touched/web — SSR work editor, RSS sync, image proxy, and disk snap
       input.value = title;
       input.dispatchEvent(new window.Event('input', { bubbles: true }));
       expect(doc.querySelector('[data-edit-title-text]')?.textContent).toBe(title);
-      const tab = doc.querySelector('[data-work-edit-tab="media"]') as HappyButton;
+      const tab = doc.querySelector('[role="tab"][data-work-edit-tab="media"]') as HappyButton;
       expect(tab.classList.contains('is-dirty')).toBe(true);
       const open = vi.fn((dialog: any) => dialog.setAttribute('open', ''));
       const editClick = new Function('document', 'openStageDialog', 'return (e) => {' + renderLibraryWorkbenchClicks().work + '};')(doc, open);

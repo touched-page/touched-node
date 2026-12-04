@@ -35,37 +35,39 @@ describe('Full-Site Visual Polish Sweep', () => {
     expect(GLOBAL_STUDY_CSS).not.toContain('body:has(.pn-edit-shell) .site-header');
   });
 
-  it('promotes Work Editor tabs (评价 | 主题 | 媒体) into centered Liquid-Glass pill across 5 locales and removes inner-card tabs', async () => {
+  it('places Work Editor 2-item pill (库 | 编辑) in centered Liquid-Glass pill and inline tabs (评价 | 主题 | 媒体) in .pn-edit-card-bar across 5 locales', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
-      const expectedByLocale: Record<string, [string, string, string]> = {
-        'zh-CN': ['评价', '主题', '媒体'],
-        'zh-TW': ['評價', '主題', '媒體'],
-        en: ['Review', 'Themes', 'Media'],
-        ja: ['レビュー', 'テーマ', 'メディア'],
-        ko: ['평가', '테마', '미디어'],
+      const expectedByLocale: Record<string, { pill: [string, string]; tabs: [string, string, string] }> = {
+        'zh-CN': { pill: ['库', '编辑'], tabs: ['评价', '主题', '媒体'] },
+        'zh-TW': { pill: ['庫', '編輯'], tabs: ['評價', '主題', '媒體'] },
+        en: { pill: ['Library', 'Edit'], tabs: ['Review', 'Themes', 'Media'] },
+        ja: { pill: ['ライブラリ', '編集'], tabs: ['レビュー', 'テーマ', 'メディア'] },
+        ko: { pill: ['라이브러리', '편집'], tabs: ['평가', '테마', '미디어'] },
       };
-      for (const [hl, labels] of Object.entries(expectedByLocale)) {
+      for (const [hl, expected] of Object.entries(expectedByLocale)) {
         const res = await app.request(`/@lin/works/disco-elysium/edit?hl=${hl}`);
         expect(res.status).toBe(200);
         const { doc, close } = parseDoc(await res.text(), `http://localhost/@lin/works/disco-elysium/edit?hl=${hl}`);
         try {
-          const pillTabs = Array.from(doc.querySelectorAll('.header-space-tabs [data-work-edit-tab]'));
-          expect(pillTabs.map(el => el.getAttribute('data-work-edit-tab'))).toEqual(['general', 'curation', 'media']);
-          expect(pillTabs.map(el => el.textContent?.trim())).toEqual(labels);
+          const pillItems = Array.from(doc.querySelectorAll('.header-space-tabs .np-tab-trigger'));
+          expect(pillItems.map(el => el.textContent?.trim())).toEqual(expected.pill);
+          const cardTabs = Array.from(doc.querySelectorAll('.pn-edit-card-bar [role="tab"][data-work-edit-tab]'));
+          expect(cardTabs.map(el => el.getAttribute('data-work-edit-tab'))).toEqual(['general', 'curation', 'media']);
+          expect(cardTabs.map(el => el.textContent?.trim())).toEqual(expected.tabs);
           expect(doc.querySelector('.pn-edit-tabs')).toBeNull();
         } finally {
           await close();
         }
       }
 
-      // Interactive: header pill tab switch + dirty confirm triggers _pendingSwitchTab (not _pendingLeaveHref) + ArrowRight nav
+      // Interactive: card-bar tab switch + dirty confirm triggers _pendingSwitchTab (not _pendingLeaveHref) + ArrowRight nav
       const html = await (await app.request('/@lin/works/disco-elysium/edit')).text();
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit');
       try {
-        const generalTab = doc.querySelector('.header-space-tabs [data-work-edit-tab="general"]') as unknown as HappyElement;
-        const themesTab = doc.querySelector('.header-space-tabs [data-work-edit-tab="curation"]') as unknown as HappyElement;
-        const mediaTab = doc.querySelector('.header-space-tabs [data-work-edit-tab="media"]') as unknown as HappyElement;
+        const generalTab = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="general"]') as unknown as HappyElement;
+        const themesTab = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="curation"]') as unknown as HappyElement;
+        const mediaTab = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="media"]') as unknown as HappyElement;
         const generalPanel = doc.querySelector('[data-work-edit-panel="general"]') as unknown as HappyElement;
         const themesPanel = doc.querySelector('[data-work-edit-panel="curation"]') as unknown as HappyElement;
         const mediaPanel = doc.querySelector('[data-work-edit-panel="media"]') as unknown as HappyElement;
@@ -83,7 +85,7 @@ describe('Full-Site Visual Polish Sweep', () => {
         expect(mediaPanel.hidden).toBe(false);
         expect(mediaTab.getAttribute('aria-selected')).toBe('true');
 
-        // Dirty input on media tab + click general header pill -> opens unsaved confirm dialog as tab switch, NOT leave link
+        // Dirty input on media tab + click general card tab -> opens unsaved confirm dialog as tab switch, NOT leave link
         const customTitleIn = doc.querySelector('input[name="customTitle"]') as unknown as HappyInput;
         customTitleIn.value = 'Edited Title';
         customTitleIn.dispatchEvent(new win.Event('input', { bubbles: true }));

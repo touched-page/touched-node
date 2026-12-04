@@ -230,7 +230,7 @@ test('/v1/keyless/search filters by media, signs cached hits freshly, and valida
   const firstSig = gameRes.candidates[0].catalogSig;
   assert.ok(firstSig);
 
-  const cachedGame = cache.get(BASE + '/__catalog-cache/v2/gog?q=hades&locale=zh-CN&media=game');
+  const cachedGame = cache.get(BASE + '/__catalog-cache/v3/gog?q=hades&locale=zh-CN&media=game');
   assert.equal((await cachedGame.clone().json())[0].catalogSig, undefined);
 
   now += 610_000;
@@ -371,8 +371,9 @@ test('CJK/KR/JP book providers normalize fields, NSFW flags, cover upgrades, fil
         status: 200,
         list: [
           { novel_no: 111, novel_name: '일반 판타지', writer_nick: '작가A', start_date: '2022-03-01', novel_img_all: '/imagebox/cover/111.jpg', novel_age: 15 },
+          { novel_no: 347085, novel_name: '로판 속 주인공이 나만 좋아함', writer_nick: '작가H', start_date: '2024-06-01', novel_img_all: '/imagebox/cover/347085_ori.wimg', novel_age: 15 },
           { novel_no: 222, novel_name: '성인 작품', writer_nick: '작가B', reg_date: '2023.08.15', cover_url: 'https://images.novelpia.com/222.jpg', novel_age: 19 },
-          { novel_no: 333, novel_name: '장르 성인', novel_thumb_all: '/thumb/333.jpg', novel_genre_arr: ['판타지', '성인'] },
+          { novel_no: 333, novel_name: '장르 성인', novel_thumb_all: '/thumb/333.wimg', novel_genre_arr: ['판타지', '성인'] },
         ],
       });
     }
@@ -420,7 +421,10 @@ test('CJK/KR/JP book providers normalize fields, NSFW flags, cover upgrades, fil
   const qdTitle = await (await call('/v1/qidian/search?q=' + encodeURIComponent('诡秘之主'))).json();
   assert.deepEqual(qdTitle.candidates.map(c => c.externalId), ['1010868264', '1020000001']);
   assert.equal(qdTitle.candidates[0].subtype, 'web_novel');
-  assert.equal(qdTitle.candidates[0].coverUrl, 'https://bookcover.yuewen.com/qdbimg/349573/1010868264/180');
+  assert.equal(qdTitle.candidates[0].coverUrl, 'https://bookcover.yuewen.com/qdbimg/349573/1010868264/600');
+  assert.equal(qdTitle.candidates[0].coverFallbackUrl, 'https://bookcover.yuewen.com/qdbimg/349573/1010868264/180');
+  assert.equal(qdTitle.candidates[1].coverUrl, 'https://bookcover.yuewen.com/qdbimg/2.jpg');
+  assert.equal(qdTitle.candidates[1].coverFallbackUrl, undefined);
   const qdOverlap = await (await call('/v1/qidian/search?q=' + encodeURIComponent('宿命之环外传'))).json();
   assert.deepEqual(qdOverlap.candidates.map(c => c.externalId), ['1020000002']);
   const qdBroken = await (await call('/v1/qidian/search?q=broken')).json();
@@ -441,13 +445,18 @@ test('CJK/KR/JP book providers normalize fields, NSFW flags, cover upgrades, fil
   assert.equal(ns.candidates[2].coverUrl, undefined);
 
   const np = await (await call('/v1/novelpia/search?q=' + encodeURIComponent('판타지'))).json();
-  assert.equal(np.candidates.length, 3);
+  assert.equal(np.candidates.length, 4);
   assert.equal(np.candidates[0].coverUrl, 'https://images.novelpia.com/imagebox/cover/111.jpg');
+  assert.equal(np.candidates[0].coverFallbackUrl, undefined);
   assert.equal(np.candidates[0].isNsfw, false);
-  assert.equal(np.candidates[1].isNsfw, true);
-  assert.equal(np.candidates[1].releaseYear, 2023);
+  assert.equal(np.candidates[1].coverUrl, 'https://images.novelpia.com/imagebox/cover/347085_ori.file');
+  assert.equal(np.candidates[1].coverFallbackUrl, 'https://images.novelpia.com/imagebox/cover/347085_ori.wimg');
+  assert.equal(np.candidates[1].isNsfw, false);
   assert.equal(np.candidates[2].isNsfw, true);
-  assert.equal(np.candidates[2].coverUrl, 'https://images.novelpia.com/thumb/333.jpg');
+  assert.equal(np.candidates[2].releaseYear, 2023);
+  assert.equal(np.candidates[3].isNsfw, true);
+  assert.equal(np.candidates[3].coverUrl, 'https://images.novelpia.com/thumb/333.wimg');
+  assert.equal(np.candidates[3].coverFallbackUrl, undefined);
   const npBad = await (await call('/v1/novelpia/search?q=badstatus')).json();
   assert.deepEqual(npBad.degradedProviders, ['novelpia']);
 

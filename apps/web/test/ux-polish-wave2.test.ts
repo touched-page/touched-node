@@ -58,7 +58,7 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
         const createPanel = sdoc.querySelector('[data-ws-panel="create"]');
         expect(createPanel).not.toBeNull();
         const mediaOpts = Array.from(createPanel?.querySelectorAll('select[name="mediaType"] option') ?? []).map(o => o.getAttribute('value'));
-        expect(mediaOpts).toEqual(['game', 'anime', 'book', 'movie', 'music', 'other']);
+        expect(mediaOpts).toEqual(['', 'game', 'screen', 'book', 'audio', 'other']);
         expect(createPanel?.querySelector('a[href="/extension.zip"]')).not.toBeNull();
       } finally {
         sclose();

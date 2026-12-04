@@ -173,10 +173,24 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
       const focusSearchBtn = e.target.closest('[data-discover-focus-search]');
       if (focusSearchBtn) {
         e.preventDefault();
-        const input = document.getElementById('np-discover-search');
+        const mobInput = document.querySelector('[data-discover-search-mob]');
+        const deskInput = document.getElementById('np-discover-search');
+        const isVisible = (el) => {
+          if (!el) return false;
+          if (el.offsetParent !== null) return true;
+          const rects = el.getClientRects ? el.getClientRects() : [];
+          return rects.length > 0 && getComputedStyle(el).display !== 'none';
+        };
+        const isNarrow = typeof window !== 'undefined' && (window.innerWidth || 1024) <= 860;
+        const input = (mobInput && (isVisible(mobInput) || (isNarrow && !isVisible(deskInput))))
+          ? mobInput
+          : (isVisible(deskInput) ? deskInput : (mobInput || deskInput));
         if (input) {
-          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(() => input.focus(), 120);
+          const stickyBar = input.closest ? input.closest('[data-mobile-smart-sticky]') : null;
+          if (stickyBar) stickyBar.classList.remove('is-sticky-hidden');
+          if (typeof input.scrollIntoView === 'function') input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          input.focus();
+          setTimeout(() => { if (document.activeElement !== input) input.focus(); }, 120);
         }
         return;
       }

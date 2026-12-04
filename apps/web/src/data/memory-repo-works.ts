@@ -13,7 +13,7 @@ import { isQualifyingReviewState, resolveStateLanguage, resolveStateRating, stat
 import { computeTasteAffinityScore, pairRatingAffinity, resolveWorkSortParam, sortWorkArticles, sortWorkReviews } from '../utils/taste-affinity.js';
 import { collectAvatars, type WebStoreInstance } from './memory-repository.js';
 import { createMemoryMarkMethods } from './memory-repo-marks.js';
-import { buildMemoryPovPageData, lookupMemoryCatalogOverlay } from './memory-repo-works-helpers.js';
+import { attachMemoryCreateWorkTopics, buildMemoryPovPageData, lookupMemoryCatalogOverlay } from './memory-repo-works-helpers.js';
 import type {
   CatalogOverlayEntry,
   CommunityWorkTag,
@@ -161,7 +161,9 @@ export function createMemoryWorksMethods(
       if (weightedTextLength(input.note || '') > REVIEW_NOTE_MAX_WEIGHT) {
         return { kind: 'error', status: 400, error: t('limits.reviewNoteTooLong') };
       }
-      const { category, subtype } = resolveMediaTypeSelection(input.mediaType);
+      const resolvedMedia = resolveMediaTypeSelection(input.mediaType);
+      const category = resolvedMedia.category;
+      const subtype = input.subtype !== undefined ? input.subtype.trim() : resolvedMedia.subtype;
       let work: DemoWork | undefined;
       let created = false;
       let isNsfw = input.isNsfw === true;
@@ -185,6 +187,8 @@ export function createMemoryWorksMethods(
         const resolved = store.resolveOrCreateWork(extraction, { title: title || undefined, category, coverUrl: input.coverUrl?.trim() || undefined });
         work = resolved.work;
         created = resolved.created;
+        if (created && subtype && !work.subtype) work.subtype = subtype;
+        if (input.backdropUrl?.trim() && !work.backdropUrl) work.backdropUrl = input.backdropUrl.trim();
       } else {
         const norm = (s: string) => s.normalize('NFKC').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[\p{P}\p{S}\s]/gu, '').toLowerCase();
         const normTitle = norm(title);
@@ -198,6 +202,7 @@ export function createMemoryWorksMethods(
           work = works[id] = {
             id, primaryTitle: title, titlesI18n: mergeTitlesI18n({}, titleEntries), category, subtype,
             releaseYear: input.releaseYear ?? 0, creatorText: input.creatorText?.trim() ?? '', coverUrl: input.coverUrl?.trim() || undefined,
+            backdropUrl: input.backdropUrl?.trim() || undefined,
             ratingAverage: '', ratingCount: 0,
             sourceRefs: [{ id: `sr-${id}`, workId: id, namespace: 'web', label: 'Web', externalId: id, canonicalUrl: `https://touched.page/works/${id}`, extractedTitle: title }],
             topicTags: [], impressions: [], articles: [],
@@ -205,17 +210,20 @@ export function createMemoryWorksMethods(
           created = true;
         }
       }
+      const cleanTags = [...new Set((input.tags ?? []).map(tg => tg.trim().replace(/^#+/, '').trim()).filter(Boolean))].slice(0, 50);
       const markRes = await markMethods.markWorkFromWeb(handle, work.id, {
         status: (input.statusText || '').trim(),
         systemList: input.rating ? String(input.rating) : (input.systemList || 'ready'),
         rating: input.rating,
         note: (input.note || '').trim(),
-        tags: [], topicTitle: '', topicScore: undefined, topicNote: '',
+        tags: cleanTags, topicTitle: '', topicScore: undefined, topicNote: '',
         visibility: input.visibility,
         allowComments: true, justNowLabel: input.justNowLabel,
       });
       if (markRes.kind === 'error') return markRes;
       if (markRes.kind === 'not_found') return { kind: 'error', status: 400, error: t('wave2.addWorkFailed') };
+      const topicAttach = attachMemoryCreateWorkTopics(store.studyFor(handle), work, input.rating, input.topicEntries, input.topicIds);
+      if (!topicAttach.ok) return { kind: 'error', status: 400, error: topicAttach.error };
       if (isNsfw) work.isNsfw = true;
       store.save();
       return { kind: 'ok', work, state: markRes.state, footprint: markRes.footprint, created };

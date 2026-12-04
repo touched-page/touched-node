@@ -121,7 +121,12 @@ export function renderReviewDisplayScript(): ClientScriptParts {
       const saveBtn = form?.querySelector('[data-work-edit-save-btn], [data-add-work-submit], [data-pwa-share-submit]')
         || (form?.id ? document.querySelector('[data-work-edit-save-btn][form="' + form.id + '"]') : null);
       if (saveBtn && !saveBtn.hasAttribute('data-submitting')) {
-        saveBtn.disabled = over;
+        const isCreateForm = Boolean(form && form.hasAttribute('data-add-work-create-form'));
+        if (isCreateForm && typeof window.__tpSyncCreateEditor === 'function') {
+          window.__tpSyncCreateEditor(form);
+        } else if (!isCreateForm) {
+          saveBtn.disabled = over;
+        }
       }
     }
 `,

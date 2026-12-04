@@ -1,12 +1,6 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
-import { cfgJs } from './runtime-config.js';
 
-export function renderWave2ClientScript(config: ClientScriptConfig): ClientScriptParts {
-  const w2 = config.i18nStrings.wave2;
-  const titleRequiredJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.titleRequired || ""', w2.titleRequired);
-  const addWorkFailedJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.addWorkFailed || ""', w2.addWorkFailed);
-  const addingJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.adding || ""', w2.adding);
-  const createSubmitBtnJs = cfgJs(config, 'TP_CFG.i18nStrings?.wave2?.createSubmitBtn || ""', w2.createSubmitBtn);
+export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScriptParts {
   return {
     setup: `    const getMobMoreMenu = (wrap) => (wrap && (wrap._tpMoreMenu || wrap.querySelector('[data-mob-more-menu]'))) || null;
     const closeMobMoreMenus = (exceptWrap, restoreFocus) => {
@@ -176,57 +170,7 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
       }
 `,
     },
-    submit: `      const addWorkForm = e.target.closest('[data-add-work-create-form]');
-      if (addWorkForm) {
-        e.preventDefault();
-        const errEl = addWorkForm.querySelector('[data-add-work-error]');
-        const submitBtn = addWorkForm.querySelector('[data-add-work-submit]');
-        const fd = new FormData(addWorkForm);
-        const payload = {
-          title: String(fd.get('title') || '').trim(),
-          mediaType: String(fd.get('mediaType') || 'game').trim(),
-          sourceUrl: String(fd.get('sourceUrl') || '').trim(),
-          rating: String(fd.get('rating') || 'ready').trim(),
-          note: String(fd.get('note') || '').trim(),
-        };
-        if (!payload.title && !payload.sourceUrl) {
-          if (errEl) { errEl.textContent = ${titleRequiredJs}; errEl.hidden = false; }
-          return;
-        }
-        const noteInput = addWorkForm.querySelector('[data-review-note-input]');
-        if (noteInput && weightedReviewLength(payload.note) > (Number(noteInput.getAttribute('data-review-note-input')) || 2000)) {
-          syncReviewNoteCounter(noteInput);
-          if (errEl) { errEl.textContent = noteInput.getAttribute('data-review-note-err') || ${addWorkFailedJs}; errEl.hidden = false; }
-          noteInput.focus();
-          return;
-        }
-        if (errEl) errEl.hidden = true;
-        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = ${addingJs}; }
-        fetch('/works/create', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
-          body: JSON.stringify(payload),
-        })
-          .then(async (r) => {
-            const data = await r.json().catch((error) => {
-              console.warn('[touched.page] Invalid create-work JSON response:', error);
-              return {};
-            });
-            if (!r.ok || !data.ok) throw new Error(data.error || ${addWorkFailedJs});
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            location.href = data.redirectUrl || location.href;
-          })
-          .catch((error) => {
-            console.warn('[touched.page] Create-work failed:', error);
-            if (errEl) {
-              errEl.textContent = (error && error.message) || ${addWorkFailedJs};
-              errEl.hidden = false;
-            }
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${createSubmitBtnJs}; }
-          });
-        return;
-      }
-`,
+    submit: '',
     after: `    function applyDiscoverFilters() {
       const searchIn = document.getElementById('np-discover-search');
       if (!searchIn) return;
@@ -269,8 +213,41 @@ export function renderWave2ClientScript(config: ClientScriptConfig): ClientScrip
         const badge = document.querySelector('[data-discover-tab-count="' + panelName + '"]');
         if (badge) badge.textContent = String(visCount);
         if (panel.style.display !== 'none') activeCount = visCount;
+        const normalizedKind = kind === 'footprint' ? 'review' : kind;
         const emptyBox = panel.querySelector('[data-discover-search-empty]');
-        if (emptyBox) emptyBox.hidden = !(cards.length > 0 && visCount === 0 && (Boolean(q) || kind !== 'all'));
+        const emptyBoxText = emptyBox ? emptyBox.querySelector('.tp-discover-search-empty-text') : null;
+        if (panelName === 'following') {
+          const subsEmpty = panel.querySelector('[data-discover-subs-empty]');
+          const attrHost = subsEmpty || panel;
+          const fCount = Number(attrHost.getAttribute('data-following-count') || panel.getAttribute('data-following-count') || 0);
+          const emptyMsg = fCount <= 0
+            ? (attrHost.getAttribute('data-empty-zero') || '')
+            : normalizedKind === 'review'
+              ? (attrHost.getAttribute('data-empty-review') || attrHost.getAttribute('data-empty-all') || '')
+              : normalizedKind === 'article'
+                ? (attrHost.getAttribute('data-empty-article') || attrHost.getAttribute('data-empty-all') || '')
+                : (attrHost.getAttribute('data-empty-all') || '');
+          if (subsEmpty) {
+            const titleEl = subsEmpty.querySelector('.tp-subs-empty-title');
+            if (titleEl && emptyMsg) titleEl.textContent = emptyMsg;
+            subsEmpty.hidden = visCount > 0 || Boolean(q);
+            if (emptyBox) {
+              if (emptyBoxText) emptyBoxText.textContent = emptyBoxText.getAttribute('data-default-text') || emptyBoxText.textContent || '';
+              emptyBox.hidden = !(visCount === 0 && Boolean(q));
+            }
+          } else if (emptyBox) {
+            const showEmpty = cards.length > 0 && visCount === 0 && (Boolean(q) || normalizedKind !== 'all');
+            if (emptyBoxText) {
+              emptyBoxText.textContent = !q && normalizedKind !== 'all' && emptyMsg
+                ? emptyMsg
+                : (emptyBoxText.getAttribute('data-default-text') || emptyBoxText.textContent || '');
+            }
+            emptyBox.hidden = !showEmpty;
+          }
+        } else if (emptyBox) {
+          if (emptyBoxText) emptyBoxText.textContent = emptyBoxText.getAttribute('data-default-text') || emptyBoxText.textContent || '';
+          emptyBox.hidden = !(cards.length > 0 && visCount === 0 && (Boolean(q) || normalizedKind !== 'all'));
+        }
       });
       const liveCountEl = document.querySelector('[data-discover-live-count]');
       if (liveCountEl && activeCount !== null) liveCountEl.textContent = String(activeCount);

@@ -266,34 +266,32 @@ export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Recor
         }
         return;
       }
-      const leaveLink = e.target.closest('[data-work-edit-leave-link], .site-header a[href]:not([data-work-edit-tab]), .tp-settings-header a[href]');
+      const openUnsavedDialog = (confirmDlg, opts) => {
+        confirmDlg._pendingRestoreBtn = null;
+        confirmDlg._pendingDeleteBtn = null;
+        confirmDlg._pendingSwitchTab = opts.switchTab || null;
+        confirmDlg._pendingLeaveHref = opts.leaveHref || null;
+        const titleEl = confirmDlg.querySelector('[data-confirm-title]');
+        const descEl = confirmDlg.querySelector('[data-confirm-desc]');
+        const discardBtn = confirmDlg.querySelector('[data-confirm-discard]');
+        const primaryBtn = confirmDlg.querySelector('[data-confirm-primary]');
+        if (titleEl) titleEl.textContent = confirmDlg.getAttribute('data-unsaved-title') || '';
+        if (descEl) descEl.textContent = confirmDlg.getAttribute('data-unsaved-desc') || '';
+        if (discardBtn) { discardBtn.hidden = false; discardBtn.textContent = confirmDlg.getAttribute('data-discard-label') || ''; discardBtn.classList.add('pn-btn-danger'); }
+        if (primaryBtn) { primaryBtn.textContent = confirmDlg.getAttribute('data-save-switch-label') || ''; primaryBtn.classList.remove('pn-btn-danger-solid'); }
+        openStageDialog(confirmDlg);
+        if (primaryBtn) primaryBtn.focus();
+      };
+      const currentEditPill = e.target.closest('[data-work-edit-pill-current]');
+      if (currentEditPill) { e.preventDefault(); return; }
+      const leaveLink = e.target.closest('[data-work-edit-leave-link], .site-header a[href]:not([data-work-edit-tab]):not([data-work-edit-pill-current]):not([aria-current="page"]), .tp-settings-header a[href]');
       if (leaveLink) {
         const dirtyPanel = document.querySelector('[data-work-edit-panel][data-panel-dirty="true"]');
         const dirtySettings = document.querySelector('[data-settings-profile-form][data-form-dirty="true"]');
         const confirmDlg = document.getElementById('pn-edit-confirm-dialog');
         if ((dirtyPanel || dirtySettings) && confirmDlg) {
           e.preventDefault();
-          confirmDlg._pendingRestoreBtn = null;
-          confirmDlg._pendingDeleteBtn = null;
-          confirmDlg._pendingSwitchTab = null;
-          confirmDlg._pendingLeaveHref = leaveLink.getAttribute('href') || '/';
-          const titleEl = confirmDlg.querySelector('[data-confirm-title]');
-          const descEl = confirmDlg.querySelector('[data-confirm-desc]');
-          const discardBtn = confirmDlg.querySelector('[data-confirm-discard]');
-          const primaryBtn = confirmDlg.querySelector('[data-confirm-primary]');
-          if (titleEl) titleEl.textContent = confirmDlg.getAttribute('data-unsaved-title') || '';
-          if (descEl) descEl.textContent = confirmDlg.getAttribute('data-unsaved-desc') || '';
-          if (discardBtn) {
-            discardBtn.hidden = false;
-            discardBtn.textContent = confirmDlg.getAttribute('data-discard-label') || '';
-            discardBtn.classList.add('pn-btn-danger');
-          }
-          if (primaryBtn) {
-            primaryBtn.textContent = confirmDlg.getAttribute('data-save-switch-label') || '';
-            primaryBtn.classList.remove('pn-btn-danger-solid');
-          }
-          openStageDialog(confirmDlg);
-          if (primaryBtn) primaryBtn.focus();
+          openUnsavedDialog(confirmDlg, { leaveHref: leaveLink.getAttribute('href') || '/' });
           return;
         }
       }
@@ -303,11 +301,7 @@ export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Recor
         const fpId = fpEditToggle.getAttribute('data-fp-edit-toggle') || '';
         const box = document.querySelector('[data-fp-edit-box="' + fpId + '"]');
         const displayEl = document.querySelector('[data-fp-display-content="' + fpId + '"]');
-        if (box) {
-          const nextOpen = box.hidden;
-          box.hidden = !nextOpen;
-          if (displayEl) displayEl.hidden = nextOpen;
-        }
+        if (box) { const nextOpen = box.hidden; box.hidden = !nextOpen; if (displayEl) displayEl.hidden = nextOpen; }
         return;
       }
       const fpEditCancel = e.target.closest('[data-fp-edit-cancel]');
@@ -324,38 +318,17 @@ export function renderLibraryWorkbenchClicks(config?: ClientScriptConfig): Recor
       if (editTabBtn) {
         e.preventDefault();
         const targetTab = editTabBtn.getAttribute('data-work-edit-tab') || 'general';
-        const activePanel = document.querySelector('[data-work-edit-panel]:not([hidden])');
+        const scopeForm = editTabBtn.closest('[data-work-edit-form]') || document;
+        const isCreate = scopeForm !== document && scopeForm.getAttribute('data-work-editor-mode') === 'create';
+        const activePanel = scopeForm.querySelector('[data-work-edit-panel]:not([hidden])');
         const currentTab = activePanel?.getAttribute('data-work-edit-panel') || 'general';
-        const isDirty = activePanel && activePanel.getAttribute('data-panel-dirty') === 'true';
+        const isDirty = !isCreate && activePanel && activePanel.getAttribute('data-panel-dirty') === 'true';
         if (targetTab === currentTab && !isDirty) return;
         if (isDirty) {
           const confirmDlg = document.getElementById('pn-edit-confirm-dialog');
-          if (confirmDlg) {
-            confirmDlg._pendingRestoreBtn = null;
-            confirmDlg._pendingDeleteBtn = null;
-            confirmDlg._pendingSwitchTab = targetTab;
-            confirmDlg._pendingLeaveHref = null;
-            const titleEl = confirmDlg.querySelector('[data-confirm-title]');
-            const descEl = confirmDlg.querySelector('[data-confirm-desc]');
-            const discardBtn = confirmDlg.querySelector('[data-confirm-discard]');
-            const primaryBtn = confirmDlg.querySelector('[data-confirm-primary]');
-            if (titleEl) titleEl.textContent = confirmDlg.getAttribute('data-unsaved-title') || '';
-            if (descEl) descEl.textContent = confirmDlg.getAttribute('data-unsaved-desc') || '';
-            if (discardBtn) {
-              discardBtn.hidden = false;
-              discardBtn.textContent = confirmDlg.getAttribute('data-discard-label') || '';
-              discardBtn.classList.add('pn-btn-danger');
-            }
-            if (primaryBtn) {
-              primaryBtn.textContent = confirmDlg.getAttribute('data-save-switch-label') || '';
-              primaryBtn.classList.remove('pn-btn-danger-solid');
-            }
-            openStageDialog(confirmDlg);
-            if (primaryBtn) primaryBtn.focus();
-            return;
-          }
+          if (confirmDlg) { openUnsavedDialog(confirmDlg, { switchTab: targetTab }); return; }
         }
-        activateWorkEditTab(targetTab);
+        activateWorkEditTab(targetTab, editTabBtn);
         return;
       }
       const pnItem = e.target.closest('[data-pn-work-select]');

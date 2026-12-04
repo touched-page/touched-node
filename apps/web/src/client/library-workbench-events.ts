@@ -79,6 +79,7 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       if (!targetEl || !targetEl.closest || targetEl.type === 'hidden' || targetEl.closest('[data-source-link-input]') || targetEl.closest('[data-work-alias-composer]')) return;
       const panel = targetEl.closest('[data-work-edit-panel]');
       if (!panel) return;
+      if (panel.closest('[data-work-editor-mode="create"]')) return;
       const tabId = panel.getAttribute('data-work-edit-panel');
       if (tabId === 'curation' && typeof syncCurationPanelDirtyState === 'function' && syncCurationPanelDirtyState(panel)) return;
       if (typeof panel._initialPanelSnapshot !== 'string') {
@@ -161,37 +162,38 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       if (typeof syncReviewNoteCounter === 'function') panel.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
       syncWorkEditDirtyHint();
     };
-    const activateWorkEditTab = (targetTab) => {
-      const nav = document.querySelector('.header-space-tabs');
-      const prevBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
-      const fromX = prevBtn ? (typeof measureGliderTarget === 'function' ? measureGliderTarget(nav, prevBtn).x : prevBtn.offsetLeft) : null;
-      document.querySelectorAll('[role="tab"][data-work-edit-tab]').forEach((btn) => {
+    const activateWorkEditTab = (targetTab, scopeRoot) => {
+      const root = (scopeRoot && scopeRoot.closest ? scopeRoot.closest('[data-work-edit-form]') : null) || document.querySelector('[data-work-edit-form]') || document;
+      const isCreate = root !== document && root.getAttribute('data-work-editor-mode') === 'create';
+      root.querySelectorAll('[role="tab"][data-work-edit-tab]').forEach((btn) => {
         const active = btn.getAttribute('data-work-edit-tab') === targetTab;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-selected', String(active));
       });
-      if (typeof syncLiquidGlider === 'function') syncLiquidGlider(fromX);
-      document.querySelectorAll('[data-work-edit-panel]').forEach((panel) => {
+      root.querySelectorAll('[data-work-edit-panel]').forEach((panel) => {
         panel.hidden = panel.getAttribute('data-work-edit-panel') !== targetTab;
       });
-      const activeTabIn = document.querySelector('[data-work-edit-active-tab]');
+      const activeTabIn = root.querySelector('[data-work-edit-active-tab]');
       if (activeTabIn) activeTabIn.value = targetTab;
-      const switchTabIn = document.querySelector('[data-work-edit-switch-tab]');
+      const switchTabIn = root.querySelector('[data-work-edit-switch-tab]');
       if (switchTabIn) switchTabIn.value = '';
-      const savedToast = document.querySelector('[data-work-edit-saved]');
+      const savedToast = root.querySelector('[data-work-edit-saved]');
       if (savedToast) savedToast.hidden = true;
-      syncWorkEditDirtyHint();
-      try {
-        const nextUrl = new URL(location.href);
-        nextUrl.searchParams.set('tab', targetTab);
-        nextUrl.searchParams.delete('saved');
-        history.replaceState(null, '', nextUrl.href);
-      } catch (error) { console.warn('[touched.page] Client fallback:', error); }
+      if (!isCreate) {
+        syncWorkEditDirtyHint();
+        try {
+          const nextUrl = new URL(location.href);
+          nextUrl.searchParams.set('tab', targetTab);
+          nextUrl.searchParams.delete('saved');
+          history.replaceState(null, '', nextUrl.href);
+        } catch (error) { console.warn('[touched.page] Client fallback:', error); }
+      }
     };
     document.addEventListener('keydown', (e) => {
-      const tab = e.target && e.target.closest ? e.target.closest('.header-space-tabs [role="tab"][data-work-edit-tab]') : null;
+      const tab = e.target && e.target.closest ? e.target.closest('[data-work-edit-tablist] [role="tab"][data-work-edit-tab], .pn-edit-card-bar [role="tab"][data-work-edit-tab]') : null;
       if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-      const list = Array.from(document.querySelectorAll('.header-space-tabs [role="tab"][data-work-edit-tab]'));
+      const tablist = tab.closest('[data-work-edit-tablist], .pn-edit-card-bar') || document;
+      const list = Array.from(tablist.querySelectorAll('[role="tab"][data-work-edit-tab]'));
       const idx = list.indexOf(tab);
       if (idx < 0 || !list.length) return;
       e.preventDefault();
@@ -253,6 +255,12 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
         document.querySelectorAll('.pn-visibility-grid .pn-tier-choice').forEach((lbl) => {
           lbl.classList.toggle('is-selected', lbl.getAttribute('data-visibility') === nextVis);
         });
+        const visPreview = document.querySelector('[data-create-vis-preview]');
+        if (visPreview) {
+          visPreview.textContent = nextVis === 'private'
+            ? (visPreview.getAttribute('data-label-private') || 'Private')
+            : (visPreview.getAttribute('data-label-public') || 'Public');
+        }
         return;
       }
       if (e.target.matches('[data-edit-status-input]')) {

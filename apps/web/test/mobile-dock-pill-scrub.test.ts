@@ -74,7 +74,7 @@ function installMobileDockGeometry(win: Window) {
         ],
       };
     }
-    if (key === 'return|settings' || key === 'return|topic' || key === 'latest|following') {
+    if (key === 'return|settings' || key === 'return|topic' || key === 'return|edit' || key === 'latest|following') {
       return {
         pillLeft: 164,
         pillWidth: 128,
@@ -214,7 +214,7 @@ describe('Mobile Bottom Dock Glass-Pill Drag-to-Scrub & Redundant Title Cleanup'
     }
   }, 15_000);
 
-  it('2. Work Editor (/@lin/works/:id/edit): scrubs 评价 -> 媒体, respects dirty guard on 评价 -> 库 with glider snap-back, cancels on vertical drag-off & pointercancel, and navigates when clean', async () => {
+  it('2. Work Editor (/@lin/works/:id/edit): 2-item dock [ 库 编辑 ] respects dirty guard on 编辑 -> 库 with glider snap-back, cancels on vertical drag-off & pointercancel, switches card-bar tabs, and navigates when clean', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const editHtml = await (await app.request('/@lin/works/disco-elysium/edit', { headers: HTML_HEADERS })).text();
@@ -233,62 +233,56 @@ describe('Mobile Bottom Dock Glass-Pill Drag-to-Scrub & Redundant Title Cleanup'
         const nav = doc.querySelector('.header-space-tabs') as HappyElement;
         const glider = nav.querySelector('[data-liquid-glider]') as HappyElement;
         const libLink = nav.querySelector('[data-pill-return-link="work-edit"]') as HappyElement;
-        const generalTab = nav.querySelector('[data-work-edit-tab="general"]') as HappyElement;
-        const mediaTab = nav.querySelector('[data-work-edit-tab="media"]') as HappyElement;
+        const editPill = nav.querySelector('[data-work-edit-pill-current]') as HappyElement;
+        const generalTab = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="general"]') as HappyElement;
+        const mediaTab = doc.querySelector('.pn-edit-card-bar [role="tab"][data-work-edit-tab="media"]') as HappyElement;
 
-        // Verify redundant .pn-edit-card-title is removed while sr-only H1 + Save button remain
+        // Verify 2-item dock [ 库 编辑 ], inline card-bar tabs, sr-only H1 + Save button
+        expect(Array.from(nav.querySelectorAll('.np-tab-trigger')).map(el => el.textContent?.trim())).toEqual(['库', '编辑']);
         expect(doc.querySelector('.pn-edit-card-title')).toBeNull();
         expect(doc.querySelector('[data-work-edit-title-for]')).toBeNull();
         expect(doc.querySelector('.pn-edit-shell > h1.sr-only')).not.toBeNull();
         expect(doc.querySelector('.pn-edit-card-bar [data-work-edit-save-btn]')).not.toBeNull();
 
-        // A. Vertical scroll gesture starting on dock (dy=24, dx=4) must NOT engage scrub
-        generalTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 204, clientY: 640 }));
-        expect(nav.classList.contains('is-scrubbing')).toBe(false);
-        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 204, clientY: 640 }));
-
-        // B. Horizontal scrub 评价 -> 媒体 switches tab cleanly
-        generalTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 245, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 288, clientY: 664 }));
-        expect(mediaTab.classList.contains('is-scrub-target')).toBe(true);
-        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 288, clientY: 664 }));
+        // Inline card-bar tabs switch cleanly without affecting top 2-item dock
+        mediaTab.click();
         expect(mediaTab.classList.contains('is-active')).toBe(true);
         expect((doc.querySelector('[data-work-edit-panel="media"]') as HappyElement).hidden).toBe(false);
-
-        // Switch back to 评价 via scrub
-        mediaTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 288, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 200, clientY: 664 }));
+        generalTab.click();
         expect(generalTab.classList.contains('is-active')).toBe(true);
         expect((doc.querySelector('[data-work-edit-panel="general"]') as HappyElement).hidden).toBe(false);
 
-        // C. Vertical drag-off (> 72px above pill) cancels cleanly without navigating
-        generalTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 162, clientY: 664 }));
-        expect(libLink.classList.contains('is-scrub-target')).toBe(true);
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 162, clientY: 540 }));
-        expect(libLink.classList.contains('is-scrub-target')).toBe(false);
-        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 162, clientY: 540 }));
-        expect(win.location.pathname).toBe('/@lin/works/disco-elysium/edit');
-        expect(generalTab.classList.contains('is-active')).toBe(true);
-
-        // D. pointercancel restores active glider without navigating
-        generalTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 162, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointercancel', { clientX: 162, clientY: 664 }));
+        // A. Vertical scroll gesture starting on dock (dy=24, dx=4) must NOT engage scrub
+        editPill.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 256, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 260, clientY: 640 }));
         expect(nav.classList.contains('is-scrubbing')).toBe(false);
-        expect(glider.style.transform).toContain('38px');
+        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 260, clientY: 640 }));
 
-        // E. Dirty Work Editor: dragging 评价 -> 库 opens unsaved-changes dialog AND snaps glider back to 评价!
+        // B. Vertical drag-off (> 72px above pill) cancels cleanly without navigating
+        editPill.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 256, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 190, clientY: 664 }));
+        expect(libLink.classList.contains('is-scrub-target')).toBe(true);
+        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 190, clientY: 540 }));
+        expect(libLink.classList.contains('is-scrub-target')).toBe(false);
+        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 190, clientY: 540 }));
+        expect(win.location.pathname).toBe('/@lin/works/disco-elysium/edit');
+        expect(editPill.classList.contains('is-active')).toBe(true);
+
+        // C. pointercancel restores active glider without navigating
+        editPill.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 256, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 190, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointercancel', { clientX: 190, clientY: 664 }));
+        expect(nav.classList.contains('is-scrubbing')).toBe(false);
+        expect(glider.style.transform).toContain('66px');
+
+        // D. Dirty Work Editor: dragging 编辑 -> 库 opens unsaved-changes dialog AND snaps glider back to 编辑!
         const noteInput = doc.querySelector('textarea[name="note"]') as unknown as HappyTextarea;
         noteInput.value = '临时未保存评价';
         noteInput.dispatchEvent(new win.Event('input', { bubbles: true }));
 
-        generalTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 162, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 162, clientY: 664 }));
+        editPill.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 256, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 190, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 190, clientY: 664 }));
 
         const confirmDlg = doc.getElementById('pn-edit-confirm-dialog') as unknown as {
           hasAttribute: (k: string) => boolean;
@@ -297,17 +291,17 @@ describe('Mobile Bottom Dock Glass-Pill Drag-to-Scrub & Redundant Title Cleanup'
         expect(confirmDlg.hasAttribute('open')).toBe(true);
         expect(confirmDlg._pendingLeaveHref).toBe('/@lin?tab=library&work=disco-elysium');
         expect(win.location.pathname).toBe('/@lin/works/disco-elysium/edit');
-        // Glider snapped back to 评价 (x=38), NOT stuck over 库 (x=4)!
-        expect(glider.style.transform).toContain('38px');
+        // Glider snapped back to 编辑 (x=66), NOT stuck over 库 (x=4)!
+        expect(glider.style.transform).toContain('66px');
 
-        // Cancel dialog, restore clean note, then drag 评价 -> 库 navigates via Soft-Nav!
+        // Cancel dialog, restore clean note, then drag 编辑 -> 库 navigates via Soft-Nav!
         (doc.querySelector('[data-confirm-cancel]') as HappyElement).click();
         noteInput.value = noteInput.defaultValue;
         noteInput.dispatchEvent(new win.Event('input', { bubbles: true }));
 
-        generalTab.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 200, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 162, clientY: 664 }));
-        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 162, clientY: 664 }));
+        editPill.dispatchEvent(makePointerEv(win, 'pointerdown', { clientX: 256, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointermove', { clientX: 190, clientY: 664 }));
+        win.dispatchEvent(makePointerEv(win, 'pointerup', { clientX: 190, clientY: 664 }));
         await waitMs(40);
         expect(win.location.pathname + win.location.search).toBe('/@lin?tab=library&work=disco-elysium');
       } finally {

@@ -3,6 +3,7 @@ import type { DemoSourceRef, DemoWork } from '../data.js';
 import { t } from '../i18n.js';
 import { URL_MAX } from '../utils/limits.js';
 import { isAdultNamespace } from '../utils/nsfw.js';
+import { normalizeKnownHdCoverUrl } from '../utils/verified-image-hosts.js';
 import {
   filterOwnerVisibleSourceRefs,
   isVerifiedSourceRef,
@@ -34,7 +35,7 @@ export function sanitizeSourceCoverUrl(raw?: string | null): string {
   if (!URL.canParse(trimmed)) return '';
   const parsed = new URL(trimmed);
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return '';
-  return trimmed;
+  return normalizeKnownHdCoverUrl(trimmed);
 }
 
 export function collectWorkSourceCovers(

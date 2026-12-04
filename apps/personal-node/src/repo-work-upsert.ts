@@ -1,12 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import {
+  codePointLength,
   collectTitleEntriesFromSource,
   httpUrl,
   isAdultNamespace,
   mergeTitlesI18n,
+  normalizeKnownHdCoverUrl,
+  normalizeRating,
+  t,
   titlesI18nEqual,
+  TOPIC_CONTEXT_NOTE_MAX,
+  TOPIC_MAX_COUNT,
+  TOPIC_TITLE_MAX,
   truncateCodePoints,
   WORK_TITLE_MAX,
+  type CreateWorkTopicEntryInput,
 } from '@touched/web';
 import type { QueryRunner } from './db.js';
 import { generateUniqueWorkPublicId } from './repo-loader.js';
@@ -44,7 +52,8 @@ export async function upsertWorkAndSource(
   const ns = opts.namespace.trim().toLowerCase() || 'web';
   const extId = opts.externalId.trim();
   const safeTitle = truncateCodePoints((opts.title || `${ns}:${extId}`).trim(), WORK_TITLE_MAX) || 'Untitled';
-  const safeCover = httpUrl(opts.coverUrl ?? undefined) ?? null;
+  const rawSafeCover = httpUrl(opts.coverUrl ?? undefined);
+  const safeCover = rawSafeCover ? normalizeKnownHdCoverUrl(rawSafeCover) : null;
   const safeBackdrop = httpUrl(opts.backdropUrl ?? undefined) ?? null;
   const isNsfwFlag = Boolean(opts.isNsfw) || isAdultNamespace(ns);
   const titleEntries = collectTitleEntriesFromSource({
@@ -174,7 +183,10 @@ export async function upsertWorkState(
     : safeJsonParse<string[]>(prev?.tags_json, []);
   const tierOrder = patch.tierOrder ?? prev?.tier_order ?? 0;
   const sortTitle = patch.sortTitle !== undefined ? patch.sortTitle : (prev?.sort_title ?? null);
-  const customCoverUrl = patch.customCoverUrl !== undefined ? patch.customCoverUrl : (prev?.custom_cover_url ?? null);
+  const customCoverUrl =
+    patch.customCoverUrl !== undefined
+      ? (patch.customCoverUrl ? normalizeKnownHdCoverUrl(patch.customCoverUrl) : null)
+      : (prev?.custom_cover_url ?? null);
   const customBackdropUrl = patch.customBackdropUrl !== undefined ? patch.customBackdropUrl : (prev?.custom_backdrop_url ?? null);
   const language = normalizeLanguage(patch.language ?? prev?.language);
   const visibility =
@@ -200,4 +212,62 @@ export async function upsertWorkState(
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
     [`st-${randomUUID().slice(0, 12)}`, workRow.id, primaryRef.id, systemList, rating, statusText, summaryNote, JSON.stringify(tags), tierOrder, sortTitle, customCoverUrl, customBackdropUrl, language, visibility, allowComments, reconsumeCount, now],
   )).rows[0];
+}
+
+export async function attachPersonalNodeCreateTopics(
+  runner: QueryRunner,
+  workId: string,
+  topicEntries?: CreateWorkTopicEntryInput[],
+  topicIds?: string[],
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const entries: CreateWorkTopicEntryInput[] =
+    topicEntries && topicEntries.length > 0
+      ? topicEntries
+      : (topicIds ?? []).map((key) => ({ key }));
+  if (entries.length === 0) return { ok: true };
+  const now = new Date().toISOString();
+  const countRow = await runner.queryOne<{ cnt: string | number }>(`SELECT COUNT(*) AS cnt FROM topics`);
+  let topicCount = Number(countRow?.cnt ?? 0);
+
+  for (const entry of entries.slice(0, 50)) {
+    const key = (entry.key || '').trim();
+    if (!key) continue;
+    const isPrefixedNew = key.startsWith('new:') || key.startsWith('tag:');
+    const titleCandidate = (isPrefixedNew ? key.slice(4) : key).trim();
+    let tp = isPrefixedNew
+      ? await runner.queryOne<{ id: string }>(`SELECT id FROM topics WHERE title = $1 LIMIT 1`, [titleCandidate])
+      : await runner.queryOne<{ id: string }>(
+          `SELECT id FROM topics WHERE id = $1 OR slug = $1 OR title = $1 LIMIT 1`,
+          [key],
+        );
+    if (!tp && titleCandidate) {
+      if (codePointLength(titleCandidate) > TOPIC_TITLE_MAX) {
+        return { ok: false, error: t('library.invalidThemeListTitle') };
+      }
+      if (topicCount >= TOPIC_MAX_COUNT) {
+        return { ok: false, error: t('organizationLimit') };
+      }
+      const newId = `topic-${randomUUID().slice(0, 12)}`;
+      await runner.query(
+        `INSERT INTO topics (id, slug, title, description, visibility, allow_comments, sort_order, created_at, updated_at)
+         VALUES ($1, $1, $2, '', 'public', TRUE, $3, $4, $4)`,
+        [newId, titleCandidate, topicCount, now],
+      );
+      topicCount += 1;
+      tp = { id: newId };
+    }
+    if (!tp) continue;
+    const note = (entry.note || '').trim();
+    if (codePointLength(note) > TOPIC_CONTEXT_NOTE_MAX) {
+      return { ok: false, error: t('limits.topicNoteTooLong') };
+    }
+    const score = normalizeRating(entry.score) ?? null;
+    await runner.query(
+      `INSERT INTO topic_items (id, topic_id, work_id, context_note, topic_score, position, created_at)
+       VALUES ($1, $2, $3, $4, $5, 0, $6)
+       ON CONFLICT (topic_id, work_id) DO UPDATE SET context_note = EXCLUDED.context_note, topic_score = EXCLUDED.topic_score`,
+      [`ti-${randomUUID().slice(0, 12)}`, tp.id, workId, note, score, now],
+    );
+  }
+  return { ok: true };
 }

@@ -4,6 +4,7 @@ import { isWorkNsfw, type NsfwWorkLike } from './nsfw.js';
 import {
   isStrictPublicCustomCoverAllowlistEnabled,
   isVerifiedImageHostUrl,
+  normalizeKnownHdCoverUrl,
 } from './verified-image-hosts.js';
 
 export const VALID_CUSTOM_CATEGORIES = ['book', 'screen', 'game', 'audio', 'other'] as const;
@@ -223,8 +224,8 @@ function resolvePersonalImageUrl(
   isOwner: boolean,
   env?: Record<string, string | undefined>,
 ): string {
-  const custom = (customUrl ?? '').trim();
-  const fallback = (globalUrl ?? '').trim();
+  const custom = normalizeKnownHdCoverUrl(customUrl);
+  const fallback = normalizeKnownHdCoverUrl(globalUrl);
   if (custom && isSafeHttpsUrl(custom)) {
     if (isOwner) return custom;
     if (isStrictPublicCustomCoverAllowlistEnabled(env) && !isVerifiedImageHostUrl(custom)) {

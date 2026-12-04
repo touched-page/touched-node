@@ -72,6 +72,7 @@ export type {
   WebMarkWorkInput,
   WebMarkWorkResult,
   CatalogOverlayEntry,
+  CreateWorkTopicEntryInput,
   CreateWorkFromWebInput,
   CreateWorkFromWebResult,
   DiscoverPageData,
