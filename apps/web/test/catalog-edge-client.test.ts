@@ -96,7 +96,8 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
     const edgeCalls = calls.filter(c => c.url.startsWith('https://edge.example/'));
     expect(edgeCalls.map(c => new URL(c.url).pathname)).toEqual(['/v1/steam/search', '/v1/igdb/search', '/v1/keyless/search', '/v1/keyless/search', '/v1/fallback/search']);
     const keylessProviders = edgeCalls.filter(c => new URL(c.url).pathname === '/v1/keyless/search').map(c => new URL(c.url).searchParams.get('providers') || '');
-    expect(keylessProviders).toContain('erogamescape');
+    expect(keylessProviders.some(p => p.split(',').includes('erogamescape'))).toBe(true);
+    expect(keylessProviders.some(p => p.split(',').includes('douban'))).toBe(true);
     expect(keylessProviders.some(p => p.includes('ranobedb'))).toBe(true);
     expect(new URL(edgeCalls[4].url).searchParams.get('providers')).toBe('bangumi');
     for (const { url, init } of edgeCalls) {

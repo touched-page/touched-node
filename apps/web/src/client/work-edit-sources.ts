@@ -73,8 +73,10 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const actionsHtml = canRefresh || canUnlink
           ? '<div class="pn-source-row-actions">' + (canRefresh ? buildRefreshBtnHtml(section, sr.id, href) : '') + (canUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') + '</div>'
           : '';
+        const titleAttr = sr.extractedTitle ? ' data-source-title="' + esc(sr.extractedTitle) + '"' : '';
+        const yearAttr = Number(sr.extractedReleaseYear) > 0 ? ' data-source-year="' + esc(sr.extractedReleaseYear) + '"' : '';
         const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
-        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
+        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
           '<div class="pn-edit-source-row-left">' +
             pillHtml +
             '<div class="pn-edit-source-meta">' +
@@ -112,15 +114,26 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
 
         const sidebarWrap = document.querySelector('[data-edit-sidebar-sources]');
         if (sidebarWrap) {
+          if (typeof window.__tpCloseSourceEditionsPopover === 'function') window.__tpCloseSourceEditionsPopover();
           const addBtn = sidebarWrap.querySelector('.pn-sidebar-source-add-btn');
           sidebarWrap.querySelectorAll('.pn-source-pill').forEach((pill) => pill.remove());
-          rows.forEach((row) => {
+          const srcEntries = rows.map((row) => {
             const pill = row.querySelector('.pn-source-pill');
-            if (!pill) return;
-            const cloned = pill.cloneNode(true);
-            if (addBtn) sidebarWrap.insertBefore(cloned, addBtn);
-            else sidebarWrap.appendChild(cloned);
+            const link = row.querySelector('.pn-source-id-link');
+            const ns = row.getAttribute('data-source-ns') || pill?.getAttribute('data-source-ns') || 'web';
+            const extId = row.getAttribute('data-source-ext-id') || '';
+            const url = row.getAttribute('data-source-url') || pill?.getAttribute('href') || link?.getAttribute('href') || '';
+            const name = row.getAttribute('data-source-name') || ns;
+            const title = row.getAttribute('data-source-title') || '';
+            const year = Number(row.getAttribute('data-source-year') || '0') || undefined;
+            const iconSvg = pill?.querySelector('svg');
+            return { ns, externalId: extId, label: ns + ':' + extId, url, name, title, year, verified: row.getAttribute('data-source-verified') !== 'false', iconHtml: iconSvg ? iconSvg.outerHTML : '' };
           });
+          const groupedHtml = typeof renderGroupedSourcePillsClient === 'function' ? renderGroupedSourcePillsClient(srcEntries, '') : '';
+          if (groupedHtml) {
+            if (addBtn) addBtn.insertAdjacentHTML('beforebegin', groupedHtml);
+            else sidebarWrap.insertAdjacentHTML('beforeend', groupedHtml);
+          }
         }
         if (typeof CustomEvent === 'function') {
           document.dispatchEvent(new CustomEvent('tp:work-sources-changed', { detail: { section } }));

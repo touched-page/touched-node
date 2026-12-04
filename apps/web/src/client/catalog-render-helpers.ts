@@ -365,7 +365,16 @@ export function renderCatalogRenderHelpersScript(): string {
         const showNsfwTag = isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient();
         const isSquareArtwork = entry.category === 'audio';
         const coverHtml = buildCatalogCoverWrapHtml({ wrapClass: 'tp-ws-thumb-wrap', imgClass: 'tp-ws-thumb', coverUrl: w.coverUrl || '', isNsfw, isSquareArtwork, title: entry.title, subLabel: entry.cat, href });
-        const sources = Array.isArray(w.sources) ? w.sources.slice(0, 3) : [];
+        const rawSources = Array.isArray(w.sources) ? w.sources : [];
+        const seenSrcNs = new Set();
+        const sources = [];
+        for (const s of rawSources) {
+          const nsKey = String(s?.namespace || '').trim().toLowerCase();
+          if (nsKey && seenSrcNs.has(nsKey)) continue;
+          if (nsKey) seenSrcNs.add(nsKey);
+          sources.push(s);
+          if (sources.length >= 3) break;
+        }
         const badgesHtml = sources.length ? '<span class="tp-catalog-badge-strip" aria-hidden="true">' + sources.map((s) => renderSourceBadgeSvgClient(s.badge)).join('') + '</span>' : '';
         const subParts = [entry.cat, entry.year, w.creatorText || ''].filter(Boolean);
         const actionHtml = !isSignedIn ? '' : (entry.inLibrary

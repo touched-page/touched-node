@@ -427,16 +427,12 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
       renderStageTagsDom(tags, isOwner);
       const sourcesEl = document.getElementById('pn-stage-sources');
       if (sourcesEl) {
+        if (typeof window.__tpCloseSourceEditionsPopover === 'function') window.__tpCloseSourceEditionsPopover();
         const srcNames = ${sourceNamesJs};
         sourcesEl.hidden = sources.length === 0;
-        sourcesEl.innerHTML = sources.map((sr) => {
-          const ns = String(sr.ns || String(sr.label || '').split(':')[0] || '').toLowerCase();
-          const extId = String(sr.label || '').split(':').slice(1).join(':') || '';
-          const pName = sr.name || srcNames[ns] || sr.label || ns;
-          const pIcon = typeof renderSourceBadgeSvgClient === 'function' ? renderSourceBadgeSvgClient(sr.badge) : '';
-          const tooltip = extId ? (pName + ' · ' + extId) : String(sr.label || pName);
-          return '<a href="' + escapeClientHtml(sr.url) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + escapeClientHtml(ns) + '" data-source-namespace="' + escapeClientHtml(ns) + '" title="' + escapeClientHtml(tooltip) + '" aria-label="' + escapeClientHtml(tooltip) + '">' + pIcon + '<span class="sr-only">' + escapeClientHtml(sr.label) + '</span></a>';
-        }).join('');
+        sourcesEl.innerHTML = typeof renderGroupedSourcePillsClient === 'function'
+          ? renderGroupedSourcePillsClient(sources, '', srcNames)
+          : '';
       }
       if (typeof syncStageReviewNote === 'function') syncStageReviewNote(note); else { const noteEl = document.getElementById('pn-stage-note'); if (noteEl) noteEl.textContent = note; }
       const markForm = document.getElementById('pn-stage-mark-form');

@@ -286,23 +286,23 @@ describe('Wave 12 Dogfood Fixes — Parallel Per-Provider Fallback, Progressive 
     };
 
     const kr = await runQueryInLocale('ko', '전지적 독자 시점');
-    expect(kr.keylessProviders).toEqual(['novelpia', 'naverseries', 'ranobedb', 'openlibrary']);
+    expect(kr.keylessProviders).toEqual(['douban', 'novelpia', 'naverseries', 'ranobedb', 'openlibrary']);
     expect(kr.chipsText).toEqual(expect.arrayContaining(['네이버 시리즈', '노벨피아', '소설가가 되자', 'BookWalker', 'WeRead', 'Qidian']));
 
     const zhCn = await runQueryInLocale('zh-CN', '诡秘之主');
-    expect(zhCn.keylessProviders).toEqual(['weread', 'qidian', 'ranobedb', 'openlibrary']);
+    expect(zhCn.keylessProviders).toEqual(['douban', 'weread', 'qidian', 'ranobedb', 'openlibrary']);
     expect(zhCn.chipsText).toEqual(expect.arrayContaining(['微信读书', '起点', 'Naver Series', 'Novelpia', 'BookWalker', '成为小说家吧']));
 
     const zhTw = await runQueryInLocale('zh-TW', '詭秘之主');
     expect(zhTw.chipsText).toEqual(expect.arrayContaining(['微信讀書', '起點', '成為小說家吧']));
 
     const jpMixed = await runQueryInLocale('ja', '葬送のフリーレン', 'all');
-    expect(jpMixed.keylessProviders).toEqual(['weread', 'qidian', 'bookwalker', 'erogamescape', 'ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz']);
+    expect(jpMixed.keylessProviders).toEqual(['douban', 'weread', 'qidian', 'bookwalker', 'erogamescape', 'ranobedb', 'openlibrary', 'imdb', 'gog', 'musicbrainz']);
     expect(jpMixed.keylessProviders.filter(p => p === 'bookwalker')).toHaveLength(1);
     expect(jpMixed.chipsText).toContain('小説家になろう');
 
     const en = await runQueryInLocale('en', 'Dune');
-    expect(en.keylessProviders).toEqual(['ranobedb', 'openlibrary']);
+    expect(en.keylessProviders).toEqual(['douban', 'ranobedb', 'openlibrary']);
     expect(en.chipsText).toEqual(expect.arrayContaining(['Qidian', 'Syosetsu', 'BookWalker', 'Naver Series', 'Novelpia']));
   }, 15_000);
 

@@ -12,7 +12,7 @@ import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { isWorkNsfw, renderNsfwBadgeHtml } from '../utils/nsfw.js';
 import { renderWorkCoverBox } from './work-cover.js';
 import { resolveWorksSearchReturnContext } from '../utils/return-context.js';
-import { filterPublicSourceRefs, renderSourceBadgeSvg, resolveSourceBadge } from '../utils/verified-sources.js';
+import { filterPublicSourceRefs, groupSourceRefsByNamespace, renderSourceBadgeSvg } from '../utils/verified-sources.js';
 import {
   CATALOG_GLOBE_ICON,
   renderCatalogMediaPills,
@@ -63,10 +63,10 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
     attrs: `data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}"`,
   });
 
-  const publicSources = filterPublicSourceRefs(work.sourceRefs).slice(0, 3);
-  const badgesHtml = publicSources.length
-    ? `<span class="tp-catalog-badge-strip" aria-hidden="true">${publicSources
-        .map(sr => renderSourceBadgeSvg(resolveSourceBadge(sr).badge, { size: 18, className: 'tp-catalog-source-svg' }))
+  const publicSourceGroups = groupSourceRefsByNamespace(filterPublicSourceRefs(work.sourceRefs)).slice(0, 3);
+  const badgesHtml = publicSourceGroups.length
+    ? `<span class="tp-catalog-badge-strip" aria-hidden="true">${publicSourceGroups
+        .map(g => renderSourceBadgeSvg(g.badge, { size: 18, className: 'tp-catalog-source-svg' }))
         .join('')}</span>`
     : '';
 

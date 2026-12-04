@@ -371,14 +371,14 @@ export const DISCOVERY_CSS = `
 
   /* Batch B — Inline Subscribe Toggle & Taste-Overlap Clue on Reviewer Cards */
   .card-meta-row.has-reviewer-action {
-    flex-wrap: nowrap; align-items: flex-start; gap: 0.6rem;
+    flex-wrap: nowrap; align-items: center; gap: 0.6rem;
   }
   .tp-card-meta-main {
     display: flex; flex-direction: column; line-height: 1.25;
     flex: 1 1 0; min-width: 0;
   }
   .tp-inline-sub-form {
-    margin: 0.05rem 0 0 auto; flex-shrink: 0;
+    margin: 0 0 0 auto; flex-shrink: 0;
   }
   .tp-inline-sub-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.28rem;

@@ -37,10 +37,10 @@ export const DISCOVER_STEAM_CSS = `
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .tp-feed-action-headline > strong,
-  .tp-feed-action-headline > .tp-feed-action-verb {
-    margin-right: 0.28rem;
-  }
+  .tp-feed-action-headline > strong { margin-right: 0.24rem; }
+  .tp-feed-action-headline > .tp-feed-action-verb { margin-right: 0.26rem; }
+  .tp-feed-action-headline > .tp-feed-action-verb:has(+ .tp-feed-work-link.is-cjk-quoted) { margin-right: -0.32em; }
+  .tp-feed-action-headline > .tp-feed-work-link.is-cjk-quoted + .rating { margin-left: 0.02rem !important; }
   .tp-feed-action-headline .rating,
   .tp-micro-headline .rating {
     margin-left: 0 !important;

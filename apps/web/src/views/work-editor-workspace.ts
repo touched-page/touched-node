@@ -24,7 +24,7 @@ import {
   resolvePersonalNsfw,
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
-import { renderSourcePillHtml } from './space-library.view.js';
+import { renderGroupedSourcePillsHtml } from './space-library.view.js';
 import { renderWorkCoverBox, renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
 import { renderWorkEditConsensusSlot } from './work-edit-consensus.js';
 import { renderWorkEditMergeRegion } from './work-edit-merge.js';
@@ -371,7 +371,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               <span id="pn-edit-status-preview" class="pn-meta-pill"${statusVal ? '' : ' hidden'}>${escapeHtml(statusVal)}</span>
             </div>
             <div class="pn-edit-sidebar-sources" data-edit-sidebar-sources>
-              ${work.sourceRefs.map((sr) => renderSourcePillHtml(sr)).join('')}
+              ${renderGroupedSourcePillsHtml(work.sourceRefs)}
               <button type="button" class="pn-sidebar-source-add-btn" data-work-edit-tab="media" data-focus-source-input title="${escapeHtml(t('sources.manageSources'))}" aria-label="${escapeHtml(t('sources.manageSources'))}">${PLUS_SOURCE_ICON_SVG}<span class="sr-only">${escapeHtml(t('sources.manageSources'))}</span></button>
             </div>
           </div>

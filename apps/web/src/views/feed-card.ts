@@ -84,7 +84,7 @@ export function renderFeedCardTitle(opts: {
 export function renderFeedCardMediaBody(opts: FeedCardMediaBodyOptions): string {
   const copyBlock = `<div class="feed-media-copy">${opts.copyHtml}</div>`;
   const mediaBlock = opts.posterHtml
-    ? `<div class="feed-media-layout${opts.mediaLayoutExtraClass ? ` ${opts.mediaLayoutExtraClass}` : ''}"><div class="feed-media-main">${copyBlock}</div>${opts.posterHtml}</div>`
+    ? `<div class="feed-media-layout${opts.mediaLayoutExtraClass ? ` ${opts.mediaLayoutExtraClass}` : ''}">${opts.posterHtml}<div class="feed-media-main">${copyBlock}</div></div>`
     : copyBlock;
   const inner = `${mediaBlock}${opts.footerHtml || ''}`;
   return opts.wrapClass

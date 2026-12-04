@@ -191,7 +191,7 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
       padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
     }
     .tp-ws-create-panel .pn-edit-shell {
-      padding-bottom: 1.5rem;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     }
     .pn-edit-card-bar {
       padding: 0 0.75rem; min-height: 46px; gap: 0.42rem;

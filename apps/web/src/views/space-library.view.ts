@@ -25,7 +25,7 @@ import { renderLibrarySidebar } from './library-sidebar.view.js';
 import { renderMobileLibraryFilterPopover } from './library-mobile-filter.js';
 import { MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
-import { filterPublicSourceRefs, getVerifiedSourceDisplayName, renderSourcePillHtml as renderVerifiedSourcePillHtml } from '../utils/verified-sources.js';
+import { filterPublicSourceRefs, getVerifiedSourceDisplayName, renderGroupedSourcePillsHtml as renderVerifiedGroupedSourcePillsHtml, renderSourcePillHtml as renderVerifiedSourcePillHtml, type SourcePillItem } from '../utils/verified-sources.js';
 import { buildTierHoverAttrs } from '../utils/tier-hover.js';
 
 const SOURCE_LOCALE_KEY_MAP = {
@@ -54,6 +54,15 @@ export function renderSourcePillHtml(
   const ns = (sr.namespace || '').toLowerCase();
   const resolvedName = getSourcePlatformName(ns, sr.canonicalUrl);
   return renderVerifiedSourcePillHtml(sr, extraClass, { resolvedName });
+}
+
+export function renderGroupedSourcePillsHtml(
+  refs: readonly SourcePillItem[],
+  extraClass = '',
+) {
+  return renderVerifiedGroupedSourcePillsHtml(refs, extraClass, {
+    resolvePlatformName: getSourcePlatformName,
+  });
 }
 
 export function renderSpaceLibrary(model: SpaceViewModel): string {
@@ -339,7 +348,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                       <a id="pn-stage-editlink" href="/@${escapeHtml(study.handle)}/works/${escapeHtml(stageWork.id)}/edit" class="pn-btn-glass tp-icon-btn" title="${escapeHtml(t('library.editArchive'))}" aria-label="${escapeHtml(t('library.editArchive'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span class="sr-only">${t('library.editArchive')}</span></a>
                     ` : ''}
                     ${!isOwner && viewer ? `<button type="button" id="pn-stage-collect-btn" class="pn-btn-glass pn-stage-collect-btn" data-pn-collect-work="${escapeHtml(stageWork.id)}" data-collect-title="${escapeHtml(stageDisplayTitle)}" data-collect-surface="library" data-collected="${viewerWorkIds.has(stageWork.id) ? 'true' : 'false'}">${viewerWorkIds.has(stageWork.id) ? '✓ ' + t('library.inMyLibrary') : '+ ' + t('library.collectToMyLib')}</button>` : ''}
-                    <span id="pn-stage-sources" class="pn-hero-sources"${stageSourceRefs.length === 0 ? ' hidden' : ''}>${stageSourceRefs.map((sr) => renderSourcePillHtml(sr)).join('')}</span>
+                    <span id="pn-stage-sources" class="pn-hero-sources"${stageSourceRefs.length === 0 ? ' hidden' : ''}>${renderGroupedSourcePillsHtml(stageSourceRefs)}</span>
                     ${isOwner ? `<span role="status" class="badge-mono badge-accent" data-pn-inline-feedback hidden></span>` : ''}
                   </div>
                 </div>

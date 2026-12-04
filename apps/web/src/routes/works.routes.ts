@@ -7,7 +7,7 @@ import { httpUrl } from '../data/memory-repository.js';
 import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
 import { isWorkNsfw, shouldHideNsfwOnDiscover } from '../utils/nsfw.js';
 import { resolveWorkSortParam } from '../utils/taste-affinity.js';
-import { filterPublicSourceRefs, resolveSourceBadge } from '../utils/verified-sources.js';
+import { filterPublicSourceRefs, groupSourceRefsByNamespace } from '../utils/verified-sources.js';
 import { parseWorkTabParam, parseWorkTierParam, type WorkDetailTab, type WorkTierFilter } from '../utils/work-discovery.js';
 import { parseCreateWorkPayload } from './works-create-parse.js';
 import {
@@ -151,14 +151,14 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           coverUrl: w.coverUrl || '',
           isNsfw: isWorkNsfw(w),
           inLibrary: inLibIds.has(w.id),
-          sources: publicSources.map(sr => {
-            const resolved = resolveSourceBadge(sr);
+          sources: groupSourceRefsByNamespace(publicSources).map(group => {
+            const first = group.items[0];
             return {
-              namespace: resolved.namespace,
-              externalId: sr.externalId,
-              canonicalUrl: sr.canonicalUrl,
-              displayName: resolved.displayName,
-              badge: resolved.badge,
+              namespace: group.namespace,
+              externalId: first.externalId,
+              canonicalUrl: first.canonicalUrl,
+              displayName: group.displayName,
+              badge: group.badge,
             };
           }),
         };

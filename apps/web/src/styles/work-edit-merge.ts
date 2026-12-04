@@ -34,6 +34,15 @@ export const WORK_EDIT_MERGE_CSS = `
     font-size: 0.79rem; line-height: 1.45; color: var(--tp-ink-secondary);
   }
   .pn-merge-note { margin: 0; }
+  .pn-merge-same-ns-hint {
+    margin: 0; padding: 0.52rem 0.72rem; border-radius: 9px;
+    font-size: 0.8rem; line-height: 1.5;
+    background: var(--tp-amber-soft); color: var(--tp-amber);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+  }
+  html[data-theme="light"] .pn-merge-same-ns-hint {
+    background: #FFFBEB; color: #92400E; border-color: rgba(180, 83, 9, 0.24);
+  }
   .pn-merge-actions, .pn-source-row-actions {
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
   }

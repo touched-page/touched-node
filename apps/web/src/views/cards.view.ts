@@ -349,18 +349,24 @@ function renderQuickNoteStreamHtml(art: DemoArticle): string {
 export function renderArticleCard(
   art: DemoArticle,
   worksMap?: Record<string, DemoWork>,
-  options: { compactAuthor?: boolean; showCommentMeta?: boolean; viewerHandle?: string | null; reviewerSocial?: ReviewerCardSocialOptions; returnTo?: string; steamActionHeadline?: boolean; verifiedWorksOnly?: boolean; feedDay?: string; entryId?: string; reasonHtml?: string; extraMenuHtml?: string; cloudContentBase?: string; localWorkByCloudId?: Record<string, { workId: string }> } = {},
+  options: { compactAuthor?: boolean; showCommentMeta?: boolean; viewerHandle?: string | null; reviewerSocial?: ReviewerCardSocialOptions; returnTo?: string; steamActionHeadline?: boolean; verifiedWorksOnly?: boolean; hideCover?: boolean; excludeWorkId?: string; feedDay?: string; entryId?: string; reasonHtml?: string; extraMenuHtml?: string; cloudContentBase?: string; localWorkByCloudId?: Record<string, { workId: string }> } = {},
 ): string {
   const linkedWorkIds = Array.from(new Set([art.workId, ...(art.workIds ?? [])].filter(Boolean)));
   const rawLinkedWorks = linkedWorkIds.map(id => worksMap?.[id]).filter((w): w is DemoWork => Boolean(w));
   const linkedWorks = options.verifiedWorksOnly
     ? rawLinkedWorks.filter(w => hasVerifiedWorkSource(w.sourceRefs))
     : rawLinkedWorks;
+  const excludedWorkId = options.excludeWorkId?.trim();
+  const pillWorks = excludedWorkId ? linkedWorks.filter(w => w.id !== excludedWorkId) : linkedWorks;
   const work = linkedWorks[0];
   const effectiveViewer = options.viewerHandle ?? null;
   const artNsfw = isArticleNsfw(art);
   const hideNsfwWorkCover = Boolean((options.steamActionHeadline && !effectiveViewer) || (currentNsfwMode() === 'hide' && (!effectiveViewer || effectiveViewer !== art.userHandle)));
-  const coverWork = hideNsfwWorkCover ? linkedWorks.find(w => !isWorkNsfw(w)) : work;
+  const coverWork = options.hideCover
+    ? undefined
+    : hideNsfwWorkCover
+      ? linkedWorks.find(w => !isWorkNsfw(w))
+      : work;
   const fullTitle = localizedWorkTitle(coverWork);
   const covNsfw = isWorkNsfw(coverWork) || artNsfw;
   const hasTitle = !isTitlelessArticle(art);
@@ -377,7 +383,7 @@ export function renderArticleCard(
   const rawAuthorHref = discoverContentHref('/@', art.userHandle, options.cloudContentBase);
   const rawTitleHref = isExternalSummaryOnly && art.originalUrl ? art.originalUrl : articleHref;
   const titleHref = escapeHtml(rawTitleHref);
-  const renderWorkChips = (cls: string, wrapQuotes = false) => linkedWorks.map(w => {
+  const renderWorkChips = (cls: string, wrapQuotes = false) => pillWorks.map(w => {
     const wFull = localizedWorkTitle(w);
     const wClean = cleanWorkTitle(wFull);
     const sr = wClean !== wFull ? `<span class="sr-only"> ${escapeHtml(wFull)}</span>` : '';
@@ -448,7 +454,7 @@ export function renderArticleCard(
   const authorFullName = localizedPersonName(art.userName, art.userHandle);
   const authorLinkHtml = renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: cleanPersonName(authorFullName), fullName: authorFullName });
   const dateText = escapeHtml(formatArticleDate(art.publishedAt));
-  const worksRowHtml = linkedWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : '';
+  const worksRowHtml = pillWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : '';
   const headerHtml = renderFeedCardHeader({
     avatarHtml: renderUserAvatarHtml({ handle: art.userHandle, name: authorFullName }),
     hasReviewerAction: Boolean(subBtnHtml),

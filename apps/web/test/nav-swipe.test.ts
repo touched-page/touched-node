@@ -19,8 +19,10 @@ describe('tab swipe starting on a poster', () => {
   it.each([
     { name: 'fitting wall', width: 320, start: 0, end: 0, dx: -100, next: 'blog' },
     { name: 'minor overflow', width: 328, start: 0, end: 0, dx: -100, next: 'blog' },
-    { name: 'scrollable towards the left', width: 640, start: 80, end: 80, dx: -100 },
-    { name: 'scrollable towards the right', width: 640, start: 80, end: 80, dx: 100 },
+    { name: 'stationary strip does not swallow left swipe', width: 640, start: 0, end: 0, dx: -100, next: 'blog' },
+    { name: 'stationary strip does not swallow right swipe', width: 640, start: 80, end: 80, dx: 100, next: 'me' },
+    { name: 'strip actually scrolled towards the left', width: 640, start: 80, end: 140, dx: -100 },
+    { name: 'strip actually scrolled towards the right', width: 640, start: 80, end: 20, dx: 100 },
     { name: 'strip moved and then reached the edge', width: 640, start: 185, end: 320, dx: -100 },
     { name: 'strip moved even though it started at the edge', width: 640, start: 320, end: 300, dx: -100 },
     { name: 'already at the right edge', width: 640, start: 319, end: 320, dx: -100, next: 'blog' },

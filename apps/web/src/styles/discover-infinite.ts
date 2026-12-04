@@ -99,7 +99,7 @@ export const DISCOVER_INFINITE_CSS = `
   /* Card More (...) Quiet Mute Menu */
   .card-meta-row.has-card-more {
     flex-wrap: nowrap;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
   }
   .tp-card-more-wrap {

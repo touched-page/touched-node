@@ -1,9 +1,6 @@
 export const NAV_SWIPE_SCRIPT = `    let tabSwipeStart = null;
-    const stripOwnsSwipe = (strips, dx) => strips.some(({ el, startLeft }) =>
-      el.scrollWidth > el.clientWidth + 8 && (
-        Math.abs(el.scrollLeft - startLeft) > 4 ||
-        (dx < 0 ? startLeft + el.clientWidth < el.scrollWidth - 2 : startLeft > 2)
-      )
+    const stripOwnsSwipe = (strips) => strips.some(({ el, startLeft }) =>
+      el.scrollWidth > el.clientWidth + 8 && Math.abs(el.scrollLeft - startLeft) > 4
     );
     const isSwipeElVisible = (el) => {
       if (!el || !el.isConnected) return false;
@@ -51,7 +48,7 @@ export const NAV_SWIPE_SCRIPT = `    let tabSwipeStart = null;
       if (!start || !e.changedTouches?.length) return;
       const dx = e.changedTouches[0].clientX - start.clientX;
       const dy = e.changedTouches[0].clientY - start.clientY;
-      if (Math.abs(dx) <= 56 || Math.abs(dx) <= Math.abs(dy) * 1.5 || stripOwnsSwipe(start.strips, dx)) return;
+      if (Math.abs(dx) <= 42 || Math.abs(dx) <= Math.abs(dy) * 1.2 || stripOwnsSwipe(start.strips)) return;
       const step = dx < 0 ? 1 : -1;
       const cardTabs = getVisibleWorkEditTabs();
       if (cardTabs.length >= 2) {

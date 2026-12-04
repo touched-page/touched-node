@@ -149,7 +149,8 @@ export function renderSteamReviewCard(
   const rawAuthorHref = discoverContentHref('/@', fp.userHandle, opts.cloudContentBase);
   const authorHref = escapeHtml(rawAuthorHref);
   const workSr = cleanTitle !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
-  const workLinkHtml = `<a href="${workHref}" class="tp-feed-work-link">${wrapWorkTitleHtml(escapeHtml(cleanTitle), workSr)}</a>`;
+  const isCjkQuoted = /^(zh|ja|ko)/i.test(localeContext.getStore() || 'zh-CN');
+  const workLinkHtml = `<a href="${workHref}" class="tp-feed-work-link${isCjkQuoted ? ' is-cjk-quoted' : ''}">${wrapWorkTitleHtml(escapeHtml(cleanTitle), workSr)}</a>`;
   const reasonHtml = opts.reasonHtml || '';
   const muteMenuHtml = opts.muteMenuHtml || '';
   const renderFeedPoster = (wrapClass: string) =>
@@ -221,7 +222,7 @@ export function renderSteamReviewCard(
     hasCardMore: Boolean(muteMenuHtml),
     headlineExtraClass: 'tp-feed-action-headline',
     sublineExtraClass: 'tp-feed-review-subline',
-    headlineHtml: `${renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: authorDisplayName, fullName: authorFullName })}\n            <span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>\n            ${workLinkHtml}\n            ${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
+    headlineHtml: `${renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: authorDisplayName, fullName: authorFullName })}<span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>${workLinkHtml}${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
     sublineHtml: `<time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}`,
     trailingHtml: muteMenuHtml,
   });

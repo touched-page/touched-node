@@ -53,6 +53,64 @@ export function filterOwnerVisibleSourceRefs<T extends SourceRefLike>(
   );
 }
 
+export interface SourcePillItem extends SourceRefLike {
+  namespace: string;
+  externalId: string;
+  canonicalUrl: string;
+  label?: string;
+  extractedTitle?: string;
+  extractedReleaseYear?: number;
+}
+
+export interface SourceRefNamespaceGroup<T extends SourceRefLike = SourceRefLike> {
+  namespace: string;
+  displayName: string;
+  badge: ReturnType<typeof resolveSourceBadge>['badge'];
+  verified: boolean;
+  items: T[];
+}
+
+export function groupSourceRefsByNamespace<T extends SourceRefLike>(
+  refs: readonly T[],
+  options: { resolvePlatformName?: (ns: string, rawUrl?: string) => string | undefined } = {},
+): SourceRefNamespaceGroup<T>[] {
+  const groups = new Map<string, { group: SourceRefNamespaceGroup<T>; seenKeys: Set<string> }>();
+  for (const sr of refs) {
+    const resolved = resolveSourceBadge(sr);
+    const nsKey = (resolved.verified ? resolved.namespace : (sr.namespace || resolved.namespace || 'web'))
+      .trim()
+      .toLowerCase() || 'web';
+    const rawUrl = (sr.canonicalUrl || sr.url || '').trim();
+    const extId = (sr.externalId || '').trim();
+    const dedupKey = `${extId}::${rawUrl}`;
+    const existing = groups.get(nsKey);
+    if (existing) {
+      if (!existing.seenKeys.has(dedupKey)) {
+        existing.seenKeys.add(dedupKey);
+        existing.group.items.push(sr);
+      }
+      continue;
+    }
+    const displayName =
+      options.resolvePlatformName?.(nsKey, rawUrl || undefined) ||
+      resolved.displayName ||
+      (sr.label && sr.label !== sr.namespace ? sr.label : '') ||
+      sr.namespace ||
+      nsKey;
+    groups.set(nsKey, {
+      seenKeys: new Set([dedupKey]),
+      group: {
+        namespace: nsKey,
+        displayName,
+        badge: resolved.badge,
+        verified: resolved.verified,
+        items: [sr],
+      },
+    });
+  }
+  return [...groups.values()].map(entry => entry.group);
+}
+
 export function renderSourcePillHtml(
   sr: { namespace: string; externalId: string; canonicalUrl: string; label?: string },
   extraClass = '',
@@ -65,4 +123,29 @@ export function renderSourcePillHtml(
   const fullRef = `${sr.namespace}:${sr.externalId}`;
   const tooltip = `${sr.label && sr.label !== sr.namespace ? sr.label : name} · ${sr.externalId}`;
   return `<a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(ns)}" data-source-namespace="${escapeHtml(sr.namespace)}" data-source-verified="${resolved.verified ? 'true' : 'false'}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(fullRef)}</span></a>`;
+}
+
+export function renderGroupedSourcePillsHtml(
+  refs: readonly SourcePillItem[],
+  extraClass = '',
+  options: { resolvePlatformName?: (ns: string, rawUrl?: string) => string | undefined } = {},
+): string {
+  return groupSourceRefsByNamespace(refs, options)
+    .map(group => {
+      if (group.items.length === 1) {
+        return renderSourcePillHtml(group.items[0], extraClass, { resolvedName: group.displayName });
+      }
+      const icon = renderSourceBadgeSvg(group.badge);
+      const tooltip = `${group.displayName} (${group.items.length})`;
+      const popoverItems = group.items.map(sr => ({
+        title: (sr.extractedTitle || '').trim() || sr.externalId,
+        externalId: sr.externalId,
+        ...(typeof sr.extractedReleaseYear === 'number' && sr.extractedReleaseYear > 0
+          ? { year: sr.extractedReleaseYear }
+          : {}),
+        url: sr.canonicalUrl,
+      }));
+      return `<button type="button" class="pn-source-pill pn-source-icon-only tp-source-group-trigger${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(group.namespace)}" data-source-namespace="${escapeHtml(group.namespace)}" data-source-verified="${group.verified ? 'true' : 'false'}" data-source-group-count="${group.items.length}" data-source-group-name="${escapeHtml(group.displayName)}" data-source-group-items="${escapeHtml(JSON.stringify(popoverItems))}" aria-haspopup="menu" aria-expanded="false" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(tooltip)}</span></button>`;
+    })
+    .join('');
 }

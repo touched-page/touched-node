@@ -334,6 +334,98 @@ export const OVERLAYS_CSS = `
     color: var(--tp-accent); font-weight: 600; text-decoration: none;
   }
   .tp-inline-link:hover { text-decoration: underline; }
+
+  /* Multi-Edition Source Group Glass Popover (.tp-source-editions-popover) */
+  button.pn-source-pill.tp-source-group-trigger {
+    cursor: pointer; font: inherit;
+  }
+  button.pn-source-pill.tp-source-group-trigger.is-open,
+  button.pn-source-pill.tp-source-group-trigger[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px var(--tp-accent), 0 4px 12px rgba(0, 0, 0, 0.34);
+  }
+  .tp-glass-popover.tp-source-editions-popover {
+    position: fixed;
+    z-index: 440;
+    width: min(296px, calc(100vw - 24px));
+    max-height: min(320px, calc(100vh - 112px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 1px solid var(--tp-border-strong);
+    background: var(--tp-surface-popover);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 42px -10px rgba(0, 0, 0, 0.72);
+    color: var(--tp-ink);
+  }
+  .tp-glass-popover.tp-source-editions-popover[hidden] { display: none !important; }
+  html[data-theme="light"] .tp-glass-popover.tp-source-editions-popover {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 16px 38px -10px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  }
+  .tp-source-popover-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.62rem 0.78rem 0.54rem;
+    border-bottom: 1px solid var(--tp-border);
+    flex-shrink: 0;
+  }
+  .tp-source-popover-brand {
+    display: inline-flex; align-items: center; gap: 0.44rem; min-width: 0;
+  }
+  .tp-source-popover-brand-icon {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: block;
+  }
+  .tp-source-popover-title {
+    font-size: 0.8rem; font-weight: 700; color: var(--tp-ink); line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tp-source-popover-count {
+    font-family: var(--tp-font-mono); font-size: 0.7rem; font-weight: 600;
+    font-variant-numeric: tabular-nums; color: var(--tp-ink-muted);
+    padding: 0.08rem 0.42rem; border-radius: 999px;
+    background: var(--tp-bg-inset); border: 1px solid var(--tp-border); flex-shrink: 0;
+  }
+  .tp-source-popover-list {
+    display: flex; flex-direction: column; gap: 0.14rem;
+    padding: 0.34rem; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .tp-source-edition-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.55rem;
+    padding: 0.48rem 0.56rem; border-radius: 9px;
+    color: var(--tp-ink); text-decoration: none;
+    transition: background 0.13s ease, color 0.13s ease;
+  }
+  .tp-source-edition-row:hover,
+  .tp-source-edition-row:focus-visible {
+    background: var(--tp-bg-inset); color: var(--tp-ink); outline: none;
+  }
+  html[data-theme="light"] .tp-source-edition-row:hover,
+  html[data-theme="light"] .tp-source-edition-row:focus-visible {
+    background: rgba(15, 23, 42, 0.055);
+  }
+  .tp-source-edition-copy {
+    display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; flex: 1 1 auto;
+  }
+  .tp-source-edition-title {
+    font-size: 0.82rem; font-weight: 600; line-height: 1.35; color: var(--tp-ink);
+    overflow-wrap: anywhere;
+  }
+  .tp-source-edition-row:hover .tp-source-edition-title { color: var(--tp-accent); }
+  .tp-source-edition-meta {
+    font-family: var(--tp-font-mono); font-size: 0.71rem; line-height: 1.25;
+    color: var(--tp-ink-muted); font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tp-source-edition-ext {
+    flex-shrink: 0; color: var(--tp-ink-muted); transition: color 0.13s ease, transform 0.13s ease;
+  }
+  .tp-source-edition-row:hover .tp-source-edition-ext {
+    color: var(--tp-accent); transform: translate(1px, -1px);
+  }
+
   @media (max-width: 768px) {
     .tp-add-work-dialog {
       width: calc(100vw - 24px); max-width: 560px;

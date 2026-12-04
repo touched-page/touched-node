@@ -3,7 +3,7 @@ import type { LocaleMessages } from './zh-CN.js';
 export const ja: LocaleMessages = {
   'themeSystem': 'システム',
   'source.steam': 'Steam',
-  'source.douban': 'Douban',
+  'source.douban': '豆瓣',
   'source.bangumi': 'Bangumi',
   'source.vndb': 'VNDB',
   'source.erogamescape': '批評空間',

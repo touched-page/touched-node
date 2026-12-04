@@ -136,8 +136,10 @@ function renderSourceRow(
   const personalBadgeHtml = verified
     ? ''
     : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
+  const extractedTitle = (sr.extractedTitle || '').trim();
+  const extractedYear = typeof sr.extractedReleaseYear === 'number' && sr.extractedReleaseYear > 0 ? String(sr.extractedReleaseYear) : '';
   return `
-    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-ns="${escapeHtml(ns)}" data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
+    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
       <div class="pn-edit-source-row-left">
         ${renderSourcePillHtml(sr)}
         <div class="pn-edit-source-meta">

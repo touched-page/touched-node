@@ -164,6 +164,15 @@ export function renderWorkEditMergeScript(): string {
         dlg.querySelectorAll('[data-merge-review]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.mergeReview === session.review)));
         dlg.querySelector('[data-merge-submit]').disabled = session.conflict && !session.review;
       };
+      const sharesSameNamespaceDifferentId = (aList, bList) => {
+        if (!Array.isArray(aList) || !Array.isArray(bList)) return false;
+        for (const a of aList) {
+          for (const b of bList) {
+            if (a && b && a.ns && a.ns === b.ns && a.id && b.id && a.id !== b.id) return true;
+          }
+        }
+        return false;
+      };
       const confirm = (dlg, id) => {
         const other = session.entries.find((entry) => entry.id === id);
         if (!other) return;
@@ -173,6 +182,10 @@ export function renderWorkEditMergeScript(): string {
           conflict: Boolean(current.review && other.review && current.review !== other.review), review: '',
         });
         setStage(dlg, true);
+        const sameNsHint = dlg.querySelector('[data-merge-same-ns-hint]');
+        if (sameNsHint) {
+          sameNsHint.hidden = !sharesSameNamespaceDifferentId(current.verifiedSources, other.verifiedSources);
+        }
         const choices = [entryButton(current, 'primary', 'A'), entryButton(other, 'primary', 'B')];
         dlg.querySelector('[data-merge-choices]').replaceChildren(...choices);
         dlg.querySelector('[data-merge-reviews]').hidden = !session.conflict;

@@ -10,6 +10,7 @@ import {
   resolvePersonalTitle,
 } from '../utils/personal-overlay.js';
 import { normalizeMergeTitle } from '../utils/work-merge-title.js';
+import { isVerifiedSourceRef, resolveSourceBadge } from '../utils/verified-sources.js';
 import { getSourcePlatformName } from './space-library.view.js';
 import { renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
 
@@ -68,6 +69,10 @@ function entryFor(work: DemoWork, state: DemoUserState, tierLabel: (rating: numb
     noProxy: resolvedCov.noProxy,
     blurred: Boolean(resolvedCov.hasArtwork && nsfw && currentNsfwMode() === 'blur'),
     review,
+    verifiedSources: work.sourceRefs
+      .filter((sr) => isVerifiedSourceRef(sr))
+      .map((sr) => ({ ns: resolveSourceBadge(sr).namespace.toLowerCase(), id: String(sr.externalId || '').trim() }))
+      .filter((sr) => Boolean(sr.ns && sr.id)),
     score: (rated ? 16 : 0) + [review, state.customTitle, state.customCoverUrl, state.statusText].filter(Boolean).length,
   };
 }
@@ -162,6 +167,7 @@ export function renderWorkEditMergeDialog(base: string): string {
       <div data-merge-confirm-stage hidden>
         <p class="pn-edit-label" id="pn-merge-primary-label">${escapeHtml(t('merge.primary'))}</p>
         <p class="pn-merge-note">${escapeHtml(t('merge.fields'))}</p>
+        <p class="pn-merge-same-ns-hint" data-merge-same-ns-hint role="note" hidden>${escapeHtml(t('merge.sameNamespaceHint'))}</p>
         <div class="pn-merge-choices" role="group" aria-labelledby="pn-merge-primary-label" data-merge-choices></div>
         <div class="pn-merge-reviews" data-merge-reviews hidden>
           <p class="pn-edit-label" id="pn-merge-review-label">${escapeHtml(t('merge.review'))}</p>
