@@ -94,7 +94,7 @@ export type {
   PublishArticleResult,
 } from './data/repository.js';
 export type { WebUserProfile, LinkedOAuthAccount, OAuthProviderAvailability } from './persistence.js';
-export { fetchPublic, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorruptedText } from './persistence-net.js';
+export { fetchPublic, fetchPinnedHttpsNode, publicDnsResolver, strictHttpsTransport, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorruptedText, type FetchPublicOptions, type PinnedFetchAddress, type PinnedHttpsTransport } from './persistence-net.js';
 export {
   buildPosterStudioPayload,
   filterPosterRows,
@@ -315,6 +315,7 @@ export {
   isWithinWeightedLength,
   getFirstReviewLine,
   truncateToVisualWeight,
+  normalizePreviewMultilineNote,
   splitReviewQuoteAndBody,
   shouldClampStageBody,
   shouldClampCardReview,

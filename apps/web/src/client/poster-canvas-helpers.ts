@@ -67,15 +67,35 @@ export function renderPosterCanvasHelpersScript(): string {
     const loadPosterCoverCached = (spec) => {
       if (!spec || !spec.url) return Promise.resolve(null);
       const useCors = Boolean(spec.cors && !isSameOriginPosterUrl(spec.url));
+      const useBridge = Boolean(spec.isNsfw || useCors);
       const cacheKey = (useCors ? 'cors:' : 'same:') + spec.url;
       const existing = posterCoverCache.get(cacheKey);
       if (existing) {
         if (existing.status === 'loaded') return Promise.resolve(existing.img);
-        if (existing.status === 'failed') return Promise.resolve(null);
+        if (existing.status === 'failed' || existing.status === 'cors_blocked') return Promise.resolve(null);
         return existing.promise;
       }
       const timeoutMs = spec.isNsfw ? 2500 : 8000;
-      const entry = { status: 'loading', img: null, promise: null };
+      const entry = { status: 'loading', img: null, promise: null, withReadyBridge: Boolean(typeof isPosterExtBridgeReady === 'function' && isPosterExtBridgeReady()) };
+      if (useBridge && typeof loadNoProxyPosterCoverWithBridge === 'function') {
+        entry.promise = loadNoProxyPosterCoverWithBridge(spec).then((res) => {
+          if (res && res.status === 'loaded' && res.img) {
+            entry.status = 'loaded';
+            entry.img = res.img;
+            return res.img;
+          }
+          entry.status = (res && res.status) ? res.status : 'cors_blocked';
+          entry.img = null;
+          return null;
+        }).catch((error) => {
+          console.warn('[touched.page] No-proxy poster cover bridge failed:', error);
+          entry.status = 'cors_blocked';
+          entry.img = null;
+          return null;
+        });
+        posterCoverCache.set(cacheKey, entry);
+        return entry.promise;
+      }
       entry.promise = new Promise((resolve) => {
         if (typeof Image !== 'function') {
           entry.status = 'failed';
@@ -121,6 +141,12 @@ export function renderPosterCanvasHelpersScript(): string {
       const existing = posterCoverCache.get(cacheKey);
       if (!existing) return { status: 'uncached', img: null };
       return { status: existing.status, img: existing.img };
+    };
+
+    const clearStalePosterCorsCache = () => {
+      posterCoverCache.forEach((entry, key) => {
+        if (key.startsWith('cors:') && entry.status !== 'loaded' && !entry.withReadyBridge) posterCoverCache.delete(key);
+      });
     };
 
     const readPosterThemePalette = (stage, themeName) => {
@@ -208,41 +234,51 @@ export function renderPosterCanvasHelpersScript(): string {
     };
 
     const wrapPosterLines = (ctx, text, maxW, maxLines) => {
-      const clean = String(text || '').replace(/\\s+/g, ' ').trim();
-      if (!clean) return [];
-      const tokens = clean.match(/[A-Za-z0-9'’:.-]+|\\s+|./g) || [];
+      const normalized = String(text || '').replace(/\\r\\n?/g, '\\n');
+      const paragraphs = normalized.split('\\n').map((ln) => ln.trim()).filter(Boolean);
+      if (!paragraphs.length || !maxLines || maxLines <= 0) return [];
       const lines = [];
-      let cur = '';
-      let idx = 0;
-      while (idx < tokens.length && lines.length < maxLines) {
-        const tok = tokens[idx];
-        if (!cur && /^\\s+$/.test(tok)) { idx += 1; continue; }
-        const next = cur + tok;
-        if (ctx.measureText(next.trim()).width <= maxW) {
-          cur = next;
-          idx += 1;
-        } else if (lines.length === maxLines - 1) {
-          const rest = cur + tokens.slice(idx).join('');
-          lines.push(truncateSingleLine(ctx, rest, maxW));
-          cur = '';
-          idx = tokens.length;
-          break;
-        } else if (!cur.trim()) {
-          let chunk = '';
-          for (const ch of Array.from(tok)) {
-            if (ctx.measureText(chunk + ch).width <= maxW) chunk += ch;
-            else break;
+      for (let pIdx = 0; pIdx < paragraphs.length && lines.length < maxLines; pIdx += 1) {
+        const clean = paragraphs[pIdx].replace(/\\s+/g, ' ').trim();
+        const tokens = clean.match(/[A-Za-z0-9'’:.-]+|\\s+|./g) || [];
+        let cur = '';
+        let idx = 0;
+        while (idx < tokens.length && lines.length < maxLines) {
+          const tok = tokens[idx];
+          if (!cur && /^\\s+$/.test(tok)) { idx += 1; continue; }
+          const next = cur + tok;
+          if (ctx.measureText(next.trim()).width <= maxW) {
+            cur = next;
+            idx += 1;
+          } else if (lines.length === maxLines - 1) {
+            const rest = cur + tokens.slice(idx).join('');
+            lines.push(truncateSingleLine(ctx, rest, maxW));
+            cur = '';
+            idx = tokens.length;
+            break;
+          } else if (!cur.trim()) {
+            let chunk = '';
+            for (const ch of Array.from(tok)) {
+              if (ctx.measureText(chunk + ch).width <= maxW) chunk += ch;
+              else break;
+            }
+            lines.push(chunk || tok.slice(0, 1));
+            const rem = tok.slice((chunk || tok.slice(0, 1)).length);
+            if (rem) tokens[idx] = rem;
+            else idx += 1;
+          } else {
+            lines.push(cur.trim());
+            cur = '';
           }
-          lines.push(chunk || tok.slice(0, 1));
-          const rem = tok.slice((chunk || tok.slice(0, 1)).length);
-          if (rem) tokens[idx] = rem;
-          else idx += 1;
-        } else {
-          lines.push(cur.trim());
-          cur = '';
+        }
+        if (cur.trim() && lines.length < maxLines) {
+          if (lines.length === maxLines - 1 && pIdx < paragraphs.length - 1) {
+            lines.push(truncateSingleLine(ctx, cur.trim() + '…', maxW));
+          } else {
+            lines.push(cur.trim());
+          }
         }
       }
-      if (cur.trim() && lines.length < maxLines) lines.push(cur.trim());
       return lines;
     };
 

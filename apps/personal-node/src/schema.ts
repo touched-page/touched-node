@@ -183,6 +183,10 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
   `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_creator TEXT`,
   `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_release_year INTEGER`,
   `ALTER TABLE work_states ADD COLUMN IF NOT EXISTS custom_nsfw BOOLEAN`,
+  `CREATE INDEX IF NOT EXISTS idx_works_cover_url ON works USING hash (cover_url) WHERE cover_url IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_works_backdrop_url ON works USING hash (backdrop_url) WHERE backdrop_url IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_work_states_custom_cover_url ON work_states USING hash (custom_cover_url) WHERE custom_cover_url IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_work_states_custom_backdrop_url ON work_states USING hash (custom_backdrop_url) WHERE custom_backdrop_url IS NOT NULL`,
 ];
 
 export const PERSONAL_NODE_SCHEMA_SQL = `${PERSONAL_NODE_DDL_STATEMENTS.join(';\n')};`;

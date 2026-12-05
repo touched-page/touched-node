@@ -221,20 +221,22 @@ describe('@touched/web — SSR work editor, RSS sync, image proxy, and disk snap
     }
   });
 
-  it('proxies image bytes with cache/CORS headers and rejects non-images and private addresses', async () => {
+  it('proxies image bytes with cache/CORS headers and rejects non-images, unverified hosts, and private addresses', async () => {
     const cacheDir = mkdtempSync('/tmp/opencode/web-img-cache-');
     try {
       const app = createWebApp({ imageCache: { dir: cacheDir } });
       const proxy = vi.spyOn(app.store, 'fetchPublic').mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'image/png' } }))
         .mockResolvedValueOnce(new Response('html', { headers: { 'Content-Type': 'text/html' } }));
-      const image = await app.request('/api/proxy/image?url=https://example.com/cover.png');
+      const image = await app.request('/api/proxy/image?url=https://lain.bgm.tv/pic/cover/l/cover.png');
+      expect(image.status).toBe(200);
       expect([...new Uint8Array(await image.arrayBuffer())]).toEqual([1, 2, 3]);
       expect(image.headers.get('Access-Control-Allow-Origin')).toBe('*');
       expect(image.headers.get('Cache-Control')).toBe('public, max-age=604800, immutable');
       expect(image.headers.get('ETag')).toBeTruthy();
-      expect((await app.request('/api/proxy/image?url=https://example.com/page')).status).toBe(400);
+      expect((await app.request('/api/proxy/image?url=https://lain.bgm.tv/pic/cover/l/page')).status).toBe(400);
       proxy.mockRestore();
-      expect((await app.request('/api/proxy/image?url=http://127.0.0.1/private')).status).toBe(502);
+      expect((await app.request('/api/proxy/image?url=https://example.com/unverified.png')).status).toBe(403);
+      expect((await app.request('/api/proxy/image?url=http://127.0.0.1/private')).status).toBe(403);
       expect((await app.request('/api/proxy/image?url=file:///etc/passwd')).status).toBe(400);
     } finally {
       rmSync(cacheDir, { recursive: true, force: true });

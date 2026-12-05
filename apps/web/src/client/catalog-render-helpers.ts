@@ -340,7 +340,7 @@ export function renderCatalogRenderHelpersScript(): string {
           actionHtml = '<div class="tp-ws-ext-actions">' + linkBtnHtml + addBtnHtml + '</div>';
         }
         const existingAttr = existingId ? ' data-catalog-existing-id="' + escapeClientHtml(existingId) + '"' : '';
-        return '<div class="tp-catalog-row" role="listitem" data-catalog-namespace="' + escapeClientHtml(ns) + '" data-catalog-source-name="' + escapeClientHtml(sourceName) + '"' + existingAttr + '>'
+        return '<div class="tp-catalog-row" role="listitem" data-catalog-candidate-key="' + escapeClientHtml(key) + '" data-catalog-namespace="' + escapeClientHtml(ns) + '" data-catalog-source-name="' + escapeClientHtml(sourceName) + '"' + existingAttr + '>'
           + coverHtml + '<div class="tp-catalog-meta"><div class="tp-catalog-item-title-row">' + titleEl + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
           + altTitleHtml
           + '<div class="tp-catalog-item-sub">' + subLineHtml + '</div></div>'

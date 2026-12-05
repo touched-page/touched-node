@@ -1,14 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
+import { isVerifiedImageHostUrl } from '@touched/shared';
 import type { DemoUserStudy, DemoWork } from './data.js';
-import { createMemoryWebRepository } from './data/memory-repository.js';
+import { createMemoryWebRepository, isAllowedMemoryImageProxyUrl } from './data/memory-repository.js';
 import type { WebRepository } from './data/repository.js';
 import { personalNodeContext, type RenderDisplayContext } from './layout.js';
 import { createWebStore } from './persistence.js';
 import { localeContext, themeContext, currentLocale, t, type CustomTierLabels, type ThemePreference } from './i18n.js';
 import { resolvePublicOrigin } from './utils/opengraph.js';
-import type { ImageCacheOptions } from './utils/image-cache.js';
+import { isAllowedBaseProxyUrl, type ImageCacheOptions } from './utils/image-cache.js';
 import { isSignupAllowedForUserCount, type StorageEngine } from './utils/self-host.js';
 import { resolveCatalogEdgeUrl } from './utils/catalog-edge-config.js';
 import { mintCatalogEdgeAuthToken, type MintedCatalogEdgeAuthToken } from './utils/catalog-edge-auth.js';
@@ -135,6 +136,11 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
   }
   const repo: WebRepository =
     injectedRepo ?? createMemoryWebRepository(store, { allowLiveFetch: options.allowLiveFetch !== false });
+  const allowImageProxyUrl: (url: string) => Promise<boolean> | boolean =
+    options.allowImageProxyUrl ??
+    (injectedRepo
+      ? url => isAllowedBaseProxyUrl(url) && isVerifiedImageHostUrl(url)
+      : url => isAllowedMemoryImageProxyUrl(store, url));
   const requests = new AsyncLocalStorage<{ handle: string | null }>();
   const currentHandle = () => requests.getStore()?.handle ?? null;
 
@@ -364,6 +370,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
     store,
     repo,
     options,
+    allowImageProxyUrl,
     catalogEdgeUrl,
     mintCatalogEdgeToken,
     singleTenantHandle,

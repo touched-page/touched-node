@@ -1,13 +1,33 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { isIP } from 'node:net';
 import { join } from 'node:path';
 import type { Context } from 'hono';
-import { isVerifiedImageHostUrl } from '@touched/shared';
+import { isAllowedBaseProxyUrl as sharedIsAllowedBaseProxyUrl, isVerifiedImageHostUrl } from '@touched/shared';
+import type { FetchPublicOptions, PinnedHttpsTransport } from '../persistence-net.js';
 import { extractClientIp, parsePositiveIntEnv, SlidingWindowRateLimiter } from './rate-limit.js';
 
 export interface ImageCacheOptions { dir?: string; ttlMs?: number; maxBytes?: number; maxEntries?: number; maxItemBytes?: number }
-export interface CachedImageMeta { contentType: string; etag: string; cachedAt: number; bytes: number }
+export interface CachedImageMeta { contentType: string; etag: string; cachedAt: number; bytes: number; provenanceUrls?: string[] }
 export interface CachedImageEntry { meta: CachedImageMeta; body: Buffer }
+
+function canonicalizeProxyUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    parsed.hash = '';
+    return parsed.href;
+  } catch (error) {
+    console.warn('[touched.page] Invalid proxy URL during canonicalization:', error);
+    return undefined;
+  }
+}
+
+export function isAllowedBaseProxyUrl(rawUrl: string): boolean {
+  if (!sharedIsAllowedBaseProxyUrl(rawUrl)) return false;
+  const bare = new URL(rawUrl.trim()).hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
+  return isIP(bare) === 0;
+}
 
 const CACHE_CONTROL_VALUE = 'public, max-age=604800, immutable';
 const META_SUFFIX = '.meta.json';
@@ -96,16 +116,25 @@ function isDeterministicFetchRejection(error: unknown): boolean {
 }
 
 async function fetchUpstreamImageWithRetry(
-  fetchPublic: (url: string) => Promise<Response>,
+  fetchPublic: (url: string, options?: FetchPublicOptions) => Promise<Response>,
   url: string,
   retryDelayMs: number,
-): Promise<Response> {
+  validateHop: (candidateUrl: string) => Promise<boolean>,
+  pinnedTransport?: PinnedHttpsTransport,
+): Promise<{ response: Response; visitedUrls: string[] }> {
   const waitRetry = () => (retryDelayMs > 0 ? new Promise<void>(r => setTimeout(r, retryDelayMs)) : Promise.resolve());
+  const makeOpts = (visitedUrls: string[]): FetchPublicOptions => ({
+    validateUrl: validateHop,
+    visitedUrls,
+    pinDns: true,
+    ...(pinnedTransport ? { pinnedTransport } : {}),
+  });
   for (let attempt = 0; attempt < 2; attempt++) {
+    const visitedUrls: string[] = [];
     try {
-      const response = await fetchPublic(url);
+      const response = await fetchPublic(url, makeOpts(visitedUrls));
       if (response.ok || attempt === 1 || !TRANSIENT_UPSTREAM_STATUSES.has(response.status)) {
-        return response;
+        return { response, visitedUrls };
       }
       await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
       await waitRetry();
@@ -114,7 +143,9 @@ async function fetchUpstreamImageWithRetry(
       await waitRetry();
     }
   }
-  return fetchPublic(url);
+  const visitedUrls: string[] = [];
+  const response = await fetchPublic(url, makeOpts(visitedUrls));
+  return { response, visitedUrls };
 }
 
 function isEnoent(error: unknown): boolean {
@@ -130,7 +161,8 @@ function isValidMeta(value: unknown): value is CachedImageMeta {
     typeof m.contentType === 'string' && m.contentType.length > 0 &&
     typeof m.etag === 'string' && m.etag.length > 0 &&
     typeof m.cachedAt === 'number' && Number.isFinite(m.cachedAt) &&
-    typeof m.bytes === 'number' && Number.isFinite(m.bytes) && m.bytes >= 0
+    typeof m.bytes === 'number' && Number.isFinite(m.bytes) && m.bytes >= 0 &&
+    (m.provenanceUrls === undefined || (Array.isArray(m.provenanceUrls) && m.provenanceUrls.every(u => typeof u === 'string')))
   );
 }
 function computeEtag(body: Buffer): string {
@@ -208,8 +240,13 @@ export class DiskImageCache {
     return { meta: parsed, body };
   }
 
-  async set(url: string, body: Buffer, contentType: string, now = Date.now()): Promise<CachedImageMeta> {
-    const meta: CachedImageMeta = { contentType, etag: computeEtag(body), cachedAt: now, bytes: body.byteLength };
+  async delete(url: string): Promise<void> {
+    const { binPath, metaPath } = this.pathsFor(url);
+    await this.removePair(binPath, metaPath);
+  }
+
+  async set(url: string, body: Buffer, contentType: string, now = Date.now(), provenanceUrls: string[] = []): Promise<CachedImageMeta> {
+    const meta: CachedImageMeta = { contentType, etag: computeEtag(body), cachedAt: now, bytes: body.byteLength, provenanceUrls };
     if (body.byteLength > this.maxItemBytes) return meta;
     await mkdir(this.dir, { recursive: true });
     const { key, binPath, metaPath } = this.pathsFor(url);
@@ -299,9 +336,10 @@ function buildImageResponse(
 }
 
 export function createImageProxyHandler(deps: {
-  fetchPublic: (url: string) => Promise<Response>;
+  fetchPublic: (url: string, options?: FetchPublicOptions) => Promise<Response>;
   validateUrl: (raw?: string) => string | undefined;
   allowUrl?: (url: string) => Promise<boolean> | boolean;
+  pinnedTransport?: PinnedHttpsTransport;
   cache?: DiskImageCache;
   cacheOptions?: ImageCacheOptions;
   rateLimiter?: SlidingWindowRateLimiter;
@@ -312,6 +350,10 @@ export function createImageProxyHandler(deps: {
   const retryDelayMs = deps.retryDelayMs ?? (process.env.VITEST === 'true' ? 0 : 150);
   const limit = deps.rateLimit?.limit ?? parsePositiveIntEnv('TOUCHED_RATE_LIMIT_IMAGE_PROXY_MAX', 240);
   const limiter = deps.rateLimiter ?? (limit > 0 ? new SlidingWindowRateLimiter({ limit, windowMs: deps.rateLimit?.windowMs ?? 60_000 }) : null);
+  const isAllowedHop = async (candidateUrl: string): Promise<boolean> => {
+    if (!isAllowedBaseProxyUrl(candidateUrl)) return false;
+    return deps.allowUrl ? Boolean(await deps.allowUrl(candidateUrl)) : isVerifiedImageHostUrl(candidateUrl);
+  };
 
   return async c => {
     let rateHeaders: Record<string, string> | undefined;
@@ -331,24 +373,56 @@ export function createImageProxyHandler(deps: {
         return c.json({ error: 'rate_limited', retryAfterSec: rl.retryAfterSec }, 429);
       }
     }
-    const url = deps.validateUrl(c.req.query('url'));
+    const url = canonicalizeProxyUrl(deps.validateUrl(c.req.query('url')));
     if (!url) return c.json({ error: 'Invalid image URL' }, 400);
-    if (deps.allowUrl && !await deps.allowUrl(url)) return c.notFound();
+    if (!(await isAllowedHop(url))) return c.json({ error: 'image_host_not_allowed' }, 403);
 
     const ifNoneMatch = c.req.header('if-none-match');
     let hit: CachedImageEntry | null = null;
     try { hit = await cache.get(url); } catch (error) { console.warn('[touched.page] Image cache lookup failed:', error); }
+    if (hit) {
+      if (!Array.isArray(hit.meta.provenanceUrls)) {
+        try { await cache.delete(url); } catch (error) { console.warn('[touched.page] Image cache delete failed:', error); }
+        hit = null;
+      } else {
+        for (const provUrl of hit.meta.provenanceUrls) {
+          if (!(await isAllowedHop(provUrl))) {
+            try { await cache.delete(url); } catch (error) { console.warn('[touched.page] Image cache delete failed:', error); }
+            return c.json({ error: 'image_host_not_allowed' }, 403);
+          }
+        }
+      }
+    }
     if (hit) {
       return matchesIfNoneMatch(ifNoneMatch, hit.meta.etag)
         ? buildImageResponse(null, 304, hit.meta.etag, 'HIT', undefined, rateHeaders)
         : buildImageResponse(hit.body, 200, hit.meta.etag, 'HIT', hit.meta.contentType, rateHeaders);
     }
     try {
-      const response = await fetchUpstreamImageWithRetry(deps.fetchPublic, url, retryDelayMs);
+      const { response, visitedUrls } = await fetchUpstreamImageWithRetry(
+        deps.fetchPublic,
+        url,
+        retryDelayMs,
+        isAllowedHop,
+        deps.pinnedTransport,
+      );
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
+        return c.json({ error: 'image_host_not_allowed' }, 403);
+      }
       if (!response.ok) {
         await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
         console.warn('[touched.page] Image upstream status:', response.status);
         return c.json({ error: 'Image unavailable' }, 502);
+      }
+      const canonicalInputUrl = new URL(url.trim()).href;
+      const finalUrl = canonicalizeProxyUrl(response.url?.trim());
+      if (finalUrl && finalUrl !== canonicalInputUrl) {
+        if (!(await isAllowedHop(finalUrl))) {
+          await response.body?.cancel().catch(err => console.warn('[touched.page] Body cancel failed:', err));
+          return c.json({ error: 'image_host_not_allowed' }, 403);
+        }
+        visitedUrls.push(finalUrl);
       }
       const rawContentType = response.headers.get('content-type') || '';
       const mime = normalizeMimeType(rawContentType);
@@ -373,13 +447,27 @@ export function createImageProxyHandler(deps: {
         if (!sniffed) return c.json({ error: 'Not an image' }, 400);
         resolvedContentType = sniffed;
       }
+      const provenanceUrls = [...new Set(visitedUrls.filter(v => v && v !== canonicalInputUrl))];
+      if (!(await isAllowedHop(url))) {
+        try { await cache.delete(url); } catch (error) { console.warn('[touched.page] Image cache delete failed:', error); }
+        return c.json({ error: 'image_host_not_allowed' }, 403);
+      }
+      for (const provUrl of provenanceUrls) {
+        if (!(await isAllowedHop(provUrl))) {
+          try { await cache.delete(url); } catch (error) { console.warn('[touched.page] Image cache delete failed:', error); }
+          return c.json({ error: 'image_host_not_allowed' }, 403);
+        }
+      }
       let etag = computeEtag(buf);
-      try { etag = (await cache.set(url, buf, resolvedContentType)).etag; } catch (error) { console.warn('[touched.page] Image cache write failed:', error); }
+      try { etag = (await cache.set(url, buf, resolvedContentType, Date.now(), provenanceUrls)).etag; } catch (error) { console.warn('[touched.page] Image cache write failed:', error); }
       return matchesIfNoneMatch(ifNoneMatch, etag)
         ? buildImageResponse(null, 304, etag, 'MISS', undefined, rateHeaders)
         : buildImageResponse(buf, 200, etag, 'MISS', resolvedContentType, rateHeaders);
     } catch (error) {
       console.warn('[touched.page] Image proxy failed:', error);
+      if (isDeterministicFetchRejection(error)) {
+        return c.json({ error: 'image_host_not_allowed' }, 403);
+      }
       return c.json({ error: 'Image unavailable' }, 502);
     }
   };

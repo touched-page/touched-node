@@ -2,7 +2,7 @@ import { escapeHtml, type WorkCategory } from '@touched/widgets';
 import type { DemoWork } from '../data.js';
 import { cleanWorkTitle, getCategoryBadgeLabel, localizedCreator, localizedWorkTitle } from '../i18n.js';
 import { sanitizeEditorialStatus } from './format-editorial.js';
-import { splitReviewQuoteAndBody, truncateToVisualWeight } from './limits.js';
+import { normalizePreviewMultilineNote } from './limits.js';
 import {
   resolvePersonalCategory,
   resolvePersonalCreator,
@@ -53,10 +53,7 @@ export function buildTierHoverMeta(
 }
 
 export function formatTierHoverNote(raw?: string): string {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return '';
-  const firstLine = splitReviewQuoteAndBody(trimmed).quote || trimmed.replace(/\s+/g, ' ').trim();
-  return truncateToVisualWeight(firstLine, 220).text;
+  return normalizePreviewMultilineNote(raw);
 }
 
 export function buildTierHoverAttrs(input: TierHoverAttrsInput): string {

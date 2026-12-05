@@ -205,9 +205,10 @@ export const OVERLAYS_CSS = `
     line-height: 1.52;
     color: var(--tp-ink-secondary);
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 5;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    white-space: pre-line;
     word-break: break-word;
   }
   .tp-tm-hover-quote[hidden] { display: none !important; }

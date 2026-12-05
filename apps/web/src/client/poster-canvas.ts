@@ -76,7 +76,8 @@ export function renderPosterCanvasRendererScript(): string {
     };
 
     const drawPosterToCanvas = (canvas, opts) => {
-      const { title, subtitle, watermark, emptyLabel, visibleRows, nsfwMode, palette, coverMap, loading } = opts;
+      const { title, subtitle, watermark, emptyLabel, visibleRows, activeTopic, nsfwMode, palette, coverMap, loading } = opts;
+      const drawnNoteLines = {};
       const cols = opts.cols === 3 || opts.cols === 4 ? opts.cols : resolvePosterCols();
       const isCompact = cols === 3;
       const measureCtx = canvas.getContext('2d');
@@ -251,6 +252,37 @@ export function renderPosterCanvasRendererScript(): string {
           } else {
             drawEditorialFallbackCard(ctx, cx, cy, layout.CARD_W, layout.CARD_H, item.cleanTitle, item.category, solidColor, palette);
           }
+          const activeNote = String((activeTopic && item.topicNotes && item.topicNotes[activeTopic.id]) || item.summaryNote || '').trim();
+          if (activeNote && !isBlurredNsfw) {
+            const notePadX = isCompact ? 16 : 12;
+            const notePadBottom = isCompact ? 16 : 13;
+            const noteFontSize = isCompact ? 17 : 13.5;
+            const noteLineH = isCompact ? 24 : 19;
+            ctx.font = '500 ' + noteFontSize + 'px ' + palette.fontSans;
+            const noteLines = wrapPosterLines(ctx, activeNote, layout.CARD_W - notePadX * 2, 3);
+            if (noteLines.length > 0) {
+              drawnNoteLines[item.workId] = noteLines;
+              const textBlockH = (noteLines.length - 1) * noteLineH + noteFontSize;
+              const fadeTopPad = isCompact ? 36 : 28;
+              const scrimH = Math.min(Math.round(layout.CARD_H * 0.54), fadeTopPad + textBlockH + notePadBottom);
+              const scrimY = cy + layout.CARD_H - scrimH;
+              const scrimGrad = ctx.createLinearGradient(cx, scrimY, cx, cy + layout.CARD_H);
+              scrimGrad.addColorStop(0, 'rgba(9, 9, 11, 0)');
+              scrimGrad.addColorStop(0.12, 'rgba(9, 9, 11, 0.42)');
+              scrimGrad.addColorStop(0.26, 'rgba(9, 9, 11, 0.82)');
+              scrimGrad.addColorStop(0.46, 'rgba(9, 9, 11, 0.91)');
+              scrimGrad.addColorStop(1, 'rgba(9, 9, 11, 0.97)');
+              ctx.fillStyle = scrimGrad;
+              ctx.fillRect(cx, scrimY, layout.CARD_W, scrimH);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'alphabetic';
+              const firstLineY = cy + layout.CARD_H - notePadBottom - (noteLines.length - 1) * noteLineH;
+              noteLines.forEach((ln, lnIdx) => {
+                ctx.fillText(ln, cx + notePadX, firstLineY + lnIdx * noteLineH);
+              });
+            }
+          }
           ctx.restore();
 
           ctx.strokeStyle = palette.posterHairline;
@@ -279,6 +311,10 @@ export function renderPosterCanvasRendererScript(): string {
       ctx.textAlign = 'right';
       ctx.fillText(watermark, POSTER_LOGICAL_W - layout.PAD_X, footerY + 44);
       ctx.textAlign = 'start';
+      canvas.__tpLastDrawnNoteLines = drawnNoteLines;
+      if (typeof canvas.setAttribute === 'function') {
+        canvas.setAttribute('data-poster-rendered-note-count', String(Object.keys(drawnNoteLines).length));
+      }
       return true;
     };
 `;

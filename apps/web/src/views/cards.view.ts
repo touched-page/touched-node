@@ -8,7 +8,7 @@ import { resolvePersonalCategory, resolvePersonalNsfw, resolvePersonalTitle } fr
 import { renderWorkCoverBox } from './work-cover.js';
 import { formatEditorialDate, formatEditorialDateTime, resolveFootprintBadges, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from '../utils/article-text.js';
-import { COMMENT_BODY_MAX, splitReviewQuoteAndBody, weightedTextLength } from '../utils/limits.js';
+import { COMMENT_BODY_MAX, normalizePreviewMultilineNote, splitReviewQuoteAndBody, weightedTextLength } from '../utils/limits.js';
 import { renderArticleCardFooter, renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { isDeletedCommentAuthor, renderCommentAuthorInfo, resolveCommentReplyTargetName, type CommentDisplayItem } from './comment-author.js';
@@ -229,8 +229,12 @@ export function renderPosterCard(
   const tierBadgeHtml = options.hideTierBadge
     ? `<span class="poster-tier-corner" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>`
     : `<span class="poster-badge-tr" data-tier="${tierKey}">${escapeHtml(scoreText)}${srSemantic}</span>`;
+  const posterHoverText = normalizePreviewMultilineNote(st.summaryNote);
+  const posterHoverHtml = posterHoverText
+    ? `<div class="poster-hover-quote"><span class="poster-hover-quote-text">${renderReviewInlineHtml(posterHoverText, { interactive: false })}</span></div>`
+    : '<div class="poster-hover-quote"></div>';
   return `<article class="poster-card" draggable="true" style="--stagger-index:${index};" data-work-id="${escapeHtml(st.workId)}" data-category="${escapeHtml(effectiveCat)}" data-status="${escapeHtml(st.status)}">
-      ${renderWorkCoverBox({ tag: 'a', href: rawWorkHref, wrapClass: 'poster-art-wrap', wrapAttrs: 'style="text-decoration:none;"', coverUrl: work?.coverUrl, customCoverUrl: ignoreOverlay ? undefined : st.customCoverUrl, isOwner, fallbackTitle: cleanGlobalTitle, fallbackCategory: effectiveCat, alt: title, loading: 'lazy', isNsfw: effectiveNsfw, noProxy: globalNsfw || effectiveNsfw, beforeImgHtml: tierBadgeHtml, afterVeilHtml: `<div class="poster-hover-quote">${renderReviewInlineHtml(splitReviewQuoteAndBody(st.summaryNote).quote, { interactive: false })}</div>` })}
+      ${renderWorkCoverBox({ tag: 'a', href: rawWorkHref, wrapClass: 'poster-art-wrap', wrapAttrs: 'style="text-decoration:none;"', coverUrl: work?.coverUrl, customCoverUrl: ignoreOverlay ? undefined : st.customCoverUrl, isOwner, fallbackTitle: cleanGlobalTitle, fallbackCategory: effectiveCat, alt: title, loading: 'lazy', isNsfw: effectiveNsfw, noProxy: globalNsfw || effectiveNsfw, beforeImgHtml: tierBadgeHtml, afterVeilHtml: posterHoverHtml })}
       <div class="poster-meta">
         <h3 class="poster-title"><a href="${workHref}" style="color:inherit;">${escapeHtml(displayTitle)}<span class="sr-only"> ${escapeHtml(title)}</span></a></h3>
         <div class="poster-sub">${escapeHtml(subtitle)}</div>

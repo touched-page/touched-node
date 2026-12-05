@@ -1,9 +1,67 @@
 /**
- * Pure client-side title/media matching and ranking helpers for the
+ * Client-side target collection, title/media matching and ranking for the
  * Add Work Studio 1-click "关联已有" destination picker.
  */
 export function renderCatalogLinkRankingScript(): string {
-  return `    const normalizeWsMediaCat = (raw) => {
+  return `    const hydrateWsLocalWorksFromDom = (root) => {
+      const rows = root?.querySelectorAll('[data-ws-local-results] [data-ws-work-id]') || [];
+      tpWsLocalWorks = Array.from(rows, (el) => {
+        const rawAliases = (el.getAttribute('data-ws-work-aliases') || '').trim();
+        return {
+          id: (el.getAttribute('data-ws-work-id') || '').trim(),
+          title: (el.getAttribute('data-ws-work-title') || el.querySelector('.tp-ws-item-title')?.textContent || '').trim(),
+          aliases: rawAliases ? rawAliases.split(' | ').map((s) => s.trim()).filter(Boolean) : [],
+          category: (el.getAttribute('data-ws-work-category') || '').trim().toLowerCase(),
+          year: (el.getAttribute('data-ws-work-year') || '').trim(),
+          cat: (el.getAttribute('data-ws-work-cat') || '').trim(),
+          inLibrary: el.getAttribute('data-ws-in-lib') === '1' || Boolean(el.querySelector('[data-added="true"]')),
+        };
+      }).filter((w) => w.id);
+    };
+
+    const wsLinkOverlayIds = (candidate) => [candidate?.existingPublicId, candidate?.existingWorkId]
+      .map((id) => String(id || '').trim()).filter(Boolean);
+    const collectWsLinkOverlayTargets = (trigger, candidate) => {
+      const rows = trigger.closest('[data-ws-external-results]')?.querySelectorAll('[data-catalog-existing-id][data-catalog-candidate-key]') || [];
+      return Array.from(rows).flatMap((row) => {
+        const c = tpCatalogCandidates.get(row.getAttribute('data-catalog-candidate-key'));
+        if (!c || (c.namespace === candidate.namespace && c.externalId === candidate.externalId)) return [];
+        const ids = wsLinkOverlayIds(c);
+        if (!ids.length) return [];
+        const w = normalizeLocalWorkEntry({ ...c, id: ids[0], category: c.category || c.mediaType });
+        const sourceName = row.getAttribute('data-catalog-source-name')?.trim() || '';
+        return [{ ...w, ids, sourceName, aliases: collectCandidateTitles(c), cat: TP_CATALOG_MEDIA_LABELS[c.subtype] || TP_CATALOG_SUBTYPE_FALLBACKS[c.subtype] || w.cat }];
+      });
+    };
+
+    // Order inputs by metadata preference; retain both identities when an
+    // overlay row bridges a public URL key and an internal database ID.
+    const mergeWsLinkTargets = (list, candidate) => {
+      const groups = [];
+      const excluded = wsLinkOverlayIds(candidate);
+      for (const w of list) {
+        if (!w.id) continue;
+        const ids = new Set([w.id, ...(w.ids || [])]);
+        const matching = groups.filter((target) => target.ids.some((id) => ids.has(id)));
+        const preferred = matching[0] || w;
+        const combined = [...matching, w];
+        const target = {
+          ...preferred,
+          ids: [...new Set(combined.flatMap((item) => [item.id, ...(item.ids || [])]))],
+          aliases: [...new Set(combined.flatMap((item) => [item.title, ...(item.aliases || [])]))],
+          inLibrary: combined.some((item) => item.inLibrary),
+          sourceName: combined.find((item) => item.sourceName)?.sourceName || '',
+        };
+        if (!matching.length) groups.push(target);
+        else {
+          groups[groups.indexOf(preferred)] = target;
+          matching.slice(1).forEach((duplicate) => groups.splice(groups.indexOf(duplicate), 1));
+        }
+      }
+      return groups.filter((target) => !target.ids.some((id) => excluded.includes(id)));
+    };
+
+    const normalizeWsMediaCat = (raw) => {
       const v = String(raw || '').trim().toLowerCase();
       if (v === 'film' || v === 'screen' || v === 'movie' || v === 'anime' || v === 'tv') return 'screen';
       if (v === 'audio' || v === 'music' || v === 'album') return 'audio';
@@ -75,7 +133,7 @@ export function renderCatalogLinkRankingScript(): string {
             if (sc > titleScore) titleScore = sc;
           }
         }
-        const exactHintMatch = Boolean(w.id && ((hintPublicId && w.id === hintPublicId) || (hintWorkId && w.id === hintWorkId)));
+        const exactHintMatch = (w.ids || [w.id]).some((id) => id && (id === hintPublicId || id === hintWorkId));
         if (exactHintMatch) titleScore = Math.max(titleScore, 140);
         const workCat = normalizeWsMediaCat(w.category || w.cat || '');
         const mediaMatch = Boolean(candCat && workCat && candCat === workCat);

@@ -253,9 +253,15 @@ export const POSTER_CSS = `
   .poster-badge-tr[data-tier="ready"], .poster-tier-corner[data-tier="ready"] { background: rgba(20, 20, 25, 0.88); border-color: var(--tp-border-strong); color: #D4D4D8; }
   html[data-theme="light"] .poster-badge-tr[data-tier="ready"], html[data-theme="light"] .poster-tier-corner[data-tier="ready"] { background: rgba(255, 255, 255, 0.9); border-color: rgba(15, 23, 42, 0.16); color: #334155; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16); }
   .poster-hover-quote {
-    position: absolute; inset: auto 0 0 0; padding: 1.6rem 0.65rem 0.65rem; background: linear-gradient(to top, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.72) 65%, transparent 100%);
-    color: #F4F4F5; font-size: 0.74rem; line-height: 1.45; opacity: 0;
+    position: absolute; inset: auto 0 0 0; padding: 1.55rem 0.65rem 0.58rem;
+    background: linear-gradient(to top, rgba(9, 9, 11, 0.96) 0%, rgba(9, 9, 11, 0.90) 62%, rgba(9, 9, 11, 0.78) 78%, rgba(9, 9, 11, 0.36) 91%, transparent 100%);
+    color: #FFFFFF; font-size: 0.74rem; line-height: 1.45; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68); opacity: 0;
     transform: translateY(6px); transition: opacity 0.22s ease, transform 0.22s ease; pointer-events: none; z-index: 2;
+  }
+  .poster-hover-quote:empty { display: none; }
+  .poster-hover-quote-text {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden; white-space: pre-line; word-break: break-word;
   }
   .poster-card:hover .poster-hover-quote { opacity: 1; transform: translateY(0); }
   .poster-meta { padding: 0.5rem 0.15rem 0; }

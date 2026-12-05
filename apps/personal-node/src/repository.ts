@@ -24,6 +24,7 @@ import {
   type DiscoverFeedPageResult,
   type DiscoverFeedQueryInput,
   type DiscoverPageData,
+  type FetchPublicOptions,
   type LinkWorkSourceInput,
   type NsfwDisplayMode,
   type PublishArticleInput,
@@ -473,6 +474,6 @@ export class PersonalNodeRepository implements WebRepository {
     return { ok: true, enabled: false };
   }
 
-  fetchPublic(url: string) { return fetchPublic(url); }
+  fetchPublic(url: string, options?: FetchPublicOptions) { return fetchPublic(url, options); }
   async flush() {}
 }

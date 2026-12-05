@@ -134,8 +134,13 @@ export function renderTiermakerHoverScript(config: ClientScriptConfig): string {
             const topics = JSON.parse(rawTopics);
             const tp = Array.isArray(topics) ? topics.find((item) => item && (item.id === activeTopicId || item.title === activeTopicId)) : null;
             const entry = tp && Array.isArray(tp.items) ? tp.items.find((i) => i && i.workId === workId) : null;
-            const ctxNote = (entry && typeof entry.contextNote === 'string' ? entry.contextNote : '').trim();
-            if (ctxNote) quoteText = ctxNote.replace(/\\s+/g, ' ');
+            const ctxNote = (entry && typeof entry.contextNote === 'string' ? entry.contextNote : '')
+              .replace(/\\r\\n?/g, '\\n')
+              .split('\\n')
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .join('\\n');
+            if (ctxNote) quoteText = ctxNote;
           } catch (error) {
             console.warn('[touched.page] Topic hover note lookup fallback:', error);
           }

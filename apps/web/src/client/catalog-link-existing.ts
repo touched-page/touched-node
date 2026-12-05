@@ -18,29 +18,10 @@ const LINK_CLEAR_ICON_SVG =
 export function renderCatalogLinkExistingScript(loginBase: string, config?: ClientScriptConfig): CatalogLinkExistingScriptParts {
   return {
     setup: `    let tpWsLocalWorks = [], tpWsLinkPop = null, tpWsLinkTrigger = null, tpWsLinkCandidateKey = '';
+    let tpWsLinkSuggestions = [];
     let tpWsLinkSearchTimer = null, tpWsLinkSearchAbort = null, tpWsLinkSearchSeq = 0;
     let tpWsLinkLastVw = 0, tpWsLinkLastPtrType = '', tpWsLinkLastPtrAt = 0;
 ${renderCatalogLinkRankingScript()}
-    const hydrateWsLocalWorksFromDom = (root) => {
-      const box = root ? root.querySelector('[data-ws-local-results]') : null;
-      if (!box) { tpWsLocalWorks = []; return; }
-      const out = [];
-      box.querySelectorAll('[data-ws-work-id]').forEach((el) => {
-        const id = (el.getAttribute('data-ws-work-id') || '').trim();
-        if (!id) return;
-        const title = (el.getAttribute('data-ws-work-title') || el.querySelector('.tp-ws-item-title')?.textContent || '').trim();
-        const rawAliases = (el.getAttribute('data-ws-work-aliases') || '').trim();
-        out.push({
-          id, title,
-          aliases: rawAliases ? rawAliases.split(' | ').map((s) => s.trim()).filter(Boolean) : [],
-          category: (el.getAttribute('data-ws-work-category') || '').trim().toLowerCase(),
-          year: (el.getAttribute('data-ws-work-year') || '').trim(),
-          cat: (el.getAttribute('data-ws-work-cat') || '').trim(),
-          inLibrary: el.getAttribute('data-ws-in-lib') === '1' || Boolean(el.querySelector('[data-added="true"]')),
-        });
-      });
-      tpWsLocalWorks = out;
-    };
 
     const positionWsLinkPopover = () => {
       if (!tpWsLinkPop || !tpWsLinkTrigger) return;
@@ -77,19 +58,22 @@ ${renderCatalogLinkRankingScript()}
       }
     };
 
-    const closeWsLinkPopover = (restoreFocus) => {
+    const stopWsLinkPickerSearch = () => {
       clearTimeout(tpWsLinkSearchTimer); tpWsLinkSearchTimer = null;
       abortQuietly(tpWsLinkSearchAbort, 'Link picker search'); tpWsLinkSearchAbort = null;
       tpWsLinkSearchSeq += 1;
+    };
+    const closeWsLinkPopover = (restoreFocus) => {
+      stopWsLinkPickerSearch();
       const prevTrig = tpWsLinkTrigger;
       if (prevTrig) { prevTrig.setAttribute('aria-expanded', 'false'); prevTrig.classList.remove('is-open'); }
       if (tpWsLinkPop && tpWsLinkPop.parentElement) tpWsLinkPop.remove();
-      tpWsLinkPop = null; tpWsLinkTrigger = null; tpWsLinkCandidateKey = '';
+      tpWsLinkPop = null; tpWsLinkTrigger = null; tpWsLinkCandidateKey = ''; tpWsLinkSuggestions = [];
       if (restoreFocus && prevTrig && typeof prevTrig.focus === 'function') prevTrig.focus();
     };
 
     const renderWsLinkOptHtml = (w) => {
-      const metaParts = [w.inLibrary ? TP_CATALOG_STR.linkInLibraryTag : '', w.year || '', w.cat || ''].filter(Boolean);
+      const metaParts = [w.inLibrary ? TP_CATALOG_STR.linkInLibraryTag : '', w.sourceName, w.year, w.cat].filter(Boolean);
       return '<button type="button" class="tp-ws-link-opt" role="menuitem" data-ws-link-target="' + escapeClientHtml(w.id)
         + '" data-ws-link-target-title="' + escapeClientHtml(w.title) + '">'
         + '<span class="tp-ws-link-opt-title">' + escapeClientHtml(w.title) + '</span>'
@@ -109,37 +93,38 @@ ${renderCatalogLinkRankingScript()}
         positionWsLinkPopover();
         return;
       }
-      const { matched, other } = rankLinkTargetsForCandidate(tpWsLocalWorks, candidate);
+      const { matched, other } = rankLinkTargetsForCandidate(tpWsLinkSuggestions, candidate);
       const topMatched = matched.slice(0, 8);
       const remSlots = Math.max(0, 8 - topMatched.length);
       const topOther = other.slice(0, remSlots);
+      let html;
       if (topMatched.length > 0 && topOther.length === 0) {
-        bodyEl.innerHTML = '<div class="tp-ws-link-pop-list" role="menu" data-ws-link-group="matched">' + topMatched.map(renderWsLinkOptHtml).join('') + '</div>';
+        html = '<div class="tp-ws-link-pop-list" role="menu" data-ws-link-group="matched">' + topMatched.map(renderWsLinkOptHtml).join('') + '</div>';
       } else if (topMatched.length > 0 && topOther.length > 0) {
-        bodyEl.innerHTML = '<div class="tp-ws-link-group-label">' + escapeClientHtml(TP_CATALOG_STR.linkMatchedGroup) + '</div>'
+        html = '<div class="tp-ws-link-group-label">' + escapeClientHtml(TP_CATALOG_STR.linkMatchedGroup) + '</div>'
           + '<div class="tp-ws-link-pop-list" role="menu" data-ws-link-group="matched">' + topMatched.map(renderWsLinkOptHtml).join('') + '</div>'
           + '<div class="tp-ws-link-sep" role="separator"></div>'
           + '<div class="tp-ws-link-group-label">' + escapeClientHtml(TP_CATALOG_STR.linkOtherCurrentGroup) + '</div>'
           + '<div class="tp-ws-link-pop-list" role="menu" data-ws-link-group="other">' + topOther.map(renderWsLinkOptHtml).join('') + '</div>';
       } else if (topOther.length > 0) {
-        bodyEl.innerHTML = '<p class="tp-ws-link-notice" data-ws-link-no-match-hint>' + escapeClientHtml(TP_CATALOG_STR.linkNoDirectMatchHint) + '</p>'
+        html = '<p class="tp-ws-link-notice" data-ws-link-no-match-hint>' + escapeClientHtml(TP_CATALOG_STR.linkNoDirectMatchHint) + '</p>'
           + '<div class="tp-ws-link-sep" role="separator"></div>'
           + '<div class="tp-ws-link-group-label">' + escapeClientHtml(TP_CATALOG_STR.linkCurrentResultsGroup) + '</div>'
           + '<div class="tp-ws-link-pop-list" role="menu" data-ws-link-group="other">' + topOther.map(renderWsLinkOptHtml).join('') + '</div>';
       } else {
-        bodyEl.innerHTML = '<p class="tp-ws-link-empty" data-ws-link-empty>' + escapeClientHtml(TP_CATALOG_STR.linkSearchPrompt) + '</p>';
+        html = '<p class="tp-ws-link-empty" data-ws-link-empty>' + escapeClientHtml(TP_CATALOG_STR.linkSearchPrompt) + '</p>';
       }
+      if (bodyEl.innerHTML !== html) bodyEl.innerHTML = html;
       positionWsLinkPopover();
     };
 
-    const runWsLinkPickerSearch = (pop, candidate, rawQ) => {
+    const runWsLinkPickerSearch = (pop, candidate, rawQ, automatic = false) => {
       const q = String(rawQ || '').trim();
-      abortQuietly(tpWsLinkSearchAbort, 'Link picker search');
-      tpWsLinkSearchAbort = null;
-      const mySeq = ++tpWsLinkSearchSeq;
-      if (!q) { renderWsLinkPopoverBody(pop, candidate, null); return; }
+      stopWsLinkPickerSearch();
+      const mySeq = tpWsLinkSearchSeq;
+      if (!q) { if (!automatic) renderWsLinkPopoverBody(pop, candidate, null); return; }
       const bodyEl = pop.querySelector('[data-ws-link-pop-body]');
-      if (bodyEl) bodyEl.innerHTML = '<p class="tp-ws-link-empty" data-ws-link-loading>' + escapeClientHtml(TP_CATALOG_STR.linkSearching) + '</p>';
+      if (!automatic && bodyEl) bodyEl.innerHTML = '<p class="tp-ws-link-empty" data-ws-link-loading>' + escapeClientHtml(TP_CATALOG_STR.linkSearching) + '</p>';
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       tpWsLinkSearchAbort = ctrl;
       const qs = new URLSearchParams({ format: 'json', q, limit: '8' }).toString();
@@ -150,13 +135,26 @@ ${renderCatalogLinkRankingScript()}
         .then((r) => (r.ok ? r.json() : { works: [] }))
         .then((data) => {
           if (mySeq !== tpWsLinkSearchSeq || tpWsLinkPop !== pop) return;
-          const items = (Array.isArray(data?.works) ? data.works : []).map(normalizeLocalWorkEntry).filter((w) => w.id);
-          renderWsLinkPopoverBody(pop, candidate, items);
+          tpWsLinkSearchAbort = null;
+          const items = (Array.isArray(data?.works) ? data.works : []).map((w) => ({
+            ...normalizeLocalWorkEntry(w), ids: [w.publicId, w.workId].map((id) => String(id || '').trim()).filter(Boolean),
+          }));
+          if (!automatic) { renderWsLinkPopoverBody(pop, candidate, mergeWsLinkTargets(items, candidate)); return; }
+          if (!items.length) return;
+          const active = document.activeElement;
+          const focusedId = bodyEl?.contains(active) && active.getAttribute('data-ws-link-target');
+          tpWsLinkSuggestions = mergeWsLinkTargets([...tpWsLinkSuggestions, ...items], candidate);
+          renderWsLinkPopoverBody(pop, candidate, null);
+          if (focusedId && !bodyEl.contains(active)) {
+            const focused = Array.from(pop.querySelectorAll('[data-ws-link-target]')).find((el) => el.getAttribute('data-ws-link-target') === focusedId);
+            (focused || pop.querySelector('[data-ws-link-search]'))?.focus({ preventScroll: true });
+          }
         })
         .catch((error) => {
           if (!error || error.name === 'AbortError' || mySeq !== tpWsLinkSearchSeq || tpWsLinkPop !== pop) return;
           console.warn('[touched.page] Link picker local search failed:', error);
-          renderWsLinkPopoverBody(pop, candidate, []);
+          tpWsLinkSearchAbort = null;
+          if (!automatic) renderWsLinkPopoverBody(pop, candidate, []);
         });
     };
 
@@ -202,11 +200,14 @@ ${renderCatalogLinkRankingScript()}
       tpWsLinkPop = pop;
       tpWsLinkTrigger = triggerBtn;
       tpWsLinkCandidateKey = candidateKey;
+      hydrateWsLocalWorksFromDom(triggerBtn.closest('[data-works-search-page]'));
+      tpWsLinkSuggestions = mergeWsLinkTargets([...tpWsLocalWorks, ...collectWsLinkOverlayTargets(triggerBtn, candidate)], candidate);
       renderWsLinkPopoverBody(pop, candidate, null);
       if (opts && opts.focusSearch) {
         const searchIn = pop.querySelector('[data-ws-link-search]');
         if (searchIn && typeof searchIn.focus === 'function') searchIn.focus({ preventScroll: true });
       }
+      runWsLinkPickerSearch(pop, candidate, candidate.primaryTitle || candTitle, true);
     };
 
     const switchWsStudioTab = (targetTab, opts) => {
@@ -288,7 +289,6 @@ ${renderCatalogLinkRankingScript()}
         const cand = tpCatalogCandidates.get(tpWsLinkCandidateKey || '');
         if (inp) { inp.value = ''; inp.focus(); }
         linkSearchClear.hidden = true;
-        clearTimeout(tpWsLinkSearchTimer); tpWsLinkSearchTimer = null;
         runWsLinkPickerSearch(tpWsLinkPop, cand, '');
         return;
       }
@@ -403,7 +403,7 @@ ${renderCatalogLinkRankingScript()}
       if (clearBtn) clearBtn.hidden = !val.trim();
       const pop = tpWsLinkPop;
       const cand = tpCatalogCandidates.get(tpWsLinkCandidateKey || '');
-      clearTimeout(tpWsLinkSearchTimer);
+      stopWsLinkPickerSearch();
       if (!val.trim()) { runWsLinkPickerSearch(pop, cand, ''); return; }
       tpWsLinkSearchTimer = setTimeout(() => runWsLinkPickerSearch(pop, cand, val), 140);
     });
@@ -438,7 +438,6 @@ ${renderCatalogLinkRankingScript()}
       if (isSearchIn) {
         if (e.key === 'Enter') {
           e.preventDefault();
-          clearTimeout(tpWsLinkSearchTimer);
           runWsLinkPickerSearch(tpWsLinkPop, tpCatalogCandidates.get(tpWsLinkCandidateKey || ''), e.target.value || '');
         } else if (e.key === 'ArrowDown') {
           const firstOpt = tpWsLinkPop.querySelector('[data-ws-link-target]');

@@ -28,6 +28,9 @@ const POSTER_THEME_TOGGLE_SVG =
 const POSTER_DOWNLOAD_ICON_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
 
+const POSTER_SCREENSHOT_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>';
+
 export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
   return withDisplayContext(vm.display, () => {
     const { study, works } = vm;
@@ -198,6 +201,17 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
         </div>
       </section>
 
+      <div class="tp-poster-cors-notice" data-poster-cors-notice role="note" hidden>
+        <p class="tp-poster-cors-notice-text" data-poster-cors-notice-text>${escapeHtml(t('poster.corsNotice'))}</p>
+        <div class="tp-poster-cors-notice-actions">
+          <button type="button" class="tp-btn-solid tp-btn-sm tp-poster-ss-open-btn" data-poster-screenshot-open>
+            ${POSTER_SCREENSHOT_ICON_SVG}
+            <span>${escapeHtml(t('poster.screenshotView'))}</span>
+          </button>
+          <a href="/extension.zip" class="tp-btn-outline tp-btn-sm tp-poster-ext-link" download>${escapeHtml(t('poster.getExtension'))}</a>
+        </div>
+      </div>
+
       <section class="tp-poster-stage" data-poster-stage role="region" aria-label="${t('shareTastePoster')}">
         <div class="tp-poster-canvas-frame">
           <canvas
@@ -216,6 +230,13 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
               <span>${escapeHtml(payload.loadingLabel)}</span>
             </span>
           </div>
+        </div>
+        <div class="tp-poster-screenshot-view" data-poster-screenshot-view hidden>
+          <div class="tp-poster-ss-bar">
+            <p class="tp-poster-ss-hint">${escapeHtml(t('poster.screenshotHint'))}</p>
+            <button type="button" class="tp-btn-outline tp-btn-sm tp-poster-ss-close-btn" data-poster-screenshot-close>${escapeHtml(t('poster.exitScreenshotView'))}</button>
+          </div>
+          <div class="tp-poster-ss-frame" data-poster-screenshot-frame data-poster-theme="dark" data-poster-cols="4"></div>
         </div>
         <noscript>
           <div class="tp-poster-noscript">

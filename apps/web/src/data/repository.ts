@@ -494,6 +494,6 @@ export interface WebRepository extends Partial<WorkMergeRepository>, Partial<Cat
   markNotificationsRead?(handle: string, input: { ids?: string[]; all?: boolean }): Promise<{ ok: true; markedRead: number; hasUnread: boolean }>;
 
   // Network & persistence helpers
-  fetchPublic(url: string): Promise<Response>;
+  fetchPublic(url: string, options?: import('../persistence-net.js').FetchPublicOptions): Promise<Response>;
   flush(): Promise<void>;
 }

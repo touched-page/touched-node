@@ -72,6 +72,21 @@ export interface SplitReviewResult {
 }
 
 /**
+ * Normalizes a review/note string for multi-line preview surfaces:
+ * converts `\r\n?` -> `\n`, trims each line, and drops blank lines
+ * while preserving single line breaks.
+ */
+export function normalizePreviewMultilineNote(raw?: string | null): string {
+  const normalized = String(raw ?? '').replace(/\r\n?/g, '\n');
+  if (!normalized.trim()) return '';
+  return normalized
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
  * Splits a review into its serif pull-quote (first line, strictly <= 198 visual weight / 99 CJK)
  * and readable body below. Never loses any character of the original text.
  */

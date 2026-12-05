@@ -1,5 +1,6 @@
 import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import { cfgJs } from './runtime-config.js';
+import { renderPosterLocalBridgeScript } from './poster-local-bridge.js';
 import { renderPosterCanvasRendererScript } from './poster-canvas.js';
 
 export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptParts {
@@ -10,7 +11,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       share: '',
     },
     submit: '',
-    after: `${renderPosterCanvasRendererScript()}
+    after: `${renderPosterLocalBridgeScript(config)}${renderPosterCanvasRendererScript()}
     let posterRenderSeq = 0;
     let posterPendingPromise = Promise.resolve();
     let posterThemeObserver = null;
@@ -23,25 +24,16 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
 
     const cancelScheduledPosterRaf = () => {
       if (!posterRafId) return;
-      if (posterRafIsTimeout) {
-        clearTimeout(posterRafId);
-      } else if (typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(posterRafId);
-      }
-      posterRafId = 0;
-      posterRafIsTimeout = false;
+      if (posterRafIsTimeout) clearTimeout(posterRafId);
+      else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(posterRafId);
+      posterRafId = 0; posterRafIsTimeout = false;
     };
 
     const readPosterStudioPayload = (studio) => {
-      if (!studio) return null;
-      const scriptEl = studio.querySelector('#tp-poster-data') || document.getElementById('tp-poster-data');
+      const scriptEl = studio ? (studio.querySelector('#tp-poster-data') || document.getElementById('tp-poster-data')) : null;
       if (!scriptEl || !scriptEl.textContent) return null;
-      try {
-        return JSON.parse(scriptEl.textContent);
-      } catch (error) {
-        console.warn('[touched.page] Poster payload parse failed:', error);
-        return null;
-      }
+      try { return JSON.parse(scriptEl.textContent); }
+      catch (error) { console.warn('[touched.page] Poster payload parse failed:', error); return null; }
     };
 
     const getEffectivePosterTheme = () => {
@@ -132,11 +124,28 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         watermark,
         emptyLabel: payload.emptyLabel || '',
         handle: payload.handle || '',
+        corsExportBlockedToast: payload.corsExportBlockedToast || '',
         activeTopic,
         nsfwMode,
         visibleRows,
         totalVisible,
       };
+    };
+
+    const emitPosterToast = (msg, tone) => {
+      if (!msg) return;
+      const fn = typeof showToast === 'function' ? showToast : (typeof window !== 'undefined' && typeof window.tpShowToast === 'function' ? window.tpShowToast : null);
+      if (fn) fn(tone ? { message: msg, tone } : msg);
+    };
+
+    const setPosterScreenshotMode = (enabled) => {
+      const studio = document.querySelector('[data-poster-studio]');
+      if (!studio) return;
+      if (enabled && !posterLastSnapshot) {
+        const payload = readPosterStudioPayload(studio);
+        if (payload) posterLastSnapshot = { ...computePosterViewState(studio, payload), cols: resolvePosterCols(), themeName: getEffectivePosterTheme(), corsBlockedCount: 0 };
+      }
+      applyPosterScreenshotMode(studio, Boolean(enabled), posterLastSnapshot);
     };
 
     const syncPosterStudio = () => {
@@ -187,6 +196,20 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       let remainingCount = 0;
       let rafScheduled = false;
 
+      const collectBlockedCoverIds = () => {
+        const ids = [];
+        state.visibleRows.forEach((row) => {
+          row.items.forEach((item) => {
+            if (item.isNsfw && state.nsfwMode === 'blur') return;
+            const spec = resolvePosterCoverRequest(item);
+            if (!spec) return;
+            const cs = coverMap.get(item.workId) || getCachedPosterCoverState(spec);
+            if (cs.status === 'failed' || cs.status === 'cors_blocked') ids.push(item.workId);
+          });
+        });
+        return ids;
+      };
+
       const drawCurrentFrame = (stillLoading) => {
         if (seq !== posterRenderSeq) return;
         const freshTheme = getEffectivePosterTheme();
@@ -198,24 +221,21 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
           coverMap,
           loading: Boolean(stillLoading),
         });
+        const blockedIds = collectBlockedCoverIds();
+        if (posterLastSnapshot) { posterLastSnapshot.failedWorkIds = blockedIds; posterLastSnapshot.isLoading = Boolean(stillLoading); }
+        syncPosterCorsNotice(studio, blockedIds.length, posterLastSnapshot, Boolean(stillLoading));
+        if (studio.getAttribute('data-poster-screenshot-mode') === 'true') {
+          if (posterLastSnapshot) { posterLastSnapshot.themeName = freshTheme; posterLastSnapshot.cols = cols; }
+          renderPosterScreenshotView(studio.querySelector('[data-poster-screenshot-view]'), posterLastSnapshot);
+        }
       };
 
       const scheduleProgressiveRedraw = () => {
         if (seq !== posterRenderSeq || rafScheduled) return;
         rafScheduled = true;
-        const run = () => {
-          posterRafId = 0;
-          posterRafIsTimeout = false;
-          rafScheduled = false;
-          drawCurrentFrame(remainingCount > 0);
-        };
-        if (typeof requestAnimationFrame === 'function') {
-          posterRafIsTimeout = false;
-          posterRafId = requestAnimationFrame(run);
-        } else {
-          posterRafIsTimeout = true;
-          posterRafId = setTimeout(run, 0);
-        }
+        const run = () => { posterRafId = 0; posterRafIsTimeout = false; rafScheduled = false; drawCurrentFrame(remainingCount > 0); };
+        if (typeof requestAnimationFrame === 'function') { posterRafIsTimeout = false; posterRafId = requestAnimationFrame(run); }
+        else { posterRafIsTimeout = true; posterRafId = setTimeout(run, 0); }
       };
 
       allItems.forEach((item) => {
@@ -224,13 +244,14 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         if (spec && (cached.status === 'uncached' || cached.status === 'loading')) {
           const loadP = loadPosterCoverCached(spec);
           cached = getCachedPosterCoverState(spec);
-          if (cached.status === 'loaded' || cached.status === 'failed') {
+          if (cached.status === 'loaded' || cached.status === 'failed' || cached.status === 'cors_blocked') {
             coverMap.set(item.workId, cached);
           } else {
             remainingCount += 1;
             coverMap.set(item.workId, { status: 'loading', img: null });
             pendingLoads.push(loadP.then((img) => {
-              coverMap.set(item.workId, { status: img ? 'loaded' : 'failed', img });
+              const latest = getCachedPosterCoverState(spec);
+              coverMap.set(item.workId, { status: img ? 'loaded' : (latest.status === 'cors_blocked' ? 'cors_blocked' : 'failed'), img });
               remainingCount = Math.max(0, remainingCount - 1);
               scheduleProgressiveRedraw();
             }));
@@ -273,12 +294,41 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       if (!studio || !canvas || dlBtn.disabled) return;
       dlBtn.disabled = true;
       try {
-        await posterPendingPromise;
+        let waitSeq = posterRenderSeq;
+        while (true) {
+          const pending = posterPendingPromise;
+          await pending;
+          if (!studio.isConnected || !document.body || !document.body.contains(studio)) return;
+          if (posterRenderSeq === waitSeq && posterPendingPromise === pending) break;
+          waitSeq = posterRenderSeq;
+        }
+        if (studio.getAttribute('data-poster-screenshot-mode') === 'true') return;
         if (typeof posterFlushDraw === 'function') posterFlushDraw();
+        if (posterRenderSeq !== waitSeq) return;
         const snap = posterLastSnapshot || {};
+        if ((snap.corsBlockedCount || 0) > 0) {
+          const notice = studio.querySelector('[data-poster-cors-notice]');
+          const noticeVisible = Boolean(notice && !notice.hidden);
+          if (!noticeVisible) {
+            const blockedMsg = snap.corsExportBlockedToast || readPosterStudioPayload(studio)?.corsExportBlockedToast || '';
+            emitPosterToast(blockedMsg, 'error');
+            if (notice) notice.hidden = false;
+          }
+          if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
         const handle = String(snap.handle || studio.getAttribute('data-poster-handle') || 'tier-wall').replace(/^@+/, '');
         const themeTag = getEffectivePosterTheme();
         const filename = 'touched-page-' + (handle || 'tier-wall') + '-' + themeTag + '.png';
+        const rawExportedMsg = ${posterExportedExpr};
+        const cleanExportedMsg = String(rawExportedMsg || '').replace(/^\\s*✓\\s*/, '').trim();
+        if (hasTauriSavePosterSupport() && typeof canvas.toDataURL === 'function') {
+          const saveRes = await savePosterPngViaTauri(canvas.toDataURL('image/png'), filename);
+          if (saveRes && saveRes.handled) {
+            if (saveRes.saved) emitPosterToast(cleanExportedMsg);
+            return;
+          }
+        }
         const triggerDownload = (href, revokeAfter) => {
           const link = document.createElement('a');
           link.download = filename;
@@ -300,11 +350,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         } else {
           triggerDownload(canvas.toDataURL('image/png'), false);
         }
-        const rawExportedMsg = ${posterExportedExpr};
-        const cleanExportedMsg = String(rawExportedMsg || '').replace(/^\\s*✓\\s*/, '').trim();
-        if (cleanExportedMsg && typeof showToast === 'function') {
-          showToast(cleanExportedMsg);
-        }
+        emitPosterToast(cleanExportedMsg);
       } catch (error) {
         console.warn('[touched.page] Poster export failed:', error);
       } finally {
@@ -335,6 +381,21 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         if (!document.querySelector('[data-poster-studio]')) return;
         if (resolvePosterCols() !== posterLastCols) void syncPosterStudio();
       };
+      const onKeyDown = (ev) => {
+        if (ev.key === 'Escape' && studio.getAttribute('data-poster-screenshot-mode') === 'true') setPosterScreenshotMode(false);
+      };
+      document.addEventListener('keydown', onKeyDown, signal ? { signal } : undefined);
+      bindPosterScreenshotFallback(studio.querySelector('[data-poster-screenshot-view]'));
+      posterExtReadyNotified = posterExtState === 'ready';
+      posterOnExtReady = () => {
+        clearStalePosterCorsCache();
+        if (document.querySelector('[data-poster-studio]')) void syncPosterStudio();
+      };
+      const initPayload = readPosterStudioPayload(studio);
+      if (initPayload && Array.isArray(initPayload.works) && initPayload.works.some((w) => w && (w.isNsfw || w.noProxy))) {
+        const initMode = studio.getAttribute('data-poster-nsfw-active') || initPayload.initialNsfwMode || 'blur';
+        void probePosterExtensionBridge(initMode === 'show' ? 40 : 12);
+      }
       if (typeof window !== 'undefined') {
         window.addEventListener('tp:theme-change', onThemeEvent, signal ? { signal } : undefined);
         window.addEventListener('resize', onResize, signal ? { signal } : undefined);
@@ -342,11 +403,15 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
           renderNow: () => syncPosterStudio(),
           getState: () => posterLastSnapshot,
           getCacheSize: () => posterCoverCache.size,
+          getLastDrawnNoteLines: () => (document.querySelector('[data-poster-canvas]')?.__tpLastDrawnNoteLines) || {},
+          enterScreenshotView: () => setPosterScreenshotMode(true),
+          exitScreenshotView: () => setPosterScreenshotMode(false),
         };
       }
       if (signal && typeof signal.addEventListener === 'function') {
         signal.addEventListener('abort', () => {
           cancelScheduledPosterRaf();
+          if (document.documentElement) document.documentElement.classList.remove('tp-poster-screenshot-active');
           if (posterThemeObserver) {
             try { posterThemeObserver.disconnect(); } catch (error) { console.warn('[touched.page] Poster theme observer abort:', error); }
             posterThemeObserver = null;
@@ -355,18 +420,15 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       }
       void syncPosterStudio();
       if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
-        document.fonts.ready.then(() => {
-          if (document.querySelector('[data-poster-studio]')) void syncPosterStudio();
-        }).catch((error) => { console.warn('[touched.page] Poster font ready redraw skipped:', error); });
+        document.fonts.ready.then(() => { if (document.querySelector('[data-poster-studio]')) void syncPosterStudio(); })
+          .catch((error) => { console.warn('[touched.page] Poster font ready redraw skipped:', error); });
       }
     };
 
     if (typeof tpDeferInitToMount === 'undefined') initPosterStudioMount();
 
     document.addEventListener('change', (e) => {
-      if (e.target && e.target.matches && e.target.matches('[data-poster-scope], [data-poster-cat], [data-poster-include-private]')) {
-        void syncPosterStudio();
-      }
+      if (e.target && e.target.matches && e.target.matches('[data-poster-scope], [data-poster-cat], [data-poster-include-private]')) void syncPosterStudio();
     });
     document.addEventListener('input', (e) => {
       if (e.target && e.target.matches && e.target.matches('[data-poster-title-input]')) {
@@ -375,13 +437,14 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       }
     });
     document.addEventListener('click', (e) => {
-      const themeToggleBtn = e.target && e.target.closest ? e.target.closest('[data-poster-theme-toggle]') : null;
-      if (themeToggleBtn) {
+      const target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('[data-poster-theme-toggle]')) {
         posterManualTheme = getEffectivePosterTheme() === 'light' ? 'dark' : 'light';
         void syncPosterStudio();
         return;
       }
-      const nsfwModeBtn = e.target && e.target.closest ? e.target.closest('[data-poster-nsfw-mode]') : null;
+      const nsfwModeBtn = target.closest('[data-poster-nsfw-mode]');
       if (nsfwModeBtn) {
         const studio = nsfwModeBtn.closest('[data-poster-studio]');
         const mode = nsfwModeBtn.getAttribute('data-poster-nsfw-mode');
@@ -392,10 +455,18 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-pressed', String(active));
         });
+        if (mode === 'show') {
+          if (preparePosterShowExtensionHandshake()) {
+            clearStalePosterCorsCache();
+            void probePosterExtensionBridge(32);
+          } else if (isPosterExtBridgeReady()) {
+            clearStalePosterCorsCache();
+          }
+        }
         void syncPosterStudio();
         return;
       }
-      const tierToggle = e.target && e.target.closest ? e.target.closest('[data-poster-tier-toggle]') : null;
+      const tierToggle = target.closest('[data-poster-tier-toggle]');
       if (tierToggle) {
         const next = !tierToggle.classList.contains('is-active');
         tierToggle.classList.toggle('is-active', next);
@@ -403,7 +474,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         void syncPosterStudio();
         return;
       }
-      const tierPreset = e.target && e.target.closest ? e.target.closest('[data-poster-tier-preset]') : null;
+      const tierPreset = target.closest('[data-poster-tier-preset]');
       if (tierPreset) {
         const mode = tierPreset.getAttribute('data-poster-tier-preset');
         document.querySelectorAll('[data-poster-tier-toggle]').forEach((btn) => {
@@ -415,10 +486,10 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         void syncPosterStudio();
         return;
       }
-      const dlBtn = e.target && e.target.closest ? e.target.closest('[data-download-share-png]') : null;
-      if (dlBtn) {
-        void exportLivePosterPng(dlBtn);
-      }
+      if (target.closest('[data-poster-screenshot-open]')) { e.preventDefault(); setPosterScreenshotMode(true); return; }
+      if (target.closest('[data-poster-screenshot-close]')) { e.preventDefault(); setPosterScreenshotMode(false); return; }
+      const dlBtn = target.closest('[data-download-share-png]');
+      if (dlBtn) void exportLivePosterPng(dlBtn);
     });
 `,
   };

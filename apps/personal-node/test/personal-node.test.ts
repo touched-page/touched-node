@@ -251,7 +251,7 @@ describe('Personal Node — Open-Core Isolation, PGlite Persistence, Protocol & 
       expect(nsfwHtml2).toContain(nsfwCover);
       expect(nsfwHtml2).not.toContain(`/api/proxy/image?url=${encodeURIComponent(nsfwCover)}`);
       expect(nsfwHtml2).not.toContain(`/api/image-proxy?url=${encodeURIComponent(nsfwCover)}`);
-      expect((await node2.app.request(`${ORIGIN}/api/proxy/image?url=${encodeURIComponent(nsfwCover)}`)).status).toBe(404);
+      expect((await node2.app.request(`${ORIGIN}/api/proxy/image?url=${encodeURIComponent(nsfwCover)}`)).status).toBe(403);
 
       // Backup export & idempotent restore onto a clean node
       const exportRes = await node2.app.request(`${ORIGIN}/api/export.json`, { headers: { authorization: `Bearer ${OWNER_KEY}` } });

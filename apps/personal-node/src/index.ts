@@ -3,6 +3,7 @@ import { createOwnerAuth, mountUnlockRoutes, requireOwner, type OwnerAuthOptions
 import { mountCloudRoutes } from './cloud-bridge.js';
 import { resolveInitialCloudConfig } from './cloud-client.js';
 import { openDatabase } from './db.js';
+import { isAllowedPersonalNodeImageProxyUrl } from './image-proxy-policy.js';
 import { mountDataRoutes } from './protocol.js';
 import { mountMcpAndApiRoutes } from './protocol-mcp-api.js';
 import { PersonalNodeRepository } from './repository.js';
@@ -78,9 +79,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
       skipLoginRoute: true,
       seedDemo: false,
       enableDemoAuth: false,
-      allowImageProxyUrl: async url =>
-        (await db.query(`SELECT 1 FROM works WHERE is_nsfw = true AND $1 IN (cover_url, backdrop_url) LIMIT 1`, [url]))
-          .rows.length === 0,
+      allowImageProxyUrl: url => isAllowedPersonalNodeImageProxyUrl(db, url),
       personalNode: {
         getOwnerHandle: async () => (await ownerConfig()).handle,
         getSiteTitle: async () => (await ownerConfig()).site_title,

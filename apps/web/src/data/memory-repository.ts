@@ -1,5 +1,9 @@
+import { isVerifiedImageHostUrl, stripUrlFragment } from '@touched/shared';
+import type { FetchPublicOptions } from '../persistence-net.js';
 import type { createWebStore } from '../persistence.js';
+import { isAllowedBaseProxyUrl } from '../utils/image-cache.js';
 import { URL_MAX } from '../utils/limits.js';
+import { isWorkNsfw } from '../utils/nsfw.js';
 import { normalizeTopicVisibility, type DemoUserStudy } from './types.js';
 import { createMemoryAuthMethods } from './memory-repo-auth.js';
 import { createMemoryBlogMethods } from './memory-repo-blog.js';
@@ -58,6 +62,43 @@ export function httpUrl(value: unknown): string | undefined {
   }
 }
 
+export function isAllowedMemoryImageProxyUrl(store: WebStoreInstance, rawUrl: string): boolean {
+  const trimmed = stripUrlFragment(rawUrl);
+  if (!isAllowedBaseProxyUrl(trimmed)) return false;
+  const state = store.state;
+  const studies = new Set([state.study, ...Object.values(state.studiesByHandle)].filter(Boolean));
+  for (const work of Object.values(state.works)) {
+    if (isWorkNsfw(work) && (stripUrlFragment(work.coverUrl || '') === trimmed || stripUrlFragment(work.backdropUrl || '') === trimmed)) {
+      return false;
+    }
+  }
+  for (const study of studies) {
+    for (const st of study.states) {
+      const work = state.works[st.workId];
+      if (
+        (Boolean(st.customNsfw) || isWorkNsfw(work)) &&
+        (stripUrlFragment(st.customCoverUrl || '') === trimmed || stripUrlFragment(st.customBackdropUrl || '') === trimmed)
+      ) {
+        return false;
+      }
+    }
+  }
+  if (isVerifiedImageHostUrl(trimmed)) return true;
+  for (const work of Object.values(state.works)) {
+    if (!isWorkNsfw(work) && (work.coverUrl?.trim() === trimmed || work.backdropUrl?.trim() === trimmed)) return true;
+  }
+  for (const study of studies) {
+    if (study.avatarUrl?.trim() === trimmed) return true;
+    for (const st of study.states) {
+      const work = state.works[st.workId];
+      if (work && !isWorkNsfw(work) && !st.customNsfw && (st.customCoverUrl?.trim() === trimmed || st.customBackdropUrl?.trim() === trimmed)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function createMemoryWebRepository(
   store: WebStoreInstance,
   options: MemoryRepoOptions = {},
@@ -77,8 +118,8 @@ export function createMemoryWebRepository(
     ...createMemoryWorksMethods(store, allowLiveFetch, mergedAliases),
     ...createMemoryMarkMethods(store),
     ...createMemoryBlogMethods(store, mergedAliases),
-    async fetchPublic(url: string) {
-      return store.fetchPublic(url);
+    async fetchPublic(url: string, options?: FetchPublicOptions) {
+      return store.fetchPublic(url, options);
     },
     async flush() {
       // Lightweight in-memory/file adapter writes synchronously on store.save().

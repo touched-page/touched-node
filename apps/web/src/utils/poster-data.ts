@@ -9,6 +9,7 @@ import {
   t,
 } from '../i18n.js';
 import { isWorkNsfw } from './nsfw.js';
+import { normalizePreviewMultilineNote } from './limits.js';
 import {
   resolvePersonalCategory,
   resolvePersonalNsfw,
@@ -30,6 +31,8 @@ export interface PosterWorkPayloadItem {
   isPrivate: boolean;
   globalTier: number;
   topics: Record<string, number>;
+  summaryNote?: string;
+  topicNotes?: Record<string, string>;
 }
 
 export interface PosterTopicPayloadItem {
@@ -55,6 +58,12 @@ export interface PosterStudioPayload {
   emptyLabel: string;
   loadingLabel: string;
   watermark: string;
+  corsNotice?: string;
+  screenshotViewLabel?: string;
+  exitScreenshotViewLabel?: string;
+  screenshotHint?: string;
+  corsExportBlockedToast?: string;
+  getExtensionLabel?: string;
 }
 
 export interface PosterFilterState {
@@ -227,7 +236,10 @@ export function buildPosterStudioPayload(input: {
       isNsfw: itemNsfw,
       noProxy: isWorkNsfw(w),
     });
+    const exposeNote = isOwner || st.visibility !== 'private';
+    const summaryNote = exposeNote ? normalizePreviewMultilineNote(st.summaryNote) : '';
     const topicsMap: Record<string, number> = {};
+    const topicNotes: Record<string, string> = {};
     for (const tp of study.topics) {
       const item = tp.items.find((i) => i.workId === st.workId);
       if (item) {
@@ -237,9 +249,13 @@ export function buildPosterStudioPayload(input: {
             : st.rating && st.rating >= 1 && st.rating <= 5
               ? st.rating
               : 5;
+        if (exposeNote) {
+          const cleanNote = normalizePreviewMultilineNote(item.contextNote);
+          if (cleanNote) topicNotes[tp.id] = cleanNote;
+        }
       }
     }
-    return {
+    const entry: PosterWorkPayloadItem = {
       workId: st.workId,
       cleanTitle,
       category: effCat,
@@ -251,6 +267,9 @@ export function buildPosterStudioPayload(input: {
       globalTier: st.rating && [5, 4, 3, 2, 1].includes(st.rating) ? st.rating : 0,
       topics: topicsMap,
     };
+    if (summaryNote) entry.summaryNote = summaryNote;
+    if (Object.keys(topicNotes).length > 0) entry.topicNotes = topicNotes;
+    return entry;
   });
 
   const globalLabels: Record<string, string> = {
@@ -282,5 +301,11 @@ export function buildPosterStudioPayload(input: {
     emptyLabel: t('poster.empty'),
     loadingLabel: t('poster.loadingCovers'),
     watermark: buildPosterWatermarkSignature(study.handle),
+    corsNotice: t('poster.corsNotice'),
+    screenshotViewLabel: t('poster.screenshotView'),
+    exitScreenshotViewLabel: t('poster.exitScreenshotView'),
+    screenshotHint: t('poster.screenshotHint'),
+    corsExportBlockedToast: t('poster.corsExportBlockedToast'),
+    getExtensionLabel: t('poster.getExtension'),
   };
 }

@@ -345,9 +345,9 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
   }
 
   const handleImageProxy = createImageProxyHandler({
-    fetchPublic: url => repo.fetchPublic(url),
+    fetchPublic: (url, opts) => repo.fetchPublic(url, opts),
     validateUrl: httpUrl,
-    allowUrl: ctx.options.allowImageProxyUrl,
+    allowUrl: ctx.allowImageProxyUrl,
     cacheOptions: ctx.options.imageCache,
     rateLimit: {
       limit: rateLimits?.imageProxy?.limit ?? parsePositiveIntEnv('TOUCHED_RATE_LIMIT_IMAGE_PROXY_MAX', 240),
