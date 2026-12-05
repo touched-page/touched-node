@@ -342,9 +342,24 @@ describe('Wave 35 — Mobile Borderless Hairline Streams, Viewer Rating Pill Ded
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('.np-profile-card');
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('.tp-settings-');
 
+    // Wave 35.2 Plan 1: Mobile 2-column .compact-end layout ([Left: headline + review + footer | Right: poster]), zero 3-row grid void, hidden .tp-rating-mob-meta
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.compact-end \{\s*display:\s*flex;\s*align-items:\s*stretch;\s*gap:\s*12px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-main \{\s*flex:\s*1 1 0;\s*min-width:\s*0;\s*display:\s*flex;\s*flex-direction:\s*column;\s*justify-content:\s*space-between;\s*gap:\s*6px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('display: contents;');
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('grid-row:');
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toContain('.tp-discover-stream > .tp-feed-micro-card .tp-rating-mob-meta { display: none; }');
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toContain('.tp-discover-stream > .tp-feed-micro-card .compact-end-review { margin: 0; min-width: 0; }');
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-footer \{[\s\S]*?flex-wrap:\s*nowrap;[\s\S]*?margin-top:\s*auto;/,
+    );
+
     // Mobile (<= 768px) poster/cover regression lock: full reviews, expanded reviews, posts & /t/:id tracklist stay full 80x120px; compact density ladder >= pre-Wave-35
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
-      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-poster,\s*\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-poster \{[\s\S]*?width:\s*52px;\s*height:\s*78px;\s*flex:\s*0 0 52px;/,
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-poster,\s*\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-poster \{[\s\S]*?align-self:\s*center;\s*width:\s*52px;\s*height:\s*78px;\s*flex:\s*0 0 52px;/,
     );
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
       /\.tp-discover-stream > \.tp-feed-micro-card\.is-density-compact-1 \.compact-end-poster \{\s*width:\s*56px;\s*height:\s*84px;\s*flex:\s*0 0 56px;/,

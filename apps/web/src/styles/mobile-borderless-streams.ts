@@ -82,72 +82,47 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       color: var(--tp-ink);
     }
 
-    /* Plan A Compact & Rating Review Cards: Full-Width Header + Mid [Text | Right Poster] + Full-Width Single-Row Footer */
+    /* Wave 35.2 Plan 1 — Mobile 2-Column Compact & Rating Review Cards ([Left: headline + short review + footer | Right: poster]) */
     .tp-discover-stream > .tp-feed-micro-card .compact-end {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 12px;
-      row-gap: 8px;
-      align-items: start;
-      width: 100%;
+      display: flex; align-items: stretch; gap: 12px; min-width: 0; width: 100%;
     }
     .tp-discover-stream > .tp-feed-micro-card .compact-end-main {
-      display: contents;
+      flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline {
-      grid-column: 1 / -1;
-      grid-row: 1;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      min-width: 0;
+      display: flex; align-items: flex-start; flex-wrap: nowrap; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; line-height: 1.4;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline-main {
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1 1 0;
+      display: flex; align-items: flex-start; flex-wrap: nowrap; gap: 7px; flex: 1 1 0; min-width: 0;
     }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-avatar { flex-shrink: 0; }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy {
+      flex: 1 1 0; min-width: 0; font-size: 0.84rem; line-height: 1.42; padding-top: 2px;
+    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy .tp-feed-author-link,
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy .tp-feed-work-link { font-size: 0.86rem; }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy .tp-feed-action-verb { font-size: 0.82rem; }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline > .tp-card-more-wrap {
-      align-self: flex-start;
-      margin-left: auto;
-      flex-shrink: 0;
+      align-self: flex-start; margin-left: auto; flex-shrink: 0;
     }
-    .tp-discover-stream > .tp-feed-micro-card .compact-end-review {
-      grid-column: 1;
-      grid-row: 2;
-      align-self: start;
-      min-width: 0;
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline .tp-card-more-btn {
+      width: 24px; height: 24px; margin-top: 1px; margin-right: -3px;
     }
-    .tp-discover-stream > .tp-feed-micro-card .tp-rating-mob-meta {
-      display: flex;
-      align-items: center;
-      grid-column: 1;
-      grid-row: 2;
-      align-self: center;
-      min-width: 0;
-      font-size: 0.78rem;
-      line-height: 1.44;
-      color: var(--tp-ink-secondary);
-    }
-    .tp-discover-stream > .tp-feed-micro-card .tp-rating-mob-meta-link {
-      color: inherit;
-      text-decoration: none;
-      overflow-wrap: anywhere;
-    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-mute-popover { max-width: min(240px, calc(100vw - 32px)); }
+    .tp-discover-stream > .tp-feed-micro-card .compact-end-review { margin: 0; min-width: 0; }
+    .tp-discover-stream > .tp-feed-micro-card .tp-rating-mob-meta { display: none; }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-poster,
     .tp-discover-stream > .tp-feed-micro-card .compact-end-poster {
-      grid-column: 2;
-      grid-row: 2;
-      justify-self: end;
-      align-self: start;
+      align-self: center;
       width: 52px;
       height: 78px;
       flex: 0 0 52px;
       border-radius: 7px;
       box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.36);
+    }
+    html[data-theme="light"] .tp-discover-stream > .tp-feed-micro-card .tp-micro-poster,
+    html[data-theme="light"] .tp-discover-stream > .tp-feed-micro-card .compact-end-poster {
+      box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.16);
     }
     .tp-discover-stream > .tp-feed-micro-card.is-density-compact-1 .compact-end-poster {
       width: 56px;
@@ -165,29 +140,32 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       flex: 0 0 72px;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer {
-      grid-column: 1 / -1;
-      grid-row: 3;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: nowrap;
-      gap: 8px;
-      width: 100%;
-      min-height: 26px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap;
+      gap: 6px; width: 100%; min-width: 0; min-height: 26px; margin-top: auto;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-left {
-      display: inline-flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      gap: 8px;
-      min-width: 0;
-      flex-shrink: 1;
+      display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 4px; min-width: 0; flex: 0 1 auto;
+    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-left .tp-feed-time {
+      height: 26px; font-size: 0.71rem; white-space: nowrap; flex-shrink: 0;
+    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-left .tp-review-card-footer {
+      min-height: 26px; height: 26px; gap: 4px; flex-shrink: 0;
+    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-left .tp-review-like-btn {
+      height: 26px; min-width: 26px; padding: 0 0.3rem; gap: 0.2rem; font-size: 0.72rem;
+    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-left .tp-review-like-count { font-size: 0.71rem; }
+    .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-left .tp-external-node-badge {
+      min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer-right {
-      display: inline-flex;
-      align-items: center;
-      margin-left: auto;
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; margin-left: auto; min-width: 0; flex: 0 1 auto;
+    }
+    .tp-discover-stream > .tp-feed-micro-card .tp-feed-collect-btn,
+    .tp-discover-stream > .tp-feed-micro-card .tp-feed-collected-tag,
+    .tp-discover-stream > .tp-feed-micro-card .tp-feed-resonance-chip {
+      height: 26px; padding: 0 0.48rem; font-size: 0.71rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     }
 
     /* Plan A Full Reviews & Posts on Home / Discover */
