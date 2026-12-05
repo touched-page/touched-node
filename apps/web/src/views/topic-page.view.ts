@@ -272,7 +272,6 @@ export function renderTopicPage(vm: TopicPageViewModel): string {
                 <a href="/@${encodedHandle}" class="tp-topic-author-link">
                   ${renderUserAvatarHtml({ handle: owner.handle, name: ownerDisplayName, avatarUrl: owner.avatarUrl, className: 'author-avatar tp-topic-author-avatar' })}
                   <span class="tp-topic-author-name">${escapeHtml(ownerDisplayName)}</span>
-                  <span class="tp-topic-author-handle">@${escapeHtml(owner.handle)}</span>
                 </a>
                 ${followFormHtml}
               </div>

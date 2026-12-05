@@ -302,8 +302,14 @@ describe('Wave 31 — Spoilers, Emoji Shortcodes & Stickers', () => {
       expect(sp.getAttribute('aria-expanded')).toBe('true');
       expect(anchorClicked).toBe(false);
 
-      // Comment toolbar spoiler & live preview parity
-      const replyTa = artWin.document.querySelector('textarea[name="reply"]') as HTMLTextAreaElement;
+      // Comment toolbar spoiler in Markdown mode & live dual-mode rendering parity
+      const mdSwitchBtn = artWin.document.querySelector('[data-comment-mode="markdown"]') as HTMLElement;
+      const liveSwitchBtn = artWin.document.querySelector('[data-comment-mode="live"]') as HTMLElement;
+      expect(mdSwitchBtn).not.toBeNull();
+      expect(liveSwitchBtn).not.toBeNull();
+      mdSwitchBtn.click();
+
+      const replyTa = artWin.document.querySelector('textarea[name="content"]') as HTMLTextAreaElement;
       const commentSpoilerBtn = artWin.document.querySelector('[data-comment-md="spoiler"]') as HTMLElement;
       replyTa.value = ':fire: ';
       replyTa.selectionStart = replyTa.value.length;
@@ -311,12 +317,32 @@ describe('Wave 31 — Spoilers, Emoji Shortcodes & Stickers', () => {
       commentSpoilerBtn.click();
       expect(replyTa.value).toBe(':fire: ||剧透||');
 
-      const previewBtn = artWin.document.querySelector('[data-comment-preview-toggle]') as HTMLElement;
-      previewBtn.click();
-      const previewStage = artWin.document.querySelector('[data-comment-preview-stage]') as HTMLElement;
-      expect(previewStage.innerHTML).toContain('🔥');
-      expect(previewStage.innerHTML).toContain('data-spoiler-reveal');
-      expect(previewStage.innerHTML).toContain('剧透</span>');
+      (artWin as unknown as Record<string, unknown>).__tpLoadTiptapModule = async () => ({
+        createCommentEditor: ({ element, content }: { element: HTMLElement; content?: string }) => {
+          element.innerHTML = `<div class="ProseMirror" contenteditable="true">${content || ''}</div>`;
+          return {
+            editor: { isDestroyed: false },
+            getMarkdown: () => replyTa.value,
+            setHtmlContent: (html: string) => { element.innerHTML = `<div class="ProseMirror" contenteditable="true">${html}</div>`; },
+            clear: () => { element.innerHTML = '<div class="ProseMirror" contenteditable="true"></div>'; },
+            focus: () => {},
+            setPlaceholder: () => {},
+            runCommand: () => true,
+            insertText: () => true,
+            insertSticker: () => true,
+            getLinkState: () => ({ isActive: false, href: '', selectedText: '' }),
+            getActiveStates: () => ({}),
+            destroy: () => {},
+          };
+        },
+      });
+      liveSwitchBtn.click();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      const liveStage = artWin.document.querySelector('[data-comment-live-stage]') as HTMLElement;
+      expect(liveStage.hidden).toBe(false);
+      expect(liveStage.innerHTML).toContain('🔥');
+      expect(liveStage.innerHTML).toContain('data-spoiler-reveal');
+      expect(liveStage.innerHTML).toContain('剧透</span>');
     });
   });
 });

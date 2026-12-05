@@ -1,6 +1,6 @@
 import { type WorkCategory, escapeHtml, generateWorkCardHtml, normalizeCategory, normalizeRating, normalizeStatus } from '@touched/widgets';
 import type { DemoUserStudy, DemoWork } from '../data.js';
-import { t, getRatingSemanticLabel, getCategoryBadgeLabel, renderWorkCardMarkup, localizedWorkTitle, localizedCreator, cleanWorkTitle, cleanPersonName, renderUserAvatarHtml, withDisplayContext } from '../i18n.js';
+import { t, getRatingSemanticLabel, getCategoryBadgeLabel, renderWorkCardMarkup, localizedPersonName, localizedWorkTitle, localizedCreator, cleanWorkTitle, cleanPersonName, renderUserAvatarHtml, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, renderNsfwBadgeHtml, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { POST_MARKDOWN_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, STATUS_TEXT_MAX, URL_MAX } from '../utils/limits.js';
@@ -26,6 +26,7 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
   return withDisplayContext(vm.display, () => {
     const { authorStudy, works, workId, draft = {}, error = '', siteOrigin } = vm;
     const authorHandle = authorStudy.handle;
+    const authorDisplay = cleanPersonName(localizedPersonName(authorStudy.displayName, authorHandle));
     const studyStates = authorStudy.states;
     const snippetFor = (item: DemoWork) => {
       const verifiedRefs = filterPublicSourceRefs(item.sourceRefs);
@@ -105,8 +106,8 @@ export function renderWriterPage(vm: WriterPageViewModel): string {
                 <input name="title" id="blog-title-editor" required maxlength="${POST_TITLE_MAX}" value="${escapeHtml(title)}" placeholder="${t('articleTitleHint')}" class="tp-input serif-heading essay-title tp-live-title-input" />
                 <h1 id="blog-preview-title" class="serif-heading essay-title sr-only">${escapeHtml(title || t('untitledPost'))}</h1>
                 <div class="card-meta-row essay-byline tp-writer-byline">
-                  ${renderUserAvatarHtml({ handle: authorHandle, name: cleanPersonName(authorStudy.displayName), avatarUrl: authorStudy.avatarUrl })}
-                  <strong>${escapeHtml(cleanPersonName(authorStudy.displayName))} @${escapeHtml(authorHandle)}</strong>
+                  ${renderUserAvatarHtml({ handle: authorHandle, name: authorDisplay, avatarUrl: authorStudy.avatarUrl })}
+                  <strong>${escapeHtml(authorDisplay)}</strong>
                   ${workId && works[workId] ? `<span class="badge-mono tp-writer-linked-work" data-writer-linked-work="${escapeHtml(workId)}">${t('linkedWork', { title: escapeHtml(cleanWorkTitle(localizedWorkTitle(works[workId]))) })}</span>` : ''}
                   <label class="sr-only" for="blog-work-selector">${t('primaryWork')}</label>
                   <select name="workId" id="blog-work-selector" class="sr-only" tabindex="-1">

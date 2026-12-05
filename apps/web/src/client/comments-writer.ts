@@ -2,6 +2,7 @@ import type { ClientScriptConfig, ClientScriptParts } from './index.js';
 import { cfgJs, isStaticRuntimeConfig } from './runtime-config.js';
 import { renderBlogLiveWriterScript } from './blog-live-writer.js';
 import { renderCommentHelpersScript } from './comments-writer-helpers.js';
+import { renderCommentsLiveEditorScript } from './comments-live-editor.js';
 import { localeContext, t } from '../i18n.js';
 
 export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptParts {
@@ -82,39 +83,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         }
         return;
       }
-      const mdBtn = e.target.closest('[data-comment-md]');
-      if (mdBtn) {
-        e.preventDefault();
-        const input = mdBtn.closest('[data-inline-reply-form]')?.querySelector('textarea[name="reply"]');
-        if (!input) return;
-        const cmd = mdBtn.getAttribute('data-comment-md');
-        const start = input.selectionStart, end = input.selectionEnd, selected = input.value.slice(start, end);
-        const syntax = { bold: ['**', '**'], italic: ['*', '*'], heading: ['### ', ''], quote: ['> ', ''], code: [String.fromCharCode(96), String.fromCharCode(96)], link: ['[', '](https://)'], list: ['- ', ''], strike: ['~~', '~~'], spoiler: ['||', '||'] }[cmd];
-        if (syntax) {
-          const fallbackText = cmd === 'link' ? 'text' : (cmd === 'spoiler' ? ((typeof TP_CFG !== 'undefined' && TP_CFG.i18nStrings?.stickers?.spoilerPlaceholder) || '剧透') : '');
-          input.setRangeText(syntax[0] + (selected || fallbackText) + syntax[1], start, end, 'end');
-          input.focus(); input.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        return;
-      }
-      const previewBtn = e.target.closest('[data-comment-preview-toggle]');
-      if (previewBtn) {
-        e.preventDefault();
-        const form = previewBtn.closest('[data-inline-reply-form]'), input = form?.querySelector('textarea[name="reply"]'), stage = form?.querySelector('[data-comment-preview-stage]');
-        if (input && stage) {
-          const isPreviewing = stage.hidden;
-          stage.hidden = !isPreviewing;
-          input.hidden = isPreviewing;
-          form.classList.toggle('is-previewing', isPreviewing);
-          previewBtn.classList.toggle('is-active', isPreviewing);
-          previewBtn.setAttribute('aria-pressed', String(isPreviewing));
-          const renderedPreview = renderClientCommentMd(input.value || '');
-          const emptyPreviewText = stage.getAttribute('data-empty-preview') || '';
-          stage.innerHTML = renderedPreview || (emptyPreviewText ? '<p class="tp-comment-preview-empty">' + escapeCommentHtml(emptyPreviewText) + '</p>' : '');
-          previewBtn.textContent = previewBtn.getAttribute(isPreviewing ? 'data-hide-label' : 'data-show-label') || previewBtn.textContent;
-        }
-        return;
-      }
+      if (handleCommentComposerClick(e)) return;
       const replyBtn = e.target.closest('[data-reply-to]');
       if (replyBtn) {
         const name = (replyBtn.getAttribute('data-reply-to') || '').replace(/^@+/, '').trim();
@@ -147,23 +116,29 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         if (form && form.classList.contains('tp-article-reply-form')) {
           const commentItem = replyBtn.closest('.tp-article-comment-item');
           const rowEl = commentItem ? Array.from(commentItem.children).find(child => child.matches('.tp-comment-row')) : null;
+          const isNarrowViewport = typeof window !== 'undefined' && (typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768);
           const body = replyBtn.closest('.tp-comment-body')
             || (rowEl ? Array.from(rowEl.children).find(child => child.matches('.tp-comment-body')) : null)
             || (commentItem ? Array.from(commentItem.children).find(child => child.matches('.tp-comment-body')) : null);
-          const mountAfter = body ? Array.from(body.children).find(child => child.matches('.tp-comment-actions-row'))
+          const desktopMountAfter = body ? Array.from(body.children).find(child => child.matches('.tp-comment-actions-row'))
             || Array.from(body.children).find(child => child.matches('.comment-prose')) || commentItem : commentItem;
+          const mountAfter = isNarrowViewport && rowEl ? rowEl : desktopMountAfter;
           if (mountAfter) {
             mountAfter.insertAdjacentElement('afterend', form);
             form.classList.add('is-inline-mounted');
           }
         }
-        const input = list ? list.querySelector('[name="reply"]') : null;
+        const input = getCommentInputEl(form || list);
         if (input) {
           if (!input.hasAttribute('data-default-placeholder')) input.setAttribute('data-default-placeholder', input.placeholder || '');
-          if (form?.classList.contains('tp-article-reply-form')) input.placeholder = '@' + name + '...';
+          if (form?.classList.contains('tp-article-reply-form')) syncCommentComposerPlaceholder(form, '@' + name + '...');
           if (!bar && name) input.value = '@' + name + ' ';
+          const wantsLive = Boolean(form && hasLiveCommentStage(form) && getEffectiveCommentMode(form) === 'live');
+          if (wantsLive) void ensureCommentTiptapMounted(form, { focus: true });
           if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-            try { input.focus({ preventScroll: true }); } catch (error) { console.warn('[touched.page] Focus fallback:', error); input.focus(); }
+            if (!wantsLive) {
+              try { input.focus({ preventScroll: true }); } catch (error) { console.warn('[touched.page] Focus fallback:', error); input.focus(); }
+            }
             if (form && typeof form.getBoundingClientRect === 'function') {
               requestAnimationFrame(() => {
                 const rect = form.getBoundingClientRect();
@@ -176,7 +151,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
                 }
               });
             }
-          } else {
+          } else if (!wantsLive) {
             input.focus();
           }
         }
@@ -186,14 +161,14 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
       if (cancelReplyBtn) {
         const form = cancelReplyBtn.closest('[data-inline-reply-form]');
         resetCommentReplyTarget(form);
-        form?.querySelector('[name="reply"]')?.focus();
+        focusCommentComposer(form);
         return;
       }
       const replySummary = e.target.closest('details.reply-drawer > summary');
       if (replySummary) {
         const drawer = replySummary.parentElement;
         setTimeout(() => {
-          const input = drawer ? drawer.querySelector('[name="reply"]') : null;
+          const input = getCommentInputEl(drawer);
           if (input && drawer.open) input.focus();
         }, 0);
       }
@@ -330,9 +305,14 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
     submit: `      const form = e.target.closest('[data-inline-reply-form]');
       if (!form) return;
       e.preventDefault();
-      const input = form.querySelector('[name="reply"]');
+      syncCommentFormToTextarea(form);
+      const input = getCommentInputEl(form);
       const val = (input ? input.value.trim() : '').replace(/^@@+/, '@');
       if (!val) return;
+      if (Array.from(val).length > 2000) {
+        if (typeof showToast === 'function') showToast({ message: form.getAttribute('data-too-long-msg') || 'Replies are limited to 2000 characters', tone: 'error' });
+        return;
+      }
       const activeReplyTo = (form.getAttribute('data-reply-to-name') || '').replace(/^@+/, '').trim();
       const activePid = form.getAttribute('data-reply-pid') || '';
       const activeRid = form.getAttribute('data-reply-rid') || '';
@@ -343,24 +323,23 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
       if (list) {
         const escapeCommentText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         const articleItems = list.querySelector('[data-article-comments-items]');
-        const bodyText = articleItems && activeRid && activeReplyTo && val.startsWith('@' + activeReplyTo)
-          ? val.slice(1 + activeReplyTo.length).replace(/^\\s+/, '') : val;
         let formattedBody = typeof renderClientCommentMd === 'function'
-          ? renderClientCommentMd(bodyText)
-          : escapeCommentText(bodyText);
+          ? renderClientCommentMd(val)
+          : escapeCommentText(val);
         if (activeReplyTo && !/^@/.test(val) && !articleItems) {
           formattedBody = '<span class="comment-mention">@' + escapeCommentText(activeReplyTo) + '</span> ' + formattedBody;
         }
         const tpl = document.createElement('div');
         tpl.innerHTML = ${cfgJs(config, "TP_CFG.i18nStrings?.replyMarkup || ''", config.i18nStrings.replyMarkup)};
-        const authorName = (tpl.querySelector('strong')?.textContent || '我').replace(/\\s*\\([^)]*\\)\\s*$/, '').replace(/^@+/, '').trim();
+        const handleAttr = ${cfgJs(config, "TP_CFG.currentUserHandle || ''", config.currentUserHandle || '')};
+        const fallbackAuthor = String(handleAttr || '').replace(/^@+/, '').trim() || '我';
+        const authorName = (tpl.querySelector('strong')?.textContent || fallbackAuthor).replace(/\\s*\\([^)]*\\)\\s*$/, '').replace(/^@+/, '').trim() || fallbackAuthor;
         const monogram = authorName.charAt(0).toUpperCase() || '读';
         const avatarHue = Array.from(authorName).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
         const avatarUrl = ${cfgJs(config, "TP_CFG.currentUserAvatarUrl || ''", config.currentUserAvatarUrl || '')};
         const nowText = (tpl.lastElementChild?.textContent || ${cfgJs(config, "TP_CFG.i18nStrings?.justNow || ''", config.i18nStrings.justNow)}).trim();
         const replyLabel = (list.querySelector('[data-reply-to]')?.textContent || ${cfgJs(config, "TP_CFG.i18nStrings?.replyLabel || ''", config.i18nStrings.replyLabel)}).trim();
         const deleteLabel = ${cfgJs(config, "TP_CFG.i18nStrings?.deleteCommentLabel || ''", config.i18nStrings.deleteCommentLabel)};
-        const handleAttr = ${cfgJs(config, "TP_CFG.currentUserHandle || ''", config.currentUserHandle || '')};
         const maxFloor = Array.from(list.querySelectorAll('[data-comment-floor]')).reduce((max, el) => {
           const m = (el.getAttribute('data-comment-floor') || el.textContent || '').match(/^#(\\d+)$/);
           return m ? Math.max(max, Number(m[1])) : max;
@@ -437,7 +416,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
           if (countEl) countEl.textContent = String(nextRbCount);
           if (list?.classList.contains('tp-article-comments-section') || form.getAttribute('data-target-type') === 'article') syncArticleCommentPillCount(nextRbCount);
         }
-        if (input && !input.value) { input.value = val; input.dispatchEvent(new Event('input', { bubbles: true })); }
+        restoreCommentComposerContent(form, val);
         if (typeof showToast === 'function') showToast({ message: errMsg || ${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentSubmitFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to post comment'", commentSubmitFailed)}, tone: 'error' });
       };
       fetch('/api/comments', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -475,11 +454,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
           }
         })
         .catch((error) => { rollbackOptimistic(${cfgJs(config, "TP_CFG.i18nStrings?.social?.commentSubmitFailed || TP_CFG.i18nStrings?.saveFailed || 'Failed to post comment'", commentSubmitFailed)}); console.warn('[touched.page] Comment submit failed:', error); });
-      input.value = '';
-      if (input.matches?.('.tp-article-reply-textarea')) input.style.height = '';
-      const composerBox = form.querySelector('.tp-comment-composer-box');
-      if (composerBox) composerBox.classList.remove('has-content', 'is-near-limit');
-      const charCount = form.querySelector('[data-comment-char-count]'); if (charCount) charCount.textContent = '0 / 2000';
+      clearCommentComposerContent(form);
       resetCommentReplyTarget(form);
       const openDrawer = form.closest('details.reply-drawer');
       if (openDrawer) {
@@ -487,7 +462,7 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
         openDrawer.open = false;
       }
 `,
-    after: renderCommentHelpersScript(config),
+    after: renderCommentHelpersScript(config) + renderCommentsLiveEditorScript(),
     writer: renderBlogLiveWriterScript(config),
   };
 }

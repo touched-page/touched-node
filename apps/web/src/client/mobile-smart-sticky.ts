@@ -29,9 +29,21 @@ export function renderMobileSmartStickyScript(): string {
           const type = String(el.getAttribute('type') || el.type || 'text').toLowerCase();
           return !NON_TEXT_INPUT_TYPES.has(type);
         }
-        if (el.isContentEditable) return true;
         const ce = el.getAttribute ? el.getAttribute('contenteditable') : null;
-        return ce === '' || ce === 'true';
+        if (ce !== null && String(ce).toLowerCase() === 'false') return false;
+        const closestCe = el.closest ? el.closest('[contenteditable]') : null;
+        if (closestCe) {
+          const closestVal = String(closestCe.getAttribute('contenteditable') || '').toLowerCase();
+          if (closestVal === 'false') return false;
+          if (closestVal === '' || closestVal === 'true' || closestVal === 'plaintext-only') return true;
+        }
+        if (el.isContentEditable) return true;
+        const prose = el.closest ? el.closest('.ProseMirror') : null;
+        if (prose) {
+          const proseCe = prose.getAttribute ? prose.getAttribute('contenteditable') : null;
+          if (proseCe === null || String(proseCe).toLowerCase() !== 'false') return true;
+        }
+        return false;
       };
 
       const isVisualKeyboardOpen = () => {
@@ -56,7 +68,7 @@ export function renderMobileSmartStickyScript(): string {
         const active = document.activeElement;
         if (!isMobileViewport() || !isTextEditableElement(active)) return;
         const target =
-          (active.closest && active.closest('.tp-article-reply-form, .tp-comment-composer-box')) || active;
+          (active.closest && active.closest('.tp-article-reply-form, .tp-comment-composer-box, .tp-comment-live-stage, .ProseMirror')) || active;
         if (target && typeof target.scrollIntoView === 'function') {
           const reduced =
             typeof window.matchMedia === 'function' &&
@@ -73,7 +85,7 @@ export function renderMobileSmartStickyScript(): string {
       const isBarLocked = (bar) => {
         if (!bar) return false;
         const active = document.activeElement;
-        if (active && active !== document.body && bar.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
+        if (active && active !== document.body && bar.contains(active) && isTextEditableElement(active)) {
           return true;
         }
         return Boolean(
@@ -148,9 +160,7 @@ export function renderMobileSmartStickyScript(): string {
           clearTimeout(kbdBlurTimer);
           kbdBlurTimer = null;
         }
-        if (isTextEditableElement(e.target)) {
-          syncKeyboardDockState();
-        }
+        syncKeyboardDockState();
         const bar = e.target && e.target.closest ? e.target.closest('[data-mobile-smart-sticky]') : null;
         if (bar) bar.classList.remove('is-sticky-hidden');
       });

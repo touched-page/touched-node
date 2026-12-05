@@ -163,7 +163,9 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
         const panel = doc.querySelector('[data-np-tab-panel="comments"]');
         const ctxCard = panel?.querySelector('[data-comments-context-card]');
         expect(ctxCard).not.toBeNull();
-        expect(ctxCard?.textContent).toContain('@lin');
+        expect(ctxCard?.querySelector('.tp-comments-ctx-name')?.getAttribute('href')).toBe('/@lin');
+        expect(ctxCard?.querySelector('.tp-comments-ctx-name')?.textContent?.trim()).toBe('林深');
+        expect(ctxCard?.textContent).not.toContain('@lin');
         expect(ctxCard?.querySelector('.tp-comments-ctx-title')?.textContent?.trim().length).toBeGreaterThan(0);
         expect(ctxCard?.querySelector('.tp-comments-ctx-back')?.getAttribute('href')).toBe('/articles/art-disco-1?tab=article');
         expect(ctxCard?.querySelector('.tp-note-work-pill')).not.toBeNull();

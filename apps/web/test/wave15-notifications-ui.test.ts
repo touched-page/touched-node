@@ -33,6 +33,15 @@ describe('Wave 15 — Notifications UI, Popover Controller, Comment Highlight & 
         actor: { handle: 'seoyeon', displayName: '서연' },
         href: '/@seoyeon',
       },
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        eventType: 'user_followed',
+        read: true,
+        readAt: new Date(Date.now() - 7200_000).toISOString(),
+        createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+        actor: { handle: 'alice', displayName: '@alice' },
+        href: '/@alice',
+      },
     ];
     const app = createNotificationTestApp(sampleItems);
 
@@ -79,7 +88,10 @@ describe('Wave 15 — Notifications UI, Popover Controller, Comment Highlight & 
       expect(popover.classList.contains('is-open')).toBe(true);
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
       expect(fetchCalls.some(c => c.url.includes('/api/notifications?limit=15'))).toBe(true);
-      expect(popover.querySelectorAll('[data-notif-item]').length).toBe(2);
+      expect(popover.querySelectorAll('[data-notif-item]').length).toBe(3);
+      const popoverActors = Array.from(popover.querySelectorAll('.tp-notif-actor')).map(el => el.textContent?.trim());
+      expect(popoverActors).toEqual(['遥', '서연', 'alice']);
+      for (const actor of popoverActors) expect(actor).not.toContain('@');
 
       // Mark all read via button
       const markAllBtn = popover.querySelector('[data-notif-mark-all]') as HTMLButtonElement;

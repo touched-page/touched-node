@@ -1,7 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoArticle, DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
 import { isQualifyingReviewState, stateToReview } from '../data/review-mapper.js';
-import { proxyImageUrl, workImageUrl, cleanWorkTitle, cleanPersonName, t, getSystemList, localizedPersonName, localizedWorkTitle, localizedCreator, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getAuthorMonogram, renderUserAvatarHtml, resolveUserAvatarUrl, withDisplayContext } from '../i18n.js';
+import { proxyImageUrl, workImageUrl, cleanWorkTitle, cleanPersonName, shouldShowProfileHandle, t, getSystemList, localizedPersonName, localizedWorkTitle, localizedCreator, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getAuthorMonogram, renderUserAvatarHtml, resolveUserAvatarUrl, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw } from '../utils/nsfw.js';
 import {
   resolvePersonalCategory,
@@ -94,7 +94,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
         <a href="/@${escapeHtml(user.handle)}" class="np-follow-avatar-link" style="text-decoration:none;flex-shrink:0;" aria-hidden="true">${renderUserAvatarHtml({ handle: user.handle, name: displayName, avatarUrl: user.avatarUrl, className: 'author-avatar np-follow-avatar' })}</a>
         <div class="np-follow-user-copy">
           <div class="np-follow-user-head">
-            <a href="/@${escapeHtml(user.handle)}" class="np-follow-user-name"><strong>${escapeHtml(displayName)}</strong>${displayName !== fullName ? `<span class="sr-only"> ${escapeHtml(fullName)}</span>` : ''} <span class="np-profile-handle np-follow-user-handle">@${escapeHtml(user.handle)}</span></a>
+            <a href="/@${escapeHtml(user.handle)}" class="np-follow-user-name"><strong>${escapeHtml(displayName)}</strong>${displayName !== fullName ? `<span class="sr-only"> ${escapeHtml(fullName)}</span>` : ''}</a>
           </div>
           ${user.bio ? `<p class="np-follow-user-bio">${escapeHtml(user.bio)}</p>` : ''}
         </div>
@@ -378,7 +378,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                       <div class="np-profile-copy">
                         <div class="np-profile-name">
                           <h1 class="serif-heading"><span class="np-desktop-name">${escapeHtml(cleanStudyName)}</span><span class="np-mobile-name">${escapeHtml(cleanStudyName)}</span><span class="sr-only">${escapeHtml(study.displayName)}</span></h1>
-                          <span class="np-profile-handle">@${escapeHtml(study.handle)}</span>
+                          ${shouldShowProfileHandle(cleanStudyName, study.handle) ? `<span class="np-profile-handle">@${escapeHtml(study.handle)}</span>` : ''}
                         </div>
                       </div>
                     </div>
@@ -477,7 +477,7 @@ ${renderSpaceLibrary(model)}
     `;
 
     return renderPageLayout({
-      title: `${study.displayName} (@${study.handle})`,
+      title: cleanStudyName,
       activeNav: 'study',
       activeProfileTab,
       studyHandle: study.handle,

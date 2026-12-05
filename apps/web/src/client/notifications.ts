@@ -71,11 +71,23 @@ export function renderNotificationsClientScript(config: ClientScriptConfig): Cli
       if (diffDay < 7) return (${cfgVal('relDays')}).replace('{n}', String(diffDay));
       return new Date(ts).toISOString().slice(0, 10);
     };
+    const normalizeNotifActorName = (actor) => {
+      const cleanHandle = String((actor && actor.handle) || '').replace(/^@+/, '').trim();
+      const rawInput = String((actor && actor.displayName) || '').trim().replace(/^@+/, '').trim();
+      if (!rawInput) return cleanHandle;
+      const hl = String((typeof document !== 'undefined' && (document.documentElement.getAttribute('data-hl') || document.documentElement.lang)) || ${cfgJs(config, "TP_CFG.locale || 'zh-CN'", config.locale || 'zh-CN')});
+      const localized = (hl === 'ko' || hl === 'en') && /\\p{Script=Han}/u.test(rawInput)
+        ? ((/\\(([^)]+)\\)/.exec(rawInput) || [])[1] || '').trim() || rawInput
+        : rawInput;
+      const withoutParens = localized.replace(/\\s*\\([^)]*\\)\\s*$/, '').trim();
+      return withoutParens.replace(/^@+/, '').trim() || localized.replace(/^@+/, '').trim();
+    };
     const renderNotifClientRow = (item) => {
       const actor = item && item.actor ? item.actor : {};
-      const actorName = String(actor.displayName || actor.handle || '').replace(/\\s*\\([^)]*\\)\\s*$/, '').trim() || String(actor.handle || '');
-      const monogram = (Array.from(actorName)[0] || 'T').toUpperCase();
-      const hue = Array.from(actorName).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
+      const actorName = normalizeNotifActorName(actor);
+      const monogramSource = actorName || 'T';
+      const monogram = (Array.from(monogramSource)[0] || 'T').toUpperCase();
+      const hue = Array.from(monogramSource).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
       const avatarUrl = typeof actor.avatarUrl === 'string' && actor.avatarUrl ? actor.avatarUrl : '';
       const avatarHtml = '<span class="author-avatar tp-notif-avatar' + (avatarUrl ? ' has-avatar-img' : '') + '"' + (avatarUrl ? '' : ' data-avatar-hue="' + hue + '"') + ' aria-hidden="true">' +
         (avatarUrl ? '<img class="tp-avatar-img" referrerpolicy="no-referrer" src="' + escapeNotifHtml(avatarUrl) + '" alt="" />' : escapeNotifHtml(monogram)) + '</span>';

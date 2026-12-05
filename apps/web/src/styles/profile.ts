@@ -38,18 +38,18 @@ export const PROFILE_CSS = `
     animation: liquidDropletStretch 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes panelSlideFromRight {
-    from { opacity: 0; transform: translate3d(28px, 0, 0) scale(0.99); filter: blur(4px); }
-    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    from { opacity: 0; transform: translate3d(16px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes panelSlideFromLeft {
-    from { opacity: 0; transform: translate3d(-28px, 0, 0) scale(0.99); filter: blur(4px); }
-    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    from { opacity: 0; transform: translate3d(-16px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   .panel-slide-right {
-    animation: panelSlideFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: panelSlideFromRight 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .panel-slide-left {
-    animation: panelSlideFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: panelSlideFromLeft 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .header-space-tabs .np-tab-trigger {
     position: relative; z-index: 1; height: 30px; padding: 0 1.1rem; border-radius: 999px;
@@ -78,7 +78,7 @@ export const PROFILE_CSS = `
     font-weight: 700;
   }
   html[data-theme="light"] .header-space-tabs .np-tab-trigger.is-active {
-    background: rgba(96, 165, 250, 0.18); border-color: rgba(147, 197, 253, 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38); color: var(--tp-accent);
+    background: rgba(96, 165, 250, 0.18); border-color: rgba(147, 197, 253, 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38); color: #1D4ED8;
   }
   .header-space-tabs.has-glider-ready .np-tab-trigger.is-active {
     background: transparent !important; border-color: transparent !important; box-shadow: none !important;

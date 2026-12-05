@@ -216,6 +216,10 @@ ${renderCatalogLinkRankingScript()}
       const nav = document.querySelector('.header-space-tabs');
       const prevBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
       const fromX = prevBtn ? (typeof measureGliderTarget === 'function' ? measureGliderTarget(nav, prevBtn).x : prevBtn.offsetLeft) : null;
+      const triggers = nav ? Array.from(nav.querySelectorAll('.np-tab-trigger')) : [];
+      const fromIndex = prevBtn ? triggers.indexOf(prevBtn) : -1;
+      const nextNavBtn = triggers.find((b) => b.getAttribute('data-ws-studio-tab') === tab) || null;
+      const toIndex = nextNavBtn ? triggers.indexOf(nextNavBtn) : -1;
       document.querySelectorAll('[data-ws-studio-tab]').forEach((btn) => {
         const active = btn.getAttribute('data-ws-studio-tab') === tab;
         btn.classList.toggle('is-active', active);
@@ -225,9 +229,16 @@ ${renderCatalogLinkRankingScript()}
       closeWsLinkPopover(false);
       if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
       root.setAttribute('data-ws-active-tab', tab);
+      let activePanel = null;
       root.querySelectorAll('[data-ws-panel]').forEach((panel) => {
-        panel.hidden = panel.getAttribute('data-ws-panel') !== tab;
+        const isMatch = panel.getAttribute('data-ws-panel') === tab;
+        if (typeof cleanupDirectionalSlide === 'function') cleanupDirectionalSlide(panel);
+        panel.hidden = !isMatch;
+        if (isMatch) activePanel = panel;
       });
+      if (activePanel && fromIndex >= 0 && toIndex >= 0 && fromIndex !== toIndex && typeof playDirectionalSlide === 'function') {
+        playDirectionalSlide(activePanel, fromIndex < toIndex ? 'right' : 'left', { fromIndex, toIndex, surface: 'works-search' });
+      }
       try {
         const u = new URL(location.href);
         if (tab === 'create') u.searchParams.set('tab', 'create');
@@ -316,19 +327,11 @@ ${renderCatalogLinkRankingScript()}
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'application/json', 'x-requested-with': 'fetch' },
           body: JSON.stringify({
-            namespace: candidate.namespace,
-            externalId: candidate.externalId,
-            canonicalUrl: candidate.canonicalUrl,
-            title: candidate.title || candidate.primaryTitle,
-            originalTitle: candidate.originalTitle,
-            altTitles: candidate.altTitles,
-            localizedTitles: candidate.localizedTitles || candidate.altTitles,
-            coverUrl,
-            backdropUrl: candidate.backdropUrl,
-            mediaType: candidate.mediaType,
-            subtype: candidate.subtype,
-            creator: candidate.creator,
-            releaseYear: candidate.releaseYear,
+            namespace: candidate.namespace, externalId: candidate.externalId, canonicalUrl: candidate.canonicalUrl,
+            title: candidate.title || candidate.primaryTitle, originalTitle: candidate.originalTitle,
+            altTitles: candidate.altTitles, localizedTitles: candidate.localizedTitles || candidate.altTitles,
+            coverUrl, backdropUrl: candidate.backdropUrl, mediaType: candidate.mediaType,
+            subtype: candidate.subtype, creator: candidate.creator, releaseYear: candidate.releaseYear,
             isNsfw: isCatalogCandidateNsfw(candidate),
           }),
         })
@@ -337,20 +340,12 @@ ${renderCatalogLinkRankingScript()}
               location.href = ${cfgJs(config, "(TP_CFG.loginPath || '/login') + '?returnTo='", loginBase)} + encodeURIComponent(location.pathname + location.search);
               return;
             }
-            const data = await res.json().catch((error) => {
-              console.warn('[touched.page] Link-source JSON parse fallback:', error);
-              return null;
-            });
-            if (!res.ok || !data || !data.ok) {
-              throw new Error((data && data.error) || TP_CATALOG_STR.linkFailed);
-            }
+            const data = await res.json().catch((error) => { console.warn('[touched.page] Link-source JSON parse fallback:', error); return null; });
+            if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || TP_CATALOG_STR.linkFailed);
             if (data.consensus && data.consensus.blockedDoNotMerge) {
-              triggerBtn.disabled = false;
-              triggerBtn.textContent = TP_CATALOG_STR.linkExistingBtn;
+              triggerBtn.disabled = false; triggerBtn.textContent = TP_CATALOG_STR.linkExistingBtn;
               if (matBtn) matBtn.disabled = false;
-              if (typeof showToast === 'function') {
-                showToast({ message: TP_CATALOG_STR.linkBlockedToast || data.message || TP_CATALOG_STR.linkFailed, tone: 'error' });
-              }
+              if (typeof showToast === 'function') showToast({ message: TP_CATALOG_STR.linkBlockedToast || data.message || TP_CATALOG_STR.linkFailed, tone: 'error' });
               return;
             }
             const wrap = document.createElement('div');
@@ -386,18 +381,13 @@ ${renderCatalogLinkRankingScript()}
             }
             if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
             const toastMsg = String(TP_CATALOG_STR.linkedToast || '').replace('{title}', targetTitle || canonicalKey);
-            if (typeof showToast === 'function') {
-              showToast({ message: toastMsg, actionLabel: TP_CATALOG_STR.openWorkCta, actionHref: targetHref });
-            }
+            if (typeof showToast === 'function') showToast({ message: toastMsg, actionLabel: TP_CATALOG_STR.openWorkCta, actionHref: targetHref });
           })
           .catch((error) => {
             console.warn('[touched.page] Link-source failed:', error);
-            triggerBtn.disabled = false;
-            triggerBtn.textContent = TP_CATALOG_STR.linkExistingBtn;
+            triggerBtn.disabled = false; triggerBtn.textContent = TP_CATALOG_STR.linkExistingBtn;
             if (matBtn) matBtn.disabled = false;
-            if (typeof showToast === 'function') {
-              showToast({ message: (error && error.message) || TP_CATALOG_STR.linkFailed, tone: 'error' });
-            }
+            if (typeof showToast === 'function') showToast({ message: (error && error.message) || TP_CATALOG_STR.linkFailed, tone: 'error' });
           });
         return;
       }

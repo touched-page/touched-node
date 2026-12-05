@@ -97,6 +97,54 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     );
+    const tpSlideCleanups = typeof WeakMap === 'function' ? new WeakMap() : null;
+    if (typeof window !== 'undefined') window.__tpLastSlideMeta = null;
+    const cleanupDirectionalSlide = (el) => {
+      if (!el) return;
+      if (tpSlideCleanups) {
+        const prev = tpSlideCleanups.get(el);
+        if (prev) {
+          if (prev.timer) clearTimeout(prev.timer);
+          if (prev.handler && typeof el.removeEventListener === 'function') {
+            el.removeEventListener('animationend', prev.handler);
+          }
+          tpSlideCleanups.delete(el);
+        }
+      }
+      if (el.classList) {
+        el.classList.remove('tp-slide-in-right', 'tp-slide-in-left', 'tp-soft-nav-entering', 'panel-slide-right', 'panel-slide-left');
+      }
+    };
+    const playDirectionalSlide = (el, direction, meta) => {
+      if (!el) return false;
+      cleanupDirectionalSlide(el);
+      const extra = meta && typeof meta === 'object' ? meta : {};
+      if (prefersReducedNavMotion()) {
+        if (typeof window !== 'undefined') {
+          window.__tpLastSlideMeta = Object.assign({ direction: 'none', reducedMotion: true, completed: true }, extra);
+        }
+        return false;
+      }
+      const dir = direction === 'right' ? 'right' : (direction === 'left' ? 'left' : 'fade');
+      const cls = dir === 'right' ? 'tp-slide-in-right' : (dir === 'left' ? 'tp-slide-in-left' : 'tp-soft-nav-entering');
+      const record = Object.assign({ direction: dir, className: cls, reducedMotion: false, completed: false }, extra);
+      if (typeof window !== 'undefined') window.__tpLastSlideMeta = record;
+      void el.offsetWidth;
+      el.classList.add(cls);
+      const onEnd = (ev) => {
+        if (ev && ev.target !== el) return;
+        record.completed = true;
+        cleanupDirectionalSlide(el);
+      };
+      const timer = setTimeout(() => {
+        record.completed = true;
+        cleanupDirectionalSlide(el);
+      }, 300);
+      if (typeof el.addEventListener === 'function') el.addEventListener('animationend', onEnd);
+      if (tpSlideCleanups) tpSlideCleanups.set(el, { timer, handler: onEnd });
+      return true;
+    };
+    if (typeof window !== 'undefined') window.__tpPlayDirectionalSlide = playDirectionalSlide;
     const measureGliderTarget = (nav, btn) => {
       const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
       const btnRect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
@@ -242,10 +290,11 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       if (typeof window.__tpCancelPillMorph === 'function') window.__tpCancelPillMorph();
       const nav = document.querySelector('.header-space-tabs');
       const prevBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
-      const prevTab = prevBtn ? prevBtn.getAttribute('data-np-tab-btn') : 'me';
+      const prevTab = prevBtn ? prevBtn.getAttribute('data-np-tab-btn') : null;
       const fromX = prevBtn ? measureGliderTarget(nav, prevBtn).x : null;
       const order = Array.from(document.querySelectorAll('.header-space-tabs [data-np-tab-btn]')).map((b) => b.getAttribute('data-np-tab-btn'));
-      const slideClass = order.indexOf(target) >= order.indexOf(prevTab) ? 'panel-slide-right' : 'panel-slide-left';
+      const fromIndex = prevTab ? order.indexOf(prevTab) : -1;
+      const toIndex = order.indexOf(target);
       document.querySelectorAll('.header-space-tabs [data-np-tab-btn]').forEach((b) => {
         const active = b.getAttribute('data-np-tab-btn') === target;
         b.classList.toggle('is-active', active);
@@ -254,11 +303,10 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       syncLiquidGlider(fromX);
       panels.forEach((p) => {
         const isMatch = p.getAttribute('data-np-tab-panel') === target;
-        p.classList.remove('panel-slide-right', 'panel-slide-left');
+        cleanupDirectionalSlide(p);
         p.style.display = isMatch ? '' : 'none';
-        if (isMatch && prevTab !== target) {
-          void p.offsetWidth;
-          p.classList.add(slideClass);
+        if (isMatch && prevTab !== target && fromIndex >= 0 && toIndex >= 0 && fromIndex !== toIndex) {
+          playDirectionalSlide(p, fromIndex < toIndex ? 'right' : 'left', { fromIndex, toIndex, surface: 'local-pill' });
         }
       });
       try {

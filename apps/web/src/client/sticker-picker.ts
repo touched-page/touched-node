@@ -173,6 +173,7 @@ ${renderStickerPickerDataHelpers()}    const ensureStickerPopoverEl = () => {
             btn.className = 'tp-sticker-emoji-btn';
             btn.setAttribute('data-sticker-item', it.insertText || (':' + it.code + ':'));
             btn.setAttribute('data-sticker-kind', 'emoji');
+            btn.setAttribute('data-sticker-glyph', it.value || '');
             btn.title = it.label || (':' + it.code + ':');
             btn.setAttribute('aria-label', it.label || (':' + it.code + ':'));
             btn.textContent = it.value;
@@ -212,7 +213,7 @@ ${renderStickerPickerDataHelpers()}    const ensureStickerPopoverEl = () => {
       const targetKind = trigger.getAttribute('data-sticker-target') || '';
       const ta = targetKind === 'writer'
         ? document.getElementById('blog-markdown-editor')
-        : trigger.closest('[data-inline-reply-form]')?.querySelector('textarea[name="reply"]');
+        : trigger.closest('[data-inline-reply-form]')?.querySelector('textarea[data-comment-input], textarea[name="content"], textarea[name="reply"]');
       tpStickerSavedRange = ta && typeof ta.selectionStart === 'number' ? { ta, start: ta.selectionStart, end: ta.selectionEnd } : null;
     };
     const openStickerPopover = async (trigger) => {
@@ -239,6 +240,7 @@ ${renderStickerPickerDataHelpers()}    const ensureStickerPopoverEl = () => {
     const insertPickedSticker = (btn) => {
       const insertText = btn.getAttribute('data-sticker-item') || '';
       const kind = btn.getAttribute('data-sticker-kind') || 'emoji';
+      const glyph = btn.getAttribute('data-sticker-glyph') || (kind === 'emoji' ? (btn.textContent || '') : '');
       const src = btn.getAttribute('data-sticker-src') || '';
       const label = btn.getAttribute('data-sticker-label') || 'sticker';
       const trigger = tpStickerTriggerEl;
@@ -249,11 +251,15 @@ ${renderStickerPickerDataHelpers()}    const ensureStickerPopoverEl = () => {
         window.__tpWriterInsertSticker({ kind, insertText, src, label, savedRange: tpStickerSavedRange });
         return;
       }
+      if (targetKind === 'comment' && typeof window.__tpCommentInsertSticker === 'function') {
+        window.__tpCommentInsertSticker({ kind, insertText, glyph, src, label, trigger, savedRange: tpStickerSavedRange });
+        return;
+      }
       const ta = (tpStickerSavedRange && tpStickerSavedRange.ta && tpStickerSavedRange.ta.isConnected)
         ? tpStickerSavedRange.ta
         : (targetKind === 'writer'
             ? document.getElementById('blog-markdown-editor')
-            : trigger.closest('[data-inline-reply-form]')?.querySelector('textarea[name="reply"]'));
+            : trigger.closest('[data-inline-reply-form]')?.querySelector('textarea[data-comment-input], textarea[name="content"], textarea[name="reply"]'));
       if (!ta) return;
       const start = tpStickerSavedRange && tpStickerSavedRange.ta === ta ? tpStickerSavedRange.start : (ta.selectionStart ?? ta.value.length);
       const end = tpStickerSavedRange && tpStickerSavedRange.ta === ta ? tpStickerSavedRange.end : (ta.selectionEnd ?? ta.value.length);

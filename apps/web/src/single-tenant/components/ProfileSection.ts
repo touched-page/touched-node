@@ -42,7 +42,8 @@ export function ProfileSection(space: SpacePayload, _options?: { siteOrigin?: st
   const recentArticles = articles.slice(0, 5);
   const topics = publicTopics(space).filter(t => (t.items ?? []).some(i => worksById.has(i.workId)));
   const tier5Works = works.filter(work => work.systemList === '5');
-  const displayName = cleanTitle(user.displayName || user.handle);
+  const cleanHandle = (user.handle || '').replace(/^@+/, '').trim();
+  const displayName = cleanTitle((user.displayName || '').trim() || cleanHandle).replace(/^@+/, '').trim() || cleanHandle;
   const avatarInitial = Array.from(displayName)[0] ?? 'T';
   const avatarSrc = safeUrl(user.avatarUrl);
   const blogHref = user.blogUrlPublic === false ? '' : safeUrl(user.blogUrl);
@@ -69,7 +70,7 @@ export function ProfileSection(space: SpacePayload, _options?: { siteOrigin?: st
           <div class="identity-copy">
             <div class="identity-name-line">
               <h1 id="profile-title">${escapeHtml(displayName)}</h1>
-              <span class="handle">@${escapeHtml(user.handle)}</span>
+              ${cleanHandle && displayName.trim().toLowerCase() !== cleanHandle.toLowerCase() ? `<span class="handle">@${escapeHtml(cleanHandle)}</span>` : ''}
             </div>
             ${blogHref ? `<a class="profile-blog-link" href="${blogHref}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(formatBlogHost(user.blogUrl ?? ''))}</span>${ICONS.external}</a>` : ''}
             ${publicBindingLinks}

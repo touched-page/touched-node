@@ -364,7 +364,6 @@ export function renderFollowingPeopleRailCard(opts: {
         <div class="tp-rail-person-meta">
           <div class="tp-rail-person-name-line">
             <strong class="tp-rail-person-name">${escapeHtml(cleanName)}</strong>
-            <span class="tp-rail-person-handle">@${escapeHtml(person.handle)}</span>
           </div>
           <span class="tp-rail-person-snippet">${escapeHtml(snippet)}</span>
         </div>
@@ -397,7 +396,7 @@ export function renderFollowingPeopleDialog(opts: {
         <a href="/@${escapeHtml(person.handle)}" class="np-follow-avatar-link" style="text-decoration:none;flex-shrink:0;" aria-label="${escapeHtml(displayName)}">${renderUserAvatarHtml({ handle: person.handle, name: displayName, avatarUrl: person.avatarUrl, className: 'author-avatar np-follow-avatar' })}</a>
         <div class="np-follow-user-copy">
           <div class="np-follow-user-head">
-            <a href="/@${escapeHtml(person.handle)}" class="np-follow-user-name"><strong>${escapeHtml(displayName)}</strong>${displayName !== fullName ? `<span class="sr-only"> ${escapeHtml(fullName)}</span>` : ''} <span class="np-profile-handle np-follow-user-handle">@${escapeHtml(person.handle)}</span></a>
+            <a href="/@${escapeHtml(person.handle)}" class="np-follow-user-name"><strong>${escapeHtml(displayName)}</strong>${displayName !== fullName ? `<span class="sr-only"> ${escapeHtml(fullName)}</span>` : ''}</a>
           </div>
           ${person.bio ? `<p class="np-follow-user-bio">${escapeHtml(person.bio)}</p>` : ''}
         </div>

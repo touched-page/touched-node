@@ -1,6 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import type { NotificationItem, NotificationsPageResult } from '../data/notification-types.js';
-import { cleanPersonName, renderUserAvatarHtml, t, withDisplayContext } from '../i18n.js';
+import { cleanPersonName, localizedPersonName, renderUserAvatarHtml, t, withDisplayContext } from '../i18n.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
 import { formatEditorialDate } from '../utils/format-editorial.js';
 
@@ -38,7 +38,7 @@ export function formatNotificationAction(item: NotificationItem): string {
 }
 
 export function renderNotificationRowHtml(item: NotificationItem): string {
-  const actorName = cleanPersonName(item.actor.displayName || item.actor.handle);
+  const actorName = cleanPersonName(localizedPersonName(item.actor.displayName || '', item.actor.handle || ''));
   const actionText = formatNotificationAction(item);
   const timeText = formatNotificationRelativeTime(item.createdAt);
   const unreadCls = item.read ? '' : ' is-unread';

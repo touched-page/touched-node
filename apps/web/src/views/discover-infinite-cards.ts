@@ -69,7 +69,7 @@ export function renderCardMuteMenuHtml(opts: {
   if (!canMuteWork && !canMuteUser && !canReport) return '';
 
   const cleanTitle = workTitle ? cleanWorkTitle(workTitle) : '';
-  const cleanAuthor = cleanPersonName(authorName || `@${authorHandle}`);
+  const cleanAuthor = cleanPersonName((authorName || '').trim() || authorHandle);
   const items: string[] = [];
 
   if (canMuteWork) {

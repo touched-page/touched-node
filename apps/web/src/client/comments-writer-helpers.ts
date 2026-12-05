@@ -23,7 +23,10 @@ export function renderCommentHelpersScript(config: ClientScriptConfig): string {
   const errAuthorOff = staticMode
     ? "(TP_CFG.i18nStrings?.social?.commentAuthorDisabled || 'The author has turned off replies.')"
     : JSON.stringify(config.i18nStrings?.social?.commentAuthorDisabled || localeContext.run(config.locale || 'zh-CN', () => t('social.commentAuthorDisabled')));
-  return String.raw`    const mapCommentSubmitError = (data) => {
+  return String.raw`    const TP_COMMENT_TEXTAREA_SEL = 'textarea[data-comment-input], textarea[name="content"], textarea[name="reply"]';
+    const getCommentTextareaEl = (root) => (root ? root.querySelector(TP_COMMENT_TEXTAREA_SEL) : null);
+    const getCommentInputEl = (root) => (root ? (root.querySelector(TP_COMMENT_TEXTAREA_SEL) || root.querySelector('[data-comment-input], [name="content"], [name="reply"]')) : null);
+    const mapCommentSubmitError = (data) => {
       const code = String(data?.code || '').trim();
       const raw = String(data?.errmsg || data?.error || '').trim();
       if (code === 'public_publish_required' || raw === 'public_publish_required' || /public publishing eligibility/i.test(raw)) return ${errElig};
@@ -77,13 +80,13 @@ ${renderClientCommentMarkdownHelper()}
       form.removeAttribute('data-reply-pid');
       form.removeAttribute('data-reply-rid');
       form.closest('.comment-list')?.querySelectorAll('[data-reply-to]').forEach(btn => btn.classList.remove('is-active'));
-      const input = form.querySelector('[name="reply"]'), preview = form.querySelector('[data-comment-preview-stage]'), toggle = form.querySelector('[data-comment-preview-toggle]');
-      if (input) { input.placeholder = input.getAttribute('data-default-placeholder') ?? input.placeholder; input.hidden = false; }
-      if (preview) preview.hidden = true; form.classList.remove('is-previewing');
-      if (toggle) {
-        toggle.textContent = toggle.getAttribute('data-show-label') || toggle.textContent;
-        toggle.classList.remove('is-active');
-        toggle.setAttribute('aria-pressed', 'false');
+      if (typeof closeCommentLinkBar === 'function') closeCommentLinkBar(form, false);
+      const input = getCommentInputEl(form);
+      if (input) {
+        const defaultPh = input.getAttribute('data-default-placeholder') ?? input.placeholder;
+        if (typeof syncCommentComposerPlaceholder === 'function') syncCommentComposerPlaceholder(form, defaultPh);
+        else input.placeholder = defaultPh;
+        if (!form.classList.contains('is-live-editor')) input.hidden = false;
       }
       const home = form.closest('.tp-article-comments-section')?.querySelector('[data-reply-form-home]');
       if (home && form.classList.contains('is-inline-mounted')) {
@@ -97,7 +100,7 @@ ${renderClientCommentMarkdownHelper()}
       }
     };
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && e.target && e.target.matches && e.target.matches('.tp-article-reply-form.is-inline-mounted textarea[name="reply"]')) {
+      if (e.key === 'Escape' && e.target?.matches?.(TP_COMMENT_TEXTAREA_SEL) && e.target.closest?.('.tp-article-reply-form.is-inline-mounted')) {
         resetCommentReplyTarget(e.target.closest('[data-inline-reply-form]'));
       }
       if (e.key === 'Escape' && e.target && e.target.matches && e.target.matches('details.reply-drawer input[name="reply"]')) {
@@ -110,7 +113,7 @@ ${renderClientCommentMarkdownHelper()}
           drawer.open = false;
         }
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target && e.target.matches && e.target.matches('textarea[name="reply"]')) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target?.matches?.(TP_COMMENT_TEXTAREA_SEL)) {
         const form = e.target.closest('[data-inline-reply-form]');
         if (form) {
           e.preventDefault();
@@ -124,7 +127,7 @@ ${renderClientCommentMarkdownHelper()}
       if (!drawer) return;
       setTimeout(() => {
         if (drawer.contains(document.activeElement)) return;
-        const input = drawer.querySelector('[name="reply"]');
+        const input = getCommentInputEl(drawer);
         if (!input || !input.value.trim()) {
           resetCommentReplyTarget(drawer.querySelector('[data-inline-reply-form]'));
           drawer.removeAttribute('open');
@@ -139,18 +142,18 @@ ${renderClientCommentMarkdownHelper()}
       else ta.style.height = '';
     };
     document.addEventListener('input', (e) => {
-      if (e.target.matches?.('textarea[name="reply"]')) {
-        const form = e.target.closest('[data-inline-reply-form]'), count = form?.querySelector('[data-comment-char-count]'), preview = form?.querySelector('[data-comment-preview-stage]');
-        const len = Array.from(e.target.value || '').length;
-        if (count) count.textContent = len + ' / 2000';
-        const box = form?.querySelector('.tp-comment-composer-box');
-        if (box) { box.classList.toggle('has-content', len > 0); box.classList.toggle('is-near-limit', len >= 1800); }
-        autoGrowReplyTextarea(e.target);
-        if (preview && !preview.hidden) {
-          const rendered = renderClientCommentMd(e.target.value || '');
-          const emptyLbl = preview.getAttribute('data-empty-preview') || '';
-          preview.innerHTML = rendered || (emptyLbl ? '<p class="tp-comment-preview-empty">' + escapeCommentHtml(emptyLbl) + '</p>' : '');
+      if (e.target.matches?.(TP_COMMENT_TEXTAREA_SEL)) {
+        const form = e.target.closest('[data-inline-reply-form]');
+        if (typeof updateCommentComposerCount === 'function') {
+          updateCommentComposerCount(form, e.target.value || '');
+        } else {
+          const count = form?.querySelector('[data-comment-char-count]');
+          const len = Array.from(e.target.value || '').length;
+          if (count) count.textContent = len + ' / 2000';
+          const box = form?.querySelector('.tp-comment-composer-box');
+          if (box) { box.classList.toggle('has-content', len > 0); box.classList.toggle('is-near-limit', len >= 1800 && len <= 2000); box.classList.toggle('is-over-limit', len > 2000); }
         }
+        autoGrowReplyTextarea(e.target);
       }
     });
 `;

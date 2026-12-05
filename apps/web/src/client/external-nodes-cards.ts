@@ -95,8 +95,9 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         if (text !== undefined) a.textContent = text;
         return a;
       };
+      const formatProfileName = (profile) => (String((profile && profile.displayName) || '').trim() || String((profile && profile.handle) || '').trim()).replace(/^@+/, '').trim();
       const makeAvatar = (profile) => {
-        const name = (profile.displayName || profile.handle || 'T').trim();
+        const name = formatProfileName(profile) || 'T';
         const safeAvatar = tpExternalNodes.sanitizeHttpUrl(profile.avatarUrl);
         const safeSpace = tpExternalNodes.sanitizeHttpUrl(profile.spaceUrl);
         const cls = (safeAvatar ? 'author-avatar has-avatar-img' : 'author-avatar') + (safeSpace ? ' tp-avatar-link' : '');
@@ -142,7 +143,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         const topLine = document.createElement('div');
         topLine.style.cssText = 'display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;';
         const strong = document.createElement('strong');
-        const authorLink = makeExtAnchor(profile.spaceUrl, '', profile.displayName);
+        const authorLink = makeExtAnchor(profile.spaceUrl, '', formatProfileName(profile));
         authorLink.style.cssText = 'color:var(--tp-ink);font-size:0.9rem;';
         strong.appendChild(authorLink);
         topLine.appendChild(strong);
@@ -327,7 +328,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
           const copy = document.createElement('div');
           copy.className = 'tp-micro-copy';
           const strong = document.createElement('strong');
-          strong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', profile.displayName));
+          strong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', formatProfileName(profile)));
           copy.appendChild(strong);
           appendRatedWorkHeadline(copy, workHref, displayTitle);
           const rNode = makeRatingNode();
@@ -372,7 +373,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         const headlineDiv = document.createElement('div');
         headlineDiv.className = 'tp-feed-card-headline tp-feed-action-headline';
         const authorStrong = document.createElement('strong');
-        authorStrong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', profile.displayName));
+        authorStrong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', formatProfileName(profile)));
         headlineDiv.appendChild(authorStrong);
         appendRatedWorkHeadline(headlineDiv, workHref, displayTitle);
         const fullRating = makeRatingNode();

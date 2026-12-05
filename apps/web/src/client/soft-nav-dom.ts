@@ -121,7 +121,20 @@ export function renderSoftNavDomHelpersScript(): string {
         });
       };
 
-      const teardownCurrentPage = () => {
+      const capturePillDirectionOrigin = () => {
+        const nav = document.querySelector('.header-space-tabs');
+        if (typeof isHeaderPillVisible === 'function' ? !isHeaderPillVisible(nav) : (!nav || nav.classList.contains('is-global-page'))) {
+          return null;
+        }
+        const triggers = Array.from(nav.querySelectorAll('.np-tab-trigger'));
+        const activeBtn = nav.querySelector('.np-tab-trigger.is-active');
+        return {
+          signature: typeof getPillItemSignature === 'function' ? getPillItemSignature(nav) : '',
+          activeIndex: activeBtn ? triggers.indexOf(activeBtn) : -1,
+        };
+      };
+
+      const teardownCurrentPage = (opts) => {
         if (pageMountAbort) {
           try { pageMountAbort.abort(); } catch (error) { console.warn('[touched.page] Page mount abort fallback:', error); }
           pageMountAbort = null;
@@ -129,10 +142,15 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof cancelActivePillMorph === 'function') cancelActivePillMorph();
         if (typeof teardownNavGliderObservers === 'function') teardownNavGliderObservers();
         if (typeof teardownDiscoverInfiniteObserver === 'function') teardownDiscoverInfiniteObserver();
+        if (typeof window.__tpTeardownCommentComposers === 'function') window.__tpTeardownCommentComposers();
+        if (!(opts && opts.preserveSlide)) {
+          const curMainEl = document.querySelector('main.page-container');
+          if (curMainEl && typeof cleanupDirectionalSlide === 'function') cleanupDirectionalSlide(curMainEl);
+        }
       };
 
-      const mountPage = () => {
-        teardownCurrentPage();
+      const mountPage = (opts) => {
+        teardownCurrentPage(opts);
         pageMountAbort = typeof AbortController === 'function' ? new AbortController() : null;
         const signal = pageMountAbort ? pageMountAbort.signal : undefined;
         mountCount += 1;
@@ -158,6 +176,7 @@ export function renderSoftNavDomHelpersScript(): string {
           rebuildCustomSelectMenu(document.querySelector('[data-tm-scope-select]'));
         }
         if (typeof initBlogWorkbenchMount === 'function') initBlogWorkbenchMount();
+        if (typeof window.__tpMountCommentComposers === 'function') window.__tpMountCommentComposers();
         if (typeof clearTocClickLock === 'function') clearTocClickLock();
         if (typeof syncEssayTocScrollSpy === 'function') syncEssayTocScrollSpy();
         const hasSettingsShell = Boolean(document.getElementById('settings-profile') || document.getElementById('settings-keys'));
@@ -183,7 +202,7 @@ export function renderSoftNavDomHelpersScript(): string {
       };
       window.__tpMountPage = mountPage;
 
-      const swapDocumentFromHtml = (html) => {
+      const swapDocumentFromHtml = (html, originPillDir) => {
         const nextDoc = new DOMParser().parseFromString(html, 'text/html');
         const nextMain = nextDoc.querySelector('main.page-container');
         const curMain = document.querySelector('main.page-container');
@@ -214,6 +233,7 @@ export function renderSoftNavDomHelpersScript(): string {
           curHeader.innerHTML = nextHeader.innerHTML;
         }
         pendingPillMorphSnapshot = beforePillSnapshot;
+        const afterPillDir = nextHeader && curHeader ? capturePillDirectionOrigin() : null;
 
         curMain.removeAttribute('aria-busy');
         curMain.className = nextMain.className;
@@ -256,17 +276,26 @@ export function renderSoftNavDomHelpersScript(): string {
           });
         }
 
-        if (activeEnterTimer) {
-          clearTimeout(activeEnterTimer);
-          activeEnterTimer = 0;
+        const isSameFamilyPill = Boolean(
+          originPillDir &&
+          afterPillDir &&
+          originPillDir.signature &&
+          originPillDir.signature === afterPillDir.signature &&
+          originPillDir.activeIndex >= 0 &&
+          afterPillDir.activeIndex >= 0 &&
+          originPillDir.activeIndex !== afterPillDir.activeIndex,
+        );
+        if (typeof playDirectionalSlide === 'function') {
+          if (isSameFamilyPill) {
+            playDirectionalSlide(
+              curMain,
+              originPillDir.activeIndex < afterPillDir.activeIndex ? 'right' : 'left',
+              { fromIndex: originPillDir.activeIndex, toIndex: afterPillDir.activeIndex, surface: 'soft-nav' },
+            );
+          } else {
+            playDirectionalSlide(curMain, 'fade', { surface: 'soft-nav' });
+          }
         }
-        curMain.classList.remove('tp-soft-nav-entering');
-        void curMain.offsetWidth;
-        curMain.classList.add('tp-soft-nav-entering');
-        activeEnterTimer = setTimeout(() => {
-          activeEnterTimer = 0;
-          curMain.classList.remove('tp-soft-nav-entering');
-        }, 160);
 
         return true;
       };

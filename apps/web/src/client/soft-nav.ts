@@ -16,7 +16,6 @@ ${renderSoftNavRouteMatcherScript()}${renderSoftNavSkeletonScript()}${renderSoft
       let activeNavAbort = null;
       let activeNavKey = '';
       let activeSkelTimer = 0;
-      let activeEnterTimer = 0;
       let navSeq = 0;
       let mountCount = 0;
       let lastPathSearch = location.pathname + location.search;
@@ -157,6 +156,7 @@ ${renderSoftNavDomHelpersScript()}
         }
 
         closeOpenPopoversAndMenus();
+        const originPillDir = typeof capturePillDirectionOrigin === 'function' ? capturePillDirectionOrigin() : null;
         if (mode === 'push') {
           applyOptimisticHeaderState(o.anchorEl || null, targetUrl, routeKind);
         }
@@ -172,6 +172,7 @@ ${renderSoftNavDomHelpersScript()}
             if (navSeq !== mySeq) return;
             const main = document.querySelector('main.page-container');
             if (main) {
+              if (typeof cleanupDirectionalSlide === 'function') cleanupDirectionalSlide(main);
               main.setAttribute('aria-busy', 'true');
               main.innerHTML = renderSoftNavSkeleton(routeKind);
               if (mode === 'push' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
@@ -220,12 +221,12 @@ ${renderSoftNavDomHelpersScript()}
           }
         }
 
-        if (!swapDocumentFromHtml(res.html)) {
+        if (!swapDocumentFromHtml(res.html, originPillDir)) {
           location.assign(finalUrl.href);
           return false;
         }
 
-        mountPage();
+        mountPage({ preserveSlide: true });
 
         if (mode === 'pop') {
           const restoreY = Math.max(0, Number(o.restoreScrollY || 0) || 0);

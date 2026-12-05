@@ -24,7 +24,11 @@ function renderCommentInlineTokens(raw: string): string {
   };
   let out = escapeHtmlStr(raw);
   // 1. Inline code spans first so inner markdown / @mentions / spoilers / :shortcodes: stay literal
-  out = out.replace(/`([^`\n]+)`/g, (_m, code: string) => hold(`<code>${code}</code>`));
+  out = out.replace(/(^|[^`])(`+)([^`\n](?:[^\n]*?[^`\n])?|[ \t][^\n]*?[ \t])\2(?!`)/g,
+    (_m, lead: string, fence: string, code: string) => {
+      const text = fence.length > 1 && /^ [\s\S]+ $/.test(code) && /\S/.test(code) ? code.slice(1, -1) : code;
+      return `${lead}${hold(`<code>${text}</code>`)}`;
+    });
   // 2. Safe inline image stickers ![sticker:label](https://...) — strict https:// only, zero proxying
   out = out.replace(/!\[sticker:([^\]\n]{1,40})\]\(([^\s"'<>)]+)\)/gi, (full, rawLabel: string, rawUrl: string) => {
     const decodedUrl = rawUrl.replace(/&amp;/g, '&');
@@ -81,10 +85,12 @@ export function renderCommentMarkdownHtml(raw: string): string {
       i += 1;
       continue;
     }
-    if (/^\s*```/.test(line)) {
+    const fence = /^\s*(`{3,})/.exec(line);
+    if (fence) {
       i += 1;
       const codeLines: string[] = [];
-      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+      const closing = new RegExp('^\\s*`{' + fence[1].length + ',}\\s*$');
+      while (i < lines.length && !closing.test(lines[i])) {
         codeLines.push(lines[i]);
         i += 1;
       }
@@ -126,7 +132,9 @@ export function renderCommentMarkdownHtml(raw: string): string {
       blocks.push({ kind: 'block', html: `<ol>${items.join('')}</ol>` });
       continue;
     }
-    const para: string[] = [];
+    // An incomplete block prefix (for example "# ") is ordinary text.
+    const para = [renderCommentInlineTokens(line)];
+    i += 1;
     while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) {
       para.push(renderCommentInlineTokens(lines[i]));
       i += 1;
@@ -159,7 +167,10 @@ export function renderClientCommentMarkdownHelper(): string {
       const stash = [];
       const hold = (html) => { const idx = stash.length; stash.push(html); return '\\u0000' + idx + '\\u0000'; };
       let out = escapeCommentHtml(raw);
-      out = out.replace(/\\x60([^\\x60\\n]+)\\x60/g, (_m, code) => hold('<code>' + code + '</code>'));
+      out = out.replace(/(^|[^\\x60])(\\x60+)([^\\x60\\n](?:[^\\n]*?[^\\x60\\n])?|[ \\t][^\\n]*?[ \\t])\\2(?!\\x60)/g, (_m, lead, fence, code) => {
+        const text = fence.length > 1 && /^ [\\s\\S]+ $/.test(code) && /\\S/.test(code) ? code.slice(1, -1) : code;
+        return lead + hold('<code>' + text + '</code>');
+      });
       out = out.replace(/!\\[sticker:([^\\]\\n]{1,40})\\]\\(([^\\s"'<>)]+)\\)/gi, (full, rawLabel, rawUrl) => {
         const safeUrl = sanitizeCommentStickerUrl(rawUrl);
         if (!safeUrl) return hold(full);
@@ -187,10 +198,12 @@ export function renderClientCommentMarkdownHelper(): string {
       while (i < lines.length) {
         const line = lines[i];
         if (!line.trim()) { i += 1; continue; }
-        if (/^\\s*\\x60{3}/.test(line)) {
+        const fence = /^\\s*(\\x60{3,})/.exec(line);
+        if (fence) {
           i += 1;
           const codeLines = [];
-          while (i < lines.length && !/^\\s*\\x60{3}\\s*$/.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
+          const closing = new RegExp('^\\\\s*\\x60{' + fence[1].length + ',}\\\\s*$');
+          while (i < lines.length && !closing.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
           if (i < lines.length) i += 1;
           blocks.push({ kind: 'block', html: '<pre><code>' + escapeCommentHtml(codeLines.join('\\n')) + '</code></pre>' });
           continue;
@@ -220,7 +233,8 @@ export function renderClientCommentMarkdownHelper(): string {
           blocks.push({ kind: 'block', html: '<ol>' + items.join('') + '</ol>' });
           continue;
         }
-        const para = [];
+        const para = [renderCommentInlineClient(line)];
+        i += 1;
         while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) { para.push(renderCommentInlineClient(lines[i])); i += 1; }
         if (para.length > 0) blocks.push({ kind: 'para', html: para.join('<br>') });
       }

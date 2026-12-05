@@ -23,7 +23,8 @@ export function isDeletedCommentAuthor(c: CommentDisplayItem): boolean {
 
 export function resolveCommentReplyTargetName(c: CommentDisplayItem): string {
   if (isDeletedCommentAuthor(c)) return t('accountActions.deletedUser');
-  return cleanPersonName(c.authorName);
+  const safeHandle = c.authorHandle && c.authorHandle !== 'deleted' ? c.authorHandle.replace(/^@+/, '').trim() : '';
+  return cleanPersonName((c.authorName || '').trim() || safeHandle);
 }
 
 export function renderCommentAuthorInfo(c: CommentDisplayItem): {
@@ -45,9 +46,13 @@ export function renderCommentAuthorInfo(c: CommentDisplayItem): {
       authorHtml: `<span class="tp-comment-author-deleted">${escapeHtml(label)}</span>`,
     };
   }
-  const cleanAuthor = cleanPersonName(c.authorName);
-  const authorMarkup = `${escapeHtml(cleanAuthor)}${cleanAuthor !== c.authorName ? `<span class="sr-only"> ${escapeHtml(c.authorName)}</span>` : ''}`;
-  const safeHandle = c.authorHandle && c.authorHandle !== 'deleted' ? c.authorHandle : undefined;
+  const safeHandle = c.authorHandle && c.authorHandle !== 'deleted'
+    ? c.authorHandle.replace(/^@+/, '').trim() || undefined
+    : undefined;
+  const rawAuthorName = (c.authorName || '').trim();
+  const cleanAuthor = cleanPersonName(rawAuthorName || safeHandle || '');
+  const rawNormalized = rawAuthorName.replace(/^@+/, '').trim();
+  const authorMarkup = `${escapeHtml(cleanAuthor)}${rawAuthorName && cleanAuthor !== rawNormalized ? `<span class="sr-only"> ${escapeHtml(rawAuthorName)}</span>` : ''}`;
   const authorHtml = safeHandle
     ? `<a href="/@${escapeHtml(safeHandle)}" class="comment-author-link">${authorMarkup}</a>`
     : authorMarkup;

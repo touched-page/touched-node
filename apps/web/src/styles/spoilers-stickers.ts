@@ -53,14 +53,37 @@ export const SPOILERS_STICKERS_CSS = `
     outline-offset: 2px;
   }
   .ProseMirror .tp-spoiler,
-  .tp-live-canvas .tp-spoiler {
-    background: color-mix(in srgb, var(--tp-ink-muted) 22%, transparent);
+  .ProseMirror .tp-spoiler:not(.is-revealed):hover,
+  .tp-live-canvas .tp-spoiler,
+  .tp-live-canvas .tp-spoiler:not(.is-revealed):hover,
+  .tp-comment-live-stage .tp-spoiler,
+  .tp-comment-live-stage .tp-spoiler:not(.is-revealed):hover {
+    background: rgba(255, 255, 255, 0.12);
     color: var(--tp-ink);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
     user-select: text;
     cursor: text;
   }
   .ProseMirror .tp-spoiler *,
-  .tp-live-canvas .tp-spoiler * {
+  .tp-live-canvas .tp-spoiler *,
+  .tp-comment-live-stage .tp-spoiler * {
+    opacity: 1;
+  }
+  html[data-theme="light"] .ProseMirror .tp-spoiler,
+  html[data-theme="light"] .ProseMirror .tp-spoiler:not(.is-revealed):hover,
+  html[data-theme="light"] .tp-live-canvas .tp-spoiler,
+  html[data-theme="light"] .tp-live-canvas .tp-spoiler:not(.is-revealed):hover,
+  html[data-theme="light"] .tp-comment-live-stage .tp-spoiler,
+  html[data-theme="light"] .tp-comment-live-stage .tp-spoiler:not(.is-revealed):hover {
+    background: rgba(15, 23, 42, 0.085);
+    color: var(--tp-ink);
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14);
+    user-select: text;
+    cursor: text;
+  }
+  html[data-theme="light"] .ProseMirror .tp-spoiler *,
+  html[data-theme="light"] .tp-live-canvas .tp-spoiler *,
+  html[data-theme="light"] .tp-comment-live-stage .tp-spoiler * {
     opacity: 1;
   }
 

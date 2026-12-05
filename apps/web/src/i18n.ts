@@ -235,11 +235,25 @@ export function resolveWorkOriginalSubtitle(
 }
 
 export function localizedPersonName(name: string, handle: string): string {
-  return ['ko', 'en'].includes(currentLocale()) && /\p{Script=Han}/u.test(name) ? /\(([^)]+)\)/.exec(name)?.[1] || name : name;
+  const cleanHandle = String(handle ?? '').replace(/^@+/, '').trim();
+  const trimmedName = String(name ?? '').trim().replace(/^@+/, '').trim();
+  if (!trimmedName) return cleanHandle;
+  return ['ko', 'en'].includes(currentLocale()) && /\p{Script=Han}/u.test(trimmedName)
+    ? /\(([^)]+)\)/.exec(trimmedName)?.[1]?.trim() || trimmedName
+    : trimmedName;
 }
 
 export function cleanPersonName(name: string): string {
-  return name.replace(/\s*\([^)]*\)\s*$/, '').trim() || name;
+  const raw = String(name ?? '').trim();
+  const withoutParens = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return withoutParens.replace(/^@+/, '').trim() || raw.replace(/^@+/, '').trim();
+}
+
+export function shouldShowProfileHandle(displayName?: string | null, handle?: string | null): boolean {
+  const cleanHandle = String(handle ?? '').replace(/^@+/, '').trim();
+  if (!cleanHandle) return false;
+  const cleanName = cleanPersonName(localizedPersonName(String(displayName ?? ''), cleanHandle));
+  return Boolean(cleanName) && cleanName.toLowerCase() !== cleanHandle.toLowerCase();
 }
 
 export function localizedCreator(work: DemoWork): string {
@@ -269,7 +283,7 @@ export function resolveUserAvatarUrl(handle?: string | null, explicitUrl?: strin
   return '';
 }
 export function renderUserAvatarHtml(options: { handle?: string | null; name: string; avatarUrl?: string; className?: string; href?: string; ariaLabel?: string }): string {
-  const cleanName = cleanPersonName(options.name || options.handle || 'T');
+  const cleanName = cleanPersonName((options.name || '').trim() || (options.handle || '').trim() || 'T');
   const monogram = getAuthorMonogram(cleanName);
   const hue = Array.from(cleanName).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
   const url = resolveUserAvatarUrl(options.handle, options.avatarUrl);

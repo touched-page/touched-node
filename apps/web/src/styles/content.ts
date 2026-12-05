@@ -4,6 +4,7 @@ import { CONTENT_NOTES_CSS } from './content-notes';
 import { CONTENT_SETTINGS_CSS } from './content-settings';
 import { SETTINGS_NAV_CSS } from './settings-nav';
 export const PAGE_CSS = `
+  html, body { overflow-x: clip; }
   .page-container { max-width: 1380px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
 
 `;
@@ -48,7 +49,6 @@ export const DISCOVER_CSS = `
     }
   }
   @media (max-width: 768px) {
-    html, body { overflow-x: clip; }
     .page-container, .page-container:has(.np-profile-layout) { padding: 0.85rem 0.75rem calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
     body:has(.pn-edit-shell) .page-container { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
     .np-profile-card {

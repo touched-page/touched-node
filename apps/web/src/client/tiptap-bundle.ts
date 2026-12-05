@@ -1,7 +1,20 @@
-import { Editor, Mark, Node, mergeAttributes } from '@tiptap/core';
+import { Editor, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import {
+  TouchedSpoiler,
+  TouchedInlineSticker,
+  createTouchedCommentEditor,
+  serializeCommentTiptapToMarkdown,
+} from './tiptap-comment-api.js';
+
+export {
+  TouchedSpoiler,
+  TouchedInlineSticker,
+  createTouchedCommentEditor,
+  serializeCommentTiptapToMarkdown,
+};
 
 declare global {
   interface Window {
@@ -9,48 +22,19 @@ declare global {
     __TOUCHED_TIPTAP_INSERT_CARD__?: (rawCardSnippet: string) => Promise<void>;
     __TOUCHED_TIPTAP_INSERT_STICKER__?: (opts: { src: string; label: string }) => void;
     __TOUCHED_TIPTAP_INSERT_SPOILER__?: (placeholder: string) => void;
+    __TOUCHED_COMMENT_TIPTAP__?: {
+      createCommentEditor: typeof createTouchedCommentEditor;
+      serializeCommentTiptapToMarkdown: typeof serializeCommentTiptapToMarkdown;
+    };
   }
 }
 
-export const TouchedSpoiler = Mark.create({
-  name: 'touchedSpoiler',
-  inclusive: false,
-  parseHTML() {
-    return [{ tag: 'span.tp-spoiler' }, { tag: 'span[data-spoiler-reveal]' }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ['span', mergeAttributes(HTMLAttributes, { class: 'tp-spoiler', 'data-spoiler-reveal': '' }), 0];
-  },
-});
-
-export const TouchedInlineSticker = Node.create({
-  name: 'touchedInlineSticker',
-  inline: true,
-  group: 'inline',
-  atom: true,
-  selectable: true,
-  addAttributes() {
-    return {
-      src: { default: '' },
-      alt: { default: 'sticker' },
-    };
-  },
-  parseHTML() {
-    return [{ tag: 'img.tp-inline-sticker[src^="https://"]' }];
-  },
-  renderHTML({ node }) {
-    const label = String(node.attrs.alt || 'sticker');
-    return ['img', {
-      class: 'tp-inline-sticker',
-      src: String(node.attrs.src || ''),
-      alt: label,
-      title: label,
-      referrerpolicy: 'no-referrer',
-      loading: 'lazy',
-      decoding: 'async',
-    }];
-  },
-});
+if (typeof window !== 'undefined') {
+  window.__TOUCHED_COMMENT_TIPTAP__ = {
+    createCommentEditor: createTouchedCommentEditor,
+    serializeCommentTiptapToMarkdown,
+  };
+}
 
 export const TouchedWorkCard = Node.create({
   name: 'touchedWorkCard',

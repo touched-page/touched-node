@@ -157,7 +157,7 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
     }
     document.addEventListener('error', (e) => {
       const img = e.target;
-      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-tp-fallback') === '1') return;
+      if (!img || img.tagName !== 'IMG' || img.getAttribute('data-tp-fallback') === '1' || img.closest('.tp-inline-sticker, .tp-sticker-img-btn')) return;
       const src = img.getAttribute('src') || '';
       const noProxy = img.getAttribute('data-no-proxy') === '1' || img.getAttribute('data-nsfw-img') === '1';
       if (!noProxy && !img.getAttribute('data-tp-proxied') && new RegExp('^https?://', 'i').test(src) && !src.includes('/api/proxy/image')) {

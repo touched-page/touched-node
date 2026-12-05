@@ -16,15 +16,25 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
           const nav = document.querySelector('.header-space-tabs');
           const prevBtn = nav ? nav.querySelector('.np-tab-trigger.is-active') : null;
           const fromX = prevBtn ? (typeof measureGliderTarget === 'function' ? measureGliderTarget(nav, prevBtn).x : prevBtn.offsetLeft) : null;
+          const pillTriggers = nav ? Array.from(nav.querySelectorAll('.np-tab-trigger')) : [];
+          const fromIndex = prevBtn ? pillTriggers.indexOf(prevBtn) : -1;
+          const nextPillBtn = pillTriggers.find((btn) => btn.getAttribute('data-discover-tab-switch') === nextTab || btn.getAttribute('data-np-tab-btn') === nextTab) || null;
+          const toIndex = nextPillBtn ? pillTriggers.indexOf(nextPillBtn) : -1;
           ['following', 'latest'].forEach((tabName) => {
             const panel = document.querySelector('[data-tab-panel="' + tabName + '"]');
-            if (panel) panel.style.display = tabName === nextTab ? '' : 'none';
+            if (panel) {
+              if (typeof cleanupDirectionalSlide === 'function') cleanupDirectionalSlide(panel);
+              panel.style.display = tabName === nextTab ? '' : 'none';
+            }
             document.querySelectorAll('[role="tab"][data-discover-tab-switch="' + tabName + '"], .header-space-tabs [data-np-tab-btn="' + tabName + '"]').forEach((tabBtn) => {
               const active = tabName === nextTab;
               tabBtn.classList.toggle('is-active', active);
               if (tabBtn.getAttribute('role') === 'tab') tabBtn.setAttribute('aria-selected', String(active));
             });
           });
+          if (fromIndex >= 0 && toIndex >= 0 && fromIndex !== toIndex && typeof playDirectionalSlide === 'function') {
+            playDirectionalSlide(nextPanel, fromIndex < toIndex ? 'right' : 'left', { fromIndex, toIndex, surface: 'discover' });
+          }
           document.querySelectorAll('[data-following-people-card]').forEach((card) => {
             card.hidden = nextTab !== 'following';
           });
@@ -153,7 +163,7 @@ export function renderDiscoverySocialScript(config: ClientScriptConfig): ClientS
         if (!allButtons.length || allButtons.some((btn) => btn.disabled)) return;
         const primaryBtn = followForm.querySelector('[data-follow-toggle-btn], [data-inline-subscribe-btn]') || allButtons[0];
         const prevFollowing = primaryBtn.getAttribute('data-following') === 'true';
-        const targetName = (followForm.getAttribute('data-target-name') || primaryBtn.getAttribute('data-target-name') || ('@' + targetHandle)).trim();
+        const targetName = (followForm.getAttribute('data-target-name') || primaryBtn.getAttribute('data-target-name') || targetHandle).trim();
         const plusSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
         const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
         const subLabelText = ${cfgJs(config, "TP_CFG.i18nStrings?.discovery?.subscribe || ''", disc.subscribe)};

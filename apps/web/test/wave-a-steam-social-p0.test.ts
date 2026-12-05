@@ -54,7 +54,7 @@ describe('De-Roughness Wave A — Steam Feed, Full-Site AJAX Social/Toast & P0 R
       expect(v.doc.getElementById('tp-global-toast')?.classList.contains('is-error')).toBe(true);
 
       const form = v.doc.querySelector('[data-inline-reply-form]') as unknown as HTMLFormElement;
-      const ta = form.querySelector('textarea[name="reply"]') as unknown as HTMLTextAreaElement;
+      const ta = form.querySelector('textarea[name="content"]') as unknown as HTMLTextAreaElement;
       ta.value = '会失败的新回复';
       form.dispatchEvent(new v.win.Event('submit', { bubbles: true, cancelable: true }));
       await new Promise(r => setTimeout(r, 20));
@@ -93,21 +93,26 @@ describe('De-Roughness Wave A — Steam Feed, Full-Site AJAX Social/Toast & P0 R
       const followingEmpty = lDoc.doc.querySelector('[data-follow-panel="following"] .np-follow-empty');
       expect(followingEmpty?.textContent?.trim()).toBe('还没有关注任何人');
       expect(followingEmpty?.textContent).not.toContain('暂无评价');
-      // Plain muted @handle without badge-mono box on follower row
+      // Follow dialog shows clean displayName without @handle suffix
       const followerRow = lDoc.doc.querySelector('[data-follow-panel="followers"] .np-follow-user');
-      expect(followerRow?.querySelector('.np-follow-user-handle')?.textContent).toBe('@haruka');
+      expect(followerRow?.querySelector('.np-follow-user-name strong')?.textContent).toBe('Haruka');
+      expect(followerRow?.querySelector('.np-follow-user-handle')).toBeNull();
       expect(followerRow?.querySelector('.np-follow-user-name .badge-mono')).toBeNull();
     } finally {
       lDoc.close();
     }
 
-    // 2. Own profile (@haruka): empty Followers shows 还没有人关注; Following modal AJAX unfollows in-place
+    // 2. Own profile (@haruka): empty Followers shows 还没有人关注; follow modal omits @handle even for distinct displayName; Following modal AJAX unfollows in-place
     const harukaHtml = await (await app.request('/@haruka?hl=zh-CN')).text();
     const hDoc = parseInteractiveDoc(harukaHtml, 'http://localhost/@haruka');
     try {
       const followersEmpty = hDoc.doc.querySelector('[data-follow-panel="followers"] .np-follow-empty');
       expect(followersEmpty?.textContent?.trim()).toBe('还没有人关注');
       expect(hDoc.doc.querySelector('[data-profile-following-count]')?.textContent?.trim()).toBe('1');
+      const followingRow = hDoc.doc.querySelector('[data-follow-panel="following"] .np-follow-user');
+      expect(followingRow?.querySelector('.np-follow-user-name strong')?.textContent).toBe('林深');
+      expect(followingRow?.querySelector('.np-follow-user-handle')).toBeNull();
+      expect(followingRow?.querySelector('.np-follow-user-name .badge-mono')).toBeNull();
 
       hDoc.win.fetch = vi.fn(async (url: string, init?: RequestInit) =>
         app.request(url, { method: init?.method || 'POST', headers: init?.headers as Record<string, string> }),

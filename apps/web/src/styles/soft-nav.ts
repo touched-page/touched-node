@@ -17,12 +17,20 @@ export const SOFT_NAV_CSS = `
 
   @keyframes tpSoftSkelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
   @keyframes tpSoftNavEnter { from { opacity: 0.42; } to { opacity: 1; } }
+  @keyframes tpSlideInFromRight { from { opacity: 0; transform: translate3d(16px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+  @keyframes tpSlideInFromLeft { from { opacity: 0; transform: translate3d(-16px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
   @keyframes tpPillItemCrossFade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes tpPillGhostFadeOut { from { opacity: 0.9; } to { opacity: 0; } }
   @keyframes tpPillEnterFade { from { opacity: 0; } to { opacity: 1; } }
 
   main.page-container.tp-soft-nav-entering {
     animation: tpSoftNavEnter 130ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tp-slide-in-right {
+    animation: tpSlideInFromRight 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tp-slide-in-left {
+    animation: tpSlideInFromLeft 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .header-space-tabs.is-soft-nav-pending {
     opacity: 0.46;
@@ -74,7 +82,7 @@ export const SOFT_NAV_CSS = `
     font-weight: 700;
   }
   html[data-theme="light"] .header-space-tabs .tp-pill-ghost-item.is-active {
-    color: var(--tp-accent);
+    color: #1D4ED8;
   }
   .header-space-tabs.is-pill-items-fading .tp-pill-ghost-layer {
     animation: tpPillGhostFadeOut 90ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -93,7 +101,7 @@ export const SOFT_NAV_CSS = `
     font-weight: 700;
   }
   html[data-theme="light"] .header-space-tabs.is-scrubbing .np-tab-trigger.is-scrub-target {
-    color: var(--tp-accent);
+    color: #1D4ED8;
   }
   .header-space-tabs .liquid-nav-glider.is-scrubbing {
     top: 3px;
@@ -123,7 +131,11 @@ export const SOFT_NAV_CSS = `
   }
   @media (prefers-reduced-motion: reduce) {
     .tp-skel-shimmer { animation: none !important; background: var(--tp-skel-base); }
-    main.page-container.tp-soft-nav-entering { animation: none !important; }
+    main.page-container.tp-soft-nav-entering,
+    .tp-slide-in-right,
+    .tp-slide-in-left,
+    .panel-slide-right,
+    .panel-slide-left { animation: none !important; }
     .site-nav.header-space-tabs.is-pill-morphing,
     .site-nav.header-space-tabs.is-pill-morphing .np-tab-trigger,
     .site-nav.header-space-tabs.is-pill-items-fading .np-tab-trigger,

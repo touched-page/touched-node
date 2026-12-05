@@ -12,6 +12,7 @@ import { COMMENT_BODY_MAX, splitReviewQuoteAndBody, weightedTextLength } from '.
 import { renderArticleCardFooter, renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { isDeletedCommentAuthor, renderCommentAuthorInfo, resolveCommentReplyTargetName, type CommentDisplayItem } from './comment-author.js';
+import { renderArticleCommentComposer } from './comment-composer.js';
 import { buildCommentReportLabel, buildReviewReportLabel, renderReportTriggerButton } from './report-trigger.js';
 import { renderReviewerOverlapHtml, renderReviewerSubscribeHtml, type ReviewerCardSocialOptions } from '../utils/work-discovery.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
@@ -95,24 +96,17 @@ export function renderInlineComments(
       ? renderReportTriggerButton({ targetType: 'comment', targetId: c.id, label: buildCommentReportLabel(authorInfo.replyHandle, authorInfo.cleanAuthor), className: 'comment-action-btn comment-report-btn', iconSize: 13 })
       : '';
   const renderCommentBody = (c: CommentItem, rootId?: string) => {
+    if (options.fullArticleThread && rootId) {
+      return renderCommentInlineHtml(c.content || '');
+    }
     const parent = c.pid ? byId.get(c.pid) : undefined;
     const replyTargetName = c.replyTo || (parent ? resolveCommentReplyTargetName(parent) : undefined);
     const cleanTarget = replyTargetName ? replyTargetName.replace(/^@+/, '').trim() : '';
-    if (options.fullArticleThread && rootId) {
-      const rawContent = c.content || '';
-      const stripped = cleanTarget && rawContent.startsWith(`@${cleanTarget}`) ? rawContent.slice(1 + cleanTarget.length).replace(/^\s+/, '') : rawContent;
-      return renderCommentInlineHtml(stripped);
-    }
     return `${cleanTarget && !(c.content || '').trim().startsWith('@') ? `<span class="comment-mention">@${escapeHtml(cleanTarget)}</span> ` : ''}${renderCommentInlineHtml(c.content)}`;
   };
   const replyingBarHtml = `<div class="comment-replying-bar" data-replying-bar hidden><span class="comment-replying-label" data-replying-label></span><button type="button" class="comment-replying-cancel" data-replying-cancel aria-label="${t('common.close')}">×</button></div>`;
   if (options.fullArticleThread) {
     const replyActionLabel = t('comments.replyAction');
-    const replyPlaceholder = t('comments.writePlaceholder');
-    const articleReplyingBarHtml = `<div class="comment-replying-bar" data-replying-bar hidden><span class="tp-replying-prefix">${t('comments.replyingToPrefix')}</span> <span class="comment-replying-label" data-replying-label></span></div>`;
-    const spoilerBtnLabel = escapeHtml(t('spoiler.toolbarLabel'));
-    const stickerBtnLabel = escapeHtml(t('stickers.pickerTrigger'));
-    const mdToolbarHtml = `<div class="tp-comment-md-toolbar" role="toolbar" aria-label="Markdown"><button type="button" data-comment-md="bold" title="Bold" aria-label="Bold"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button><button type="button" data-comment-md="italic" title="Italic" aria-label="Italic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button><button type="button" data-comment-md="heading" title="Heading" aria-label="Heading"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M4 18V6"/><path d="M20 18V6"/></svg></button><button type="button" data-comment-md="quote" title="Quote" aria-label="Quote"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button type="button" data-comment-md="code" title="Code" aria-label="Code"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button><button type="button" data-comment-md="link" title="Link" aria-label="Link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" data-comment-md="list" title="List" aria-label="List"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button><button type="button" data-comment-md="strike" title="Strikethrough" aria-label="Strikethrough"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" y1="12" x2="20" y2="12"/></svg></button><button type="button" data-comment-md="spoiler" data-spoiler-insert title="${spoilerBtnLabel}" aria-label="${spoilerBtnLabel}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button><button type="button" data-sticker-picker-trigger data-sticker-target="comment" aria-haspopup="dialog" aria-expanded="false" title="${stickerBtnLabel}" aria-label="${stickerBtnLabel}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button></div>`;
     const renderArticleCommentNode = (c: CommentItem, rootId?: string): string => {
       const authorInfo = renderCommentAuthorInfo(c);
       const parent = c.pid ? byId.get(c.pid) : undefined;
@@ -165,24 +159,7 @@ export function renderInlineComments(
           ${roots.length > 1 ? `<div class="tp-segmented-control tp-comment-sort-bar" role="group"><button type="button" class="tp-seg-btn is-active" data-comment-sort="insertedAt_desc">${t('comments.sortLatest')}</button><button type="button" class="tp-seg-btn" data-comment-sort="insertedAt_asc">${t('comments.sortOldest')}</button><button type="button" class="tp-seg-btn" data-comment-sort="like_desc">${t('comments.sortLikes')}</button></div>` : ''}
         </div>
         <div data-reply-form-home hidden></div>
-        ${isViewerIneligible ? eligibilityNoticeHtml : `<form class="comment-reply-form tp-article-reply-form" data-inline-reply-form data-target-type="${target?.type || 'article'}" data-target-id="${escapeHtml(target?.id || '')}" method="POST" action="#reply">
-          ${articleReplyingBarHtml}
-          <div class="tp-comment-composer-box">
-            <div class="tp-comment-composer-tools">
-              ${mdToolbarHtml}
-              <button type="button" class="tp-comment-preview-btn" data-comment-preview-toggle aria-pressed="false" data-show-label="${escapeHtml(t('comments.showPreview'))}" data-hide-label="${escapeHtml(t('comments.hidePreview'))}">${t('comments.showPreview')}</button>
-            </div>
-            <div class="tp-comment-preview-stage comment-prose" data-comment-preview-stage data-empty-preview="${escapeHtml(t('comments.emptyPreview'))}" hidden></div>
-            <textarea name="reply" rows="2" maxlength="${COMMENT_BODY_MAX}" class="tp-textarea comment-reply-input tp-article-reply-textarea" placeholder="${escapeHtml(replyPlaceholder)}" data-default-placeholder="${escapeHtml(replyPlaceholder)}" aria-label="${escapeHtml(t('writeAReply2'))}"></textarea>
-            <div class="tp-article-reply-bar">
-              <span class="tp-comment-char-count" data-comment-char-count>0 / ${COMMENT_BODY_MAX}</span>
-              <div class="tp-comment-submit-group">
-                <button type="button" class="tp-btn-ghost tp-btn-sm tp-comment-cancel-btn" data-replying-cancel>${t('common.cancel')}</button>
-                <button type="submit" class="tp-btn-solid tp-btn-sm comment-reply-btn">${t('send')}</button>
-              </div>
-            </div>
-          </div>
-        </form>`}
+        ${isViewerIneligible ? eligibilityNoticeHtml : renderArticleCommentComposer(target)}
         <div class="tp-article-comments-items" data-article-comments-items>
           ${threadItems}
         </div>

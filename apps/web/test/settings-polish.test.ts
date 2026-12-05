@@ -225,18 +225,39 @@ it('sends reply pid/rid, nests optimistic replies, toggles likes, and confirms c
       <div class="comment-item tp-article-comment-item" data-comment-id="root"><div class="tp-comment-body"><button data-reply-to="Lin" data-comment-id="root">Reply</button>
       <button data-like-comment="root"><span data-like-count>0</span></button><button data-delete-comment="root"><svg viewBox="0 0 24 24"><path d="M3 6h18"/></svg><span class="sr-only">×</span></button>
       <div class="comment-prose">Root</div><div data-comment-children="root"></div></div></div></div>
-      <span data-reply-form-home></span><form class="tp-article-reply-form" data-inline-reply-form data-target-type="article" data-target-id="test">
+      <span data-reply-form-home></span><form class="tp-article-reply-form" data-inline-reply-form data-comment-composer data-comment-mode-state="markdown" data-target-type="article" data-target-id="test">
       <div data-replying-bar hidden><span data-replying-label></span><button type="button" data-replying-cancel>Cancel</button></div>
-      <button type="button" data-comment-md="bold">Bold</button><button type="button" data-comment-preview-toggle data-show-label="Preview" data-hide-label="Edit">Preview</button>
-      <span data-comment-char-count>0/1000</span><div data-comment-preview-stage hidden></div><textarea name="reply" placeholder="Reply here"></textarea></form></section>`;
+      <button type="button" data-comment-md="bold">Bold</button><div class="tp-comment-mode-switch"><button type="button" data-comment-mode="live">Rich text</button><button type="button" data-comment-mode="markdown" class="is-active">Markdown</button></div>
+      <span data-comment-char-count>0/1000</span><div data-comment-live-stage hidden></div><textarea name="reply" placeholder="Reply here"></textarea></form></section>`;
     const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => ({ ok: true, json: async () => ({ comment: { id: 'child', rid: 'root' } }) }));
     window.fetch = fetchMock as unknown as typeof window.fetch;
+    (window as unknown as Record<string, unknown>).__tpLoadTiptapModule = async () => ({
+      createCommentEditor: ({ element, content }: { element: HTMLElement; content?: string }) => {
+        element.innerHTML = `<div class="ProseMirror" contenteditable="true">${content || ''}</div>`;
+        let currentMd = '';
+        return {
+          editor: { isDestroyed: false },
+          getMarkdown: () => currentMd || (form.querySelector('textarea') as HTMLTextAreaElement)?.value || '',
+          setHtmlContent: (html: string) => { element.innerHTML = `<div class="ProseMirror" contenteditable="true">${html}</div>`; },
+          clear: () => { currentMd = ''; element.innerHTML = '<div class="ProseMirror" contenteditable="true"></div>'; },
+          focus: () => {},
+          setPlaceholder: () => {},
+          runCommand: () => true,
+          insertText: () => true,
+          insertSticker: () => true,
+          getLinkState: () => ({ isActive: false, href: '', selectedText: '' }),
+          getActiveStates: () => ({}),
+          destroy: () => {},
+        };
+      },
+    });
     const parts = renderCommentsWriter({ currentUserHandle: 'lin', currentUserAvatarUrl: 'https://example.com/avatar.png', i18nStrings: {
       replyMarkup: '<strong>Lin</strong><span>Just now</span>', justNow: 'Just now', replyLabel: 'Reply', deleteCommentLabel: 'Delete',
     } } as Parameters<typeof renderCommentsWriter>[0]);
     window.eval(`${parts.after}\ndocument.addEventListener('click', e => { ${parts.clicks.discover} });
       document.addEventListener('submit', e => { ${parts.submit} });`);
     const form = window.document.querySelector('form')!;
+    (form.querySelector('[data-comment-mode="markdown"]') as unknown as HappyButton).click();
     const previousSibling = () => {
       const siblings = Array.from(form.parentElement!.children);
       return siblings[siblings.indexOf(form) - 1];
@@ -259,13 +280,19 @@ it('sends reply pid/rid, nests optimistic replies, toggles likes, and confirms c
     (form.querySelector('[data-comment-md="bold"]') as unknown as HappyButton).click();
     expect(composer.value).toBe('**abc**');
     expect(form.querySelector('[data-comment-char-count]')?.textContent).toBe('7 / 2000');
-    const previewToggle = form.querySelector('[data-comment-preview-toggle]') as unknown as HappyButton;
-    previewToggle.click();
-    expect(form.querySelector('[data-comment-preview-stage]')?.innerHTML).toBe('<strong>abc</strong>');
-    expect(composer.hidden).toBe(true); expect(previewToggle.textContent).toBe('Edit');
-    composer.value = '<script>x</script>'; composer.dispatchEvent(new window.Event('input', { bubbles: true }));
-    expect(form.querySelector('[data-comment-preview-stage] script')).toBeNull();
-    previewToggle.click(); expect(composer.hidden).toBe(false);
+    const liveBtn = form.querySelector('[data-comment-mode="live"]') as unknown as HappyButton;
+    const mdBtn = form.querySelector('[data-comment-mode="markdown"]') as unknown as HappyButton;
+    liveBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(form.querySelector('[data-comment-live-stage]')?.innerHTML).toContain('<strong>abc</strong>');
+    expect(composer.hidden).toBe(true);
+    mdBtn.click();
+    expect(composer.hidden).toBe(false);
+    composer.value = '<script>x</script>';
+    liveBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(form.querySelector('[data-comment-live-stage] script')).toBeNull();
+    mdBtn.click(); expect(composer.hidden).toBe(false);
     (form.querySelector('[name="reply"]') as unknown as HappyInput).value = 'Nested reply';
     form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
     await new Promise(resolve => setTimeout(resolve, 0));
