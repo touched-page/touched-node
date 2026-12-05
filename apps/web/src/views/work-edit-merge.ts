@@ -116,12 +116,15 @@ export function renderWorkEditMergeRegion(opts: WorkEditMergeOptions): string {
         <button type="button" class="tp-btn-outline tp-btn-sm" data-merge-dismiss="${escapeHtml(entry.id)}">${escapeHtml(t('merge.dismiss'))}</button>
       </div>
     </div>`).join('');
+  const sectionHeading = t('merge.sectionTitle');
   return `<div class="pn-merge-region" data-work-merge data-base="${escapeHtml(base)}"
       data-merge-library="${escapeHtml(JSON.stringify({ current, entries }))}">
     ${opts.hasSnapshot ? `<p class="pn-merge-note" role="note">${escapeHtml(t('merge.snapshot'))}</p>` : ''}
     <div class="pn-merge-suggestions">
       <div class="pn-merge-head">
-        ${rows ? `<h3 id="pn-merge-suggestions-label" class="pn-edit-label" data-merge-suggestions-label>${escapeHtml(t('merge.suggestions'))}</h3>` : ''}
+        ${rows
+          ? `<h3 id="pn-merge-suggestions-label" class="pn-edit-label" data-merge-section-heading data-merge-suggestions-label data-default-heading="${escapeHtml(sectionHeading)}">${escapeHtml(t('merge.suggestions'))}</h3>`
+          : `<h3 class="pn-edit-label" data-merge-section-heading>${escapeHtml(sectionHeading)}</h3>`}
         <button type="button" class="tp-btn-outline tp-btn-sm" data-merge-search>${escapeHtml(t('merge.search'))}</button>
       </div>
       ${rows ? `<section data-merge-suggestions aria-labelledby="pn-merge-suggestions-label">${rows}</section>` : ''}

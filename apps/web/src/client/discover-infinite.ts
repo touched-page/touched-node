@@ -216,7 +216,14 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
         if (actionsEl) {
           actionsEl.textContent = '';
           const collectWorkId = item.collectWorkId === undefined ? item.workId : item.collectWorkId;
-          if (collectWorkId && item.inLibrary) {
+          if (item.viewerRating && item.viewerResonanceText) {
+            const chip = document.createElement('span');
+            chip.className = 'tp-feed-resonance-chip';
+            chip.setAttribute('data-feed-resonance', '');
+            chip.setAttribute('data-tier', String(item.viewerRating));
+            chip.textContent = item.viewerResonanceText;
+            actionsEl.appendChild(chip);
+          } else if (collectWorkId && item.inLibrary) {
             const tag = document.createElement('span');
             tag.className = 'tp-feed-collected-tag';
             tag.setAttribute('data-batch-drawer-collect', '');

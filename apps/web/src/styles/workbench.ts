@@ -59,15 +59,25 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-edit-card-bar-left {
       flex-wrap: nowrap; align-items: center; gap: 0.45rem; min-width: 0; flex: 1 1 auto;
     }
+    .pn-edit-card-bar-right {
+      gap: 0.36rem; min-width: 0; flex-shrink: 1;
+    }
     .pn-edit-card-bar .pn-edit-dirty-hint {
-      display: none;
+      display: inline-block; max-width: 96px; min-width: 0;
+      font-size: 0.72rem; font-weight: 600; line-height: 1.1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      flex-shrink: 1;
+    }
+    .pn-edit-card-bar .pn-edit-save-btn,
+    .pn-edit-card-bar .tp-btn-solid.tp-btn-sm.pn-edit-save-btn {
+      padding: 0 0.78rem;
     }
     .pn-edit-layout {
       display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;
       width: 100%; min-width: 0;
     }
     .pn-edit-sidebar {
-      order: 2; position: static; flex-direction: row; align-items: center; gap: 0.75rem;
+      order: 2; position: static; flex-direction: row; align-items: flex-start; gap: 0.75rem;
       width: 100%; max-width: 100%; box-sizing: border-box;
       padding: 0.1rem 0 0.55rem; border: none;
       border-radius: 0; background: transparent; box-shadow: none; min-width: 0;
@@ -85,7 +95,17 @@ const WORKBENCH_RESPONSIVE_CSS = `
       font-size: 0.74rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .pn-edit-sidebar-sources {
-      display: none;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.34rem;
+      padding-top: 0.18rem; min-width: 0; max-width: 100%;
+    }
+    .pn-edit-sidebar .pn-edit-sidebar-sources .pn-source-pill {
+      width: 24px; height: 24px; min-width: 24px;
+    }
+    .pn-edit-sidebar .pn-edit-sidebar-sources .pn-sidebar-source-add-btn {
+      width: 24px; height: 24px; min-width: 24px;
+    }
+    .pn-edit-sidebar .pn-edit-sidebar-sources .pn-sidebar-source-add-btn svg {
+      width: 12px; height: 12px;
     }
     html:has(.pn-edit-shell),
     body:has(.pn-edit-shell) {
@@ -182,7 +202,7 @@ const WORKBENCH_RESPONSIVE_CSS = `
       display: inline-flex; align-items: stretch; gap: 0.1rem; min-width: 0; flex: 1 1 auto;
     }
     .pn-topic-card-bar .pn-topic-card-tabs .pn-edit-card-tab {
-      height: 46px; padding: 0 0.52rem; font-size: 0.8rem;
+      height: 46px; padding: 0 0.56rem; font-size: 0.95rem;
     }
     .pn-topic-card-bar .pn-topic-save-rank-btn {
       display: none !important;

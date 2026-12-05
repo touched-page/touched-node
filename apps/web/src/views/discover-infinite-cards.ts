@@ -146,6 +146,17 @@ export function renderBatchRatingsCard(
       : undefined;
     const localCollect = opts.cloudContentBase ? opts.localWorkByCloudId?.[item.workId] ?? null : undefined;
     const inLibrary = localCollect?.inLibrary ?? Boolean(viewerState && viewerState.systemList !== 'archive');
+    const viewerRating =
+      viewerState &&
+      viewerState.systemList !== 'archive' &&
+      viewerState.rating &&
+      viewerState.rating >= 1 &&
+      viewerState.rating <= 5
+        ? viewerState.rating
+        : undefined;
+    const viewerTierLabel = viewerRating ? getRatingSemanticLabel(viewerRating) : undefined;
+    const viewerResonanceText =
+      viewerRating && viewerTierLabel ? t('feed.youAlsoRated', { tier: viewerTierLabel }) : '';
     return {
       workId: item.workId,
       workHref: opts.cloudContentBase ? discoverWorkHref(item.workId, opts.cloudContentBase, localCollect?.workId) : undefined,
@@ -158,6 +169,8 @@ export function renderBatchRatingsCard(
       tierLabel,
       statusText: sanitizeEditorialStatus(item.statusText) || '',
       inLibrary,
+      viewerRating,
+      viewerResonanceText,
       sourceKeys: item.sourceKeys?.length ? item.sourceKeys.map(k => k.toLowerCase()) : extractNormalizedSourceKeys(work?.sourceRefs ?? []),
       workNormTitles: collectDedupWorkTitles(work?.primaryTitle || item.workTitle, work?.titlesI18n),
     };
@@ -176,11 +189,15 @@ export function renderBatchRatingsCard(
     opts.viewerHandle && opts.viewerHandle.toLowerCase() !== entry.userHandle.toLowerCase(),
   );
   const firstCollectWorkId = first.collectWorkId ?? first.workId;
-  const firstCollectHtml = canShowCollect && first.collectWorkId !== null
-    ? first.inLibrary
-      ? `<span class="tp-feed-collected-tag" data-batch-drawer-collect data-pn-collect-work="${escapeHtml(firstCollectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(first.title)}" data-collected="true">✓ ${escapeHtml(t('feed.inLibrary'))}</span>`
-      : `<button type="button" class="tp-feed-collect-btn" data-batch-drawer-collect data-pn-collect-work="${escapeHtml(firstCollectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(first.title)}" data-collected="false">${escapeHtml(t('feed.collect'))}</button>`
-    : '';
+  const firstCollectHtml = !canShowCollect
+    ? ''
+    : first.viewerRating && first.viewerResonanceText
+      ? `<span class="tp-feed-resonance-chip" data-feed-resonance data-tier="${first.viewerRating}">${escapeHtml(first.viewerResonanceText)}</span>`
+      : first.collectWorkId === null
+        ? ''
+        : first.inLibrary
+          ? `<span class="tp-feed-collected-tag" data-batch-drawer-collect data-pn-collect-work="${escapeHtml(firstCollectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(first.title)}" data-collected="true">✓ ${escapeHtml(t('feed.inLibrary'))}</span>`
+          : `<button type="button" class="tp-feed-collect-btn" data-batch-drawer-collect data-pn-collect-work="${escapeHtml(firstCollectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(first.title)}" data-collected="false">${escapeHtml(t('feed.collect'))}</button>`;
 
   const muteMenuHtml = opts.cloudContentBase ? '' : renderCardMuteMenuHtml({
     viewerHandle: opts.viewerHandle,
@@ -217,7 +234,7 @@ export function renderBatchRatingsCard(
         <span class="badge-tier tp-batch-drawer-tier" data-batch-drawer-tier data-tier="${first.rating}">${escapeHtml(first.tierLabel)}</span>
         <span class="tp-batch-drawer-status" data-batch-drawer-status${first.statusText ? '' : ' hidden'}>${escapeHtml(first.statusText)}</span>
       </div>
-      ${canShowCollect && serializedItems.some(item => item.collectWorkId !== null) ? `<div class="tp-batch-drawer-actions" data-batch-drawer-actions>${firstCollectHtml}</div>` : ''}
+      ${canShowCollect && serializedItems.some(item => item.collectWorkId !== null || Boolean(item.viewerRating && item.viewerResonanceText)) ? `<div class="tp-batch-drawer-actions" data-batch-drawer-actions>${firstCollectHtml}</div>` : ''}
     </div>
   </article>`;
 }

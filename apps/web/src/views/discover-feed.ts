@@ -11,8 +11,10 @@ import {
   cleanPersonName,
   cleanWorkTitle,
   formatWorkTitleRef,
+  getCategoryBadgeLabel,
   getRatingSemanticLabel,
   localeContext,
+  localizedCreator,
   localizedPersonName,
   localizedWorkTitle,
   renderRatingStars,
@@ -93,15 +95,25 @@ function renderFeedViewerSocialControls(opts: {
   const inLib = localCollect?.inLibrary ?? Boolean(viewerState && viewerState.systemList !== 'archive');
   const collectWorkId = localCollect?.workId ?? workId;
   const viewerRating =
-    viewerState?.rating && viewerState.rating >= 1 && viewerState.rating <= 5 ? viewerState.rating : undefined;
+    viewerState &&
+    viewerState.systemList !== 'archive' &&
+    viewerState.rating &&
+    viewerState.rating >= 1 &&
+    viewerState.rating <= 5
+      ? viewerState.rating
+      : undefined;
   const viewerTierLabel = viewerRating ? getRatingSemanticLabel(viewerRating) : undefined;
   const resonanceHtml =
     viewerRating && viewerTierLabel
       ? `<span class="tp-feed-resonance-chip" data-feed-resonance data-tier="${viewerRating}">${escapeHtml(t('feed.youAlsoRated', { tier: viewerTierLabel }))}</span>`
       : '';
-  const collectHtml = localCollect === null ? '' : inLib
-    ? `<span class="tp-feed-collected-tag" data-pn-collect-work="${escapeHtml(collectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(cleanTitle)}" data-collected="true">✓ ${escapeHtml(t('feed.inLibrary'))}</span>`
-    : `<button type="button" class="tp-feed-collect-btn" data-pn-collect-work="${escapeHtml(collectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(cleanTitle)}" data-collected="false">${escapeHtml(t('feed.collect'))}</button>`;
+  // Rating already implies library membership — never duplicate `[✓ 已在库中]` beside `[你也评为：XX]`.
+  const collectHtml =
+    resonanceHtml || localCollect === null
+      ? ''
+      : inLib
+        ? `<span class="tp-feed-collected-tag" data-pn-collect-work="${escapeHtml(collectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(cleanTitle)}" data-collected="true">✓ ${escapeHtml(t('feed.inLibrary'))}</span>`
+        : `<button type="button" class="tp-feed-collect-btn" data-pn-collect-work="${escapeHtml(collectWorkId)}" data-collect-surface="feed" data-collect-title="${escapeHtml(cleanTitle)}" data-collected="false">${escapeHtml(t('feed.collect'))}</button>`;
   return { resonanceHtml, collectHtml };
 }
 
@@ -165,6 +177,8 @@ export function renderSteamReviewCard(
     : { bodyHtml: '', expandBtnHtml: '', hasExpandableBody: false, isTruncatedLead: false };
   const densityInfo = estimateDiscoverReviewDensity(bodyContent, Boolean(reviewParts.expandBtnHtml));
 
+  const rightActionHtml = resonanceHtml || collectHtml;
+
   if (densityInfo.density !== 'full') {
     const isRatingOnly = densityInfo.density === 'rating';
     const posterVariant = isRatingOnly
@@ -188,6 +202,17 @@ export function renderSteamReviewCard(
       !isRatingOnly && reviewParts.bodyHtml
         ? `<div class="compact-end-review">${reviewParts.bodyHtml}</div>`
         : '';
+    const ratingMobMetaParts = isRatingOnly
+      ? [
+          getCategoryBadgeLabel(work?.category || fp.category, work?.subtype).trim(),
+          work?.releaseYear && work.releaseYear > 0 ? String(work.releaseYear) : '',
+          work ? localizedCreator(work).trim() : '',
+        ].filter(Boolean)
+      : [];
+    const ratingMobMetaHtml =
+      isRatingOnly && ratingMobMetaParts.length > 0
+        ? `<div class="tp-rating-mob-meta"><a href="${workHref}" class="tp-rating-mob-meta-link">${escapeHtml(ratingMobMetaParts.join(' · '))}</a></div>`
+        : '';
     return `
       <article class="study-card tp-feed-micro-card tp-compact-end-card is-density-${posterVariant}" data-feed-kind="review" data-feed-compact="true" data-feed-density="${densityInfo.density}" data-feed-lines="${densityInfo.estimatedLines}"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
         ${reasonHtml}
@@ -200,14 +225,13 @@ export function renderSteamReviewCard(
               </div>
               ${muteMenuHtml}
             </div>
-            ${compactReviewHtml}
+            ${compactReviewHtml}${ratingMobMetaHtml}
             <div class="tp-micro-footer">
               <div class="tp-micro-footer-left">
                 <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
                 ${likeFooterHtml}
-                ${resonanceHtml}
               </div>
-              ${collectHtml ? `<div class="tp-micro-footer-right">${collectHtml}</div>` : ''}
+              ${rightActionHtml ? `<div class="tp-micro-footer-right">${rightActionHtml}</div>` : ''}
             </div>
           </div>
           ${renderFeedPoster('tp-micro-poster compact-end-poster')}
@@ -229,8 +253,7 @@ export function renderSteamReviewCard(
     returnTo: opts.returnTo,
     readOnlyLikes: Boolean(opts.cloudContentBase),
     expandBtnHtml: reviewParts.expandBtnHtml,
-    extraLeftHtml: resonanceHtml,
-    extraRightHtml: collectHtml,
+    extraRightHtml: rightActionHtml,
   });
 
   const headerHtml = renderFeedCardHeader({

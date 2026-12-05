@@ -249,7 +249,17 @@ export function renderWorkEditMergeScript(): string {
             }
             row.remove();
             if (!suggestions.querySelector('[data-merge-suggestion]')) {
-              suggestions.closest('[data-work-merge]').querySelector('[data-merge-suggestions-label]')?.remove();
+              const heading = suggestions.closest('[data-work-merge]')?.querySelector('[data-merge-suggestions-label]');
+              if (heading) {
+                const defaultHeading = heading.getAttribute('data-default-heading');
+                if (defaultHeading) {
+                  heading.textContent = defaultHeading;
+                  heading.removeAttribute('data-merge-suggestions-label');
+                  heading.removeAttribute('id');
+                } else {
+                  heading.remove();
+                }
+              }
               suggestions.remove();
             }
             (next?.querySelector('[data-merge-dismiss]') || document.querySelector('[data-merge-search]'))?.focus();

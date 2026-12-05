@@ -1,5 +1,6 @@
 export const WORK_EDIT_MERGE_MESSAGES = {
   'zh-CN': {
+    'merge.sectionTitle': '合并重复作品',
     'merge.suggestions': '可能是同一部',
     'merge.action': '合并为同一部',
     'merge.dismiss': '不是同一部',
@@ -53,6 +54,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.withdrawnSuccess': '已撤回待议来源',
   },
   'zh-TW': {
+    'merge.sectionTitle': '合併重複作品',
     'merge.suggestions': '可能是同一部',
     'merge.action': '合併為同一部',
     'merge.dismiss': '不是同一部',
@@ -106,6 +108,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.withdrawnSuccess': '已撤回待議來源',
   },
   ja: {
+    'merge.sectionTitle': '重複作品を統合',
     'merge.suggestions': '同じ作品の可能性があります',
     'merge.action': '同じ作品として統合',
     'merge.dismiss': '別の作品です',
@@ -159,6 +162,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.withdrawnSuccess': '合意待ちの出典を取り消しました',
   },
   ko: {
+    'merge.sectionTitle': '중복 작품 병합',
     'merge.suggestions': '같은 작품일 수 있음',
     'merge.action': '같은 작품으로 합치기',
     'merge.dismiss': '다른 작품이에요',
@@ -212,6 +216,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.withdrawnSuccess': '대기 중인 출처를 철회했습니다',
   },
   en: {
+    'merge.sectionTitle': 'Merge duplicates',
     'merge.suggestions': 'Possible duplicates',
     'merge.action': 'Merge as one work',
     'merge.dismiss': 'Not the same work',

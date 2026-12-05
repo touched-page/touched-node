@@ -28,10 +28,10 @@ function createIsolatedApp(defaultUserHandle: string | null = 'lin') {
 }
 
 describe('Wave 25 — Part 1: Work Editor Top-Bar Font-Size Alignment & Discover CJK 《 Spacing', () => {
-  it('unifies .pn-edit-card-tab font-size to 0.8rem matching .pn-edit-save-btn on desktop & mobile', () => {
-    expect(WORK_EDITOR_UNIFIED_CSS).toContain('font-family: var(--tp-font-sans); font-size: 0.8rem; font-weight: 600;');
+  it('sizes .pn-edit-card-tab to 0.95rem on desktop & mobile while keeping .pn-edit-save-btn at 0.8rem', () => {
+    expect(WORK_EDITOR_UNIFIED_CSS).toContain('font-family: var(--tp-font-sans); font-size: 0.95rem; font-weight: 600;');
     expect(WORK_EDITOR_UNIFIED_CSS).not.toContain('font-size: 0.84rem; font-weight: 600;');
-    expect(WORK_EDITOR_UNIFIED_CSS).toContain('height: 46px; padding: 0 0.52rem; font-size: 0.8rem;');
+    expect(WORK_EDITOR_UNIFIED_CSS).toContain('height: 46px; padding: 0 0.56rem; font-size: 0.95rem;');
     expect(WORKBENCH_FULL_PAGE_EDITOR_CSS).toContain('.tp-btn-solid.tp-btn-sm.pn-edit-save-btn {\n    height: var(--tp-ctrl-sm); padding: 0 0.95rem; border-radius: 9px; font-size: 0.8rem;');
   });
 

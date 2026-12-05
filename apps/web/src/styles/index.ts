@@ -23,6 +23,7 @@ import { SOFT_NAV_CSS } from './soft-nav.js';
 import { WORKS_SEARCH_CSS } from './works-search.js';
 import { WORK_EDITOR_UNIFIED_CSS } from './work-editor-unified.js';
 import { NOTIFICATIONS_CSS } from './notifications.js';
+import { MOBILE_BORDERLESS_STREAMS_CSS } from './mobile-borderless-streams.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -56,5 +57,6 @@ export const GLOBAL_STUDY_CSS = [
   WORKS_SEARCH_CSS,
   WORK_EDITOR_UNIFIED_CSS,
   NOTIFICATIONS_CSS,
+  MOBILE_BORDERLESS_STREAMS_CSS,
   RATING_OVERRIDES_CSS,
 ].join('');

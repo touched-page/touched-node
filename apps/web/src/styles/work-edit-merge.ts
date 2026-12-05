@@ -3,7 +3,7 @@ export const WORK_EDIT_MERGE_CSS = `
   .pn-merge-region:empty,
   .pn-merge-region [hidden],
   .pn-merge-dialog [hidden] { display: none !important; }
-  .pn-merge-region { display: grid; gap: 0.5rem; margin-top: 1.05rem; }
+  .pn-merge-region { display: grid; gap: 0.5rem; margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid var(--tp-border); }
   .pn-merge-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
   .pn-merge-head [data-merge-search] { margin-inline-start: auto; }
   .pn-merge-suggestions:has([data-merge-suggestion]) {

@@ -110,9 +110,9 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
   .pn-edit-card-tab {
     position: relative; box-sizing: border-box;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.34rem;
-    height: 52px; padding: 0 0.72rem; border: none; border-radius: 0;
+    height: 52px; padding: 0 0.78rem; border: none; border-radius: 0;
     background: transparent; color: var(--tp-ink-secondary);
-    font-family: var(--tp-font-sans); font-size: 0.8rem; font-weight: 600;
+    font-family: var(--tp-font-sans); font-size: 0.95rem; font-weight: 600;
     line-height: 1; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.15s ease;
@@ -286,10 +286,10 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
       display: none;
     }
     .pn-edit-card-tab {
-      height: 46px; padding: 0 0.52rem; font-size: 0.8rem;
+      height: 46px; padding: 0 0.56rem; font-size: 0.95rem;
     }
     .pn-edit-card-tab::after {
-      left: 0.38rem; right: 0.38rem;
+      left: 0.36rem; right: 0.36rem;
     }
     .pn-create-checklist {
       flex-direction: row; flex-wrap: wrap; gap: 0.35rem 0.72rem;

@@ -159,19 +159,23 @@ export const DISCOVER_STEAM_CSS = `
     flex-shrink: 0;
   }
   .tp-feed-resonance-chip {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    height: 22px;
-    padding: 0 0.5rem;
+    justify-content: center;
+    height: var(--tp-ctrl-xs, 28px);
+    padding: 0 0.6rem;
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     font-weight: 650;
     line-height: 1;
     white-space: nowrap;
+    flex-shrink: 0;
     color: var(--tp-accent);
     background: var(--tp-accent-soft);
     border: 1px solid rgba(59, 130, 246, 0.24);
   }
+  .tp-rating-mob-meta { display: none; }
   html[data-theme="light"] .tp-feed-resonance-chip {
     color: #1D4ED8;
     border-color: rgba(37, 99, 235, 0.28);
