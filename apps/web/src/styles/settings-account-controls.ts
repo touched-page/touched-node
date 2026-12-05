@@ -402,9 +402,11 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     font-size: 0.86rem;
   }
   [data-settings-app-notif-section][hidden],
+  [data-settings-app-tray-row][hidden],
   [data-settings-local-fetch-section][hidden] {
     display: none !important;
   }
+  [data-settings-app-notif-row]:has(+ [data-settings-app-tray-row][hidden]) { border-bottom: none; }
   #local-fetch-bridge {
     scroll-margin-top: 84px;
   }

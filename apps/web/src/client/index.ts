@@ -23,6 +23,7 @@ import { renderExternalNodesFeedScript } from './external-nodes-feed.js';
 import { renderPwaInstallScript } from './pwa-install.js';
 import { renderPwaShareScript } from './pwa-share.js';
 import { renderAppNotificationsScript } from './app-notifications.js';
+import { renderAppDesktopTrayScript } from './app-desktop-tray.js';
 import { renderAuthNativeScript } from './auth-native.js';
 import { renderSettingsNavScript } from './settings-nav.js';
 import { renderSettingsInvitesScript } from './settings-invites.js';
@@ -236,6 +237,9 @@ export interface ClientScriptConfig {
       appNativeDisabledToast?: string;
       appNativeDeniedToast?: string;
       appNativeFailedToast?: string;
+      appTrayEnabledToast?: string;
+      appTrayDisabledToast?: string;
+      appTrayFailedToast?: string;
     };
     catalog?: {
       mediaAll: string;
@@ -385,7 +389,7 @@ ${clicks}
     document.addEventListener('submit', (e) => {
 ${stickerPicker.submit || ''}${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${sourcePopover.after}${stickerPicker.after}${nsfwClient.after}${coverLightbox.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAppNotificationsScript(config)}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${sourcePopover.after}${stickerPicker.after}${nsfwClient.after}${coverLightbox.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAppNotificationsScript(config)}${renderAppDesktopTrayScript(config)}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

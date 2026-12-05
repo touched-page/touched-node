@@ -291,7 +291,7 @@ export const NAV_CSS = `
     }
     .site-header {
       position: fixed; top: auto; bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
-      left: 0; right: 0; height: auto; padding: 0 0.75rem;
+      left: 0; right: 0; height: auto; padding: 0 calc(0.75rem + env(safe-area-inset-right, 0px)) 0 calc(0.75rem + env(safe-area-inset-left, 0px));
       background: transparent; border: none; z-index: 250; pointer-events: none;
       transition: opacity 140ms ease, transform 160ms ease; will-change: opacity, transform;
     }
@@ -360,7 +360,8 @@ export const NAV_CSS = `
       order: 3; margin-left: 0.45rem !important; min-width: 0; flex: 0 1 auto;
       max-width: min(calc(100% - 96px), calc(100vw - 118px)); overflow: hidden;
     }
-    body:has(#blog-markdown-editor) .site-header {
+    body:has(#blog-markdown-editor) .site-header,
+    body:has(.tp-share-shell) .site-header {
       display: none !important;
     }
     .brand-logo-icon {
@@ -441,9 +442,10 @@ export const NAV_CSS = `
       position: sticky !important;
       top: 0;
       z-index: 40;
+      margin-top: calc(-1 * env(safe-area-inset-top, 0px));
       margin-inline: -0.75rem !important;
       padding-inline: 0.75rem !important;
-      padding-top: 0.45rem !important;
+      padding-top: calc(0.45rem + env(safe-area-inset-top, 0px)) !important;
       background: color-mix(in srgb, var(--tp-bg) 94%, transparent);
       backdrop-filter: blur(20px) saturate(165%);
       -webkit-backdrop-filter: blur(20px) saturate(165%);
@@ -477,14 +479,9 @@ export const NAV_CSS = `
     .tp-poster-action-bar.tp-mobile-smart-sticky {
       padding-top: max(0.75rem, env(safe-area-inset-top, 0px)) !important;
       padding-bottom: 0.58rem !important;
-      margin-top: -0.85rem !important;
+      margin-top: calc(-0.85rem - env(safe-area-inset-top, 0px)) !important;
       margin-bottom: 0 !important;
       border-bottom: 1px solid var(--tp-border);
-    }
-  }
-  @media (display-mode: standalone) and (max-width: 768px) {
-    .tp-poster-action-bar.tp-mobile-smart-sticky {
-      margin-top: calc(-0.85rem - env(safe-area-inset-top, 0px)) !important;
     }
   }
   @media (prefers-reduced-motion: reduce) {

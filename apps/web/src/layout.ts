@@ -192,6 +192,11 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       if (window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') {
         window.TouchedNative.setStatusBarTheme(resolvedTheme);
       }
+      if (window.__TOUCHED_TAURI_BRIDGE__ && typeof window.__TOUCHED_TAURI_BRIDGE__.setNativeTheme === 'function') {
+        Promise.resolve(window.__TOUCHED_TAURI_BRIDGE__.setNativeTheme(resolvedTheme)).catch(function (err) {
+          console.warn('[touched.page] Tauri native theme init sync failed:', err);
+        });
+      }
       var cookieMatch = /(?:^|;\\s*)tp_theme=([^;]+)/.exec(document.cookie);
       if (!cookieMatch || cookieMatch[1] !== savedTheme) {
         document.cookie = 'tp_theme=' + savedTheme + '; path=/; max-age=31536000; SameSite=Lax';

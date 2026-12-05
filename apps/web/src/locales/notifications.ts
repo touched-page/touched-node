@@ -27,6 +27,11 @@ const notifZhCN = {
   'notif.appNativeDisabledToast': '已关闭系统通知',
   'notif.appNativeDeniedToast': '未获得系统通知权限，请在系统设置中允许通知',
   'notif.appNativeFailedToast': '切换系统通知失败，请稍后重试',
+  'notif.appTrayLabel': '关闭时最小化到托盘',
+  'notif.appTrayDesc': '关闭主窗口后留在系统托盘，可从托盘菜单随时恢复或退出。',
+  'notif.appTrayEnabledToast': '已开启关闭时最小化到托盘',
+  'notif.appTrayDisabledToast': '已关闭最小化到托盘',
+  'notif.appTrayFailedToast': '切换托盘设置失败，请稍后重试',
 } as const;
 
 export type NotificationMessageKey = keyof typeof notifZhCN;
@@ -63,6 +68,11 @@ export const NOTIFICATIONS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'e
     'notif.appNativeDisabledToast': '已關閉系統通知',
     'notif.appNativeDeniedToast': '未取得系統通知權限，請在系統設定中允許通知',
     'notif.appNativeFailedToast': '切換系統通知失敗，請稍後重試',
+    'notif.appTrayLabel': '關閉時最小化到系統列',
+    'notif.appTrayDesc': '關閉主視窗後留在系統列，可從系統列選單隨時恢復或結束。',
+    'notif.appTrayEnabledToast': '已開啟關閉時最小化到系統列',
+    'notif.appTrayDisabledToast': '已關閉最小化到系統列',
+    'notif.appTrayFailedToast': '切換系統列設定失敗，請稍後重試',
   },
   ja: {
     'notif.title': '通知',
@@ -93,6 +103,11 @@ export const NOTIFICATIONS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'e
     'notif.appNativeDisabledToast': 'システム通知をオフにしました',
     'notif.appNativeDeniedToast': '通知の許可がありません。システム設定で通知を許可してください',
     'notif.appNativeFailedToast': 'システム通知の設定に失敗しました',
+    'notif.appTrayLabel': '閉じたときにトレイへ最小化',
+    'notif.appTrayDesc': 'ウィンドウを閉じた後もシステムトレイに常駐します。トレイメニューからいつでも表示・終了できます。',
+    'notif.appTrayEnabledToast': 'トレイへの最小化をオンにしました',
+    'notif.appTrayDisabledToast': 'トレイへの最小化をオフにしました',
+    'notif.appTrayFailedToast': 'トレイ設定の更新に失敗しました',
   },
   ko: {
     'notif.title': '알림',
@@ -123,6 +138,11 @@ export const NOTIFICATIONS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'e
     'notif.appNativeDisabledToast': '시스템 알림을 껐습니다',
     'notif.appNativeDeniedToast': '시스템 알림 권한이 거부되었습니다. 기기 설정에서 알림을 허용해 주세요',
     'notif.appNativeFailedToast': '시스템 알림 설정을 변경하지 못했습니다',
+    'notif.appTrayLabel': '창 닫기 시 트레이로 최소화',
+    'notif.appTrayDesc': '창을 닫아도 시스템 트레이에 상주합니다. 트레이 메뉴에서 언제든 다시 열거나 종료할 수 있습니다.',
+    'notif.appTrayEnabledToast': '트레이로 최소화를 켰습니다',
+    'notif.appTrayDisabledToast': '트레이로 최소화를 껐습니다',
+    'notif.appTrayFailedToast': '트레이 설정을 변경하지 못했습니다',
   },
   en: {
     'notif.title': 'Notifications',
@@ -153,5 +173,10 @@ export const NOTIFICATIONS_MESSAGES: Record<'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'e
     'notif.appNativeDisabledToast': 'OS notifications turned off',
     'notif.appNativeDeniedToast': 'Notification permission denied. Allow notifications in system settings.',
     'notif.appNativeFailedToast': 'Could not update OS notification setting',
+    'notif.appTrayLabel': 'Minimize to tray on close',
+    'notif.appTrayDesc': 'Keep the app in the system tray when the window is closed. Restore or quit anytime from the tray menu.',
+    'notif.appTrayEnabledToast': 'Minimize to tray enabled',
+    'notif.appTrayDisabledToast': 'Minimize to tray turned off',
+    'notif.appTrayFailedToast': 'Could not update tray setting',
   },
 };

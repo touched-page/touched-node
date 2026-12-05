@@ -17,6 +17,8 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
         if (typeof document !== 'undefined') document.cookie = 'tp_theme=' + mode + '; path=/; max-age=31536000; SameSite=Lax';
       } catch (error) { console.warn('[touched.page] Fallback:', error); }
     };
+    let lastTauriThemeBridge = null;
+    let lastTauriThemeValue = '';
     const syncThemeUi = () => {
       const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
       const currentMode = document.documentElement.getAttribute('data-theme-mode') || currentTheme;
@@ -41,8 +43,19 @@ export function renderNavGlider(config: ClientScriptConfig): ClientScriptParts {
       const themeColorMeta = document.getElementById('tp-theme-color-meta');
       if (themeColorMeta) themeColorMeta.setAttribute('content', currentTheme === 'light' ? '#F4F5F8' : '#09090B');
       try {
+        const nextNativeTheme = currentTheme === 'light' ? 'light' : 'dark';
         if (typeof window !== 'undefined' && window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') {
-          window.TouchedNative.setStatusBarTheme(currentTheme === 'light' ? 'light' : 'dark');
+          window.TouchedNative.setStatusBarTheme(nextNativeTheme);
+        }
+        const tauriBridge = typeof window !== 'undefined' ? window.__TOUCHED_TAURI_BRIDGE__ : null;
+        if (tauriBridge && typeof tauriBridge.setNativeTheme === 'function') {
+          if (lastTauriThemeBridge !== tauriBridge || lastTauriThemeValue !== nextNativeTheme) {
+            lastTauriThemeBridge = tauriBridge;
+            lastTauriThemeValue = nextNativeTheme;
+            Promise.resolve(tauriBridge.setNativeTheme(nextNativeTheme)).catch((err) => {
+              console.warn('[touched.page] Tauri native theme sync failed:', err);
+            });
+          }
         }
         if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
           window.dispatchEvent(new CustomEvent('tp:theme-change', { detail: { theme: currentTheme } }));

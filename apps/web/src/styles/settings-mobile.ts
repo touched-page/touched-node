@@ -297,7 +297,8 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell #settings-profile .tp-settings-profile-footer,
     .tp-settings-shell [data-settings-personalization-row] > .tp-setting-label,
     .tp-settings-shell [data-byok-sync-row] > .tp-setting-label,
-    .tp-settings-shell [data-settings-app-notif-row] > .tp-setting-label {
+    .tp-settings-shell [data-settings-app-notif-row] > .tp-setting-label,
+    .tp-settings-shell [data-settings-app-tray-row] > .tp-setting-label {
       display: none !important;
     }
     .tp-settings-shell .tp-sec-bar {
@@ -357,6 +358,7 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell .tp-oauth-consent-bar [data-oauth-visibility-status],
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-personalization-status],
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-app-notif-status],
+    .tp-settings-shell .tp-oauth-consent-bar [data-settings-app-tray-status],
     .tp-settings-shell .tp-consent-check [data-blog-public-status],
     .tp-settings-shell .tp-consent-check [data-node-public-status] {
       display: none !important;
@@ -473,9 +475,9 @@ export const SETTINGS_MOBILE_CSS = `
   @media (max-width: 768px) {
     .tp-settings-shell[data-mobile-view="section"] .tp-settings-mob-subbar {
       top: 0;
-      margin-top: -0.85rem;
+      margin-top: calc(-0.85rem - env(safe-area-inset-top, 0px));
       margin-inline: -0.75rem;
-      padding: 0.45rem 0.75rem;
+      padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0.75rem 0.45rem;
       background: color-mix(in srgb, var(--tp-bg) 92%, transparent);
     }
   }

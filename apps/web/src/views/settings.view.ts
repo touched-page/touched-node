@@ -351,6 +351,19 @@ export function renderSettings(vm: SettingsViewModel): string {
             <p class="tp-oauth-privacy-footnote">${escapeHtml(t('notif.appNativeDesc'))}</p>
           </div>
         </div>
+        <div class="tp-setting-row tp-setting-row-last" data-settings-app-tray-row hidden>
+          <div class="tp-setting-label">${escapeHtml(t('notif.appTrayLabel'))}</div>
+          <div class="tp-setting-control">
+            <div class="tp-oauth-consent-bar">
+              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="true" data-settings-app-tray-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
+                <span class="tp-consent-switch" aria-hidden="true"></span>
+                <span>${escapeHtml(t('notif.appTrayLabel'))}</span>
+              </button>
+              <span class="tp-meta-status is-ok" data-settings-app-tray-status>${escapeHtml(t('notif.appNativeOn'))}</span>
+            </div>
+            <p class="tp-oauth-privacy-footnote">${escapeHtml(t('notif.appTrayDesc'))}</p>
+          </div>
+        </div>
       </section>`}
       <section class="tp-settings-group" id="local-fetch-bridge" data-settings-local-fetch-section hidden>
         <div class="tp-sec-bar">

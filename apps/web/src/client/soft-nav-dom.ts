@@ -196,6 +196,7 @@ export function renderSoftNavDomHelpersScript(): string {
         }
         if (typeof window.__tpSyncPwaInstallUi === 'function') window.__tpSyncPwaInstallUi();
         if (typeof window.__tpSyncAppNotifUi === 'function') window.__tpSyncAppNotifUi();
+        if (typeof window.__tpSyncAppTrayUi === 'function') window.__tpSyncAppTrayUi();
         if (typeof window.__tpSyncLocalFetchSettingsUi === 'function') window.__tpSyncLocalFetchSettingsUi();
         if (typeof window.__tpSyncSpaceWs === 'function') window.__tpSyncSpaceWs();
         if (typeof window.__tpCheckAccountDeletedToast === 'function') window.__tpCheckAccountDeletedToast();

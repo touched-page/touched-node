@@ -281,6 +281,11 @@ export const PWA_CSS = `
     gap: 0.55rem;
     padding-top: 0.35rem;
   }
+  @media (max-width: 768px) {
+    .page-container:has(.tp-share-shell) {
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
   @media (max-width: 560px) {
     .tp-share-shell {
       gap: 0.85rem;
