@@ -63,6 +63,8 @@ export function renderCatalogLinkRankingScript(): string {
       const candTitles = collectCandidateTitles(candidate);
       const candCat = normalizeWsMediaCat(candidate?.mediaType || candidate?.category || '');
       const candYear = Number(candidate?.releaseYear) > 0 ? String(candidate.releaseYear) : '';
+      const hintPublicId = String(candidate?.relatedWorkHint?.publicId || '').trim();
+      const hintWorkId = String(candidate?.relatedWorkHint?.workId || '').trim();
       const matched = [], other = [];
       (list || []).forEach((w, idx) => {
         const wTitles = [w.title, ...(Array.isArray(w.aliases) ? w.aliases : [])].filter(Boolean);
@@ -73,6 +75,8 @@ export function renderCatalogLinkRankingScript(): string {
             if (sc > titleScore) titleScore = sc;
           }
         }
+        const exactHintMatch = Boolean(w.id && ((hintPublicId && w.id === hintPublicId) || (hintWorkId && w.id === hintWorkId)));
+        if (exactHintMatch) titleScore = Math.max(titleScore, 140);
         const workCat = normalizeWsMediaCat(w.category || w.cat || '');
         const mediaMatch = Boolean(candCat && workCat && candCat === workCat);
         const yearMatch = Boolean(candYear && w.year && candYear === w.year);

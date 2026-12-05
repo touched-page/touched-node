@@ -1,4 +1,4 @@
-export const DEFAULT_FEEDBACK_URL = 'https://github.com/touched-page/touched-node/issues';
+export const DEFAULT_FEEDBACK_URL = 'https://github.com/touched-page/feedback/issues';
 export const DEFAULT_CONTACT_EMAIL = 'abuse@touched.page';
 
 export function resolveConfiguredFeedbackUrl(override?: string): string {

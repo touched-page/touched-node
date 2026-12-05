@@ -40,10 +40,11 @@ export function renderCatalogUrlExtractScript(): string {
           },
         };
       }
+      const { relatedSourceKeys: _rsk, relatedWorkHint: _rwh, _fromUrlExtract: _fue, ...cleanCandidate } = candidate;
       return {
         endpoint: '/works/catalog-materialize',
         payload: {
-          ...candidate,
+          ...cleanCandidate,
           coverUrl,
           ...(candidate.catalogSig ? { catalogSig: candidate.catalogSig } : {}),
         },

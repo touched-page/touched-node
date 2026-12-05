@@ -324,6 +324,9 @@ export function matchesCatalogSourceIdentity(namespace: string, externalId: stri
           : null;
       break;
     case 'ndl': key = /^\/books\/([A-Za-z0-9_-]+)(?:\/|$)/.exec(path)?.[1]; break;
+    case 'neodb':
+      key = /^\/((?:book|movie|game|album|podcast|tv\/season|tv|performance\/production|performance)\/[A-Za-z0-9_-]{8,64})\/?$/.exec(path)?.[1];
+      break;
     default:
       if (FLEXIBLE_IDENTITY_NAMESPACES.has(namespace)) {
         return matchesFlexibleCatalogIdentity(namespace, externalId, url);

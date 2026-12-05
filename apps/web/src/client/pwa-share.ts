@@ -243,6 +243,44 @@ export function renderPwaShareScript(): string {
             },
           };
         }
+        const neodb = rawUrl.match(/^https?:\\/\\/(?:www\\.)?neodb\\.social\\/((?:book|movie|game|album|podcast|tv\\/season|tv|performance\\/production|performance)\\/[A-Za-z0-9_-]{8,64})(?:[/?#]|$)/i);
+        if (neodb) {
+          const parts = neodb[1].split('/');
+          const uuid = parts.pop();
+          const prefix = parts.map((s) => s.toLowerCase()).join('/');
+          const extId = prefix + '/' + uuid;
+          return {
+            source: 'NeoDB',
+            run: async (sig) => {
+              const d = await fetchJsonWithTimeout('https://neodb.social/api/' + extId, { headers: { Accept: 'application/json' } }, 5000, sig);
+              if (!d || typeof d !== 'object') return null;
+              const loc = (document.documentElement.getAttribute('data-hl') || 'zh-CN').toLowerCase();
+              const wantLang = loc === 'zh-tw' ? 'zh-tw' : loc.startsWith('zh') ? 'zh-cn' : loc;
+              const locHit = Array.isArray(d.localized_title)
+                ? d.localized_title.find((e) => e && String(e.lang || '').toLowerCase().replace(/_/g, '-') === wantLang && String(e.text || '').trim())
+                : null;
+              const title = String(locHit?.text || d.display_title || d.title || '').trim();
+              const orig = String(d.orig_title || d.title || '').trim();
+              const rawCover = String(d.cover_image_url || '').trim();
+              const coverUrl = rawCover.startsWith('/') ? ('https://neodb.social' + rawCover) : rawCover;
+              const names = [];
+              for (const k of ['author', 'director', 'developer', 'artist', 'host', 'hosts']) {
+                const v = d[k];
+                if (Array.isArray(v)) v.forEach((n) => { if (typeof n === 'string' && n.trim() && !names.includes(n.trim())) names.push(n.trim()); });
+                else if (typeof v === 'string' && v.trim() && !names.includes(v.trim())) names.push(v.trim());
+                if (names.length >= 3) break;
+              }
+              const cat = String(d.category || prefix).toLowerCase();
+              const mediaType = cat === 'book' ? 'book' : cat === 'game' ? 'game' : (cat === 'music' || cat === 'album' || cat === 'podcast') ? 'music' : 'movie';
+              const subtype = cat === 'movie' ? 'movie' : cat.startsWith('tv') ? 'tv' : (cat === 'music' || cat === 'album') ? 'album' : cat === 'podcast' ? 'podcast' : '';
+              return {
+                source: 'NeoDB', title, originalTitle: orig && orig.toLowerCase() !== title.toLowerCase() ? orig : '',
+                coverUrl, releaseYear: parseYear(d.year || d.pub_year || d.release_date || d.opening_date),
+                creatorText: names.slice(0, 3).join(', '), mediaType, subtype, isNsfw: Boolean(d.nsfw || d.is_nsfw),
+              };
+            },
+          };
+        }
         return null;
       };
 

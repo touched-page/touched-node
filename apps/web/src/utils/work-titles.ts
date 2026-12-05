@@ -83,7 +83,7 @@ const KNOWN_SOURCE_KEY_NAMESPACES: ReadonlySet<string> = new Set([
   'worldcat', 'bnf', 'bibliotek_dk', 'bookwyrm', 'royalroad',
   '2dfan', 'bgg', 'boardgamegeek', 'mobygames',
   'thetvdb', 'tvdb', 'bandcamp', 'youtubemusic', 'ytmusic', 'xiaoyuzhou',
-  'applepodcasts', 'apple_podcasts', 'podcasts',
+  'applepodcasts', 'apple_podcasts', 'podcasts', 'neodb',
   'web', 'url', 'http', 'https', 'urn', 'isbn', 'issn', 'doi', 'asin', 'qid', 'wikidata',
 ]);
 

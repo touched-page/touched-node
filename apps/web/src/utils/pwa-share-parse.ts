@@ -1,4 +1,4 @@
-import { extractFromHtmlAndUrl } from '../site-rules/index.js';
+import { extractFromHtmlAndUrl, STARTER_RULE_PACK } from '../site-rules/index.js';
 import type { DemoWork } from '../data/types.js';
 import { truncateCodePoints, URL_MAX, WORK_TITLE_MAX } from './limits.js';
 
@@ -132,7 +132,7 @@ export async function inferMediaTypeFromUrlOnly(url: string): Promise<string> {
       if (/^\/manga\/\d+/i.test(parsed.pathname)) return 'book';
       if (/^\/anime\/\d+/i.test(parsed.pathname)) return 'anime';
     }
-    const ext = await extractFromHtmlAndUrl({ url, html: '' });
+    const ext = await extractFromHtmlAndUrl({ url, html: '', declarativeRules: STARTER_RULE_PACK.rules });
     if (ext.extractedSubtype === 'anime') return 'anime';
     if (ext.extractedCategory === 'book') return 'book';
     if (ext.extractedCategory === 'audio') return 'music';

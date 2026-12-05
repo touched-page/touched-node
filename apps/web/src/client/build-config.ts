@@ -86,6 +86,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         naverseries: t('source.naverseries'), novelpia: t('source.novelpia'), bookwalker: t('source.bookwalker'),
         ranobedb: t('source.ranobedb'), openlibrary: t('source.openlibrary'), syosetsu: t('source.syosetsu'),
         gog: t('source.gog'), anilist: t('source.anilist'), applepodcasts: t('source.applepodcasts'),
+        neodb: t('source.neodb'),
       },
       wave2: {
         addToLibBtn: t('wave2.addToLibBtn'),

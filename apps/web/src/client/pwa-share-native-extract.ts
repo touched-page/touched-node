@@ -50,6 +50,7 @@ const EXTRA_PLATFORM_LABELS: Record<string, string> = {
   fanza: 'FANZA',
   getchu: 'Getchu',
   anilist: 'AniList',
+  neodb: 'NeoDB',
 };
 
 const HOST_NAMESPACE_MAP: Array<[RegExp, string]> = [
@@ -66,6 +67,7 @@ const HOST_NAMESPACE_MAP: Array<[RegExp, string]> = [
   [/(?:^|\.)(?:dmm\.co\.jp|fanza\.co\.jp)$/i, 'fanza'],
   [/(?:^|\.)getchu\.com$/i, 'getchu'],
   [/(?:^|\.)anilist\.co$/i, 'anilist'],
+  [/(?:^|\.)neodb\.social$/i, 'neodb'],
 ];
 
 const SITE_TITLE_SUFFIX_RE =

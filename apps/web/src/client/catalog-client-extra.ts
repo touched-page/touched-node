@@ -197,7 +197,11 @@ export function renderCatalogClientExtraProvidersScript(): string {
 
     const isDirectCorsExtractableUrl = (rawUrl) => {
       const s = String(rawUrl || '').trim();
-      return Boolean(parseBangumiSubjectIdFromUrl(s) || /^https?:\\/\\/(?:www\\.)?anilist\\.co\\/(anime|manga)\\/(\\d+)/i.test(s));
+      return Boolean(
+        parseBangumiSubjectIdFromUrl(s) ||
+        parseNeodbExternalIdFromUrl(s) ||
+        /^https?:\\/\\/(?:www\\.)?anilist\\.co\\/(anime|manga)\\/(\\d+)/i.test(s),
+      );
     };
 
     const extractBangumiInfoboxCreatorClient = (infobox) => {
@@ -212,6 +216,9 @@ export function renderCatalogClientExtraProvidersScript(): string {
     };
 
     const clientExtractDirectCorsUrl = async (rawUrl, locale, outerSignal, byok) => {
+      if (parseNeodbExternalIdFromUrl(rawUrl)) {
+        return clientExtractNeodbUrl(rawUrl, locale, outerSignal);
+      }
       const bgmId = parseBangumiSubjectIdFromUrl(rawUrl);
       if (bgmId) {
         const headers = { accept: 'application/json' };

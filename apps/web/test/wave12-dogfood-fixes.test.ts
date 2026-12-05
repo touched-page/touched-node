@@ -48,6 +48,7 @@ describe('Wave 12 Dogfood Fixes — Parallel Per-Provider Fallback, Progressive 
         if (target.hostname === 'www.googleapis.com') return Response.json({ totalItems: 0 });
         if (target.hostname === 'graphql.anilist.co') return Response.json({ data: { Page: { media: [] } } });
         if (target.hostname === 'itunes.apple.com') return Response.json({ results: [] });
+        if (target.hostname === 'neodb.social') return Response.json({ data: [] });
 
         if (target.hostname === 'edge.example') {
           if (target.pathname === '/v1/steam/search') {

@@ -77,10 +77,9 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
           });
         case 'www.googleapis.com':
           return Response.json({ totalItems: 0 });
-        case 'graphql.anilist.co':
-          return Response.json({ data: { Page: { media: [] } } });
-        default:
-          return Response.json({ results: [] });
+        case 'graphql.anilist.co': return Response.json({ data: { Page: { media: [] } } });
+        case 'neodb.social': return Response.json({ data: [] });
+        default: return Response.json({ results: [] });
       }
     }) as unknown as typeof win.fetch;
     win.document.write(html);
@@ -149,6 +148,7 @@ it('routes Steam, keyless providers, and timed-out browser providers to the Work
       }
       if (target.hostname === 'www.googleapis.com') return Response.json({ totalItems: 0 });
       if (target.hostname === 'graphql.anilist.co') return Response.json({ data: { Page: { media: [] } } });
+      if (target.hostname === 'neodb.social') return Response.json({ data: [] });
       return Response.json({ results: [] });
     }) as unknown as typeof offWin.fetch;
     offWin.document.write(offHtml);
@@ -181,12 +181,8 @@ it('supports smart URL-paste extraction on /works/search for verified, personal/
       const target = new URL(url, 'https://touched.page');
       if (target.pathname === '/works/search') return Response.json({ works: [] });
       if (target.pathname === '/works/catalog-overlay') return Response.json({ overlay: {} });
-      if (target.pathname === '/works/catalog-materialize') {
-        return Response.json({ ok: true, publicId: 'qidian12', canonicalPath: '/works/qidian12' });
-      }
-      if (target.pathname === '/works/create') {
-        return Response.json({ ok: true, work: { id: 'indie42x' }, redirectUrl: '/@lin?tab=library&work=indie42x' });
-      }
+      if (target.pathname === '/works/catalog-materialize') return Response.json({ ok: true, publicId: 'qidian12', canonicalPath: '/works/qidian12' });
+      if (target.pathname === '/works/create') return Response.json({ ok: true, work: { id: 'indie42x' }, redirectUrl: '/@lin?tab=library&work=indie42x' });
       if (target.hostname === 'edge.example' && target.pathname === '/v1/extract') {
         const body = JSON.parse(String(init?.body || '{}'));
         if (body.url === 'https://book.qidian.com/info/1036370336/') {
@@ -482,6 +478,7 @@ it('serves /works/catalog-token only to signed-in users, refreshes once on 401 w
       if (target.hostname === 'api.bgm.tv') return Response.json({ data: [] });
       if (target.hostname === 'www.googleapis.com') return Response.json({ totalItems: 0 });
       if (target.hostname === 'graphql.anilist.co') return Response.json({ data: { Page: { media: [] } } });
+      if (target.hostname === 'neodb.social') return Response.json({ data: [] });
       return Response.json({ results: [] });
     }) as unknown as typeof sfWin.fetch;
     sfWin.document.write(staleHtml);

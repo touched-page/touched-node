@@ -160,6 +160,9 @@ export const VERIFIED_IMAGE_HOSTS: readonly string[] = Object.freeze([
   '*.2dfan.org',
   'erogamescape.dyndns.org',
   'erogamescape.org',
+  // NeoDB
+  'neodb.social',
+  '*.neodb.social',
 ]);
 
 function isIpOrLocalHostname(host: string): boolean {

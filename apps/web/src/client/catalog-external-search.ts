@@ -1,5 +1,5 @@
 export function renderCatalogExternalSearchScript(): string {
-  return `    const TP_CATALOG_FALLBACK_POOL = new Set(['bangumi', 'vndb', 'itunes', 'googlebooks']);
+  return `    const TP_CATALOG_FALLBACK_POOL = new Set(['bangumi', 'vndb', 'itunes', 'googlebooks', 'neodb']);
 
     const fetchExternalCatalog = async (opts) => {
       const { query, media, edgeUrl, authEl, abortCtrl, sectionEl, loadingEl, resultsEl, statusEl, noteEl, chipsEl, triggerBtn, localResultsEl, variant, isCurrent } = opts;

@@ -221,6 +221,9 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         e.preventDefault();
         const root = wsClearBtn.closest('[data-works-search-page]');
         if (!root) return;
+        abortQuietly(tpWsExternalAbort, 'External search');
+        tpWsExternalAbort = null;
+        setCatalogTriggerLoading(root.querySelector('[data-ws-external-btn]'), false);
         const input = root.querySelector('[data-ws-search-input]');
         if (input) input.value = '';
         wsClearBtn.hidden = true;

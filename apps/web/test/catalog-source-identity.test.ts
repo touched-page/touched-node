@@ -17,6 +17,11 @@ it.each([
   ['tmdb', 'movie/550', 'https://www.themoviedb.org/movie/550'],
   ['imdb', 'tt0133093', 'https://www.imdb.com/title/tt0133093/'],
   ['igdb', 'the-witcher-3-wild-hunt', 'https://www.igdb.com/games/the-witcher-3-wild-hunt'],
+  ['neodb', 'book/7OGqnJkxiQZImAxD9aAgMr', 'https://neodb.social/book/7OGqnJkxiQZImAxD9aAgMr'],
+  ['neodb', 'tv/season/1mXAyR60koQYq5kCM31SjN', 'https://neodb.social/tv/season/1mXAyR60koQYq5kCM31SjN'],
+  ['neodb', 'game/5pvs201VxbkldH4LOEtDVt', 'https://neodb.social/game/5pvs201VxbkldH4LOEtDVt'],
+  ['neodb', 'album/1kuiN0moh7A5noue6TJjoM', 'https://neodb.social/album/1kuiN0moh7A5noue6TJjoM'],
+  ['neodb', 'podcast/6b4pji77bWy6GXSNlRySag', 'https://neodb.social/podcast/6b4pji77bWy6GXSNlRySag'],
 ])('accepts the exact %s catalog identity', (namespace, id, url) => {
   expect(matchesCatalogSourceIdentity(namespace, id, url)).toBe(true);
   expect(matchesCatalogSourceIdentity(namespace, `${id}-other`, url)).toBe(false);

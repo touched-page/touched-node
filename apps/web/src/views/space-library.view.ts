@@ -37,7 +37,7 @@ const SOURCE_LOCALE_KEY_MAP = {
   weread: 'source.weread', rym: 'source.rym', musicbrainz: 'source.musicbrainz',
   naverseries: 'source.naverseries', novelpia: 'source.novelpia', bookwalker: 'source.bookwalker',
   ranobedb: 'source.ranobedb', openlibrary: 'source.openlibrary', syosetsu: 'source.syosetsu',
-  gog: 'source.gog', anilist: 'source.anilist', applepodcasts: 'source.applepodcasts',
+  gog: 'source.gog', anilist: 'source.anilist', applepodcasts: 'source.applepodcasts', neodb: 'source.neodb',
 } as const;
 
 export function getSourcePlatformName(ns: string, rawUrl?: string): string | undefined {

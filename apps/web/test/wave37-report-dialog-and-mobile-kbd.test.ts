@@ -123,11 +123,12 @@ describe('Wave 37 — Report Dialog Context-Awareness, Public Feedback Links, Re
     }
   });
 
-  it('adds public GitHub Issues + mailto links in Footer, /settings, and /guidelines without touching top header or avatar dropdown', async () => {
+  it('adds public GitHub Issues + mailto links in Footer, /settings (#settings-account only), and /guidelines without duplicating in Mobile Overview About card or top header', async () => {
+    expect(DEFAULT_FEEDBACK_URL).toBe('https://github.com/touched-page/feedback/issues');
     expect(resolveConfiguredFeedbackUrl('')).toBe(DEFAULT_FEEDBACK_URL);
     expect(resolveConfiguredFeedbackUrl('javascript:alert(1)')).toBe(DEFAULT_FEEDBACK_URL);
-    expect(resolveConfiguredFeedbackUrl('https://github.com/touched-page/touched-node/issues/new')).toBe(
-      'https://github.com/touched-page/touched-node/issues/new',
+    expect(resolveConfiguredFeedbackUrl('https://github.com/touched-page/feedback/issues/new')).toBe(
+      'https://github.com/touched-page/feedback/issues/new',
     );
 
     const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false });
@@ -152,7 +153,7 @@ describe('Wave 37 — Report Dialog Context-Awareness, Public Feedback Links, Re
         // Never add feedback links to top header or avatar dropdown
         const header = homeWin.document.querySelector('header.site-header');
         expect(header?.querySelector('[data-footer-feedback-link], [data-settings-feedback-issues]')).toBeNull();
-        expect(header?.innerHTML).not.toContain('touched-node/issues');
+        expect(header?.innerHTML).not.toContain('feedback/issues');
       } finally {
         await homeWin.happyDOM.close();
       }
@@ -169,8 +170,27 @@ describe('Wave 37 — Report Dialog Context-Awareness, Public Feedback Links, Re
       }
     }
 
-    // /settings exposes GitHub Issues + mailto in both Desktop #settings-account and Mobile Overview About card
-    vi.stubEnv('TOUCHED_FEEDBACK_URL', 'https://github.com/touched-page/touched-node/issues?q=is%3Aopen');
+    // /settings exposes GitHub Issues + mailto exclusively inside #settings-account (zero duplicate rows in Mobile Overview About card)
+    const defaultSettingsHtml = await (await app.request('/settings?hl=zh-CN')).text();
+    const defWin = new Window({ url: 'https://touched.page/settings?hl=zh-CN' });
+    try {
+      defWin.document.write(defaultSettingsHtml);
+      const desktopIssues = defWin.document.querySelector('#settings-account [data-settings-feedback-issues]');
+      const desktopEmail = defWin.document.querySelector('#settings-account [data-settings-feedback-email]');
+      expect(desktopIssues?.getAttribute('href')).toBe('https://github.com/touched-page/feedback/issues');
+      expect(desktopEmail?.getAttribute('href')).toBe('mailto:abuse@touched.page');
+      const mobAbout = defWin.document.querySelector('[data-settings-mob-about]');
+      expect(mobAbout).not.toBeNull();
+      expect(mobAbout?.querySelector('[data-settings-mob-docs]')?.getAttribute('href')).toBe('/docs');
+      expect(mobAbout?.querySelector('[data-settings-mob-guidelines]')?.getAttribute('href')).toBe('/guidelines');
+      expect(mobAbout?.querySelectorAll('a.tp-settings-mob-about-row')).toHaveLength(2);
+      expect(mobAbout?.querySelector('[data-settings-mob-feedback-issues]')).toBeNull();
+      expect(mobAbout?.querySelector('[data-settings-mob-feedback-email]')).toBeNull();
+    } finally {
+      await defWin.happyDOM.close();
+    }
+
+    vi.stubEnv('TOUCHED_FEEDBACK_URL', 'https://github.com/touched-page/feedback/issues?q=is%3Aopen');
     vi.stubEnv('TOUCHED_CONTACT_EMAIL', 'support@touched.page');
     const settingsHtml = await (await app.request('/settings?hl=zh-CN')).text();
     const sWin = new Window({ url: 'https://touched.page/settings?hl=zh-CN' });
@@ -178,12 +198,10 @@ describe('Wave 37 — Report Dialog Context-Awareness, Public Feedback Links, Re
       sWin.document.write(settingsHtml);
       const desktopIssues = sWin.document.querySelector('#settings-account [data-settings-feedback-issues]');
       const desktopEmail = sWin.document.querySelector('#settings-account [data-settings-feedback-email]');
-      const mobIssues = sWin.document.querySelector('[data-settings-mob-about] [data-settings-mob-feedback-issues]');
-      const mobEmail = sWin.document.querySelector('[data-settings-mob-about] [data-settings-mob-feedback-email]');
-      expect(desktopIssues?.getAttribute('href')).toBe('https://github.com/touched-page/touched-node/issues?q=is%3Aopen');
+      expect(desktopIssues?.getAttribute('href')).toBe('https://github.com/touched-page/feedback/issues?q=is%3Aopen');
       expect(desktopEmail?.getAttribute('href')).toBe('mailto:support@touched.page');
-      expect(mobIssues?.getAttribute('href')).toBe('https://github.com/touched-page/touched-node/issues?q=is%3Aopen');
-      expect(mobEmail?.getAttribute('href')).toBe('mailto:support@touched.page');
+      expect(sWin.document.querySelector('[data-settings-mob-about] [data-settings-mob-feedback-issues]')).toBeNull();
+      expect(sWin.document.querySelector('[data-settings-mob-about] [data-settings-mob-feedback-email]')).toBeNull();
       // Still strictly 4 top-level settings directory links
       expect(sWin.document.querySelectorAll('[data-settings-nav-link]')).toHaveLength(4);
     } finally {

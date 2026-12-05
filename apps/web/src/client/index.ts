@@ -101,7 +101,7 @@ export interface ClientScriptConfig {
       'letterboxd' | 'mal' | 'howlongtobeat' | 'taptap' | 'igdb' |
       'qidian' | 'tmdb' | 'bilibili' | 'weread' | 'rym' | 'musicbrainz' |
       'naverseries' | 'novelpia' | 'bookwalker' | 'ranobedb' | 'openlibrary' |
-      'syosetsu' | 'gog' | 'anilist' | 'applepodcasts', string
+      'syosetsu' | 'gog' | 'anilist' | 'applepodcasts' | 'neodb', string
     >;
     wave2: {
       addToLibBtn: string;

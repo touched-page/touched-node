@@ -1,5 +1,6 @@
 import { VERIFIED_SOURCE_REGISTRY } from '../utils/verified-sources.js';
 import { renderCatalogClientExtraProvidersScript } from './catalog-client-extra.js';
+import { renderCatalogClientNeodbScript } from './catalog-client-neodb.js';
 import { renderCatalogMergeScript } from './catalog-merge.js';
 
 const COMPACT_SOURCE_META: Record<string, { name: string; badge: unknown }> = {};
@@ -321,7 +322,7 @@ export function renderCatalogClientProvidersScript(): string {
       return out;
     };
 
-${renderCatalogClientExtraProvidersScript()}
+${renderCatalogClientNeodbScript()}${renderCatalogClientExtraProvidersScript()}
     const planClientCatalogProviders = (media, byok, query) => {
       const m = media || 'all';
       const q = String(query || '');
@@ -340,12 +341,12 @@ ${renderCatalogClientExtraProvidersScript()}
       const byokList = [];
       if ((m === 'all' || m === 'film') && hasTmdb) byokList.push('tmdb');
       if ((m === 'all' || m === 'film') && hasOmdb) byokList.push('omdb');
-      if (m === 'game') return { directFree: ['bangumi', 'vndb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: includeEgs ? ['erogamescape', 'gog'] : ['gog'] };
-      if (m === 'film') return { directFree: ['bangumi', 'anilist'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'], keylessEdgeProviders: ['douban', 'imdb'] };
-      if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['douban', ...cjkBookProviders, 'ranobedb', 'openlibrary'] };
-      if (m === 'audio') return { directFree: ['itunes', 'applepodcasts', 'bangumi'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['douban', 'musicbrainz'] };
+      if (m === 'game') return { directFree: ['bangumi', 'vndb', 'neodb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: includeEgs ? ['erogamescape', 'gog'] : ['gog'] };
+      if (m === 'film') return { directFree: ['bangumi', 'anilist', 'neodb'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'], keylessEdgeProviders: ['douban', 'imdb'] };
+      if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist', 'neodb'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['douban', ...cjkBookProviders, 'ranobedb', 'openlibrary'] };
+      if (m === 'audio') return { directFree: ['itunes', 'applepodcasts', 'bangumi', 'neodb'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['douban', 'musicbrainz'] };
       return {
-        directFree: ['bangumi', 'vndb', 'itunes', 'applepodcasts', 'googlebooks', 'anilist'],
+        directFree: ['bangumi', 'vndb', 'itunes', 'applepodcasts', 'googlebooks', 'anilist', 'neodb'],
         directByok: byokList,
         edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'],
         keylessEdgeProviders: ['douban', ...cjkBookProviders, 'ranobedb', 'openlibrary', 'imdb', ...(includeEgs ? ['erogamescape'] : []), 'gog', 'musicbrainz'],
@@ -355,6 +356,7 @@ ${renderCatalogClientExtraProvidersScript()}
     const runSingleClientProvider = (providerId, query, media, locale, outerSignal, byok) => {
       if (providerId === 'bangumi') return clientSearchBangumi(query, media, locale, outerSignal, byok?.bangumiToken || '');
       if (providerId === 'vndb') return clientSearchVndb(query, media, locale, outerSignal);
+      if (providerId === 'neodb') return clientSearchNeodb(query, media, locale, outerSignal);
       if (providerId === 'itunes') return clientSearchItunes(query, media, locale, outerSignal);
       if (providerId === 'applepodcasts') return clientSearchApplePodcasts(query, media, locale, outerSignal);
       if (providerId === 'anilist') return clientSearchAnilist(query, media, locale, outerSignal);
@@ -367,11 +369,17 @@ ${renderCatalogClientExtraProvidersScript()}
 ${renderCatalogMergeScript()}
     const fetchCatalogOverlayClient = async (candidates, outerSignal) => {
       const keys = [], seen = new Set();
+      const pushKey = (rawKey) => {
+        const k = String(rawKey || '').trim();
+        if (k && !seen.has(k) && keys.length < 60) { seen.add(k); keys.push(k); }
+      };
       for (const c of candidates || []) {
         if (!c || !c.namespace || !c.externalId || c.existingWorkId || c.existingPublicId) continue;
-        const key = String(c.namespace).trim().toLowerCase() + ':' + String(c.externalId).trim();
-        if (!seen.has(key)) { seen.add(key); keys.push(key); }
-        if (keys.length >= 60) break;
+        pushKey(String(c.namespace).trim().toLowerCase() + ':' + String(c.externalId).trim());
+      }
+      for (const c of candidates || []) {
+        if (!c || c.existingWorkId || c.existingPublicId || !Array.isArray(c.relatedSourceKeys)) continue;
+        for (const rk of c.relatedSourceKeys) pushKey(rk);
       }
       if (!keys.length) return;
       try {
@@ -387,15 +395,31 @@ ${renderCatalogMergeScript()}
         if (!overlay) return;
         for (const c of candidates) {
           const hit = overlay[String(c.namespace || '').trim().toLowerCase() + ':' + String(c.externalId || '').trim()];
-          if (!hit) continue;
-          c.existingWorkId = hit.existingWorkId; c.existingPublicId = hit.existingPublicId;
-          c.inLibrary = Boolean(hit.inLibrary);
-          if (hit.personalTitle) c.title = hit.personalTitle;
-          if (hit.personalCoverUrl) {
-            c.coverUrl = hit.personalCoverUrl;
-            c.coverFallbackUrl = '';
+          if (hit) {
+            c.existingWorkId = hit.existingWorkId; c.existingPublicId = hit.existingPublicId;
+            c.inLibrary = Boolean(hit.inLibrary);
+            if (hit.personalTitle) c.title = hit.personalTitle;
+            if (hit.personalCoverUrl) {
+              c.coverUrl = hit.personalCoverUrl;
+              c.coverFallbackUrl = '';
+            }
+            if (hit.isNsfw) markCatalogCandidateNsfw(c);
+            continue;
           }
-          if (hit.isNsfw) markCatalogCandidateNsfw(c);
+          if (Array.isArray(c.relatedSourceKeys)) {
+            for (const rk of c.relatedSourceKeys) {
+              const relHit = overlay[rk];
+              if (relHit) {
+                c.relatedWorkHint = {
+                  publicId: relHit.existingPublicId || relHit.existingWorkId,
+                  workId: relHit.existingWorkId,
+                  inLibrary: Boolean(relHit.inLibrary),
+                  matchedKey: rk,
+                };
+                break;
+              }
+            }
+          }
         }
       } catch (error) {
         if (!error || error.name !== 'AbortError') console.warn('[touched.page] Catalog overlay request skipped:', error);

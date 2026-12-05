@@ -207,6 +207,7 @@ export function renderShareCapturePage(vm: ShareCaptureViewModel): string {
       gog: t('source.gog'),
       anilist: t('source.anilist'),
       applepodcasts: t('source.applepodcasts'),
+      neodb: t('source.neodb'),
     };
     const previewNsfwVeil = buildNsfwCoverPresentation(true, {
       compact: true,
