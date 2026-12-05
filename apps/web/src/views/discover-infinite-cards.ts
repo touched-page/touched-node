@@ -28,6 +28,11 @@ import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { renderArticleCard } from './cards.view.js';
 import { renderWorkCoverBox, resolveWorkCoverUrl } from './work-cover.js';
 import {
+  buildReviewReportLabel,
+  canRenderPlatformReportTriggers,
+  REPORT_FLAG_SVG,
+} from './report-trigger.js';
+import {
   formatFeedDayLabel,
   renderFeedDaySeparator,
   renderSteamReviewCard,
@@ -42,9 +47,6 @@ const EYE_OFF_SVG =
 const USER_MUTE_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>';
 
-const REPORT_FLAG_SVG =
-  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
-
 const REASON_SPARK_SVG =
   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>';
 
@@ -54,7 +56,7 @@ export function renderCardMuteMenuHtml(opts: {
   workTitle?: string;
   authorHandle: string;
   authorName: string;
-  reportTargetType?: 'work' | 'review' | 'article' | 'user';
+  reportTargetType?: 'work' | 'review' | 'article' | 'user' | 'comment';
   reportTargetId?: string;
   reportLabel?: string;
 }): string {
@@ -63,7 +65,7 @@ export function renderCardMuteMenuHtml(opts: {
   const isNonSelf = Boolean(authorHandle && authorHandle.toLowerCase() !== viewerHandle.toLowerCase());
   const canMuteWork = Boolean(workId && workTitle);
   const canMuteUser = isNonSelf;
-  const canReport = Boolean(isNonSelf && reportTargetType && reportTargetId);
+  const canReport = Boolean(isNonSelf && reportTargetType && reportTargetId && canRenderPlatformReportTriggers());
   if (!canMuteWork && !canMuteUser && !canReport) return '';
 
   const cleanTitle = workTitle ? cleanWorkTitle(workTitle) : '';
@@ -85,7 +87,8 @@ export function renderCardMuteMenuHtml(opts: {
       items.push('<div class="tp-mute-menu-sep" role="separator"></div>');
     }
     const targetLabel = (reportLabel || (cleanTitle ? formatWorkTitleRef(cleanTitle) : cleanAuthor)).trim();
-    const workIdAttr = workId ? ` data-report-work-id="${escapeHtml(workId)}"` : '';
+    const includeWorkId = (reportTargetType === 'work' || reportTargetType === 'review') && workId;
+    const workIdAttr = includeWorkId ? ` data-report-work-id="${escapeHtml(workId!)}"` : '';
     items.push(
       `<button type="button" class="tp-mute-menu-item tp-report-menu-item" role="menuitem" data-report-trigger data-report-target-type="${escapeHtml(reportTargetType!)}" data-report-target-id="${escapeHtml(reportTargetId!)}"${workIdAttr} data-report-label="${escapeHtml(targetLabel)}">${REPORT_FLAG_SVG}<span>${escapeHtml(t('guardrails.reportAction'))}</span></button>`,
     );
@@ -205,9 +208,9 @@ export function renderBatchRatingsCard(
     workTitle: first.title,
     authorHandle: entry.userHandle,
     authorName: authorFullName,
-    reportTargetType: 'work',
-    reportTargetId: first.workId,
-    reportLabel: formatWorkTitleRef(first.title),
+    reportTargetType: 'user',
+    reportTargetId: entry.userHandle,
+    reportLabel: `@${entry.userHandle}`,
   });
 
   const postersHtml = serializedItems
@@ -282,7 +285,10 @@ export function renderDiscoverFeedItemsHtml(opts: {
             authorName: localizedPersonName(item.review.userName, item.review.userHandle),
             reportTargetType: 'review',
             reportTargetId: item.review.id,
-            reportLabel: formatWorkTitleRef(cleanWorkTitle(localizedWorkTitle(works[item.review.workId]) || item.review.workTitle)),
+            reportLabel: buildReviewReportLabel(
+              item.review.userHandle,
+              cleanWorkTitle(localizedWorkTitle(works[item.review.workId]) || item.review.workTitle),
+            ),
           }),
         }),
       );
@@ -318,7 +324,7 @@ export function renderDiscoverFeedItemsHtml(opts: {
             authorName: localizedPersonName(item.article.userName, item.article.userHandle),
             reportTargetType: 'article',
             reportTargetId: item.article.id,
-            reportLabel: (item.article.title || '').trim() || cleanPersonName(localizedPersonName(item.article.userName, item.article.userHandle)),
+            reportLabel: (item.article.title || '').trim() ? formatWorkTitleRef((item.article.title || '').trim()) : `@${item.article.userHandle}`,
           }),
         }),
       );

@@ -11,12 +11,8 @@ import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticl
 import { COMMENT_BODY_MAX, splitReviewQuoteAndBody, weightedTextLength } from '../utils/limits.js';
 import { renderArticleCardFooter, renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
-import {
-  isDeletedCommentAuthor,
-  renderCommentAuthorInfo,
-  resolveCommentReplyTargetName,
-  type CommentDisplayItem,
-} from './comment-author.js';
+import { isDeletedCommentAuthor, renderCommentAuthorInfo, resolveCommentReplyTargetName, type CommentDisplayItem } from './comment-author.js';
+import { buildCommentReportLabel, buildReviewReportLabel, renderReportTriggerButton } from './report-trigger.js';
 import { renderReviewerOverlapHtml, renderReviewerSubscribeHtml, type ReviewerCardSocialOptions } from '../utils/work-discovery.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
 import { normalizeDedupTitle } from '../utils/direct-node-dedup.js';
@@ -94,6 +90,10 @@ export function renderInlineComments(
     if (c.isGuest || isDeletedCommentAuthor(c) || !c.authorHandle) return false;
     return c.authorHandle.toLowerCase() === viewerLower;
   };
+  const commentReportBtn = (c: CommentItem, authorInfo: ReturnType<typeof renderCommentAuthorInfo>) =>
+    effectiveViewer && (!c.authorHandle || c.authorHandle.toLowerCase() !== effectiveViewer.toLowerCase())
+      ? renderReportTriggerButton({ targetType: 'comment', targetId: c.id, label: buildCommentReportLabel(authorInfo.replyHandle, authorInfo.cleanAuthor), className: 'comment-action-btn comment-report-btn', iconSize: 13 })
+      : '';
   const renderCommentBody = (c: CommentItem, rootId?: string) => {
     const parent = c.pid ? byId.get(c.pid) : undefined;
     const replyTargetName = c.replyTo || (parent ? resolveCommentReplyTargetName(parent) : undefined);
@@ -149,7 +149,7 @@ export function renderInlineComments(
               <div class="comment-meta tp-comment-actions-row">
                 <button type="button" class="comment-action-btn comment-like-btn" data-like-comment="${escapeHtml(c.id)}" aria-label="Like"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg><span data-like-count>${Number(c.like) > 0 ? Number(c.like) : ''}</span></button>
                 ${isViewerIneligible ? '' : `<button type="button" class="comment-action-btn comment-reply-trigger" data-reply-to="${escapeHtml(authorInfo.replyTarget)}" data-reply-handle="${escapeHtml(authorInfo.replyHandle)}" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId || c.id)}" title="${escapeHtml(replyActionLabel)}" aria-label="${escapeHtml(replyActionLabel)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span>${escapeHtml(replyActionLabel)}</span></button>`}
-                ${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
+                ${commentReportBtn(c, authorInfo)}${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
               </div>
             </div>
           </div>
@@ -200,7 +200,7 @@ export function renderInlineComments(
         <span class="comment-meta">
           <time>${escapeHtml(formatCommentTime(c.createdAt))}</time>
           <button type="button" class="comment-action-btn" data-comment-id="${escapeHtml(c.id)}" data-reply-rid="${escapeHtml(rootId)}" data-reply-to="${escapeHtml(authorInfo.replyTarget)}" data-reply-handle="${escapeHtml(authorInfo.replyHandle)}" title="${escapeHtml(t('reply'))}" aria-label="${escapeHtml(t('reply'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg><span class="sr-only">${t('reply')}</span></button>
-          ${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
+          ${commentReportBtn(c, authorInfo)}${canDelete(c) ? `<button type="button" class="comment-action-btn comment-delete-btn" data-delete-comment="${escapeHtml(c.id)}" title="${escapeHtml(t('workEdit.deleteFootprintBtn'))}" aria-label="${escapeHtml(t('workEdit.deleteFootprintBtn'))}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="sr-only">×</span></button>` : ''}
         </span>
       </div>`;
   });
@@ -267,7 +267,7 @@ function toEpochMsAttr(raw?: string): string {
 export function renderFootprintCard(
   fp: DemoFootprint,
   worksMap: Record<string, DemoWork>,
-  options: { showWorkTitle?: boolean; viewerHandle?: string | null; reviewerSocial?: ReviewerCardSocialOptions; returnTo?: string } = {},
+  options: { showWorkTitle?: boolean; viewerHandle?: string | null; reviewerSocial?: ReviewerCardSocialOptions; returnTo?: string; showReportButton?: boolean } = {},
 ): string {
   const showWorkTitle = options.showWorkTitle ?? true;
   const tierLabel = fp.ratingAtLog ? getRatingSemanticLabel(fp.ratingAtLog) : undefined;
@@ -285,14 +285,12 @@ export function renderFootprintCard(
   const expandRootAttr = reviewParts.hasExpandableBody ? ' data-review-expand-root' : '';
   const workClean = cleanWorkTitle(fullTitle);
   const workSr = workClean !== fullTitle ? `<span class="sr-only"> ${escapeHtml(fullTitle)}</span>` : '';
+  const reviewReportHtml = options.showReportButton && options.viewerHandle && fp.userHandle && options.viewerHandle.toLowerCase() !== fp.userHandle.toLowerCase()
+    ? renderReportTriggerButton({ targetType: 'review', targetId: fp.id, workId: fp.workId, label: buildReviewReportLabel(fp.userHandle, workClean), className: 'tp-review-report-btn', iconSize: 13 })
+    : '';
   const reviewFooterHtml = renderReviewLikeFooter({
-    stateId: fp.id,
-    likeCount: fp.likeCount,
-    viewerLiked: fp.viewerLiked,
-    viewerHandle: options.viewerHandle ?? null,
-    returnTo: options.returnTo ?? options.reviewerSocial?.returnTo,
-    expandBtnHtml: reviewParts.expandBtnHtml,
-    feedCard: showWorkTitle,
+    stateId: fp.id, likeCount: fp.likeCount, viewerLiked: fp.viewerLiked, viewerHandle: options.viewerHandle ?? null,
+    returnTo: options.returnTo ?? options.reviewerSocial?.returnTo, expandBtnHtml: reviewParts.expandBtnHtml, extraRightHtml: reviewReportHtml, feedCard: showWorkTitle,
   });
   const workAliasesAttr = work ? ` data-work-aliases="${escapeHtml(getAllWorkTitleAliases(work).join(' '))}"` : '';
   const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef) ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"` : '';

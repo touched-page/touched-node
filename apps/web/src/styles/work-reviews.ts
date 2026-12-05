@@ -283,4 +283,105 @@ export const WORK_REVIEWS_CSS = `
       max-width: none !important;
     }
   }
+
+  /* Wave 37 — Unified Report Triggers & Target-Aware Report Dialog Polish */
+  .np-profile-primary-action {
+    gap: 0.4rem;
+  }
+  .np-profile-primary-action .pill.np-profile-report-btn {
+    box-sizing: border-box;
+    width: var(--tp-ctrl-sm, 32px);
+    min-width: var(--tp-ctrl-sm, 32px);
+    height: var(--tp-ctrl-sm, 32px);
+    padding: 0 !important;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid var(--tp-border-strong);
+    color: var(--tp-ink-secondary);
+  }
+  .np-profile-primary-action .pill.np-profile-report-btn:hover,
+  .np-profile-primary-action .pill.np-profile-report-btn:focus-visible {
+    color: var(--tp-ink);
+    background: var(--tp-bg-inset);
+    border-color: var(--tp-border-strong);
+  }
+  html[data-theme="light"] .np-profile-primary-action .pill.np-profile-report-btn {
+    color: #475569;
+    background: transparent;
+    border-color: var(--tp-border-strong);
+  }
+  html[data-theme="light"] .np-profile-primary-action .pill.np-profile-report-btn:hover,
+  html[data-theme="light"] .np-profile-primary-action .pill.np-profile-report-btn:focus-visible {
+    color: #0F172A;
+    background: rgba(15, 23, 42, 0.055);
+  }
+  @media (max-width: 768px) {
+    .np-profile-primary-action .pill.np-profile-follow-btn {
+      height: 30px;
+      padding: 0 0.72rem;
+      font-size: 0.76rem;
+    }
+    .np-profile-primary-action .pill.np-profile-report-btn {
+      width: 30px;
+      min-width: 30px;
+      height: 30px;
+    }
+  }
+  .tp-review-report-btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tp-ctrl-xs, 28px);
+    height: var(--tp-ctrl-xs, 28px);
+    min-width: var(--tp-ctrl-xs, 28px);
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--tp-ink-muted);
+    opacity: 0.58;
+    cursor: pointer;
+    line-height: 1;
+    transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+  }
+  .tp-review-report-btn:hover,
+  .tp-review-report-btn:focus-visible {
+    opacity: 1;
+    color: var(--tp-ink);
+    background: var(--tp-bg-inset);
+  }
+  html[data-theme="light"] .tp-review-report-btn:hover,
+  html[data-theme="light"] .tp-review-report-btn:focus-visible {
+    color: #0F172A;
+    background: rgba(15, 23, 42, 0.06);
+  }
+  .tp-report-target-chip {
+    gap: 0.36rem;
+  }
+  .tp-report-target-kind {
+    color: var(--tp-ink);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  html[data-theme="light"] .tp-report-target-kind {
+    color: #0F172A;
+  }
+  .tp-report-target-sep {
+    opacity: 0.55;
+    flex-shrink: 0;
+  }
+  .tp-report-target-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-report-reason-pill.is-wide {
+    grid-column: 1 / -1;
+    height: auto;
+    min-height: var(--tp-ctrl-md, 36px);
+    padding: 0.45rem 0.72rem;
+    line-height: 1.3;
+    text-align: center;
+  }
 `;

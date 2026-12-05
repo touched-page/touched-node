@@ -23,6 +23,7 @@ import type { BlogQueryOptions } from './blog-index.view.js';
 import { getSourcePlatformName, renderSpaceLibrary } from './space-library.view.js';
 import { renderSpacePanels, resolveStageHeroBackdrop, type SpaceViewModel } from './space-panels.view.js';
 import { filterPublicSourceRefs, resolveSourceBadge } from '../utils/verified-sources.js';
+import { renderReportTriggerButton } from './report-trigger.js';
 
 export interface StudyPageQuery {
   tab?: string;
@@ -182,7 +183,9 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
       ? t('signInToSeeSharedWorks')
       : isZeroOverlapDiscovery
         ? t('wave2.exploreUnseenGems', { handle: study.handle, count: unseenCount })
-        : t('worksRatedInCommonWithSharedUnforgettableWorks', { viewerhandle: viewer.handle, overlaplength: overlap.length, sharedFavoriteslength: sharedFavorites.length, tier5Label: getBaseRatingSemanticLabel(5) || 'S' });
+        : sharedFavorites.length > 0
+          ? t('worksRatedInCommonWithSharedUnforgettableWorks', { overlaplength: overlap.length, sharedFavoriteslength: sharedFavorites.length, tier5Label: getBaseRatingSemanticLabel(5) || 'S' })
+          : t('worksRatedInCommonOnly', { overlaplength: overlap.length });
     const recentReviews = [...study.footprints]
       .filter(fp => typeof fp.ratingAtLog === 'number' && fp.ratingAtLog >= 1 && fp.ratingAtLog <= 5)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -379,7 +382,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                         </div>
                       </div>
                     </div>
-                    ${viewerHandle && viewerHandle !== study.handle ? `<div class="np-profile-primary-action"><form method="POST" action="/@${escapeHtml(study.handle)}/follow" class="tp-follow-ajax-form" data-follow-ajax-form data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}"><button type="submit" class="pill tp-follow-btn np-profile-follow-btn ${isFollowingStudy ? 'is-following' : 'is-active'}" data-follow-toggle-btn data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}" data-following="${isFollowingStudy ? 'true' : 'false'}" data-unfollow-label="${escapeHtml(t('social.unfollow'))}" aria-pressed="${isFollowingStudy ? 'true' : 'false'}"><span class="tp-follow-btn-text" data-follow-btn-text>${escapeHtml(isFollowingStudy ? t('following2') : t('follow'))}</span></button></form></div>` : ''}
+                    ${viewerHandle && viewerHandle !== study.handle ? `<div class="np-profile-primary-action"><form method="POST" action="/@${escapeHtml(study.handle)}/follow" class="tp-follow-ajax-form" data-follow-ajax-form data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}"><button type="submit" class="pill tp-follow-btn np-profile-follow-btn ${isFollowingStudy ? 'is-following' : 'is-active'}" data-follow-toggle-btn data-target-handle="${escapeHtml(study.handle)}" data-target-name="${escapeHtml(cleanStudyName)}" data-following="${isFollowingStudy ? 'true' : 'false'}" data-unfollow-label="${escapeHtml(t('social.unfollow'))}" aria-pressed="${isFollowingStudy ? 'true' : 'false'}"><span class="tp-follow-btn-text" data-follow-btn-text>${escapeHtml(isFollowingStudy ? t('following2') : t('follow'))}</span></button></form>${renderReportTriggerButton({ targetType: 'user', targetId: study.handle, label: `@${study.handle}`, className: 'pill tp-icon-pill np-profile-report-btn' })}</div>` : ''}
                   </div>
                   ${renderPublicProfileLinksHtml(study)}
                 </div>

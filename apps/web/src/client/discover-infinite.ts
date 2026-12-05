@@ -253,12 +253,6 @@ export function renderDiscoverInfiniteScript(config: ClientScriptConfig): Client
           const span = workMuteItem.querySelector('span');
           if (span) span.textContent = ${cfgJs(config, "TP_CFG.i18nStrings?.infiniteFeed?.hideWorkTpl || ''", inf.hideWorkTpl)}.replace('{title}', item.title);
         }
-        const reportItem = card.querySelector('[data-report-trigger]');
-        if (reportItem) {
-          reportItem.setAttribute('data-report-target-id', item.workId);
-          reportItem.setAttribute('data-report-work-id', item.workId);
-          reportItem.setAttribute('data-report-label', fmtTitleRef(item.title));
-        }
         return;
       }
       const retryBtn = e.target.closest('[data-feed-retry]');

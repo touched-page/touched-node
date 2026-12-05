@@ -13,6 +13,7 @@ import {
   resolveLoginPath,
   type PersonalNodeLayoutState,
 } from './utils/auth-path.js';
+import { resolveConfiguredFeedbackUrl } from './utils/feedback-links.js';
 
 export { GLOBAL_STUDY_CSS } from './styles/index.js';
 export type { PageOpenGraphMeta } from './utils/opengraph.js';
@@ -354,6 +355,8 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
       <a href="/guidelines" class="tp-site-footer-link" data-footer-guidelines-link>${escapeHtml(t('guardrails.footerLink'))}</a>
       <span class="tp-site-footer-sep" aria-hidden="true">·</span>
       <a href="/privacy" class="tp-site-footer-link" data-footer-privacy-link>${escapeHtml(t('legal.privacyFooterLink'))}</a>
+      <span class="tp-site-footer-sep" aria-hidden="true">·</span>
+      <a href="${escapeHtml(resolveConfiguredFeedbackUrl())}" class="tp-site-footer-link" target="_blank" rel="noopener noreferrer" data-footer-feedback-link>${escapeHtml(t('guardrails.feedbackFooterLink'))}</a>
     </div>
   </footer>` : ''}
   <div id="tp-web-scrollbar" class="tp-web-scrollbar" data-web-scrollbar aria-hidden="true"><div id="tp-web-scrollbar-thumb" class="tp-web-scrollbar-thumb" data-web-scrollbar-thumb></div></div>

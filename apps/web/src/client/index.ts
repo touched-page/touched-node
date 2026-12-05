@@ -192,9 +192,11 @@ export interface ClientScriptConfig {
       dialogTitle: string;
       reasonLabel: string;
       reasonNsfw: string;
+      reasonNsfwReview: string;
       reasonSpam: string;
       reasonAbuse: string;
       reasonOther: string;
+      targetTypes: Record<'work' | 'review' | 'article' | 'user' | 'comment', string>;
       detailLabel: string;
       detailPlaceholder: string;
       cancel: string;

@@ -8,6 +8,7 @@ import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } 
 import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { resolveSettingsReturnContext } from '../utils/return-context.js';
 import { renderSettingsSessionSection } from './settings-session.js';
+import { renderSettingsFeedbackSection } from './settings-feedback.js';
 import { renderSettingsDeleteAccountDialog, renderSettingsDeleteAccountSection } from './settings-delete-account.js';
 export { demoEnabled, renderLogin, type LoginViewModel } from './login.view.js';
 import type { OAuthProviderAvailability, WebUserProfile } from '../persistence.js';
@@ -353,6 +354,7 @@ export function renderSettings(vm: SettingsViewModel): string {
       ${!isPersonalNode && vm.isAdmin ? renderSettingsAdminInvitesSection({ invites: vm.adminInvites ?? [], origin: vm.publicOrigin || 'https://touched.page' }) : ''}
 
       ${renderSettingsSessionSection(study.handle, display.locale)}
+      ${isPersonalNode ? '' : renderSettingsFeedbackSection()}
       ${isPersonalNode ? '' : renderSettingsDeleteAccountSection(study.handle)}
           </div>
         </div>

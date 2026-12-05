@@ -4,6 +4,7 @@ import type { AuthorWorkStateSummary } from '../data/repository.js';
 import {
   cleanPersonName,
   cleanWorkTitle,
+  formatWorkTitleRef,
   localizedWorkTitle,
   renderInSiteWorkCardMarkup,
   renderUserAvatarHtml,
@@ -25,6 +26,7 @@ import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { resolveWorkCoverUrl } from './work-cover.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { renderArticleLikeControl } from './review-display.js';
+import { renderReportTriggerButton } from './report-trigger.js';
 import { renderReviewInlineHtml } from '../utils/review-inline.js';
 
 export interface ArticleReaderViewModel {
@@ -171,6 +173,15 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
     );
 
     const backAuthorLabel = t('backToAuthorBlog', { name: authorDisplay });
+    const articleReportBtnHtml =
+      viewerHandle && !isAuthorViewer
+        ? renderReportTriggerButton({
+            targetType: 'article',
+            targetId: art.id,
+            label: !isTitleless && art.title.trim() ? formatWorkTitleRef(art.title.trim()) : `@${art.userHandle}`,
+            className: 'pill tp-icon-pill tp-article-report-btn',
+          })
+        : '';
     const actionsBarHtml = `
       <div class="essay-reader-actions">
         <a href="${authorPath}?tab=blog" class="tp-link-muted" title="${escapeHtml(backAuthorLabel)}" aria-label="${escapeHtml(backAuthorLabel)}">← ${escapeHtml(t('notes.tab'))}</a>
@@ -182,7 +193,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
           externalUrl
             ? `<a href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer" class="pill tp-icon-pill" title="${escapeHtml(t('visitOriginalPost'))}" aria-label="${escapeHtml(t('visitOriginalPost'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span class="sr-only">${t('visitOriginalPost')}</span></a>`
             : ''
-        }</div>
+        }${articleReportBtnHtml}</div>
       </div>`;
 
     const viewerCanPublish = vm.display.viewer ? vm.display.viewer.canPublishPublicly !== false : undefined;

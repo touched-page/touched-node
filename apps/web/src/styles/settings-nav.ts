@@ -196,6 +196,16 @@ export const SETTINGS_NAV_CSS = `
   .tp-settings-session-row {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
   }
+  .tp-settings-feedback-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.55rem 0.75rem;
+  }
+  .tp-settings-feedback-btn {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.38rem;
+    height: var(--tp-ctrl-sm, 32px); line-height: 1; white-space: nowrap; flex-shrink: 0;
+  }
+  .tp-settings-feedback-email {
+    font-family: var(--tp-font-mono); font-size: 0.78rem;
+  }
   .tp-settings-session-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
   .tp-settings-session-actions form { display: inline-flex; align-items: center; margin: 0; }
   .tp-setting-row-last { border-bottom: none; }

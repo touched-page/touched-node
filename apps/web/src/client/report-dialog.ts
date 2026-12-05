@@ -5,9 +5,19 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
   const rep = config.i18nStrings.guardrails;
   const loginReturnToBase = (config.loginPath || '/login') + '?returnTo=';
   const reasonNsfwJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonNsfw || ""', rep.reasonNsfw);
+  const reasonNsfwReviewJs = cfgJs(
+    config,
+    'TP_CFG.i18nStrings?.guardrails?.reasonNsfwReview || TP_CFG.i18nStrings?.guardrails?.reasonNsfw || ""',
+    rep.reasonNsfwReview || rep.reasonNsfw,
+  );
   const reasonSpamJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonSpam || ""', rep.reasonSpam);
   const reasonAbuseJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonAbuse || ""', rep.reasonAbuse);
   const reasonOtherJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonOther || ""', rep.reasonOther);
+  const targetTypesJs = cfgJs(
+    config,
+    'TP_CFG.i18nStrings?.guardrails?.targetTypes || {}',
+    rep.targetTypes || {},
+  );
   const dialogTitleJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.dialogTitle || ""', rep.dialogTitle);
   const cancelJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.cancel || ""', rep.cancel);
   const reasonLabelJs = cfgJs(config, 'TP_CFG.i18nStrings?.guardrails?.reasonLabel || ""', rep.reasonLabel);
@@ -27,10 +37,6 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
         if (closeX) closeX.setAttribute('aria-label', g.cancel || '');
         const legendEl = dlg.querySelector('.tp-report-fieldset legend');
         if (legendEl) legendEl.textContent = g.reasonLabel || '';
-        const reasonMap = { nsfw_unmarked: g.reasonNsfw || '', spam: g.reasonSpam || '', abuse: g.reasonAbuse || '', other: g.reasonOther || '' };
-        dlg.querySelectorAll('.tp-report-reason-pill input[name="reason"]').forEach((inp) => {
-          if (inp.nextElementSibling) inp.nextElementSibling.textContent = reasonMap[inp.value] || '';
-        });
         const detailLblEl = dlg.querySelector('label[for="tp-report-detail-input"]');
         if (detailLblEl) detailLblEl.textContent = g.detailLabel || '';
         const taEl = dlg.querySelector('#tp-report-detail-input');
@@ -42,6 +48,89 @@ export function renderReportDialogScript(config: ClientScriptConfig): ClientScri
 
   return {
     setup: `    const tpReportState = { targetType: 'work', targetId: '', workId: '', label: '' };
+    const getReportReasonsForType = (targetType) => {
+      const rNsfw = ${reasonNsfwJs};
+      const rNsfwReview = ${reasonNsfwReviewJs};
+      const rSpam = ${reasonSpamJs};
+      const rAbuse = ${reasonAbuseJs};
+      const rOther = ${reasonOtherJs};
+      if (targetType === 'review') {
+        return [
+          ['spam', rSpam, false],
+          ['abuse', rAbuse, false],
+          ['nsfw_unmarked', rNsfwReview, true],
+          ['other', rOther, true],
+        ];
+      }
+      if (targetType === 'user' || targetType === 'comment') {
+        return [
+          ['spam', rSpam, false],
+          ['abuse', rAbuse, false],
+          ['other', rOther, true],
+        ];
+      }
+      return [
+        ['nsfw_unmarked', rNsfw, false],
+        ['spam', rSpam, false],
+        ['abuse', rAbuse, false],
+        ['other', rOther, false],
+      ];
+    };
+    const syncReportDialogTarget = (dlg, targetType, label) => {
+      dlg.setAttribute('data-report-target-type', targetType);
+      const reasonGrid = dlg.querySelector('[data-report-reasons]');
+      if (reasonGrid) {
+        reasonGrid.textContent = '';
+        const reasons = getReportReasonsForType(targetType);
+        reasons.forEach(([value, text, isWide], idx) => {
+          const lbl = document.createElement('label');
+          lbl.className = 'tp-report-reason-pill' + (isWide ? ' is-wide' : '');
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = 'reason';
+          input.value = value;
+          input.defaultChecked = idx === 0;
+          input.checked = idx === 0;
+          const span = document.createElement('span');
+          span.textContent = text;
+          lbl.append(input, span);
+          reasonGrid.appendChild(lbl);
+        });
+      }
+      const chip = dlg.querySelector('[data-report-target-chip]');
+      if (chip) {
+        const typeMap = ${targetTypesJs};
+        const typeLabel = String(typeMap[targetType] || '').trim();
+        const cleanLabel = String(label || '').trim();
+        chip.textContent = '';
+        if (typeLabel || cleanLabel) {
+          if (typeLabel) {
+            const kindEl = document.createElement('span');
+            kindEl.className = 'tp-report-target-kind';
+            kindEl.setAttribute('data-report-target-kind', targetType);
+            kindEl.textContent = typeLabel;
+            chip.appendChild(kindEl);
+          }
+          if (typeLabel && cleanLabel) {
+            const sep = document.createElement('span');
+            sep.className = 'tp-report-target-sep';
+            sep.setAttribute('aria-hidden', 'true');
+            sep.textContent = '·';
+            chip.appendChild(sep);
+          }
+          if (cleanLabel) {
+            const nameEl = document.createElement('span');
+            nameEl.className = 'tp-report-target-name';
+            nameEl.setAttribute('data-report-target-name', '');
+            nameEl.textContent = cleanLabel;
+            chip.appendChild(nameEl);
+          }
+          chip.hidden = false;
+        } else {
+          chip.hidden = true;
+        }
+      }
+    };
     const ensureReportDialog = () => {
       let dlg = document.querySelector('[data-report-dialog]');
       if (dlg) {
@@ -51,12 +140,7 @@ ${refreshCachedDialog}        return dlg;
       dlg.className = 'tp-report-dialog';
       dlg.setAttribute('data-report-dialog', '');
       dlg.setAttribute('aria-labelledby', 'tp-report-dialog-title');
-      const reasons = [
-        ['nsfw_unmarked', ${reasonNsfwJs}],
-        ['spam', ${reasonSpamJs}],
-        ['abuse', ${reasonAbuseJs}],
-        ['other', ${reasonOtherJs}],
-      ];
+
       const head = document.createElement('div');
       head.className = 'tp-report-head';
       const title = document.createElement('h2');
@@ -87,19 +171,7 @@ ${refreshCachedDialog}        return dlg;
       legend.textContent = ${reasonLabelJs};
       const reasonGrid = document.createElement('div');
       reasonGrid.className = 'tp-report-reasons';
-      reasons.forEach(([value, label], idx) => {
-        const lbl = document.createElement('label');
-        lbl.className = 'tp-report-reason-pill';
-        const input = document.createElement('input');
-        input.type = 'radio';
-        input.name = 'reason';
-        input.value = value;
-        if (idx === 0) input.checked = true;
-        const span = document.createElement('span');
-        span.textContent = label;
-        lbl.append(input, span);
-        reasonGrid.appendChild(lbl);
-      });
+      reasonGrid.setAttribute('data-report-reasons', '');
       fieldset.append(legend, reasonGrid);
 
       const detailWrap = document.createElement('div');
@@ -168,7 +240,8 @@ ${refreshCachedDialog}        return dlg;
       if (reportTrigger) {
         e.preventDefault();
         if (typeof closeCardMuteMenus === 'function') closeCardMuteMenus();
-        const targetType = reportTrigger.getAttribute('data-report-target-type') || 'work';
+        const rawType = reportTrigger.getAttribute('data-report-target-type') || 'work';
+        const targetType = ['work', 'review', 'article', 'user', 'comment'].includes(rawType) ? rawType : 'work';
         const targetId = reportTrigger.getAttribute('data-report-target-id') || '';
         const workId = reportTrigger.getAttribute('data-report-work-id') || '';
         const label = (reportTrigger.getAttribute('data-report-label') || '').trim();
@@ -180,19 +253,15 @@ ${refreshCachedDialog}        return dlg;
         const dlg = ensureReportDialog();
         const form = dlg.querySelector('[data-report-form]');
         if (form) form.reset();
-        const firstRadio = dlg.querySelector('input[name="reason"][value="nsfw_unmarked"]');
-        if (firstRadio) firstRadio.checked = true;
+        const textarea = dlg.querySelector('#tp-report-detail-input');
+        if (textarea) textarea.value = '';
+        syncReportDialogTarget(dlg, targetType, label);
         const counter = dlg.querySelector('[data-report-counter]');
         if (counter) counter.textContent = '0 / 500';
         const errEl = dlg.querySelector('[data-report-error]');
         if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
         const submitBtn = dlg.querySelector('[data-report-submit]');
         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = ${submitJs}; }
-        const chip = dlg.querySelector('[data-report-target-chip]');
-        if (chip) {
-          if (label) { chip.textContent = label; chip.hidden = false; }
-          else { chip.textContent = ''; chip.hidden = true; }
-        }
         if (typeof dlg.showModal === 'function') dlg.showModal();
         else dlg.setAttribute('open', '');
         return;
@@ -206,8 +275,9 @@ ${refreshCachedDialog}        return dlg;
         const submitBtn = reportForm.querySelector('[data-report-submit]');
         const errEl = reportForm.querySelector('[data-report-error]');
         if (submitBtn && submitBtn.disabled) return;
-        const selected = reportForm.querySelector('input[name="reason"]:checked');
-        const reason = selected ? selected.value : 'nsfw_unmarked';
+        const selected = reportForm.querySelector('input[name="reason"]:checked') || reportForm.querySelector('input[name="reason"]');
+        const fallbackReason = tpReportState.targetType === 'user' || tpReportState.targetType === 'comment' || tpReportState.targetType === 'review' ? 'spam' : 'nsfw_unmarked';
+        const reason = selected ? selected.value : fallbackReason;
         const textarea = reportForm.querySelector('textarea[name="detail"]');
         const detail = textarea ? textarea.value.trim() : '';
         const effectiveType = reason === 'nsfw_unmarked' && tpReportState.targetType === 'review' && tpReportState.workId

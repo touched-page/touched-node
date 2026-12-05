@@ -293,6 +293,7 @@ export const NAV_CSS = `
       position: fixed; top: auto; bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
       left: 0; right: 0; height: auto; padding: 0 0.75rem;
       background: transparent; border: none; z-index: 250; pointer-events: none;
+      transition: opacity 140ms ease, transform 160ms ease; will-change: opacity, transform;
     }
     .site-header::before,
     html[data-theme="light"] .site-header::before {
@@ -306,6 +307,23 @@ export const NAV_CSS = `
         transparent 100%
       );
       backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; pointer-events: none; z-index: -1;
+      transition: opacity 140ms ease;
+    }
+    html.tp-kbd-open .site-header,
+    body.tp-kbd-open .site-header {
+      opacity: 0 !important; pointer-events: none !important; transform: translateY(120%) !important;
+    }
+    html.tp-kbd-open .site-header .brand-identity,
+    html.tp-kbd-open .site-header .header-space-tabs,
+    html.tp-kbd-open .site-header .header-actions,
+    body.tp-kbd-open .site-header .brand-identity,
+    body.tp-kbd-open .site-header .header-space-tabs,
+    body.tp-kbd-open .site-header .header-actions {
+      pointer-events: none !important;
+    }
+    html.tp-kbd-open .site-header::before,
+    body.tp-kbd-open .site-header::before {
+      opacity: 0 !important;
     }
     .site-header-inner {
       width: 100%; max-width: 100%; min-width: 0; margin: 0 auto;
@@ -470,7 +488,9 @@ export const NAV_CSS = `
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tp-mobile-smart-sticky {
+    .tp-mobile-smart-sticky,
+    .site-header,
+    .site-header::before {
       transition: none !important;
     }
   }

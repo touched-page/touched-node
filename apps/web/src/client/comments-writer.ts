@@ -167,9 +167,8 @@ export function renderCommentsWriter(config: ClientScriptConfig): ClientScriptPa
             if (form && typeof form.getBoundingClientRect === 'function') {
               requestAnimationFrame(() => {
                 const rect = form.getBoundingClientRect();
-                const dock = document.querySelector('.site-header');
-                const dockTop = dock ? dock.getBoundingClientRect().top : (window.innerHeight - 76);
-                const safeBottom = Math.min(window.innerHeight - 96, dockTop - 20);
+                const vvH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                const safeBottom = Math.max(120, vvH - 24);
                 if (rect.bottom > safeBottom) {
                   window.scrollBy({ top: Math.ceil(rect.bottom - safeBottom), behavior: 'smooth' });
                 } else if (rect.top < 16) {

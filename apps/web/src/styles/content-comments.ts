@@ -137,7 +137,11 @@ export const CONTENT_COMMENTS_CSS = `
   .tp-comment-actions-row .comment-like-btn [data-like-count]:empty { display: none; }
   .tp-comment-actions-row .comment-like-btn.is-liked,
   .tp-comment-actions-row .comment-reply-trigger.is-active { color: var(--tp-accent) !important; background: var(--tp-accent-soft) !important; }
+  .tp-comment-actions-row .comment-report-btn { margin-left: auto; width: var(--tp-ctrl-xs); min-width: var(--tp-ctrl-xs); padding: 0; justify-content: center; opacity: 0.56; }
+  .tp-comment-actions-row .comment-report-btn:hover,
+  .tp-comment-actions-row .comment-report-btn:focus-visible { opacity: 1; }
   .tp-comment-actions-row .comment-delete-btn { margin-left: auto; width: auto; min-width: var(--tp-ctrl-xs); justify-content: flex-end; padding: 4px 0 4px 10px; opacity: 0.65; }
+  .tp-comment-actions-row .comment-report-btn + .comment-delete-btn { margin-left: 0; width: var(--tp-ctrl-xs); justify-content: center; padding: 0; }
   .tp-comment-actions-row .comment-delete-btn svg { display: block; flex-shrink: 0; }
   .tp-comment-actions-row .comment-delete-btn:hover { opacity: 1; color: #E11D48; background: rgba(225, 29, 72, 0.1); }
   .tp-comment-actions-row .comment-delete-btn[data-confirming="true"] { margin-left: auto; width: auto; justify-content: flex-end; padding: 0 0.45rem; opacity: 1; }
@@ -191,7 +195,18 @@ export const CONTENT_COMMENTS_CSS = `
   }
   .tp-comments-ctx-works { margin-top: 0.1rem; }
 
+  .tp-article-reply-form,
+  .tp-comment-composer-box,
+  .tp-comment-composer-box .tp-article-reply-textarea { scroll-margin-bottom: 5.5rem; }
   @media (max-width: 768px) {
+    .tp-article-reply-form,
+    .tp-comment-composer-box,
+    .tp-comment-composer-box .tp-article-reply-textarea,
+    textarea,
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    input[type="search"] { scroll-margin-bottom: 6.5rem; }
     .tp-comment-row { gap: 0.5rem; min-width: 0; max-width: 100%; }
     .tp-article-comment-item { min-width: 0; max-width: 100%; }
     .tp-comment-children { margin-left: 2.1rem; padding: 0.55rem 0.65rem; min-width: 0; max-width: 100%; box-sizing: border-box; }
