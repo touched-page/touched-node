@@ -298,7 +298,8 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell [data-settings-personalization-row] > .tp-setting-label,
     .tp-settings-shell [data-byok-sync-row] > .tp-setting-label,
     .tp-settings-shell [data-settings-app-notif-row] > .tp-setting-label,
-    .tp-settings-shell [data-settings-app-tray-row] > .tp-setting-label {
+    .tp-settings-shell [data-settings-app-tray-row] > .tp-setting-label,
+    .tp-settings-shell [data-settings-app-shortcut-row] > .tp-setting-label {
       display: none !important;
     }
     .tp-settings-shell .tp-sec-bar {
@@ -359,6 +360,7 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-personalization-status],
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-app-notif-status],
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-app-tray-status],
+    .tp-settings-shell .tp-oauth-consent-bar [data-settings-app-shortcut-status],
     .tp-settings-shell .tp-consent-check [data-blog-public-status],
     .tp-settings-shell .tp-consent-check [data-node-public-status] {
       display: none !important;

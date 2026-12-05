@@ -257,6 +257,12 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         offlineSyncedToast: t('appClient.offlineSyncedToast'),
         offlineSyncFailedToast: t('appClient.offlineSyncFailedToast'),
         offlineOpenFailedToast: t('appClient.offlineOpenFailedToast'),
+        shortcutEnabledToast: t('appClient.shortcutEnabledToast'),
+        shortcutDisabledToast: t('appClient.shortcutDisabledToast'),
+        shortcutFailedToast: t('appClient.shortcutFailedToast'),
+        upToDateToast: t('appClient.upToDateToast'),
+        updateAvailableLink: t('appClient.updateAvailableLink'),
+        updateCheckFailedToast: t('appClient.updateCheckFailedToast'),
       },
       catalog: {
         mediaAll: t('catalog.mediaAll'), mediaGame: t('catalog.mediaGame'), mediaFilm: t('catalog.mediaFilm'), mediaBook: t('catalog.mediaBook'), mediaAudio: t('catalog.mediaAudio'),

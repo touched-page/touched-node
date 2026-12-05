@@ -406,7 +406,6 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
   [data-settings-local-fetch-section][hidden] {
     display: none !important;
   }
-  [data-settings-app-notif-row]:has(+ [data-settings-app-tray-row][hidden]) { border-bottom: none; }
   #local-fetch-bridge {
     scroll-margin-top: 84px;
   }

@@ -9,10 +9,10 @@ export function renderSettingsAppSection(): string {
         <div class="tp-setting-row" data-settings-app-notif-row>
           <div class="tp-setting-label">${escapeHtml(t('notif.appNativeLabel'))}</div>
           <div class="tp-setting-control">
-            <div class="tp-oauth-consent-bar">
-              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="false" data-settings-app-notif-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
+            <div class="tp-oauth-consent-bar tp-app-switch-bar">
+              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="false" aria-label="${escapeHtml(t('notif.appNativeLabel'))}" data-settings-app-notif-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
                 <span class="tp-consent-switch" aria-hidden="true"></span>
-                <span>${escapeHtml(t('notif.appNativeLabel'))}</span>
+                <span class="tp-app-switch-inline-label">${escapeHtml(t('notif.appNativeLabel'))}</span>
               </button>
               <span class="tp-meta-status" data-settings-app-notif-status>${escapeHtml(t('notif.appNativeOff'))}</span>
             </div>
@@ -22,14 +22,28 @@ export function renderSettingsAppSection(): string {
         <div class="tp-setting-row" data-settings-app-tray-row hidden>
           <div class="tp-setting-label">${escapeHtml(t('notif.appTrayLabel'))}</div>
           <div class="tp-setting-control">
-            <div class="tp-oauth-consent-bar">
-              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="true" data-settings-app-tray-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
+            <div class="tp-oauth-consent-bar tp-app-switch-bar">
+              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="true" aria-label="${escapeHtml(t('notif.appTrayLabel'))}" data-settings-app-tray-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
                 <span class="tp-consent-switch" aria-hidden="true"></span>
-                <span>${escapeHtml(t('notif.appTrayLabel'))}</span>
+                <span class="tp-app-switch-inline-label">${escapeHtml(t('notif.appTrayLabel'))}</span>
               </button>
               <span class="tp-meta-status is-ok" data-settings-app-tray-status>${escapeHtml(t('notif.appNativeOn'))}</span>
             </div>
             <p class="tp-oauth-privacy-footnote">${escapeHtml(t('notif.appTrayDesc'))}</p>
+          </div>
+        </div>
+        <div class="tp-setting-row" data-settings-app-shortcut-row hidden>
+          <div class="tp-setting-label">${escapeHtml(t('appClient.shortcutLabel'))}</div>
+          <div class="tp-setting-control">
+            <div class="tp-oauth-consent-bar tp-app-switch-bar">
+              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="true" aria-label="${escapeHtml(t('appClient.shortcutLabel'))}" data-settings-app-shortcut-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
+                <span class="tp-consent-switch" aria-hidden="true"></span>
+                <span class="tp-app-switch-inline-label">${escapeHtml(t('appClient.shortcutLabel'))}</span>
+              </button>
+              <kbd class="tp-app-kbd">Alt+Shift+K</kbd>
+              <span class="tp-meta-status is-ok" data-settings-app-shortcut-status>${escapeHtml(t('notif.appNativeOn'))}</span>
+            </div>
+            <p class="tp-oauth-privacy-footnote">${escapeHtml(t('appClient.shortcutDesc'))}</p>
           </div>
         </div>
         <div class="tp-setting-row" data-settings-app-node-row hidden>
@@ -49,7 +63,7 @@ export function renderSettingsAppSection(): string {
             </div>
           </div>
         </div>
-        <div class="tp-setting-row tp-setting-row-last" data-settings-app-offline-row hidden>
+        <div class="tp-setting-row" data-settings-app-offline-row hidden>
           <div class="tp-setting-label">${escapeHtml(t('appClient.offlineLabel'))}</div>
           <div class="tp-setting-control">
             <p class="tp-app-offline-meta" data-settings-app-offline-meta>${escapeHtml(t('appClient.offlineNotSynced'))}</p>
@@ -58,6 +72,18 @@ export function renderSettingsAppSection(): string {
               <button type="button" class="tp-btn-outline tp-btn-sm" data-settings-app-offline-open>${escapeHtml(t('appClient.offlineOpenReader'))}</button>
             </div>
             <p class="tp-oauth-privacy-footnote">${escapeHtml(t('appClient.offlineDesc'))}</p>
+          </div>
+        </div>
+        <div class="tp-setting-row tp-setting-row-last" data-settings-app-version-row hidden>
+          <div class="tp-setting-label">${escapeHtml(t('appClient.versionLabel'))}</div>
+          <div class="tp-setting-control">
+            <div class="tp-app-version-row">
+              <span class="tp-app-version-current" data-settings-app-version-current>v0.1.0</span>
+              <button type="button" class="tp-btn-outline tp-btn-sm tp-app-update-btn" data-settings-app-update-check data-label-idle="${escapeHtml(t('appClient.checkUpdate'))}" data-label-busy="${escapeHtml(t('appClient.checkingUpdate'))}">${escapeHtml(t('appClient.checkUpdate'))}</button>
+            </div>
+            <p class="tp-app-update-notice" data-settings-app-update-notice hidden>
+              <a href="https://github.com/touched-page/touched-app/releases" target="_blank" rel="noopener noreferrer" class="tp-inline-link tp-app-update-link" data-settings-app-update-link></a>
+            </p>
           </div>
         </div>
       </section>`;
