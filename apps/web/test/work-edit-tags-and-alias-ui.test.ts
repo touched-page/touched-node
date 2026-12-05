@@ -183,7 +183,7 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
     }
   });
 
-  it('renders Tab 3 alias locale picker + inline composer and appends chips via instant AJAX without submitting or dirtying form', async () => {
+  it('renders Tab 3 separated Search Aliases inline composer and appends chips via instant AJAX without submitting or dirtying form', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const work = app.store.state.works.frieren;
@@ -208,11 +208,7 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
 
         const composer = field.querySelector('.pn-alias-composer-row[data-work-alias-composer]')!;
         expect(composer).not.toBeNull();
-
-        const localeSel = composer.querySelector('select.pn-edit-select.pn-alias-locale-select[data-edit-alias-locale]') as unknown as HappySelect;
-        expect(localeSel).not.toBeNull();
-        expect(Array.from(localeSel.options).map((o) => o.value)).toEqual(['auto', 'zh-CN', 'zh-TW', 'ja', 'ko', 'en']);
-        expect(localeSel.value).toBe('auto');
+        expect(composer.querySelector('[data-edit-alias-locale]')).toBeNull();
 
         const aliasInput = composer.querySelector('input[data-edit-alias-input][name="aliasTitle"]') as unknown as HappyInput;
         const addBtn = composer.querySelector('button[data-work-alias-add]') as unknown as HappyButton;
@@ -233,10 +229,8 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
         });
         (win as unknown as { fetch: typeof fetch }).fetch = fetchSpy as unknown as typeof fetch;
 
-        // Selecting locale & typing into composer MUST NOT mark Media panel dirty
-        localeSel.value = 'ja';
-        localeSel.dispatchEvent(new win.Event('change', { bubbles: true }));
-        aliasInput.value = '葬送のフリーレン';
+        // Typing into search alias composer MUST NOT mark Media panel dirty
+        aliasInput.value = '芙莉莲';
         aliasInput.dispatchEvent(new win.Event('input', { bubbles: true }));
         const mediaPanel = doc.querySelector('[data-work-edit-panel="media"]')!;
         expect(mediaPanel.getAttribute('data-panel-dirty')).toBeNull();
@@ -249,48 +243,45 @@ describe('Work Editor Tab 2 (Themes vs #tag), Tab 3 (Alias Composer) & Library S
         expect(fetchSpy).toHaveBeenCalledTimes(1);
         expect(fetchSpy.mock.calls[0][0]).toBe('/@lin/works/frieren/aliases');
         expect(JSON.parse(String((fetchSpy.mock.calls[0][1] as RequestInit).body))).toEqual({
-          title: '葬送のフリーレン',
-          locale: 'ja',
+          title: '芙莉莲',
         });
 
         expect(aliasInput.value).toBe('');
         const aliasList = field.querySelector('[data-work-existing-aliases]')!;
         expect(aliasList).not.toBeNull();
-        const chip = aliasList.querySelector('[data-alias-chip][data-alias-locale="ja"]')!;
+        const chip = aliasList.querySelector('[data-alias-chip][data-alias-locale="aliases"]')!;
         expect(chip).not.toBeNull();
-        expect(chip.querySelector('.pn-edit-alias-loc')?.textContent?.trim()).toBe('JA');
-        expect(chip.textContent).toContain('葬送のフリーレン');
-        expect(chip.querySelector('[data-work-alias-delete]')?.getAttribute('data-alias-title')).toBe('葬送のフリーレン');
-        expect(work.titlesI18n.ja).toContain('葬送のフリーレン');
+        expect(chip.textContent).toContain('芙莉莲');
+        expect(chip.querySelector('[data-work-alias-delete]')?.getAttribute('data-alias-title')).toBe('芙莉莲');
+        expect(work.titlesI18n.aliases).toContain('芙莉莲');
+        expect(work.titlesI18n['zh-CN']).toBeUndefined();
 
-        // Clicking + 添加 with another alias appends a second chip via real route
-        localeSel.value = 'en';
-        aliasInput.value = "Frieren: Beyond Journey's End";
+        // Clicking + 添加 with another search alias appends a second chip without touching display locales
+        aliasInput.value = 'Frieren Short';
         addBtn.click();
         await new Promise((r) => setTimeout(r, 25));
 
         expect(aliasList.querySelectorAll('[data-alias-chip]')).toHaveLength(2);
-        expect(aliasList.querySelector('[data-alias-chip][data-alias-locale="en"] .pn-edit-alias-loc')?.textContent).toBe('EN');
-        expect(work.titlesI18n.en).toContain("Frieren: Beyond Journey's End");
+        expect(work.titlesI18n.aliases).toContain('Frieren Short');
+        expect(work.titlesI18n.en).toBeUndefined();
       } finally {
         await close();
       }
 
-      // Deduplicate indistinguishable ZH chips when both legacy zh and canonical zh-CN exist (prefer zh-CN)
+      // Display titles live in quick-pick chips under 个人显示标题 while Search Aliases stay cleanly deduplicated
       work.titlesI18n = {
         zh: ['极乐迪斯科'],
         'zh-CN': ['极乐迪斯科'],
         'zh-TW': ['極樂迪斯科'],
+        aliases: ['DE', 'de', '极乐迪斯科'],
       };
       const dedupeHtml = await (await app.request('/@lin/works/frieren/edit?tab=media')).text();
       const dedupeParsed = parseDoc(dedupeHtml, 'http://localhost/@lin/works/frieren/edit?tab=media');
       try {
         const chips = Array.from(dedupeParsed.doc.querySelectorAll('[data-work-existing-aliases] [data-alias-chip]'));
-        expect(chips).toHaveLength(2);
-        const zhChips = chips.filter((c) => c.querySelector('.pn-edit-alias-loc')?.textContent?.trim() === 'ZH');
-        expect(zhChips).toHaveLength(1);
-        expect(zhChips[0].getAttribute('data-alias-locale')).toBe('zh-CN');
-        expect(zhChips[0].textContent).toContain('极乐迪斯科');
+        expect(chips).toHaveLength(1);
+        expect(chips[0].getAttribute('data-alias-locale')).toBe('aliases');
+        expect(chips[0].textContent).toContain('DE');
       } finally {
         await dedupeParsed.close();
       }

@@ -73,6 +73,8 @@ export function renderWorkEditMetaPreviewScript(): string {
         previewEl.hidden = parts.length === 0;
       };
 
+      const normQuickVal = (v) => String(v || '').normalize('NFKC').replace(/\\s+/g, ' ').trim().toLowerCase();
+
       const getQuickPickFieldCurrentValue = (panel, field) => {
         if (!panel) return '';
         if (field === 'title') return (panel.querySelector('[data-edit-custom-title-input]')?.value || '').trim();
@@ -85,7 +87,6 @@ export function renderWorkEditMetaPreviewScript(): string {
         }
         if (field === 'creator') return (panel.querySelector('[data-edit-custom-creator-input]')?.value || '').trim();
         if (field === 'releaseYear') return (panel.querySelector('[data-edit-custom-year-input]')?.value || '').trim();
-        if (field === 'backdropUrl') return (panel.querySelector('[data-edit-backdrop-input], input[name="customBackdropUrl"]')?.value || '').trim();
         return '';
       };
 
@@ -100,7 +101,7 @@ export function renderWorkEditMetaPreviewScript(): string {
           const matched = Boolean(
             curVal && (field === 'subtype' || field === 'category'
               ? curVal.toLowerCase() === chipVal.toLowerCase()
-              : curVal === chipVal),
+              : normQuickVal(curVal) === normQuickVal(chipVal)),
           );
           chip.classList.toggle('is-active', matched);
           chip.setAttribute('aria-pressed', matched ? 'true' : 'false');
@@ -213,9 +214,6 @@ export function renderWorkEditMetaPreviewScript(): string {
           if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
         } else if (field === 'releaseYear') {
           const inp = panel.querySelector('[data-edit-custom-year-input]');
-          if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
-        } else if (field === 'backdropUrl') {
-          const inp = panel.querySelector('[data-edit-backdrop-input], input[name="customBackdropUrl"]');
           if (inp) { inp.value = value; inp.dispatchEvent(new Event('input', { bubbles: true })); }
         }
         syncMetaQuickPickActive(panel);

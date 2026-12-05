@@ -174,35 +174,7 @@ export {
 } from './utils/discover-feed-helpers.js';
 export { renderLinuxDoLogoSvg } from './utils/public-bindings.js';
 export * from './utils/verified-sources.js';
-export {
-  WORK_TITLE_ALIAS_MAX_CHARS,
-  WORK_TITLE_ALIASES_PER_LOCALE_CAP,
-  WORK_ALIAS_LOCALE_OPTIONS,
-  STRICT_JAPANESE_NAMESPACES,
-  normalizeTitleLocaleKey,
-  normalizeWorkTitleText,
-  stripOuterBookQuotes,
-  cleanWorkAliasTitle,
-  normalizeAliasDedupKey,
-  isRawSourceKeyLike,
-  isPlaceholderWorkTitle,
-  detectTitleLocale,
-  resolveWorkAliasLocale,
-  mergeTitlesI18n,
-  mergeWorkTitlesI18n,
-  sanitizeWorkTitlesI18n,
-  addWorkTitleAlias,
-  removeWorkTitleAlias,
-  collectTitleEntriesFromSource,
-  getAllWorkTitleAliases,
-  titlesI18nEqual,
-  compactSearchKey,
-  matchesWorkSearchQuery,
-  formatAliasLocaleBadge,
-  type WorkTitleEntryInput,
-  type WorkTitleLike,
-  type AddWorkTitleAliasResult,
-} from './utils/work-titles.js';
+export * from './utils/work-titles.js';
 export {
   SHORT_ID_ALPHABET,
   SHORT_ID_LENGTH,

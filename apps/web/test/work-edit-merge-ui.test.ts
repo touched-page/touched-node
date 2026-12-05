@@ -60,7 +60,8 @@ describe('Wave 5 editor merge UI', () => {
       expect(region.querySelector('[data-merge-search]')).not.toBeNull();
       expect(region.nextElementSibling?.matches('[data-work-sources-section]')).toBe(true);
       const panel = win.document.querySelector('[data-work-edit-panel="media"]')!;
-      expect(panel.firstElementChild?.querySelector('[data-edit-alias-input]')).not.toBeNull();
+      expect(panel.firstElementChild?.querySelector('[data-edit-custom-title-input]')).not.toBeNull();
+      expect(panel.querySelector('.pn-edit-aliases-sec [data-edit-alias-input]')).not.toBeNull();
       const entries = JSON.parse(region.getAttribute('data-merge-library') || '{}').entries;
       expect(entries.map((entry: { id: string }) => entry.id)).toEqual(['duplicate']);
       expect(win.document.querySelectorAll('[data-source-split]')).toHaveLength(0);
@@ -68,7 +69,7 @@ describe('Wave 5 editor merge UI', () => {
       const labels = (selector: string) => Array.from(win.document.querySelectorAll(selector)).map((node) => node.textContent);
       const autonyms = ['简体', '繁體', '日本語', '한국어', 'EN'];
       expect(labels('[data-hl-select] option')).toEqual(autonyms);
-      expect(labels('[data-edit-alias-locale] option')).toEqual(['Auto', ...autonyms]);
+      expect(win.document.querySelector('[data-edit-alias-locale]')).toBeNull();
       expect(renderWorkEditPage({ ...vm, activeTab: 'general' })).not.toContain('Candidate private review');
       expect(renderWorkEditPage({ ...vm, activeTab: 'media', display: { ...vm.display, viewer: null } })).not.toContain('Candidate private review');
     } finally {

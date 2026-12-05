@@ -20,9 +20,17 @@ import type {
   CommunityWorkTag, DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
   DiscoverFeedKind, DiscoverFeedPageResult, DiscoverFeedTab, DiscoverFollowingPerson, DiscoverViewerWorkState,
   NotificationActor, NotificationArticleSummary, NotificationEventType, NotificationItem, NotificationsPageResult,
-  UserMuteItem, UserMutesResult, ViewerMuteClientSummary,
+  UserMuteItem, UserMutesResult, ViewerMuteClientSummary, WorkEditCommunityCandidates,
 } from './types.js';
-export type { CommunityWorkTag, NotificationActor, NotificationArticleSummary, NotificationEventType, NotificationItem, NotificationsPageResult };
+export type {
+  CommunityWorkTag,
+  NotificationActor,
+  NotificationArticleSummary,
+  NotificationEventType,
+  NotificationItem,
+  NotificationsPageResult,
+  WorkEditCommunityCandidates,
+};
 
 export interface ViewerSummary extends LayoutUser {
   checkinDaysCount: number;
@@ -114,6 +122,8 @@ export interface WorkEditPageData {
   tierLabels?: CustomTierLabels;
   avatars: Record<string, string>;
   mergeLibraryWorks?: readonly DemoWork[];
+  communityCandidates?: WorkEditCommunityCandidates;
+  ownerSearchAliasKeys?: string[];
   workEditGuard?: {
     isSharedWork: boolean;
     canManageGlobalMeta: boolean;
@@ -407,7 +417,7 @@ export interface WebRepository extends Partial<WorkMergeRepository>, Partial<Cat
   getWorkEditPageData(handle: string, workId: string, options?: { media?: boolean }): Promise<WorkEditPageData | null>;
   saveWorkEdit(handle: string, workId: string, input: WorkEditMutationInput): Promise<WorkEditMutationResult>;
   addWorkAlias?(handle: string, workId: string, input: { title: string; locale?: string }): Promise<AddWorkAliasResult>;
-  deleteWorkAlias?(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult>;
+  deleteWorkAlias?(handle: string, workId: string, input: { locale?: string; title: string }): Promise<DeleteWorkAliasResult>;
   deleteWorkFromLibrary(handle: string, workId: string): Promise<void>;
   getPosterStudioData(handle: string, viewerHandle: string | null): Promise<PosterStudioData | null>;
   getTopicPageData(topicId: string, viewerHandle: string | null, opts?: { expectedHandle?: string }): Promise<TopicPageData | null>;

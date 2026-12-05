@@ -2,6 +2,7 @@ import type { ClientScriptConfig } from './index.js';
 import { cfgJs } from './runtime-config.js';
 import { ADULT_WORK_NAMESPACES } from '../utils/nsfw.js';
 import { renderWorkEditAliasesScript } from './work-edit-aliases.js';
+import { renderWorkEditBackdropPickerScript } from './work-edit-backdrop-picker.js';
 import { renderWorkEditCoverPickerScript } from './work-edit-cover-picker.js';
 import { renderWorkEditSourceRefreshScript } from './work-edit-source-refresh.js';
 
@@ -83,6 +84,8 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const href = safeHref(sr.canonicalUrl);
         const rawCover = String(sr.extractedCoverUrl || '').trim();
         const coverAttr = /^https:\\/\\//i.test(rawCover) ? ' data-source-cover-url="' + esc(rawCover) + '"' : '';
+        const rawBackdrop = String(sr.extractedBackdropUrl || '').trim();
+        const backdropAttr = /^https:\\/\\//i.test(rawBackdrop) ? ' data-source-backdrop-url="' + esc(rawBackdrop) + '"' : '';
         const adultNs = adultSourceNs.has(ns);
         const sourceNsfw = adultNs || sr.isNsfw === true;
         const rowCanUnlink = canUnlink && !isPending;
@@ -95,7 +98,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const yearAttr = Number(sr.extractedReleaseYear) > 0 ? ' data-source-year="' + esc(sr.extractedReleaseYear) + '"' : '';
         const proposalAttr = withdrawProposalId ? ' data-pending-proposal-id="' + esc(withdrawProposalId) + '"' : '';
         const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '"' + (isPending ? ' data-source-pending="true"' : '') + ' title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
-        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-pending="' + (isPending ? 'true' : 'false') + '"' + proposalAttr + ' data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
+        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-pending="' + (isPending ? 'true' : 'false') + '"' + proposalAttr + ' data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + backdropAttr + '>' +
           '<div class="pn-edit-source-row-left">' +
             pillHtml +
             '<div class="pn-edit-source-meta">' +
@@ -476,5 +479,5 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
       });
       consumeSourceToast();
     })();
-${renderWorkEditAliasesScript()}${renderWorkEditCoverPickerScript()}${renderWorkEditSourceRefreshScript()}`;
+${renderWorkEditAliasesScript()}${renderWorkEditCoverPickerScript()}${renderWorkEditBackdropPickerScript()}${renderWorkEditSourceRefreshScript()}`;
 }

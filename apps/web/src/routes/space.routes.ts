@@ -3,7 +3,7 @@ import { parseRssScope, renderRssFeedXml } from '../utils/rss-feed.js';
 import { applyTouchedJsonCorsHeaders, getHomeOwnerRedirectHandle, getSelfHostOwnerHandle } from '../utils/self-host.js';
 import { buildTouchedProtocolPayload } from '../utils/touched-protocol.js';
 import { sanitizeSafeRelativePath } from '../utils/work-discovery.js';
-import { normalizeTitleLocaleKey } from '../utils/work-titles.js';
+import { normalizeTitleLocaleKey, WORK_SEARCH_ALIASES_KEY } from '../utils/work-titles.js';
 import { renderDiscoverPage } from '../views/discover.view.js';
 import { renderStudyPage } from '../views/space.view.js';
 import { registerSpaceTopicPageRoutes, registerSpaceTopicMutationRoutes } from './space-topics.routes.js';
@@ -198,6 +198,7 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
         display, handle: data.handle, study: data.study, work: data.work, activeTab,
         fromPage: c.req.query('from') || '', referer: c.req.header('referer') || '', requestOrigin: publicOrigin(c),
         saved: c.req.query('saved') === '1', sourceFeedback, workEditGuard: data.workEditGuard,
+        communityCandidates: data.communityCandidates, ownerSearchAliasKeys: data.ownerSearchAliasKeys,
         catalogEdgeUrl: ctx.catalogEdgeUrl, catalogEdgeToken: mintedEdgeToken?.token, catalogEdgeTokenExp: mintedEdgeToken?.exp,
         workMergeEnabled: Boolean(repo.mutateWorkMerge), mergeLibraryWorks: merge ? data.mergeLibraryWorks : undefined,
         duplicateDismissedWorkIds: merge?.duplicateDismissedWorkIds, mergeBlockedWorkIds: merge?.lockedWorkIds,
@@ -397,7 +398,12 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
       isJson ||
       c.req.header('x-requested-with') === 'fetch';
     const editUrl = `/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media`;
-    if (rawLocale && rawLocale.toLowerCase() !== 'auto' && !normalizeTitleLocaleKey(rawLocale)) {
+    if (
+      rawLocale &&
+      rawLocale.toLowerCase() !== 'auto' &&
+      rawLocale.toLowerCase() !== WORK_SEARCH_ALIASES_KEY &&
+      !normalizeTitleLocaleKey(rawLocale)
+    ) {
       return c.json({ ok: false, status: 400, error: t('workEdit.aliasAddFailed') }, 400);
     }
     if (!repo.addWorkAlias) {
@@ -431,10 +437,10 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
           console.warn('[touched.page] Invalid form alias delete payload:', error);
           return {};
         });
-    const locale = String(body.locale ?? '').trim();
+    const locale = String(body.locale ?? '').trim() || WORK_SEARCH_ALIASES_KEY;
     const title = String(body.title ?? '').trim();
     const wantsJson = Boolean(c.req.header('accept')?.includes('application/json')) || isJson || c.req.header('x-requested-with') === 'fetch';
-    if (!locale || !title) {
+    if (!title) {
       return wantsJson ? c.json({ ok: false, error: t('workEdit.aliasRemoveFailed') }, 400) : c.redirect(`/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(workId)}/edit?tab=media`, 303);
     }
     if (!repo.deleteWorkAlias) {

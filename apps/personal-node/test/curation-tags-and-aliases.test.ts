@@ -117,39 +117,37 @@ describe('Personal Node — Direction B (#tag vs 主题 decoupling) & Explicit-L
       expect(spaceAfterDetach?.study.states.find(st => st.workId === work.id)?.tags).toEqual(['科幻', '经典重温']);
       expect(spaceAfterDetach?.study.topics.find(tp => tp.title === '九十年代动画')?.items).toHaveLength(0);
 
-      // 5. Explicit-locale /aliases endpoint + Tab 3 aliasLocale fallback + guards
+      // 5. Search alias /aliases endpoint + Tab 3 form fallback + guards (strictly stored in `aliases`, never overwriting display locales)
       const aliasPath = `/@lin/works/${work.id}/aliases`;
       expect((await node.app.request(`${ORIGIN}${aliasPath}`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Ghost in the Shell' }) })).status).toBe(401);
 
-      const jaRes = await client.postJson(aliasPath, { title: '攻殻機動隊', locale: 'ja' });
+      const jaRes = await client.postJson(aliasPath, { title: '攻殻機動隊' });
       expect(jaRes.status).toBe(200);
-      expect(await jaRes.json()).toMatchObject({ ok: true, locale: 'ja', badge: 'JA', duplicate: false });
+      expect(await jaRes.json()).toMatchObject({ ok: true, locale: 'aliases', badge: '', duplicate: false });
 
-      const twRes = await client.postJson(aliasPath, { title: '攻殼機動隊', locale: 'zh-TW' });
+      const twRes = await client.postJson(aliasPath, { title: '攻殼機動隊' });
       expect(twRes.status).toBe(200);
-      expect(await twRes.json()).toMatchObject({ ok: true, locale: 'zh-TW', badge: 'ZH-TW', duplicate: false });
+      expect(await twRes.json()).toMatchObject({ ok: true, locale: 'aliases', badge: '', duplicate: false });
 
-      const autoRes = await client.postJson(aliasPath, { title: 'Ghost in the Shell', locale: 'auto' });
+      const autoRes = await client.postJson(aliasPath, { title: 'Ghost in the Shell' });
       expect(autoRes.status).toBe(200);
-      expect(await autoRes.json()).toMatchObject({ ok: true, locale: 'en', badge: 'EN', duplicate: false });
+      expect(await autoRes.json()).toMatchObject({ ok: true, locale: 'aliases', badge: '', duplicate: false });
 
       expect((await client.postJson(aliasPath, { title: 'Valid', locale: 'bogus' })).status).toBe(400);
-      expect((await client.postJson(aliasPath, { title: 'https://example.com', locale: 'en' })).status).toBe(400);
+      expect((await client.postJson(aliasPath, { title: 'https://example.com' })).status).toBe(400);
 
       const fallbackRes = await client.postForm(`/@lin/works/${work.id}/edit`, {
         activeTab: 'media',
         aliasTitle: '공각기동대',
-        aliasLocale: 'ko',
       });
       expect(fallbackRes.status).toBe(303);
 
       const finalSpace = await node.repo.getSpacePageData('lin', 'lin');
-      expect(finalSpace?.works[work.id]?.titlesI18n).toMatchObject({
-        ja: ['攻殻機動隊'],
-        'zh-TW': ['攻殼機動隊'],
-        en: ['Ghost in the Shell'],
-        ko: ['공각기동대'],
-      });
+      expect(finalSpace?.works[work.id]?.titlesI18n.aliases).toEqual(
+        expect.arrayContaining(['攻殻機動隊', '攻殼機動隊', 'Ghost in the Shell', '공각기동대']),
+      );
+      expect(finalSpace?.works[work.id]?.titlesI18n.en).toBeUndefined();
+      expect(finalSpace?.works[work.id]?.titlesI18n.ja).toBeUndefined();
     } finally {
       await node.close();
     }

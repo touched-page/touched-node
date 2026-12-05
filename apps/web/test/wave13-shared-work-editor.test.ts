@@ -304,7 +304,8 @@ describe('Wave 13 — Lane B: Shared WorkEditor, Multi-Source Quick-Pick, Follow
     const { app, cleanup } = createIsolatedApp({ defaultUserHandle: 'lin' });
     try {
       const work = app.store.state.works['disco-elysium'];
-      // Single source identical to global work -> 0 quick-pick chips
+      // Single source identical to global work (with single display title) -> 0 quick-pick chips
+      work.titlesI18n = { 'zh-CN': [work.primaryTitle] };
       work.sourceRefs = [
         {
           id: 'sr-single',
@@ -327,7 +328,6 @@ describe('Wave 13 — Lane B: Shared WorkEditor, Multi-Source Quick-Pick, Follow
       expect(identical.subtype).toEqual([]);
       expect(identical.creator).toEqual([]);
       expect(identical.releaseYear).toEqual([]);
-      expect(identical.backdropUrl).toEqual([]);
 
       // Multi-source refs with distinct values (including custom non-preset subtype + backdrop URL)
       work.sourceRefs = [
@@ -366,16 +366,14 @@ describe('Wave 13 — Lane B: Shared WorkEditor, Multi-Source Quick-Pick, Follow
       const { win, doc, close } = parseDoc(html, 'http://localhost/@lin/works/disco-elysium/edit?tab=media');
       try {
         const mediaPanel = doc.querySelector('[data-work-edit-panel="media"]') as HappyElement;
-        expect(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="title"]')).toHaveLength(2);
+        expect(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="title"]').length).toBeGreaterThanOrEqual(2);
         expect(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="category"]')).toHaveLength(2);
         expect(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="subtype"]')).toHaveLength(2);
         expect(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="creator"]')).toHaveLength(2);
         expect(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="releaseYear"]')).toHaveLength(2);
-        const backdropChips = Array.from(mediaPanel.querySelectorAll('[data-meta-quick-pick-field="backdropUrl"]'));
-        expect(backdropChips).toHaveLength(2);
-        // Backdrop chips display platform name, never raw https:// URL text
-        expect(backdropChips[0].textContent?.trim()).not.toContain('https://');
-        expect(backdropChips[0].textContent?.trim()).toBe('Steam');
+        const backdropCards = Array.from(mediaPanel.querySelectorAll('[data-backdrop-picker-option]'));
+        expect(backdropCards).toHaveLength(2);
+        expect(backdropCards[0].getAttribute('data-backdrop-source-name')).toBe('Steam');
 
         // Click title chip -> populates customTitle, updates sidebar preview, sets aria-pressed & marks dirty
         const bgmTitleChip = mediaPanel.querySelector('[data-meta-quick-pick-field="title"][data-meta-quick-pick-ns="bangumi"]') as HappyButton;
@@ -405,14 +403,14 @@ describe('Wave 13 — Lane B: Shared WorkEditor, Multi-Source Quick-Pick, Follow
         expect(presetSubChip.classList.contains('is-active')).toBe(true);
         expect(customSubChip.classList.contains('is-active')).toBe(false);
 
-        // Click creator, year, and backdrop chips
+        // Click creator, year, and 16:9 backdrop picker card
         (mediaPanel.querySelector('[data-meta-quick-pick-field="creator"][data-meta-quick-pick-ns="bangumi"]') as HappyButton).click();
         expect((mediaPanel.querySelector('input[name="customCreator"]') as HappyInput).value).toBe('ZA/UM Studio');
         (mediaPanel.querySelector('[data-meta-quick-pick-field="releaseYear"][data-meta-quick-pick-value="2021"]') as HappyButton).click();
         expect((mediaPanel.querySelector('input[name="customReleaseYear"]') as HappyInput).value).toBe('2021');
-        (backdropChips[1] as HappyButton).click();
+        (backdropCards[1] as HappyButton).click();
         expect((mediaPanel.querySelector('input[name="customBackdropUrl"]') as HappyInput).value).toBe('https://lain.bgm.tv/pic/cover/l/293049_hero.jpg');
-        expect(backdropChips[1].classList.contains('is-active')).toBe(true);
+        expect(backdropCards[1].classList.contains('is-selected')).toBe(true);
 
         // Typing custom title to something else clears chip active state
         const titleIn = mediaPanel.querySelector('input[name="customTitle"]') as HappyInput;

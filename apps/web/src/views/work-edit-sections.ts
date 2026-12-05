@@ -1,14 +1,18 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
 import { t } from '../i18n.js';
-import { LANGUAGE_OPTIONS } from '../locales/language-options.js';
 import { TOPIC_CONTEXT_NOTE_MAX, WORK_TITLE_MAX } from '../utils/limits.js';
 import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
 import { renderSourceBadgeSvg } from '../utils/verified-sources.js';
-import { formatAliasLocaleBadge, sanitizeWorkTitlesI18n } from '../utils/work-titles.js';
+import {
+  getWorkSearchAliases,
+  normalizeAliasDedupKey,
+  WORK_SEARCH_ALIASES_KEY,
+} from '../utils/work-titles.js';
 import type { WorkEditTab } from './work-edit.view.js';
 import { renderWorkCoverImg } from './work-cover.js';
 import {
+  collectWorkSourceBackdrops,
   collectWorkSourceCovers,
   sanitizeSourceCoverUrl,
   type SourceRefWithCover,
@@ -156,31 +160,46 @@ export interface RenderWorkEditAliasFieldOptions {
   handle: string;
   work: DemoWork;
   canManageGlobalMeta: boolean;
+  ownerSearchAliasKeys?: readonly string[];
+  communitySearchAliases?: readonly string[];
 }
 
 export function renderWorkEditAliasField(options: RenderWorkEditAliasFieldOptions): string {
-  const { handle, work, canManageGlobalMeta } = options;
+  const { handle, work, canManageGlobalMeta, ownerSearchAliasKeys = [], communitySearchAliases = [] } = options;
 
-  const sanitizedAliases = sanitizeWorkTitlesI18n(work.titlesI18n);
-  const existingAliasEntries: Array<{ locale: string; badge: string; title: string }> = [];
-  for (const [loc, titles] of Object.entries(sanitizedAliases)) {
-    const badge = formatAliasLocaleBadge(loc);
-    for (const title of titles) {
-      existingAliasEntries.push({ locale: loc, badge, title });
-    }
-  }
+  const ownerKeySet = new Set(ownerSearchAliasKeys.map(k => k.trim().toLowerCase()).filter(Boolean));
+  const savedSearchAliases = getWorkSearchAliases(work.titlesI18n);
+  const existingKeys = new Set(savedSearchAliases.map(a => normalizeAliasDedupKey(a)).filter(Boolean));
+  const visibleCommunityAliases = communitySearchAliases.filter(alias => {
+    const k = normalizeAliasDedupKey(alias);
+    return Boolean(k && !existingKeys.has(k) && !ownerKeySet.has(k));
+  });
 
   const aliasAddAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/aliases`;
   const aliasDeleteAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/aliases/delete`;
+  const communityBadgeLabel = t('workEdit.communityBadge');
+
+  const communityChipsHtml =
+    visibleCommunityAliases.length > 0
+      ? `<div class="pn-meta-quick-pick pn-alias-community-pick" data-alias-community-pick role="group" aria-label="${escapeHtml(t('workEdit.quickPickGroupAria'))}">${visibleCommunityAliases
+          .map(alias => {
+            const ariaLabel = t('workEdit.adoptCommunityAliasAria', { alias });
+            return `<button type="button" class="pn-meta-quick-chip is-community" data-community-alias-adopt="${escapeHtml(alias)}" title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-meta-community-badge" aria-hidden="true">${escapeHtml(communityBadgeLabel)}</span><span class="pn-meta-quick-val">${escapeHtml(alias)}</span></button>`;
+          })
+          .join('')}</div>`
+      : '';
+
   const existingAliasesHtml =
-    existingAliasEntries.length > 0
-      ? `<div class="pn-edit-aliases-list" data-work-existing-aliases data-alias-delete-action="${escapeHtml(aliasDeleteAction)}" data-alias-removed-msg="${escapeHtml(t('workEdit.aliasRemoved'))}" data-alias-failed-msg="${escapeHtml(t('workEdit.aliasRemoveFailed'))}"><span class="pn-edit-aliases-label">${escapeHtml(t('workEdit.existingAliasesLabel'))}</span>${existingAliasEntries
-          .map((entry) => {
-            const removeAria = t('workEdit.removeAliasAria', { title: entry.title });
-            const removeBtn = canManageGlobalMeta
-              ? `<button type="button" class="pn-edit-alias-del" data-work-alias-delete data-alias-locale="${escapeHtml(entry.locale)}" data-alias-title="${escapeHtml(entry.title)}" title="${escapeHtml(removeAria)}" aria-label="${escapeHtml(removeAria)}">${CLOSE_ICON_SVG}</button>`
+    savedSearchAliases.length > 0
+      ? `<div class="pn-edit-aliases-list" data-work-existing-aliases data-alias-delete-action="${escapeHtml(aliasDeleteAction)}" data-alias-removed-msg="${escapeHtml(t('workEdit.aliasRemoved'))}" data-alias-failed-msg="${escapeHtml(t('workEdit.aliasRemoveFailed'))}"><span class="pn-edit-aliases-label">${escapeHtml(t('workEdit.existingAliasesLabel'))}</span>${savedSearchAliases
+          .map(title => {
+            const key = normalizeAliasDedupKey(title);
+            const removable = canManageGlobalMeta || ownerKeySet.has(key);
+            const removeAria = t('workEdit.removeAliasAria', { title });
+            const removeBtn = removable
+              ? `<button type="button" class="pn-edit-alias-del" data-work-alias-delete data-alias-locale="${WORK_SEARCH_ALIASES_KEY}" data-alias-title="${escapeHtml(title)}" title="${escapeHtml(removeAria)}" aria-label="${escapeHtml(removeAria)}">${CLOSE_ICON_SVG}</button>`
               : '';
-            return `<span class="pn-edit-alias-chip" data-alias-chip data-alias-locale="${escapeHtml(entry.locale)}"><span class="pn-edit-alias-loc">${escapeHtml(entry.badge)}</span><span>${escapeHtml(entry.title)}</span>${removeBtn}</span>`;
+            return `<span class="pn-edit-alias-chip" data-alias-chip data-alias-locale="${WORK_SEARCH_ALIASES_KEY}"><span>${escapeHtml(title)}</span>${removeBtn}</span>`;
           })
           .join('')}</div>`
       : '';
@@ -198,15 +217,13 @@ export function renderWorkEditAliasField(options: RenderWorkEditAliasFieldOption
                 data-alias-removed-msg="${escapeHtml(t('workEdit.aliasRemoved'))}"
                 data-alias-failed-msg="${escapeHtml(t('workEdit.aliasRemoveFailed'))}"
                 data-alias-remove-aria-tpl="${escapeHtml(t('workEdit.removeAliasAria', { title: '{title}' }))}">
-                <label class="pn-edit-label" for="pn-edit-alias-title">${t('workEdit.aliasTitle')}</label>
+                <label class="pn-edit-label" for="pn-edit-alias-title">${escapeHtml(t('workEdit.aliasTitle'))}</label>
+                <p class="pn-edit-hint">${escapeHtml(t('workEdit.searchAliasesHint'))}</p>
                 <div class="pn-alias-composer-row" data-work-alias-composer>
-                   <select id="pn-edit-alias-locale" name="aliasLocale" class="pn-edit-select pn-alias-locale-select" data-edit-alias-locale data-tp-select aria-label="${escapeHtml(t('workEdit.aliasLocaleLabel'))}">
-                     <option value="auto" selected>${escapeHtml(t('workEdit.aliasLocaleAuto'))}</option>
-                     ${LANGUAGE_OPTIONS.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
-                  </select>
                   <input type="text" id="pn-edit-alias-title" name="aliasTitle" maxlength="${WORK_TITLE_MAX}" value="" placeholder="${escapeHtml(t('workEdit.aliasTitlePlaceholder'))}" class="pn-edit-input" data-edit-alias-input />
                   <button type="button" class="tp-btn-outline pn-alias-add-btn" data-work-alias-add>+ ${escapeHtml(t('workEdit.addTagBtn'))}</button>
                 </div>
+                ${communityChipsHtml}
                 ${existingAliasesHtml}
               </div>`;
 }
@@ -256,5 +273,54 @@ export function renderWorkEditCoverPicker(options: RenderWorkEditCoverPickerOpti
                   <div class="pn-cover-picker" data-work-cover-picker data-cover-picker-label="${escapeHtml(pickerLabel)}" data-cover-picker-aria-tpl="${escapeHtml(ariaTpl)}" role="group" aria-labelledby="pn-cover-picker-label">
                     <span id="pn-cover-picker-label" class="pn-cover-picker-label">${escapeHtml(pickerLabel)}</span>
                     <div class="pn-cover-picker-row" data-cover-picker-row>${cardsHtml}</div>
+                  </div>`;
+}
+
+export interface RenderWorkEditBackdropPickerOptions {
+  work: DemoWork;
+  customBackdropUrl?: string | null;
+  defaultBackdropUrl?: string | null;
+  effectiveNsfw?: boolean;
+  coverNoProxy?: boolean;
+  ownerUserId?: string | null;
+}
+
+export function renderWorkEditBackdropPicker(options: RenderWorkEditBackdropPickerOptions): string {
+  const { work, ownerUserId } = options;
+  const workNsfw = isWorkNsfw(work);
+  const effectiveNsfw = options.effectiveNsfw ?? workNsfw;
+  const baseNsfw = Boolean(options.coverNoProxy ?? (workNsfw || effectiveNsfw)) || workNsfw || effectiveNsfw;
+  const backdrops = collectWorkSourceBackdrops(work.sourceRefs as readonly SourceRefWithCover[], {
+    ...(ownerUserId !== undefined ? { ownerUserId } : {}),
+    includeNsfwSources: effectiveNsfw,
+  });
+  const cleanDefault = sanitizeSourceCoverUrl(options.defaultBackdropUrl ?? work.backdropUrl);
+  const hasPendingAlternate =
+    backdrops.length === 1 && Boolean(backdrops[0].isPendingConsensus) && backdrops[0].backdropUrl !== cleanDefault;
+  if (backdrops.length < 2 && !hasPendingAlternate) return '';
+
+  const blurWhenNsfw = shouldBlurNsfwCover();
+  const cleanCustom = sanitizeSourceCoverUrl(options.customBackdropUrl);
+  const activeBackdropUrl = cleanCustom || cleanDefault;
+  const pickerLabel = t('workEdit.sourceBackdropsLabel');
+  const ariaTpl = t('workEdit.useSourceBackdropAria', { source: '{source}' });
+
+  const cardsHtml = backdrops
+    .map(item => {
+      const cardNsfw = baseNsfw || item.isNsfwSource;
+      const cardBlurred = cardNsfw && blurWhenNsfw;
+      const isSelected = Boolean(activeBackdropUrl && activeBackdropUrl === item.backdropUrl);
+      const isDefault = Boolean(cleanDefault && cleanDefault === item.backdropUrl);
+      const ariaLabel = t('workEdit.useSourceBackdropAria', { source: item.platformName });
+      const badgeSvg = renderSourceBadgeSvg(item.badge, { size: 16, className: 'pn-cover-pick-badge-svg' });
+      const thumbImg = renderWorkCoverImg({ coverUrl: item.backdropUrl, alt: '', loading: 'lazy', isNsfw: cardNsfw });
+      return `<button type="button" class="pn-cover-pick-card pn-backdrop-pick-card${isSelected ? ' is-selected' : ''}" aria-pressed="${isSelected ? 'true' : 'false'}" data-backdrop-picker-option data-backdrop-url="${escapeHtml(item.backdropUrl)}" data-backdrop-source-id="${escapeHtml(item.sourceRefId)}" data-backdrop-source-ns="${escapeHtml(item.namespace)}" data-backdrop-source-name="${escapeHtml(item.platformName)}" data-backdrop-adult-ns="${item.isAdultSource ? 'true' : 'false'}" data-backdrop-source-nsfw="${item.isNsfwSource ? 'true' : 'false'}"${isDefault ? ' data-backdrop-default="true"' : ''} title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-cover-pick-thumb${cardBlurred ? ' is-nsfw-blurred' : ''}" data-backdrop-pick-thumb>${thumbImg}</span><span class="pn-cover-pick-badge" aria-hidden="true">${badgeSvg}</span></button>`;
+    })
+    .join('');
+
+  return `
+                  <div class="pn-cover-picker pn-backdrop-picker" data-work-backdrop-picker data-backdrop-picker-label="${escapeHtml(pickerLabel)}" data-backdrop-picker-aria-tpl="${escapeHtml(ariaTpl)}" role="group" aria-labelledby="pn-backdrop-picker-label">
+                    <span id="pn-backdrop-picker-label" class="pn-cover-picker-label">${escapeHtml(pickerLabel)}</span>
+                    <div class="pn-cover-picker-row" data-backdrop-picker-row>${cardsHtml}</div>
                   </div>`;
 }

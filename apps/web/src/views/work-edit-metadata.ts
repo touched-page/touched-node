@@ -1,5 +1,5 @@
 import { escapeHtml, type WorkCategory } from '@touched/widgets';
-import type { DemoUserState, DemoWork } from '../data.js';
+import type { DemoUserState, DemoWork, WorkEditCommunityCandidates } from '../data.js';
 import {
   cleanWorkTitle,
   getCategoryBadgeLabel,
@@ -18,7 +18,6 @@ import {
   parseCustomSubtype,
   resolvePersonalCategory,
   resolvePersonalCreator,
-  resolvePersonalNsfw,
   resolvePersonalReleaseYear,
   resolvePersonalSubtype,
 } from '../utils/personal-overlay.js';
@@ -74,6 +73,8 @@ export interface RenderWorkEditMediaOverlayOptions {
   customBackdropUrl: string;
   backdropPlaceholder: string;
   coverPickerHtml: string;
+  backdropPickerHtml: string;
+  communityCandidates?: WorkEditCommunityCandidates | null;
   customNsfwVal: string;
   defaultNsfwLabel: string;
   oppositeNsfwVal: string;
@@ -88,7 +89,7 @@ export function renderWorkEditMediaOverlayCluster(opts: RenderWorkEditMediaOverl
   const customTitleValue = (userState.customTitle || userState.sortTitle || '').trim();
   const customCategoryVal = userState.customCategory || '';
   const effectiveCategory = resolvePersonalCategory(userState, work);
-  const defaultCategoryLabel = getCategoryBadgeLabel(work.category, work.subtype).trim() || t('wave2.mediaTypeOther');
+  const defaultCategoryLabel = getCategoryBadgeLabel(work.category).trim() || t('wave2.mediaTypeOther');
 
   const presets = CATEGORY_SUBTYPE_PRESETS[effectiveCategory] ?? [];
   const savedCustomSubtype = parseCustomSubtype(userState.customSubtype) || '';
@@ -144,9 +145,8 @@ export function renderWorkEditMediaOverlayCluster(opts: RenderWorkEditMediaOverl
   };
 
   const resetAria = escapeHtml(t('library.reset'));
-  const effectiveNsfw = resolvePersonalNsfw({ state: userState, work, isOwner: true });
   const quickPick = extractSourceMetadataCandidates(work.sourceRefs as readonly SourceRefWithMeta[], work, {
-    includeNsfwSources: effectiveNsfw,
+    communityCandidates: opts.communityCandidates,
   });
 
   return `            <div class="pn-edit-meta-cluster" data-edit-meta-config="${escapeHtml(JSON.stringify(metaConfig))}">
@@ -231,7 +231,7 @@ export function renderWorkEditMediaOverlayCluster(opts: RenderWorkEditMediaOverl
                     <input id="pn-edit-custom-backdrop" type="url" name="customBackdropUrl" maxlength="${URL_MAX}" value="${escapeHtml(opts.customBackdropUrl)}" data-default-value="${escapeHtml(opts.defaultBackdropUrl)}" data-official-backdrop="${escapeHtml(opts.defaultBackdropUrl)}" placeholder="${escapeHtml(opts.backdropPlaceholder)}" class="pn-edit-input" data-edit-backdrop-input />
                     <button type="button" class="pn-input-reset-btn" data-reset-field-btn title="${resetAria}" aria-label="${resetAria}">${resetIconSvg}</button>
                   </div>
-                  ${renderMetaQuickPickChips('backdropUrl', quickPick.backdropUrl, opts.customBackdropUrl)}
+                  ${opts.backdropPickerHtml}
                 </div>
               </div>
 

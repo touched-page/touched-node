@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import type { DemoSourceRef, DemoWork } from '../data.js';
+import type { DemoSourceRef, DemoWork, WorkEditCommunityCandidates } from '../data.js';
 import {
   cleanWorkTitle,
   getCategoryBadgeLabel,
@@ -8,7 +8,6 @@ import {
   localizedWorkTitle,
   t,
 } from '../i18n.js';
-import { isAdultNamespace } from '../utils/nsfw.js';
 import { parseCustomCategory, parseCustomCreator, parseCustomSubtype } from '../utils/personal-overlay.js';
 import {
   filterOwnerVisibleSourceRefs,
@@ -16,18 +15,28 @@ import {
   resolveSourceBadge,
   type ResolvedSourceBadge,
 } from '../utils/verified-sources.js';
+import {
+  cleanWorkAliasTitle,
+  formatAliasLocaleBadge,
+  getWorkDisplayTitles,
+  isPlaceholderWorkTitle,
+} from '../utils/work-titles.js';
 import { getSourcePlatformName } from './space-library.view.js';
-import { sanitizeSourceCoverUrl } from './work-edit-sources.js';
 
-export type MetaQuickPickField = 'title' | 'category' | 'subtype' | 'creator' | 'releaseYear' | 'backdropUrl';
+export type MetaQuickPickField = 'title' | 'category' | 'subtype' | 'creator' | 'releaseYear';
+
+export interface MetaQuickPickSourceBadge {
+  namespace: string;
+  platformName: string;
+  badge: ResolvedSourceBadge['badge'];
+}
 
 export interface MetaQuickPickCandidate {
   value: string;
   displayValue: string;
-  namespace: string;
-  platformName: string;
-  badge: ResolvedSourceBadge['badge'];
-  isNsfwSource?: boolean;
+  kind: 'source' | 'community';
+  sources: MetaQuickPickSourceBadge[];
+  localeBadge?: string;
 }
 
 export type SourceMetadataCandidatesMap = Record<MetaQuickPickField, MetaQuickPickCandidate[]>;
@@ -38,6 +47,14 @@ export type SourceRefWithMeta = DemoSourceRef & {
 
 const YEAR_MIN = 1800;
 const YEAR_MAX = 2100;
+
+function normalizeMetaTextKey(raw?: string | null): string {
+  return (raw ?? '')
+    .normalize('NFKC')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
 
 function parseValidReleaseYear(raw: unknown): string {
   if (typeof raw === 'number' && Number.isInteger(raw) && raw >= YEAR_MIN && raw <= YEAR_MAX) {
@@ -53,19 +70,35 @@ function parseValidReleaseYear(raw: unknown): string {
   return '';
 }
 
-function shouldShowFieldCandidates(
-  candidates: MetaQuickPickCandidate[],
-  globalMatches: (cand: MetaQuickPickCandidate) => boolean,
+function resolveVisibleFieldCandidates(
+  sourceCandidates: MetaQuickPickCandidate[],
+  communityCandidates: MetaQuickPickCandidate[],
+  globalKeys: ReadonlyArray<string>,
+  keyOf: (cand: MetaQuickPickCandidate) => string,
 ): MetaQuickPickCandidate[] {
-  if (candidates.length >= 2) return candidates;
-  if (candidates.length === 1 && !globalMatches(candidates[0])) return candidates;
+  if (communityCandidates.length > 0) {
+    return [...sourceCandidates, ...communityCandidates];
+  }
+  if (sourceCandidates.length >= 2) {
+    return sourceCandidates;
+  }
+  if (sourceCandidates.length === 1) {
+    const nonEmptyGlobal = globalKeys.filter(Boolean);
+    const candKey = keyOf(sourceCandidates[0]);
+    if (nonEmptyGlobal.length > 0 && candKey && !nonEmptyGlobal.includes(candKey)) {
+      return sourceCandidates;
+    }
+  }
   return [];
 }
 
 export function extractSourceMetadataCandidates(
   sourceRefs: readonly SourceRefWithMeta[],
   work: DemoWork,
-  options: { ownerUserId?: string | null; includeNsfwSources?: boolean } = {},
+  options: {
+    ownerUserId?: string | null;
+    communityCandidates?: WorkEditCommunityCandidates | null;
+  } = {},
 ): SourceMetadataCandidatesMap {
   const visibleRefs =
     options.ownerUserId !== undefined
@@ -78,96 +111,165 @@ export function extractSourceMetadataCandidates(
     subtype: new Map(),
     creator: new Map(),
     releaseYear: new Map(),
-    backdropUrl: new Map(),
+  };
+
+  const addSource = (
+    field: MetaQuickPickField,
+    key: string,
+    value: string,
+    displayValue: string,
+    sourceBadge: MetaQuickPickSourceBadge,
+  ) => {
+    if (!key || !value) return;
+    const existing = byField[field].get(key);
+    if (existing) {
+      if (!existing.sources.some(s => s.namespace === sourceBadge.namespace)) {
+        existing.sources.push(sourceBadge);
+      }
+      return;
+    }
+    byField[field].set(key, {
+      value,
+      displayValue,
+      kind: 'source',
+      sources: [sourceBadge],
+    });
   };
 
   for (const sr of visibleRefs) {
     const ns = (sr.namespace || '').trim().toLowerCase() || 'web';
     const resolved = resolveSourceBadge(sr);
     const platformName = getSourcePlatformName(ns, sr.canonicalUrl) || resolved.displayName || sr.label || sr.namespace;
-    const isNsfwSource = isAdultNamespace(ns) || sr.isNsfw === true;
+    const sourceBadge: MetaQuickPickSourceBadge = { namespace: ns, platformName, badge: resolved.badge };
 
-    const add = (field: MetaQuickPickField, key: string, value: string, displayValue = value) => {
-      if (!key || !value || byField[field].has(key)) return;
-      byField[field].set(key, {
-        value,
-        displayValue,
-        namespace: ns,
-        platformName,
-        badge: resolved.badge,
-        isNsfwSource,
-      });
+    const addCleanTitle = (raw?: string | null) => {
+      const cleaned = cleanWorkAliasTitle(raw);
+      if (!cleaned || cleaned === sr.canonicalUrl || isPlaceholderWorkTitle(cleaned, ns, sr.externalId)) return;
+      addSource('title', normalizeMetaTextKey(cleaned), cleaned, cleaned, sourceBadge);
     };
-
-    const rawTitle = (sr.extractedTitle || '').trim();
-    if (rawTitle && rawTitle !== sr.canonicalUrl && !/^https?:\/\//i.test(rawTitle)) {
-      add('title', rawTitle.toLowerCase(), rawTitle, rawTitle);
+    addCleanTitle(sr.extractedTitle);
+    if (sr.extractedLocalizedTitles) {
+      for (const item of getWorkDisplayTitles(sr.extractedLocalizedTitles)) {
+        addCleanTitle(item.title);
+      }
     }
 
     const cat = parseCustomCategory(sr.extractedCategory);
     if (cat) {
-      add('category', cat, cat, getCategoryBadgeLabel(cat) || cat);
+      addSource('category', cat, cat, getCategoryBadgeLabel(cat) || cat, sourceBadge);
     }
 
     const sub = parseCustomSubtype(sr.extractedSubtype);
     if (sub) {
       const subLabel = getSubtypeLabel(sub) || sub;
-      add('subtype', sub.toLowerCase(), sub, subLabel);
+      addSource('subtype', normalizeMetaTextKey(sub), sub, subLabel, sourceBadge);
     }
 
     const creator = parseCustomCreator(sr.extractedCreator);
     if (creator) {
-      add('creator', creator.toLowerCase(), creator, creator);
+      addSource('creator', normalizeMetaTextKey(creator), creator, creator, sourceBadge);
     }
 
     const yearStr = parseValidReleaseYear(sr.extractedReleaseYear);
     if (yearStr) {
-      add('releaseYear', yearStr, yearStr, yearStr);
-    }
-
-    if (options.includeNsfwSources !== false || !isNsfwSource) {
-      const safeBackdrop = sanitizeSourceCoverUrl(sr.extractedBackdropUrl);
-      if (safeBackdrop) {
-        add('backdropUrl', safeBackdrop, safeBackdrop, platformName);
-      }
+      addSource('releaseYear', yearStr, yearStr, yearStr, sourceBadge);
     }
   }
 
-  const globalPrimaryTitle = (work.primaryTitle || '').trim().toLowerCase();
-  const globalDisplayTitle = cleanWorkTitle(localizedWorkTitle(work) || work.primaryTitle || '').trim().toLowerCase();
-  const globalCategory = (work.category || '').trim().toLowerCase();
-  const globalSubtype = (work.subtype || '').trim().toLowerCase();
-  const globalCreator = (localizedCreator(work) || work.creatorText || '').trim().toLowerCase();
-  const globalYear = work.releaseYear && work.releaseYear > 0 ? String(work.releaseYear) : '';
-  const globalBackdrop = (work.backdropUrl || '').trim();
+  // Surface canonical localized display titles (NEVER search aliases) that aren't already listed by a source ref.
+  for (const item of getWorkDisplayTitles(work.titlesI18n)) {
+    const cleaned = cleanWorkAliasTitle(item.title);
+    if (!cleaned || isPlaceholderWorkTitle(cleaned)) continue;
+    const key = normalizeMetaTextKey(cleaned);
+    if (!key || byField.title.has(key)) continue;
+    byField.title.set(key, {
+      value: cleaned,
+      displayValue: cleaned,
+      kind: 'source',
+      sources: [],
+      localeBadge: formatAliasLocaleBadge(item.locale),
+    });
+  }
+
+  const comm = options.communityCandidates;
+  const communityTitle: MetaQuickPickCandidate[] = [];
+  for (const rawTitle of comm?.title ?? []) {
+    const val = rawTitle.trim();
+    const key = normalizeMetaTextKey(val);
+    if (!val || !key || byField.title.has(key)) continue;
+    communityTitle.push({ value: val, displayValue: val, kind: 'community', sources: [] });
+  }
+
+  const communityCategory: MetaQuickPickCandidate[] = [];
+  for (const rawCat of comm?.category ?? []) {
+    const cat = parseCustomCategory(rawCat);
+    if (!cat || byField.category.has(cat)) continue;
+    communityCategory.push({
+      value: cat,
+      displayValue: getCategoryBadgeLabel(cat) || cat,
+      kind: 'community',
+      sources: [],
+    });
+  }
+
+  const communitySubtype: MetaQuickPickCandidate[] = [];
+  for (const rawSub of comm?.subtype ?? []) {
+    const sub = parseCustomSubtype(rawSub);
+    const key = sub ? normalizeMetaTextKey(sub) : '';
+    if (!sub || !key || byField.subtype.has(key)) continue;
+    communitySubtype.push({
+      value: sub,
+      displayValue: getSubtypeLabel(sub) || sub,
+      kind: 'community',
+      sources: [],
+    });
+  }
+
+  const communityYear: MetaQuickPickCandidate[] = [];
+  for (const rawYear of comm?.releaseYear ?? []) {
+    const yearStr = parseValidReleaseYear(rawYear);
+    if (!yearStr || byField.releaseYear.has(yearStr)) continue;
+    communityYear.push({ value: yearStr, displayValue: yearStr, kind: 'community', sources: [] });
+  }
+
+  const globalPrimaryTitleKey = normalizeMetaTextKey(cleanWorkAliasTitle(work.primaryTitle) || work.primaryTitle);
+  const globalDisplayTitleKey = normalizeMetaTextKey(cleanWorkTitle(localizedWorkTitle(work) || work.primaryTitle || ''));
+  const globalCategoryKey = (work.category || '').trim().toLowerCase();
+  const globalSubtypeKey = normalizeMetaTextKey(work.subtype);
+  const globalCreatorKey = normalizeMetaTextKey(localizedCreator(work) || work.creatorText);
+  const globalYearKey = work.releaseYear && work.releaseYear > 0 ? String(work.releaseYear) : '';
 
   return {
-    title: shouldShowFieldCandidates(
+    title: resolveVisibleFieldCandidates(
       [...byField.title.values()],
-      (c) => {
-        const lower = c.value.trim().toLowerCase();
-        return lower === globalPrimaryTitle || lower === globalDisplayTitle;
-      },
+      communityTitle,
+      [globalPrimaryTitleKey, globalDisplayTitleKey],
+      c => normalizeMetaTextKey(c.value),
     ),
-    category: shouldShowFieldCandidates(
+    category: resolveVisibleFieldCandidates(
       [...byField.category.values()],
-      (c) => c.value.toLowerCase() === globalCategory,
+      communityCategory,
+      [globalCategoryKey],
+      c => c.value.toLowerCase(),
     ),
-    subtype: shouldShowFieldCandidates(
+    subtype: resolveVisibleFieldCandidates(
       [...byField.subtype.values()],
-      (c) => c.value.toLowerCase() === globalSubtype,
+      communitySubtype,
+      [globalSubtypeKey],
+      c => normalizeMetaTextKey(c.value),
     ),
-    creator: shouldShowFieldCandidates(
+    // Creator strictly excludes blind community aggregation — multi-source snapshots only!
+    creator: resolveVisibleFieldCandidates(
       [...byField.creator.values()],
-      (c) => c.value.trim().toLowerCase() === globalCreator,
+      [],
+      [globalCreatorKey],
+      c => normalizeMetaTextKey(c.value),
     ),
-    releaseYear: shouldShowFieldCandidates(
+    releaseYear: resolveVisibleFieldCandidates(
       [...byField.releaseYear.values()],
-      (c) => c.value === globalYear,
-    ),
-    backdropUrl: shouldShowFieldCandidates(
-      [...byField.backdropUrl.values()],
-      (c) => c.value === globalBackdrop,
+      communityYear,
+      [globalYearKey],
+      c => c.value,
     ),
   };
 }
@@ -179,22 +281,34 @@ export function renderMetaQuickPickChips(
 ): string {
   if (!candidates.length) return '';
   const activeTrim = (activeValue ?? '').trim();
-  const activeLower = activeTrim.toLowerCase();
+  const activeKey = normalizeMetaTextKey(activeTrim);
+  const sep = t('workEdit.quickPickSourceSep');
+  const communityBadgeLabel = t('workEdit.communityBadge');
 
   const chipsHtml = candidates
-    .map((cand) => {
+    .map(cand => {
       const isActive = Boolean(
         activeTrim &&
           (field === 'subtype' || field === 'category'
-            ? activeLower === cand.value.toLowerCase()
-            : activeTrim === cand.value),
+            ? activeTrim.toLowerCase() === cand.value.toLowerCase()
+            : activeKey === normalizeMetaTextKey(cand.value)),
       );
-      const ariaLabel =
-        field === 'backdropUrl'
-          ? t('workEdit.quickPickBackdropAria', { source: cand.platformName })
-          : t('workEdit.quickPickAria', { source: cand.platformName, value: cand.displayValue });
-      const badgeSvg = renderSourceBadgeSvg(cand.badge, { size: 14, className: 'pn-meta-quick-badge-svg' });
-      return `<button type="button" class="pn-meta-quick-chip${isActive ? ' is-active' : ''}" aria-pressed="${isActive ? 'true' : 'false'}" data-meta-quick-pick-field="${field}" data-meta-quick-pick-value="${escapeHtml(cand.value)}" data-meta-quick-pick-ns="${escapeHtml(cand.namespace)}" title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-meta-quick-badge" aria-hidden="true">${badgeSvg}</span><span class="pn-meta-quick-val">${escapeHtml(cand.displayValue)}</span></button>`;
+      if (cand.kind === 'community') {
+        const ariaLabel = t('workEdit.quickPickCommunityAria', { value: cand.displayValue });
+        return `<button type="button" class="pn-meta-quick-chip is-community${isActive ? ' is-active' : ''}" aria-pressed="${isActive ? 'true' : 'false'}" data-meta-quick-pick-field="${field}" data-meta-quick-pick-value="${escapeHtml(cand.value)}" data-meta-quick-pick-source="community" title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}"><span class="pn-meta-community-badge" aria-hidden="true">${escapeHtml(communityBadgeLabel)}</span><span class="pn-meta-quick-val">${escapeHtml(cand.displayValue)}</span></button>`;
+      }
+      const sourceNames = cand.sources.map(s => s.platformName).join(sep) || cand.localeBadge || '';
+      const ariaLabel = t('workEdit.quickPickAria', { source: sourceNames, value: cand.displayValue });
+      const nsList = cand.sources.map(s => s.namespace).join(',');
+      const prefixHtml = cand.sources.length > 0
+        ? `<span class="pn-meta-quick-badges" aria-hidden="true">${cand.sources
+            .slice(0, 4)
+            .map(s => renderSourceBadgeSvg(s.badge, { size: 14, className: 'pn-meta-quick-badge-svg' }))
+            .join('')}</span>`
+        : cand.localeBadge
+          ? `<span class="pn-meta-locale-badge" aria-hidden="true">${escapeHtml(cand.localeBadge)}</span>`
+          : '';
+      return `<button type="button" class="pn-meta-quick-chip${isActive ? ' is-active' : ''}" aria-pressed="${isActive ? 'true' : 'false'}" data-meta-quick-pick-field="${field}" data-meta-quick-pick-value="${escapeHtml(cand.value)}" data-meta-quick-pick-ns="${escapeHtml(nsList)}" title="${escapeHtml(ariaLabel)}" aria-label="${escapeHtml(ariaLabel)}">${prefixHtml}<span class="pn-meta-quick-val">${escapeHtml(cand.displayValue)}</span></button>`;
     })
     .join('');
 

@@ -39,6 +39,9 @@ export const WORK_EDIT_COVER_PICKER_CSS = `  /* Work Editor Tab 3 Multi-Source C
     -webkit-tap-highlight-color: transparent;
     transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
   }
+  .pn-backdrop-pick-card {
+    flex: 0 0 96px; width: 96px; height: 54px;
+  }
   .pn-cover-pick-card:hover {
     border-color: rgba(96, 165, 250, 0.65);
     transform: translateY(-1px);

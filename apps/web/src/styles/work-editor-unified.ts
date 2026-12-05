@@ -256,12 +256,39 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
   html[data-theme="light"] .pn-meta-quick-chip[aria-pressed="true"] {
     background: rgba(59, 130, 246, 0.12); border-color: #2563EB; color: #1D4ED8;
   }
-  .pn-meta-quick-badge {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 14px; height: 14px; flex-shrink: 0;
+  .pn-meta-quick-badge,
+  .pn-meta-quick-badges {
+    display: inline-flex; align-items: center; gap: 2px;
+    height: 14px; flex-shrink: 0;
   }
   .pn-meta-quick-badge-svg {
-    width: 14px; height: 14px; border-radius: 50%; display: block;
+    width: 14px; height: 14px; border-radius: 50%; display: block; flex-shrink: 0;
+  }
+  .pn-meta-locale-badge,
+  .pn-meta-community-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 16px; padding: 0 0.36rem; border-radius: 999px; flex-shrink: 0;
+    font-size: 0.65rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em;
+    background: rgba(148, 163, 184, 0.15); color: var(--tp-ink-muted);
+  }
+  .pn-meta-locale-badge {
+    font-family: var(--tp-font-mono);
+  }
+  .pn-meta-quick-chip.is-active .pn-meta-community-badge,
+  .pn-meta-quick-chip[aria-pressed="true"] .pn-meta-community-badge,
+  .pn-meta-quick-chip.is-active .pn-meta-locale-badge,
+  .pn-meta-quick-chip[aria-pressed="true"] .pn-meta-locale-badge {
+    background: rgba(96, 165, 250, 0.22); color: var(--tp-accent);
+  }
+  html[data-theme="light"] .pn-meta-locale-badge,
+  html[data-theme="light"] .pn-meta-community-badge {
+    background: rgba(15, 23, 42, 0.06); color: #475569;
+  }
+  html[data-theme="light"] .pn-meta-quick-chip.is-active .pn-meta-community-badge,
+  html[data-theme="light"] .pn-meta-quick-chip[aria-pressed="true"] .pn-meta-community-badge,
+  html[data-theme="light"] .pn-meta-quick-chip.is-active .pn-meta-locale-badge,
+  html[data-theme="light"] .pn-meta-quick-chip[aria-pressed="true"] .pn-meta-locale-badge {
+    background: rgba(37, 99, 235, 0.14); color: #1D4ED8;
   }
   .pn-meta-quick-val {
     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -307,6 +334,12 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
     .pn-edit-source-row,
     .pn-consensus-row {
       margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0;
+    }
+    .pn-meta-quick-pick {
+      gap: 0.44rem; margin-top: 0.34rem;
+    }
+    .pn-meta-quick-chip {
+      min-height: 32px; padding: 0.24rem 0.66rem 0.24rem 0.44rem; font-size: 0.78rem;
     }
     .pn-meta-quick-val {
       max-width: 190px;

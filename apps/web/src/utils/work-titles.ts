@@ -16,7 +16,9 @@ export {
   stripOuterBookQuotes,
 };
 
-export const WORK_TITLE_ALIASES_PER_LOCALE_CAP = 8;
+export const WORK_TITLE_ALIASES_PER_LOCALE_CAP = 1;
+export const WORK_SEARCH_ALIASES_KEY_INTERNAL = 'aliases' as const;
+export const WORK_SEARCH_ALIASES_CAP_INTERNAL = 16;
 export const WORK_ALIAS_LOCALE_OPTIONS = ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const;
 
 export const STRICT_JAPANESE_NAMESPACES: ReadonlySet<string> = new Set([
@@ -142,7 +144,7 @@ export function detectTitleLocale(
   return 'zh-CN';
 }
 
-function resolveCanonicalAliasLocale(
+export function resolveCanonicalAliasLocale(
   cleanedTitle: string,
   rawLocale?: string | null,
   sourceNamespace?: string,
@@ -171,7 +173,7 @@ export function mergeTitlesI18n(
   existing: Record<string, string[]> | null | undefined,
   entries: ReadonlyArray<WorkTitleEntryInput>,
 ): Record<string, string[]> {
-  type DedupEntry = { locale: string; title: string; fitness: number; order: number };
+  type DedupEntry = { locale: string; title: string; fitness: number; order: number; isSearchAlias: boolean };
   const byDedupKey = new Map<string, DedupEntry>();
   let seq = 0;
 
@@ -183,21 +185,41 @@ export function mergeTitlesI18n(
     const dedupKey = normalizeAliasDedupKey(cleaned);
     if (!dedupKey) return;
 
+    const isSearchAlias = (rawLocale || '').trim().toLowerCase() === WORK_SEARCH_ALIASES_KEY_INTERNAL;
+    if (isSearchAlias) {
+      if (!byDedupKey.has(dedupKey)) {
+        byDedupKey.set(dedupKey, {
+          locale: WORK_SEARCH_ALIASES_KEY_INTERNAL,
+          title: cleaned,
+          fitness: 0,
+          order: seq++,
+          isSearchAlias: true,
+        });
+      }
+      return;
+    }
+
     const locale = resolveCanonicalAliasLocale(cleaned, rawLocale, namespace, false);
     const fitness = aliasLocaleFitness(cleaned, locale);
     const prev = byDedupKey.get(dedupKey);
     if (!prev) {
-      byDedupKey.set(dedupKey, { locale, title: cleaned, fitness, order: seq++ });
-    } else if (fitness > prev.fitness) {
+      byDedupKey.set(dedupKey, { locale, title: cleaned, fitness, order: seq++, isSearchAlias: false });
+    } else if (prev.isSearchAlias || fitness > prev.fitness) {
       prev.locale = locale;
       prev.fitness = fitness;
+      prev.isSearchAlias = false;
     }
   };
 
   if (existing && typeof existing === 'object') {
     for (const [rawLocale, values] of Object.entries(existing)) {
-      const localeKey = normalizeTitleLocaleKey(rawLocale) ?? rawLocale.trim();
-      if (!localeKey || !Array.isArray(values)) continue;
+      if (!Array.isArray(values)) continue;
+      const trimmedKey = rawLocale.trim();
+      const isAliasBucket = trimmedKey.toLowerCase() === WORK_SEARCH_ALIASES_KEY_INTERNAL;
+      const localeKey = isAliasBucket
+        ? WORK_SEARCH_ALIASES_KEY_INTERNAL
+        : (normalizeTitleLocaleKey(rawLocale) ?? trimmedKey);
+      if (!localeKey) continue;
       for (const value of values) {
         if (typeof value === 'string') consider(value, localeKey);
       }
@@ -211,10 +233,24 @@ export function mergeTitlesI18n(
 
   const ordered = [...byDedupKey.values()].sort((a, b) => a.order - b.order);
   const result: Record<string, string[]> = {};
+  const overflowAliases: string[] = [];
+  const explicitAliases: string[] = [];
+
   for (const item of ordered) {
-    const list = result[item.locale] ?? (result[item.locale] = []);
-    if (list.length >= WORK_TITLE_ALIASES_PER_LOCALE_CAP) continue;
-    list.push(item.title);
+    if (item.isSearchAlias) {
+      explicitAliases.push(item.title);
+      continue;
+    }
+    if (!result[item.locale]) {
+      result[item.locale] = [item.title];
+    } else {
+      overflowAliases.push(item.title);
+    }
+  }
+
+  const combinedAliases = [...overflowAliases, ...explicitAliases].slice(0, WORK_SEARCH_ALIASES_CAP_INTERNAL);
+  if (combinedAliases.length > 0) {
+    result[WORK_SEARCH_ALIASES_KEY_INTERNAL] = combinedAliases;
   }
   return result;
 }
@@ -248,6 +284,12 @@ export function collectTitleEntriesFromSource(input: {
   if (input.localizedTitles && typeof input.localizedTitles === 'object') {
     for (const [rawLocale, values] of Object.entries(input.localizedTitles)) {
       if (!Array.isArray(values)) continue;
+      if (rawLocale.trim().toLowerCase() === WORK_SEARCH_ALIASES_KEY_INTERNAL) {
+        for (const value of values) {
+          if (typeof value === 'string') pushClean(value, WORK_SEARCH_ALIASES_KEY_INTERNAL);
+        }
+        continue;
+      }
       const explicitLocale = normalizeTitleLocaleKey(rawLocale);
       for (const value of values) {
         if (typeof value === 'string') pushClean(value, explicitLocale);
@@ -320,152 +362,22 @@ export function matchesWorkSearchQuery(
   });
 }
 
-export function removeWorkTitleAlias(
-  existing: Record<string, string[]> | null | undefined,
-  locale: string,
-  title: string,
-): { next: Record<string, string[]>; removed: boolean } {
-  const targetLocale = (normalizeTitleLocaleKey(locale) ?? locale.trim()).toLowerCase();
-  const targetTitle = normalizeWorkTitleText(title).toLowerCase();
-  const targetDedup = normalizeAliasDedupKey(title);
-  const next: Record<string, string[]> = {};
-  let removed = false;
-
-  if (existing && typeof existing === 'object') {
-    for (const [rawLocale, values] of Object.entries(existing)) {
-      if (!Array.isArray(values)) continue;
-      const keyNorm = (normalizeTitleLocaleKey(rawLocale) ?? rawLocale.trim()).toLowerCase();
-      const filtered: string[] = [];
-      for (const value of values) {
-        if (typeof value !== 'string') continue;
-        const cleaned = normalizeWorkTitleText(value);
-        if (!cleaned) continue;
-        const isExactLocaleMatch =
-          keyNorm === targetLocale ||
-          (targetLocale === 'zh-cn' && keyNorm === 'zh') ||
-          (targetLocale === 'zh' && keyNorm === 'zh-cn');
-        const matchesTitle =
-          (targetTitle && cleaned.toLowerCase() === targetTitle) ||
-          (targetDedup && normalizeAliasDedupKey(cleaned) === targetDedup);
-        if (isExactLocaleMatch && matchesTitle) {
-          removed = true;
-          continue;
-        }
-        filtered.push(cleaned);
-      }
-      if (filtered.length > 0) next[rawLocale] = filtered;
-    }
-
-    // Also remove any cross-locale duplicate matching the sanitized target when deleting a sanitized chip
-    if (removed && targetDedup) {
-      for (const [rawLocale, values] of Object.entries(next)) {
-        const kept = values.filter(v => normalizeAliasDedupKey(v) !== targetDedup);
-        if (kept.length > 0) next[rawLocale] = kept;
-        else delete next[rawLocale];
-      }
-    } else if (!removed && targetDedup) {
-      for (const [rawLocale, values] of Object.entries(next)) {
-        const kept = values.filter(v => {
-          if (normalizeAliasDedupKey(v) === targetDedup) {
-            removed = true;
-            return false;
-          }
-          return true;
-        });
-        if (kept.length > 0) next[rawLocale] = kept;
-        else delete next[rawLocale];
-      }
-    }
-  }
-  return { next, removed };
-}
-
-export function formatAliasLocaleBadge(localeKey: string): string {
-  const normalized = normalizeTitleLocaleKey(localeKey);
-  switch (normalized) {
-    case 'zh-CN':
-    case 'zh':
-      return 'ZH';
-    case 'zh-TW':
-      return 'ZH-TW';
-    case 'ja':
-      return 'JA';
-    case 'ko':
-      return 'KO';
-    case 'en':
-      return 'EN';
-    default:
-      return localeKey.toUpperCase().slice(0, 6);
-  }
-}
-
-export function resolveWorkAliasLocale(
-  title: string,
-  rawLocale?: string | null,
-  sourceNamespace?: string,
-): string {
-  const cleaned = cleanWorkAliasTitle(title) || normalizeWorkTitleText(title);
-  const trimmed = (rawLocale || '').trim();
-  if (!trimmed || trimmed.toLowerCase() === 'auto') {
-    return detectTitleLocale(cleaned, sourceNamespace);
-  }
-  const normalized = normalizeTitleLocaleKey(trimmed);
-  if (!normalized) return detectTitleLocale(cleaned, sourceNamespace);
-  return resolveCanonicalAliasLocale(cleaned, normalized, sourceNamespace, true);
-}
-
-export type AddWorkTitleAliasResult =
-  | { ok: true; duplicate: boolean; locale: string; badge: string; title: string; next: Record<string, string[]> }
-  | { ok: false; reason: 'empty' | 'too_long' | 'placeholder' | 'cap_exceeded' };
-
-export function addWorkTitleAlias(
-  existing: Record<string, string[]> | null | undefined,
-  input: { title: string; locale?: string | null; primaryTitle?: string | null; sourceNamespace?: string | null },
-): AddWorkTitleAliasResult {
-  const rawTrimmed = (input.title || '').trim();
-  if (!rawTrimmed) return { ok: false, reason: 'empty' };
-  if (Array.from(rawTrimmed).length > WORK_TITLE_ALIAS_MAX_CHARS) {
-    return { ok: false, reason: 'too_long' };
-  }
-  if (isPlaceholderWorkTitle(rawTrimmed)) return { ok: false, reason: 'placeholder' };
-  const cleaned = cleanWorkAliasTitle(rawTrimmed);
-  if (!cleaned) return { ok: false, reason: 'placeholder' };
-  if (isPlaceholderWorkTitle(cleaned)) return { ok: false, reason: 'placeholder' };
-
-  const targetLocale = resolveWorkAliasLocale(cleaned, input.locale, input.sourceNamespace ?? undefined);
-  let base = sanitizeWorkTitlesI18n(existing);
-  if (Object.keys(base).length === 0 && input.primaryTitle) {
-    base = mergeTitlesI18n(existing, [
-      { title: input.primaryTitle },
-    ]);
-  }
-
-  const dedupKey = normalizeAliasDedupKey(cleaned);
-  for (const [loc, list] of Object.entries(base)) {
-    const existingMatch = list.find(item => normalizeAliasDedupKey(item) === dedupKey);
-    if (existingMatch) {
-      return {
-        ok: true,
-        duplicate: true,
-        locale: loc,
-        badge: formatAliasLocaleBadge(loc),
-        title: existingMatch,
-        next: base,
-      };
-    }
-  }
-
-  const existingList = base[targetLocale] ?? [];
-  if (existingList.length >= WORK_TITLE_ALIASES_PER_LOCALE_CAP) {
-    return { ok: false, reason: 'cap_exceeded' };
-  }
-  const next = mergeTitlesI18n(base, [{ title: cleaned, locale: targetLocale }]);
-  return {
-    ok: true,
-    duplicate: false,
-    locale: targetLocale,
-    badge: formatAliasLocaleBadge(targetLocale),
-    title: cleaned,
-    next,
-  };
-}
+export {
+  WORK_DISPLAY_TITLE_LOCALES,
+  WORK_SEARCH_ALIASES_KEY,
+  WORK_SEARCH_ALIASES_CAP,
+  WORK_COMMUNITY_SEARCH_ALIAS_MAX_CHARS,
+  isDisplayTitleLocale,
+  getWorkDisplayTitles,
+  getWorkSearchAliases,
+  addWorkSearchAlias,
+  removeWorkSearchAlias,
+  setCanonicalDisplayTitle,
+  removeWorkTitleAlias,
+  formatAliasLocaleBadge,
+  resolveWorkAliasLocale,
+  addWorkTitleAlias,
+  type WorkDisplayTitleLocale,
+  type AddWorkSearchAliasResult,
+  type AddWorkTitleAliasResult,
+} from './work-title-aliases.js';

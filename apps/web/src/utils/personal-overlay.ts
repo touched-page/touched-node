@@ -21,6 +21,10 @@ export const CATEGORY_SUBTYPE_PRESETS: Record<WorkCategory, readonly string[]> =
   other: [],
 };
 
+export const ALL_PRESET_SUBTYPE_SET: ReadonlySet<string> = new Set(
+  Object.values(CATEGORY_SUBTYPE_PRESETS).flat().map(s => s.toLowerCase()),
+);
+
 const VALID_CUSTOM_CATEGORY_SET = new Set<string>(VALID_CUSTOM_CATEGORIES);
 
 export function parseCustomCategory(raw: unknown): WorkCategory | null {

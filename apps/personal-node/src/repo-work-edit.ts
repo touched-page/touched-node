@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
-  addWorkTitleAlias, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
+  addWorkSearchAlias, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
   httpUrl, isAdultNamespace, isVerifiedSourceRef, localizedWorkTitle, mergeTitlesI18n, normalizeRating,
   parseSourceShorthand, removeWorkTitleAlias, resolveSourceBadge, REVIEW_NOTE_MAX_WEIGHT,
   SORT_TITLE_MAX, STATUS_TEXT_MAX, t, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
-  truncateCodePoints, URL_MAX, weightedTextLength,
+  truncateCodePoints, URL_MAX, weightedTextLength, WORK_SEARCH_ALIASES_KEY,
   type AddWorkAliasResult, type DeleteWorkAliasResult, type LinkWorkSourceInput, type LinkWorkSourceResult,
   type UnlinkWorkSourceResult, type WorkEditMutationInput, type WorkEditMutationResult, type WorkEditPageData,
 } from '@touched/web';
@@ -253,7 +253,6 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
 
         const hasCustomNsfw = body.customNsfw !== undefined;
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
-        const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
         let nextNsfw = Boolean(workRow.is_nsfw);
         const rawNsfw = body.isNsfw;
         if (!hasCustomNsfw) {
@@ -269,11 +268,9 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
           if (SUSPICIOUS_ALIAS_RE.test(rawAlias)) {
             return { kind: 'error', status: 400, error: t('workEdit.aliasSuspiciousBlocked') };
           }
-          const aliasRes = addWorkTitleAlias(nextTitles, {
+          const aliasRes = addWorkSearchAlias(nextTitles, {
             title: rawAlias,
-            locale: rawAliasLocale,
             primaryTitle: workRow.primary_title,
-            sourceNamespace: refRow.namespace,
           });
           if (!aliasRes.ok) return { kind: 'error', status: 400, error: aliasErrorMessage(aliasRes.reason) };
           nextTitles = aliasRes.next;
@@ -309,19 +306,13 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       if (!found) return { ok: false, status: 404, error: t('sources.workNotFound') };
       const stateRow = await db.queryOne<{ id: string }>(`SELECT id FROM work_states WHERE work_id = $1 LIMIT 1`, [found.row.id]);
       if (!stateRow) return { ok: false, status: 403, error: t('ownStudyOnly') };
-      const firstRef = await db.queryOne<{ namespace: string }>(
-        `SELECT namespace FROM source_refs WHERE work_id = $1 ORDER BY created_at ASC LIMIT 1`,
-        [found.row.id],
-      );
       const cur = safeJsonParse<Record<string, string[]>>(found.row.titles_i18n_json, {});
       if (SUSPICIOUS_ALIAS_RE.test(input.title)) {
         return { ok: false, status: 400, error: t('workEdit.aliasSuspiciousBlocked') };
       }
-      const added = addWorkTitleAlias(cur, {
+      const added = addWorkSearchAlias(cur, {
         title: input.title,
-        locale: input.locale,
         primaryTitle: found.row.primary_title,
-        sourceNamespace: firstRef?.namespace,
       });
       if (!added.ok) return { ok: false, status: 400, error: aliasErrorMessage(added.reason) };
       if (!titlesI18nEqual(cur, added.next)) {
@@ -337,13 +328,13 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       };
     },
 
-    async deleteWorkAlias(handle: string, workId: string, input: { locale: string; title: string }): Promise<DeleteWorkAliasResult> {
+    async deleteWorkAlias(handle: string, workId: string, input: { locale?: string; title: string }): Promise<DeleteWorkAliasResult> {
       const owner = await loadOwnerConfig(db);
       if (handle !== owner.handle) return { ok: false, status: 404, error: t('sources.workNotFound') };
       const found = await findWorkRowByAnyKey(db, workId);
       if (!found) return { ok: false, status: 404, error: t('sources.workNotFound') };
       const cur = safeJsonParse<Record<string, string[]>>(found.row.titles_i18n_json, {});
-      const { next, removed } = removeWorkTitleAlias(cur, input.locale, input.title);
+      const { next, removed } = removeWorkTitleAlias(cur, input.locale || WORK_SEARCH_ALIASES_KEY, input.title);
       if (!removed) return { ok: false, status: 404, error: t('workEdit.aliasRemoveFailed') };
       await db.query(`UPDATE works SET titles_i18n_json = $1, updated_at = $2 WHERE id = $3`, [JSON.stringify(next), new Date().toISOString(), found.row.id]);
       return { ok: true, titlesI18n: next, message: t('workEdit.aliasRemoved') };

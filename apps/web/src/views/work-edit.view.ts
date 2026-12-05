@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import type { DemoUserState, DemoUserStudy, DemoWork, WorkEditCommunityCandidates } from '../data.js';
 import type { WorkPendingConsensusProposal } from '../data/work-merge.js';
 import { localizedWorkTitle, t, withDisplayContext } from '../i18n.js';
 import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } from '../layout.js';
@@ -66,6 +66,8 @@ export interface WorkEditViewModel {
   mergeLibraryWorks?: readonly DemoWork[];
   workMergeEnabled?: boolean;
   mergeLibraryStates?: readonly DemoUserState[];
+  communityCandidates?: WorkEditCommunityCandidates;
+  ownerSearchAliasKeys?: readonly string[];
   workEditGuard?: {
     isSharedWork: boolean;
     canManageGlobalMeta: boolean;
@@ -158,6 +160,8 @@ export function renderWorkEditPage(vm: WorkEditViewModel): string {
       pendingConsensusProposals: vm.pendingConsensusProposals,
       mergeLibraryWorks: vm.mergeLibraryWorks,
       mergeLibraryStates: vm.mergeLibraryStates,
+      communityCandidates: vm.communityCandidates,
+      ownerSearchAliasKeys: vm.ownerSearchAliasKeys,
       catalogEdgeUrl: vm.catalogEdgeUrl,
       catalogEdgeToken: vm.catalogEdgeToken,
       catalogEdgeTokenExp: vm.catalogEdgeTokenExp,

@@ -1,7 +1,14 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { translate, type MessageKey } from './locales/index.js';
 import { type DemoWork } from './data.js';
-import { cleanWorkAliasTitle, detectTitleLocale, isRawSourceKeyLike, sanitizeWorkTitlesI18n, type WorkTitleLike } from './utils/work-titles.js';
+import {
+  cleanWorkAliasTitle,
+  detectTitleLocale,
+  isRawSourceKeyLike,
+  sanitizeWorkTitlesI18n,
+  WORK_SEARCH_ALIASES_KEY,
+  type WorkTitleLike,
+} from './utils/work-titles.js';
 import {
   buildNsfwCoverPresentation,
   currentNsfwMode,
@@ -176,7 +183,8 @@ export function localizedWorkTitle(work?: WorkTitleLike | null, localeOverride?:
   const map = sanitizeWorkTitlesI18n(work.titlesI18n);
   const rawPrimary = cleanWorkAliasTitle(work.primaryTitle) || (work.primaryTitle || '').trim();
   const anyCleanAlias = () => {
-    for (const values of Object.values(map)) {
+    for (const [loc, values] of Object.entries(map)) {
+      if (loc === WORK_SEARCH_ALIASES_KEY) continue;
       const found = firstNonEmptyTitle(values);
       if (found) return found;
     }
@@ -198,7 +206,13 @@ export function localizedWorkTitle(work?: WorkTitleLike | null, localeOverride?:
   if (locale === 'en') {
     return firstNonEmptyTitle(map.en) || fallback;
   }
-  return firstNonEmptyTitle(map[locale]) || firstNonEmptyTitle(map[locale.split('-')[0]]) || fallback;
+  if (locale === WORK_SEARCH_ALIASES_KEY) return fallback;
+  const baseLoc = locale.split('-')[0];
+  return (
+    firstNonEmptyTitle(map[locale]) ||
+    (baseLoc !== WORK_SEARCH_ALIASES_KEY ? firstNonEmptyTitle(map[baseLoc]) : undefined) ||
+    fallback
+  );
 }
 
 export function resolveWorkOriginalSubtitle(

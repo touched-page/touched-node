@@ -191,7 +191,7 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
     font-size: 0.78rem; font-weight: 700; color: var(--tp-ink-secondary); letter-spacing: 0.01em;
   }
   .pn-edit-hint {
-    font-size: 0.74rem; color: var(--tp-ink-muted); margin-top: -0.15rem;
+    font-size: 0.74rem; line-height: 1.45; color: var(--tp-ink-muted); margin: -0.15rem 0 0.08rem;
   }
   .pn-edit-aliases-list {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.45rem;

@@ -11,7 +11,13 @@ import {
   URL_MAX,
   weightedTextLength,
 } from '../utils/limits.js';
-import { addWorkTitleAlias, removeWorkTitleAlias, stripOuterBookQuotes, titlesI18nEqual } from '../utils/work-titles.js';
+import {
+  addWorkSearchAlias,
+  removeWorkTitleAlias,
+  stripOuterBookQuotes,
+  titlesI18nEqual,
+  WORK_SEARCH_ALIASES_KEY,
+} from '../utils/work-titles.js';
 import {
   parseCustomCategory,
   parseCustomNsfwMode,
@@ -304,7 +310,6 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
             ? parseCustomNsfwMode(body.customNsfw)
             : userState.customNsfw;
         const rawAlias = body.aliasTitle !== undefined ? String(body.aliasTitle ?? '').trim() : '';
-        const rawAliasLocale = String(body.aliasLocale ?? 'auto').trim();
         const rawCover =
           body.customCoverUrl !== undefined ? String(body.customCoverUrl ?? '').trim() : (userState.customCoverUrl ?? '');
         const rawBackdrop =
@@ -329,11 +334,9 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           work.isNsfw = nextNsfw;
         }
         if (rawAlias) {
-          const aliasRes = addWorkTitleAlias(work.titlesI18n, {
+          const aliasRes = addWorkSearchAlias(work.titlesI18n, {
             title: rawAlias,
-            locale: rawAliasLocale,
             primaryTitle: work.primaryTitle,
-            sourceNamespace: work.sourceRefs[0]?.namespace,
           });
           if (!aliasRes.ok) {
             return { kind: 'error', status: 400, error: aliasErrorMessage(aliasRes.reason) };
@@ -394,11 +397,9 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         return { ok: false, status: 403, error: t('ownStudyOnly') };
       }
       const work = works[workId];
-      const added = addWorkTitleAlias(work.titlesI18n, {
+      const added = addWorkSearchAlias(work.titlesI18n, {
         title: input.title,
-        locale: input.locale,
         primaryTitle: work.primaryTitle,
-        sourceNamespace: work.sourceRefs[0]?.namespace,
       });
       if (!added.ok) return { ok: false, status: 400, error: aliasErrorMessage(added.reason) };
       if (!titlesI18nEqual(work.titlesI18n, added.next)) {
@@ -419,7 +420,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
     async deleteWorkAlias(
       handle: string,
       workId: string,
-      input: { locale: string; title: string },
+      input: { locale?: string; title: string },
     ): Promise<DeleteWorkAliasResult> {
       if (!Object.hasOwn(studies, handle) || !Object.hasOwn(works, workId)) {
         return { ok: false, status: 404, error: t('sources.workNotFound') };
@@ -428,7 +429,11 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         return { ok: false, status: 403, error: t('workEdit.sharedAliasDeleteBlocked') };
       }
       const work = works[workId];
-      const { next, removed } = removeWorkTitleAlias(work.titlesI18n, input.locale, input.title);
+      const { next, removed } = removeWorkTitleAlias(
+        work.titlesI18n,
+        input.locale || WORK_SEARCH_ALIASES_KEY,
+        input.title,
+      );
       if (!removed) return { ok: false, status: 404, error: t('workEdit.aliasRemoveFailed') };
       work.titlesI18n = next;
       store.save();

@@ -29,7 +29,8 @@ describe('Wave 26.5 — Outer Book Quote Stripping & /works/:id Sibling Alignmen
       { title: '『シティーズ：スカイライン2』', locale: 'ja' },
       { title: '《A》与《B》', locale: 'zh-CN' },
     ]);
-    expect(merged['zh-CN']).toEqual(['都市：天际线2', '《A》与《B》']);
+    expect(merged['zh-CN']).toEqual(['都市：天际线2']);
+    expect(merged.aliases).toEqual(['《A》与《B》']);
     expect(merged.ja).toEqual(['シティーズ：スカイライン2']);
 
     expect(

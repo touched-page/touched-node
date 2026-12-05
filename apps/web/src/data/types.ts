@@ -148,6 +148,7 @@ export interface DemoSourceRef {
   externalId: string;
   canonicalUrl: string;
   extractedTitle: string;
+  extractedLocalizedTitles?: Record<string, string[]>;
   extractedCoverUrl?: string;
   extractedCategory?: WorkCategory;
   extractedSubtype?: string;
@@ -314,6 +315,14 @@ export function isQualifyingReviewState(
 export interface CommunityWorkTag {
   tag: string;
   count: number;
+}
+
+export interface WorkEditCommunityCandidates {
+  title: string[];
+  category: WorkCategory[];
+  subtype: string[];
+  releaseYear: number[];
+  searchAliases: string[];
 }
 
 export interface PublicBinding {

@@ -64,6 +64,13 @@ export const WORK_OVERLAY_TAGS_CSS = `  /* Community Consensus #tag Pills on /wo
   .pn-edit-nsfw-field {
     min-width: 0;
   }
+  .pn-edit-panel[data-work-edit-panel="media"] .pn-edit-input::placeholder {
+    color: #A1A1AA; opacity: 1;
+  }
+  html[data-theme="light"] .pn-edit-panel[data-work-edit-panel="media"] .pn-edit-input::placeholder {
+    color: #64748B; opacity: 1;
+  }
+  .pn-edit-meta-cluster .pn-edit-input,
   .pn-edit-overlay-grid .pn-edit-input,
   .pn-edit-media-url-grid .pn-edit-input,
   .pn-edit-overlay-grid .tp-custom-select-form .tp-select-trigger,
@@ -86,6 +93,13 @@ export const WORK_OVERLAY_TAGS_CSS = `  /* Community Consensus #tag Pills on /wo
   .pn-edit-global-meta-sec {
     margin-bottom: 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--tp-border);
     display: flex; flex-direction: column; gap: 0.75rem;
+  }
+  .pn-edit-aliases-sec {
+    margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--tp-border);
+    display: flex; flex-direction: column; gap: 0.55rem;
+  }
+  .pn-alias-community-pick {
+    margin-top: 0.1rem;
   }
   @media (max-width: 640px) {
     .pn-edit-panel[data-work-edit-panel="media"] {

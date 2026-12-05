@@ -1,5 +1,5 @@
 import { escapeHtml } from '@touched/widgets';
-import type { DemoUserState, DemoUserStudy, DemoWork } from '../data.js';
+import type { DemoUserState, DemoUserStudy, DemoWork, WorkEditCommunityCandidates } from '../data.js';
 import type { WorkPendingConsensusProposal } from '../data/work-merge.js';
 import {
   cleanWorkTitle,
@@ -35,6 +35,7 @@ import {
 } from './work-edit-metadata.js';
 import {
   renderWorkEditAliasField,
+  renderWorkEditBackdropPicker,
   renderWorkEditCoverPicker,
   renderWorkEditCurationPanel,
 } from './work-edit-sections.js';
@@ -77,6 +78,8 @@ export interface WorkEditorEditOptions {
   pendingConsensusProposals?: readonly WorkPendingConsensusProposal[];
   mergeLibraryWorks?: readonly DemoWork[];
   mergeLibraryStates?: readonly DemoUserState[];
+  communityCandidates?: WorkEditCommunityCandidates;
+  ownerSearchAliasKeys?: readonly string[];
   catalogEdgeUrl?: string;
   catalogEdgeToken?: string;
   catalogEdgeTokenExp?: number;
@@ -404,10 +407,6 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
           ${reviewPanelHtml}
           ${curationPanelHtml}
           <section class="pn-edit-panel" data-work-edit-panel="media"${normalizedTab === 'media' ? '' : ' hidden'}>
-            <div class="pn-edit-global-meta-sec">
-              ${renderWorkEditAliasField({ handle, work, canManageGlobalMeta })}
-            </div>
-
             ${renderWorkEditMediaOverlayCluster({
               work,
               userState,
@@ -420,12 +419,24 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               customBackdropUrl,
               backdropPlaceholder,
               coverPickerHtml: renderWorkEditCoverPicker({ work, customCoverUrl, defaultCoverUrl, effectiveNsfw, coverNoProxy }),
+              backdropPickerHtml: renderWorkEditBackdropPicker({ work, customBackdropUrl, defaultBackdropUrl, effectiveNsfw, coverNoProxy }),
+              communityCandidates: opts.communityCandidates,
               customNsfwVal,
               defaultNsfwLabel,
               oppositeNsfwVal,
               oppositeNsfwLabel,
               sharedMetaNoticeHtml,
             })}
+
+            <div class="pn-edit-aliases-sec">
+              ${renderWorkEditAliasField({
+                handle,
+                work,
+                canManageGlobalMeta,
+                ownerSearchAliasKeys: opts.ownerSearchAliasKeys,
+                communitySearchAliases: opts.communityCandidates?.searchAliases,
+              })}
+            </div>
 
             ${canMerge ? renderWorkEditMergeRegion({
               handle, work, state: userState, libraryWorks: opts.mergeLibraryWorks,

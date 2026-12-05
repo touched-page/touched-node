@@ -15,6 +15,7 @@ import { getSourcePlatformName, renderSourcePillHtml } from './space-library.vie
 
 export type SourceRefWithCover = DemoSourceRef & {
   extractedCoverUrl?: string | null;
+  extractedBackdropUrl?: string | null;
   isNsfw?: boolean | null;
   createdByUserId?: string | null;
   isPendingConsensus?: boolean;
@@ -25,6 +26,18 @@ export interface WorkSourceCoverOption {
   namespace: string;
   platformName: string;
   coverUrl: string;
+  badge: ResolvedSourceBadge['badge'];
+  verified: boolean;
+  isAdultSource: boolean;
+  isNsfwSource: boolean;
+  isPendingConsensus?: boolean;
+}
+
+export interface WorkSourceBackdropOption {
+  sourceRefId: string;
+  namespace: string;
+  platformName: string;
+  backdropUrl: string;
   badge: ResolvedSourceBadge['badge'];
   verified: boolean;
   isAdultSource: boolean;
@@ -82,6 +95,48 @@ export function collectWorkSourceCovers(
   return options.includeNsfwSources === false ? all.filter((item) => !item.isNsfwSource) : all;
 }
 
+/** Collects all distinct source backdrops without visual deduplication (skips only byte-identical URLs). */
+export function collectWorkSourceBackdrops(
+  sourceRefs: readonly SourceRefWithCover[],
+  options: { ownerUserId?: string | null; includeNsfwSources?: boolean } = {},
+): WorkSourceBackdropOption[] {
+  const visibleRefs =
+    options.ownerUserId !== undefined
+      ? filterOwnerVisibleSourceRefs(sourceRefs, options.ownerUserId)
+      : sourceRefs;
+  const byBackdropUrl = new Map<string, WorkSourceBackdropOption>();
+
+  for (const sr of visibleRefs) {
+    const backdropUrl = sanitizeSourceCoverUrl(sr.extractedBackdropUrl);
+    if (!backdropUrl) continue;
+    const ns = (sr.namespace || '').trim().toLowerCase();
+    const isAdultSource = isAdultNamespace(ns);
+    const isNsfwSource = isAdultSource || sr.isNsfw === true;
+    const existing = byBackdropUrl.get(backdropUrl);
+    if (existing) {
+      if (isAdultSource) existing.isAdultSource = true;
+      if (isNsfwSource) existing.isNsfwSource = true;
+      continue;
+    }
+    const resolved = resolveSourceBadge(sr);
+    const platformName = getSourcePlatformName(ns, sr.canonicalUrl) || resolved.displayName || sr.label || sr.namespace;
+    byBackdropUrl.set(backdropUrl, {
+      sourceRefId: sr.id,
+      namespace: ns || 'web',
+      platformName,
+      backdropUrl,
+      badge: resolved.badge,
+      verified: resolved.verified,
+      isAdultSource,
+      isNsfwSource,
+      ...(sr.isPendingConsensus ? { isPendingConsensus: true } : {}),
+    });
+  }
+
+  const all = [...byBackdropUrl.values()];
+  return options.includeNsfwSources === false ? all.filter((item) => !item.isNsfwSource) : all;
+}
+
 export interface WorkEditSourceFeedback {
   status: string;
   message: string;
@@ -133,6 +188,7 @@ function renderSourceRow(
   const verified = isVerifiedSourceRef(sr);
   const isPending = Boolean(sr.isPendingConsensus);
   const safeCover = sanitizeSourceCoverUrl(sr.extractedCoverUrl);
+  const safeBackdrop = sanitizeSourceCoverUrl(sr.extractedBackdropUrl);
   const adultNs = isAdultNamespace(ns);
   const sourceNsfw = adultNs || sr.isNsfw === true;
   const unlinkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(workId)}/sources/${encodeURIComponent(sr.id)}/delete`;
@@ -162,7 +218,7 @@ function renderSourceRow(
   const extractedTitle = (sr.extractedTitle || '').trim();
   const extractedYear = typeof sr.extractedReleaseYear === 'number' && sr.extractedReleaseYear > 0 ? String(sr.extractedReleaseYear) : '';
   return `
-    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-pending="${isPending ? 'true' : 'false'}"${withdrawProposalId ? ` data-pending-proposal-id="${escapeHtml(withdrawProposalId)}"` : ''} data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
+    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-pending="${isPending ? 'true' : 'false'}"${withdrawProposalId ? ` data-pending-proposal-id="${escapeHtml(withdrawProposalId)}"` : ''} data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}${safeBackdrop ? ` data-source-backdrop-url="${escapeHtml(safeBackdrop)}"` : ''}>
       <div class="pn-edit-source-row-left">
         ${renderSourcePillHtml(sr)}
         <div class="pn-edit-source-meta">
@@ -248,7 +304,9 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-pending-progress-tpl="${escapeHtml(t('sources.pendingConsensusProgressBadge'))}"
       data-pending-consensus-hint="${escapeHtml(t('sources.pendingConsensusHint'))}"
       data-cover-picker-label="${escapeHtml(t('workEdit.sourceCoversLabel'))}"
-      data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}"${edgeRefreshAttrs}>
+      data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}"
+      data-backdrop-picker-label="${escapeHtml(t('workEdit.sourceBackdropsLabel'))}"
+      data-backdrop-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceBackdropAria', { source: '{source}' }))}"${edgeRefreshAttrs}>
       <div class="pn-edit-sec-head pn-edit-sources-head">
         <span class="pn-edit-label">${t('sources.sectionTitle')}</span>
         <span class="badge-mono pn-sources-count" data-sources-count>${work.sourceRefs.length}</span>

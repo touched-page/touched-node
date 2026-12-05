@@ -65,9 +65,11 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
     expect(original).toEqual({ ja: ['ランス10'] }); // never mutates input
     expect(merged).toEqual({ ja: ['ランス10'], 'zh-CN': ['兰斯 10'], en: ['Rance X'] });
 
-    // Cap at 8 per locale
-    const many = Array.from({ length: 12 }, (_, i) => ({ title: `Alias ${i + 1}`, locale: 'en' }));
-    expect(mergeTitlesI18n({}, many).en).toHaveLength(8);
+    // 1 canonical display title per locale + up to 16 search aliases
+    const many = Array.from({ length: 20 }, (_, i) => ({ title: `Alias ${i + 1}`, locale: 'en' }));
+    const mergedMany = mergeTitlesI18n({}, many);
+    expect(mergedMany.en).toEqual(['Alias 1']);
+    expect(mergedMany.aliases).toHaveLength(16);
 
     const aliases = getAllWorkTitleAliases({
       primaryTitle: 'ランス10',
@@ -264,7 +266,7 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
         parsed.close();
       }
 
-      // Saving Tab 3 with a new aliasTitle and empty media fields keeps customBackdropUrl undefined and adds alias
+      // Saving Tab 3 with a new search alias and empty media fields keeps customBackdropUrl undefined and adds search alias without overwriting display locales
       const saveRes = await app.request('/@lin/works/frieren/edit', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -273,18 +275,18 @@ describe('Automatic Multilingual Work Titles (Web)', () => {
           customTitle: '',
           customCoverUrl: '',
           customBackdropUrl: '',
-          aliasTitle: '장송의 프리렌',
+          aliasTitle: '芙莉莲',
         }),
       });
       expect(saveRes.status).toBe(200);
       expect(frierenState.customBackdropUrl).toBeUndefined();
       expect(frierenState.customCoverUrl).toBeUndefined();
-      expect(frieren.titlesI18n.ko).toContain('장송의 프리렌');
+      expect(frieren.titlesI18n.aliases).toContain('芙莉莲');
 
-      // Reloading Tab 3 displays the newly saved alias quietly
+      // Reloading Tab 3 displays the newly saved search alias quietly
       const reloadedHtml = await (await app.request('/@lin/works/frieren/edit?tab=media')).text();
       expect(reloadedHtml).toContain('data-work-existing-aliases');
-      expect(reloadedHtml).toContain('장송의 프리렌');
+      expect(reloadedHtml).toContain('芙莉莲');
     } finally {
       cleanup();
     }

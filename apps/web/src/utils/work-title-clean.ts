@@ -109,6 +109,7 @@ export function cleanWorkAliasTitle(raw?: string | null): string {
  */
 export function normalizeAliasDedupKey(raw?: string | null): string {
   return cleanWorkAliasTitle(raw)
+    .normalize('NFKC')
     .replace(/[\uFF5E\u301C\u223C]/g, '~')
     .replace(/\u3000/g, ' ')
     .replace(/\s+/g, ' ')

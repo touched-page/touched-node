@@ -27,13 +27,14 @@ describe('Live Audit Fix Wave — Bundle 1 (TA + 4 P0s)', () => {
     expect(isRawSourceKeyLike('Rance X -決戦-')).toBe(false);
     expect(isRawSourceKeyLike('11:14')).toBe(false);
 
-    // mergeTitlesI18n strips incoming & existing raw source keys
+    // mergeTitlesI18n strips incoming & existing raw source keys, keeps 1 canonical title per display locale, and routes extras to aliases
     const merged = mergeTitlesI18n(
       { en: ['vndb:v20802', 'Rance X -Kessen-'], ja: ['ランス10'] },
       [{ title: 'steam:632470' }, { title: 'Re:Zero' }],
     );
-    expect(merged.en).toEqual(['Rance X -Kessen-', 'Re:Zero']);
+    expect(merged.en).toEqual(['Rance X -Kessen-']);
     expect(merged.ja).toEqual(['ランス10']);
+    expect(merged.aliases).toEqual(['Re:Zero']);
 
     // localizedWorkTitle defensively skips polluted entries even if already in DB
     const pollutedWork = {

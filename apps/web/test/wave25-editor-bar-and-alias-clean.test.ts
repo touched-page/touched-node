@@ -109,8 +109,9 @@ describe('Wave 25 — Part 2: Dirty Site-Suffix Cleaning, Script-First Locale & 
 
     const sanitized = sanitizeWorkTitlesI18n(dirtyWa2);
     expect(sanitized).toEqual({
-      en: ['WHITE ALBUM2 ～closing chapter～', 'WHITE ALBUM2'],
+      en: ['WHITE ALBUM2 ～closing chapter～'],
       'zh-CN': ['白色相簿2'],
+      aliases: ['WHITE ALBUM2'],
     });
     expect(sanitized.ja).toBeUndefined();
 
@@ -139,7 +140,7 @@ describe('Wave 25 — Part 2: Dirty Site-Suffix Cleaning, Script-First Locale & 
 
     // addWorkTitleAlias deduplicates cross-locale & strips dirty suffixes
     const dupEnFromJa = addWorkTitleAlias(sanitized, { title: 'WHITE ALBUM2', locale: 'ja' });
-    expect(dupEnFromJa).toMatchObject({ ok: true, duplicate: true, locale: 'en', badge: 'EN' });
+    expect(dupEnFromJa).toMatchObject({ ok: true, duplicate: true, locale: 'aliases' });
     const dupZhFromJa = addWorkTitleAlias(sanitized, { title: '白色相簿2', locale: 'ja' });
     expect(dupZhFromJa).toMatchObject({ ok: true, duplicate: true, locale: 'zh-CN', badge: 'ZH' });
     const pureSite = addWorkTitleAlias(sanitized, { title: 'ErogameScape -エロゲー批評空間-', locale: 'auto' });
@@ -168,7 +169,7 @@ describe('Wave 25 — Part 2: Dirty Site-Suffix Cleaning, Script-First Locale & 
     });
   });
 
-  it('defensively sanitizes and deduplicates Tab 3 已收录译名 chips even for un-migrated dirty DB rows', async () => {
+  it('defensively sanitizes and separates Tab 3 display-title chips from Search Aliases even for un-migrated dirty DB rows', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const work = app.store.state.works.frieren;
@@ -188,17 +189,21 @@ describe('Wave 25 — Part 2: Dirty Site-Suffix Cleaning, Script-First Locale & 
       const win = new Window({ url: 'http://localhost/@lin/works/frieren/edit?tab=media' });
       try {
         win.document.write(html);
-        const chips = Array.from(win.document.querySelectorAll('[data-work-existing-aliases] [data-alias-chip]'));
-        const rendered = chips.map(chip => ({
+        // Extra non-canonical alias renders cleanly in Search Aliases without dirty site suffixes
+        const aliasChips = Array.from(win.document.querySelectorAll('[data-work-existing-aliases] [data-alias-chip]'));
+        const renderedAliases = aliasChips.map(chip => ({
           locale: chip.getAttribute('data-alias-locale'),
-          badge: chip.querySelector('.pn-edit-alias-loc')?.textContent?.trim(),
-          title: chip.querySelector('span:not(.pn-edit-alias-loc)')?.textContent?.trim(),
+          title: chip.querySelector('span')?.textContent?.trim(),
         }));
-        expect(rendered).toEqual([
-          { locale: 'en', badge: 'EN', title: 'WHITE ALBUM2 ～closing chapter～' },
-          { locale: 'en', badge: 'EN', title: 'WHITE ALBUM2' },
-          { locale: 'zh-CN', badge: 'ZH', title: '白色相簿2' },
+        expect(renderedAliases).toEqual([
+          { locale: 'aliases', title: 'WHITE ALBUM2' },
         ]);
+        // Canonical localized display titles appear as quick-pick chips under Display Title, not Search Aliases
+        const titleChips = Array.from(win.document.querySelectorAll('[data-meta-quick-pick="title"] [data-meta-quick-pick-value]')).map(
+          el => el.getAttribute('data-meta-quick-pick-value'),
+        );
+        expect(titleChips).toContain('WHITE ALBUM2 ～closing chapter～');
+        expect(titleChips).toContain('白色相簿2');
         expect(html).not.toContain('エロゲー批評空間');
       } finally {
         await win.happyDOM.close();
