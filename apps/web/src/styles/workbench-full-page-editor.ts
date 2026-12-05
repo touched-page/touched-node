@@ -410,14 +410,14 @@ export const WORKBENCH_FULL_PAGE_EDITOR_CSS = `  /* Media Library Full-Page Work
     width: 26px; height: 26px;
   }
   .pn-edit-source-meta {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.22rem 0.55rem; min-width: 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.22rem 0.55rem; min-width: 0;
   }
   .pn-edit-source-name {
     font-size: 0.84rem; font-weight: 600; color: var(--tp-ink); line-height: 1.35; white-space: nowrap;
   }
   .pn-edit-source-meta .pn-source-id-link {
     font-family: var(--tp-font-mono); font-size: 0.78rem; font-weight: 500; color: var(--tp-ink-secondary);
-    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     text-underline-offset: 3px;
   }
   .pn-edit-source-meta .pn-source-id-link:hover {

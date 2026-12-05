@@ -158,6 +158,9 @@ export interface DemoSourceRef {
   partContext?: string;
   relationType?: 'EQUIVALENT' | 'EDITION' | 'PART_OF';
   isPendingConsensus?: boolean;
+  pendingProposalId?: string;
+  pendingYesCount?: number;
+  pendingQuorum?: number;
   createdByUserId?: string | null;
 }
 

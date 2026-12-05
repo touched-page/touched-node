@@ -64,7 +64,7 @@ describe('Wave 30 — Clear Official Site & Supported-Sites Entry Points', () =>
     expect(koRes.headers.get('location')).toBe('https://touched-page.github.io/guide/supported-sites');
   });
 
-  it('renders data-header-docs-link inside top-right dropdown for signed-in users and guests across all 5 locales', async () => {
+  it('omits /docs from the avatar dropdown while keeping footer data-footer-docs-link for signed-in users and guests across all 5 locales', async () => {
     for (const defaultUserHandle of ['lin', null] as const) {
       const app = createWebApp({ defaultUserHandle, allowLiveFetch: false });
       for (const [hl, expectedLabel] of EXPECTED_DOCS_LABELS) {
@@ -75,15 +75,8 @@ describe('Wave 30 — Clear Official Site & Supported-Sites Entry Points', () =>
           const dropdown = win.document.querySelector('[data-header-dropdown] .header-dropdown-menu');
           expect(dropdown, `missing dropdown for ${defaultUserHandle ?? 'guest'} (${hl})`).not.toBeNull();
 
-          const docsLink = dropdown!.querySelector('a[data-header-docs-link]');
-          expect(docsLink, `missing data-header-docs-link for ${defaultUserHandle ?? 'guest'} (${hl})`).not.toBeNull();
-          expect(docsLink!.getAttribute('href')).toBe('/docs');
-          expect(docsLink!.getAttribute('target')).toBe('_blank');
-          expect(docsLink!.getAttribute('rel')).toBe('noopener noreferrer');
-          expect(docsLink!.querySelector('.dropdown-item-left svg')).not.toBeNull();
-          const docsLabelText = docsLink!.querySelector('.dropdown-item-left span')?.textContent?.trim() || '';
-          expect(docsLabelText).toBe(expectedLabel);
-          expect(EMOJI_RE.test(docsLabelText)).toBe(false);
+          expect(dropdown!.querySelector('a[data-header-docs-link]')).toBeNull();
+          expect(dropdown!.querySelector('a[href="/docs"]')).toBeNull();
 
           const footerLink = win.document.querySelector('[data-site-footer] a[data-footer-docs-link]');
           expect(footerLink, `missing footer docs link (${hl})`).not.toBeNull();

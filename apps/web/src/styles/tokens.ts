@@ -268,6 +268,8 @@ export const RATING_OVERRIDES_CSS = `
 
   @supports selector(::-webkit-scrollbar) {
     .pn-sidebar-scroll,
+    .pn-edit-main-scroll,
+    .pn-edit-sidebar,
     .np-months-grid,
     pre.code-snippet,
     textarea {

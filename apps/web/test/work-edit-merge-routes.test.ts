@@ -31,6 +31,7 @@ describe('owner Work Editor merge routes', () => {
     expect((await post('merge-undo', { revisionId: 'revision' })).status).toBe(200);
     expect((await post('source-split', { sourceRefId: 'ref' })).status).toBe(200);
     expect((await post('consensus-vote', { proposalId: 'prop-1', vote: 'yes' })).status).toBe(200);
+    expect((await post('consensus-vote', { proposalId: 'prop-1', vote: 'withdraw' })).status).toBe(200);
     expect((await post('consensus-vote', { proposalId: 'prop-1', vote: 'invalid' })).status).toBe(400);
     expect(mutateWorkMerge.mock.calls).toEqual([
       ['owner', 'current', { kind: 'merge', otherWorkId: 'other', primaryWorkId: 'current', reviewChoice: 'concat' }],
@@ -38,6 +39,7 @@ describe('owner Work Editor merge routes', () => {
       ['owner', 'current', { kind: 'undo', revisionId: 'revision' }],
       ['owner', 'current', { kind: 'split', sourceRefId: 'ref' }],
       ['owner', 'current', { kind: 'consensus_vote', proposalId: 'prop-1', vote: 'yes' }],
+      ['owner', 'current', { kind: 'consensus_vote', proposalId: 'prop-1', vote: 'withdraw' }],
     ]);
   });
 

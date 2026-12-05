@@ -9,6 +9,22 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
     padding: 0 1.5rem; min-height: 52px;
   }
   @media (min-width: 769px) {
+    .page-container:has(> .pn-edit-shell) {
+      padding-top: 20px; padding-bottom: 20px;
+    }
+    .pn-edit-shell:not(.pn-edit-shell-create) {
+      padding-bottom: 0; gap: 0;
+    }
+    .pn-edit-shell:not(.pn-edit-shell-create) .pn-edit-sidebar {
+      position: relative; top: auto;
+      max-height: max(420px, calc(100dvh - 102px));
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    }
+    .pn-edit-shell:not(.pn-edit-shell-create) .pn-edit-main {
+      position: relative;
+      max-height: max(420px, calc(100dvh - 102px));
+      min-height: 0; overflow: hidden;
+    }
     .pn-edit-card-bar {
       position: sticky; top: 64px; z-index: 20;
       background: var(--tp-bg-card);
@@ -17,6 +33,72 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
     }
     html[data-theme="light"] .pn-edit-card-bar {
       background: rgba(255, 255, 255, 0.96);
+    }
+    .pn-edit-shell:not(.pn-edit-shell-create) .pn-edit-card-bar {
+      position: relative; top: auto; flex: 0 0 auto; z-index: 2;
+      border-radius: 0;
+    }
+    .pn-edit-shell:not(.pn-edit-shell-create) .pn-edit-main-scroll {
+      position: relative;
+      flex: 1 1 auto; min-height: 0; min-width: 0;
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+    }
+    .pn-edit-shell-create .pn-edit-main {
+      overflow-x: clip;
+    }
+    .pn-edit-shell-create .pn-edit-main-scroll {
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .pn-edit-main-scroll > .pn-edit-panel {
+      min-width: 0;
+    }
+    .pn-edit-main-scroll::-webkit-scrollbar,
+    .pn-edit-sidebar::-webkit-scrollbar {
+      width: 5px; height: 5px; background: transparent;
+    }
+    .pn-edit-main-scroll::-webkit-scrollbar-track,
+    .pn-edit-sidebar::-webkit-scrollbar-track {
+      background: transparent; margin: 6px 0;
+    }
+    .pn-edit-main-scroll::-webkit-scrollbar-thumb,
+    .pn-edit-sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16); border-radius: 999px;
+    }
+    .pn-edit-main-scroll:hover::-webkit-scrollbar-thumb,
+    .pn-edit-sidebar:hover::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .pn-edit-main-scroll::-webkit-scrollbar-thumb:hover,
+    .pn-edit-main-scroll::-webkit-scrollbar-thumb:active,
+    .pn-edit-sidebar::-webkit-scrollbar-thumb:hover,
+    .pn-edit-sidebar::-webkit-scrollbar-thumb:active {
+      background: rgba(255, 255, 255, 0.44);
+    }
+    html[data-theme="light"] .pn-edit-main-scroll::-webkit-scrollbar-thumb,
+    html[data-theme="light"] .pn-edit-sidebar::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.16);
+    }
+    html[data-theme="light"] .pn-edit-main-scroll:hover::-webkit-scrollbar-thumb,
+    html[data-theme="light"] .pn-edit-sidebar:hover::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.28);
+    }
+    html[data-theme="light"] .pn-edit-main-scroll::-webkit-scrollbar-thumb:hover,
+    html[data-theme="light"] .pn-edit-main-scroll::-webkit-scrollbar-thumb:active,
+    html[data-theme="light"] .pn-edit-sidebar::-webkit-scrollbar-thumb:hover,
+    html[data-theme="light"] .pn-edit-sidebar::-webkit-scrollbar-thumb:active {
+      background: rgba(15, 23, 42, 0.44);
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      .pn-edit-main-scroll,
+      .pn-edit-sidebar {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+      }
+      html[data-theme="light"] .pn-edit-main-scroll,
+      html[data-theme="light"] .pn-edit-sidebar {
+        scrollbar-color: rgba(15, 23, 42, 0.24) transparent;
+      }
     }
   }
   .pn-edit-card-bar-left {
@@ -214,7 +296,17 @@ export const WORK_EDITOR_UNIFIED_CSS = `  /* Unified Shared WorkEditor (Create +
       margin-top: 0.1rem; padding-top: 0; border-top: none;
     }
     .pn-create-error {
-      margin: 0.45rem 0 0;
+      order: 3; margin: 0.45rem 0 0;
+    }
+    .pn-edit-main {
+      height: auto; max-height: none; overflow: visible;
+    }
+    .pn-edit-main-scroll {
+      display: contents; height: auto; max-height: none; overflow: visible;
+    }
+    .pn-edit-source-row,
+    .pn-consensus-row {
+      margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0;
     }
     .pn-meta-quick-val {
       max-width: 190px;

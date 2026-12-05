@@ -220,13 +220,13 @@ export type LinkWorkSourceResult =
 export type UnlinkWorkSourceResult =
   | {
       ok: true;
-      status: 'unlinked' | 'split';
+      status: 'unlinked' | 'split' | 'withdrawn';
       workId: string;
       canonicalKey: string;
       removedSourceRefId: string;
       message: string;
     }
-  | { ok: false; status: 400 | 404 | 409; error: string };
+  | { ok: false; status: 400 | 403 | 404 | 409; error: string };
 
 export interface ReviewerSocialContext {
   isFollowing: boolean;

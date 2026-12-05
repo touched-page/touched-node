@@ -1,6 +1,7 @@
 export type WorkMergeReviewChoice = 'primary' | 'secondary' | 'concat';
 
 export type ConsensusVoteChoice = 'yes' | 'no';
+export type ConsensusVoteAction = ConsensusVoteChoice | 'withdraw';
 
 export interface WorkPendingConsensusProposal {
   id: string;
@@ -22,12 +23,12 @@ export type WorkMergeAction =
   | { kind: 'dismiss'; otherWorkId: string }
   | { kind: 'undo'; revisionId: string }
   | { kind: 'split'; sourceRefId: string }
-  | { kind: 'consensus_vote'; proposalId: string; vote: ConsensusVoteChoice };
+  | { kind: 'consensus_vote'; proposalId: string; vote: ConsensusVoteAction };
 
 export type WorkMergeResult =
   | {
       ok: true;
-      status?: 'merged' | 'split' | 'split_proposed' | 'linked' | 'pending' | 'disputed';
+      status?: 'merged' | 'split' | 'split_proposed' | 'linked' | 'pending' | 'disputed' | 'withdrawn';
       revisionId?: string;
       mergedWorkId?: string;
       canonicalWorkSlug?: string;
@@ -36,6 +37,7 @@ export type WorkMergeResult =
       pending?: boolean;
       stateMoved?: boolean;
       proposalId?: string;
+      removedSourceRefId?: string;
       yesCount?: number;
       noCount?: number;
       quorum?: number;

@@ -48,6 +48,9 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'consensus.linkedDone': '已达成共识并关联来源',
     'consensus.splitProposed': '已提交拆分共识投票',
     'consensus.ineligible': '库中需至少收录 3 部未归档作品并具备公开权限才能参与共识投票',
+    'sources.pendingConsensusProgressBadge': '待共识 {yes}/{quorum} · 仅自己可见',
+    'sources.withdrawPendingBtn': '撤回待议来源',
+    'sources.withdrawnSuccess': '已撤回待议来源',
   },
   'zh-TW': {
     'merge.suggestions': '可能是同一部',
@@ -98,6 +101,9 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'consensus.linkedDone': '已達成共識並關聯來源',
     'consensus.splitProposed': '已提交拆分共識投票',
     'consensus.ineligible': '庫中需至少收錄 3 部未歸檔作品並具備公開權限才能參與共識投票',
+    'sources.pendingConsensusProgressBadge': '待共識 {yes}/{quorum} · 僅自己可見',
+    'sources.withdrawPendingBtn': '撤回待議來源',
+    'sources.withdrawnSuccess': '已撤回待議來源',
   },
   ja: {
     'merge.suggestions': '同じ作品の可能性があります',
@@ -148,6 +154,9 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'consensus.linkedDone': '合意に達し、出典を追加しました',
     'consensus.splitProposed': '分離の合意投票を送信しました',
     'consensus.ineligible': '合意投票にはアーカイブ以外の作品 3 件以上と公開権限が必要です',
+    'sources.pendingConsensusProgressBadge': '合意待ち {yes}/{quorum} · 自分のみ',
+    'sources.withdrawPendingBtn': '合意待ちの出典を取り消す',
+    'sources.withdrawnSuccess': '合意待ちの出典を取り消しました',
   },
   ko: {
     'merge.suggestions': '같은 작품일 수 있음',
@@ -198,6 +207,9 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'consensus.linkedDone': '합의에 도달해 출처를 연결했습니다',
     'consensus.splitProposed': '분리 합의 투표를 제출했습니다',
     'consensus.ineligible': '합의 투표에는 보관 제외 작품 3건 이상과 공개 권한이 필요합니다',
+    'sources.pendingConsensusProgressBadge': '합의 대기 {yes}/{quorum} · 나만 보기',
+    'sources.withdrawPendingBtn': '대기 중인 출처 철회',
+    'sources.withdrawnSuccess': '대기 중인 출처를 철회했습니다',
   },
   en: {
     'merge.suggestions': 'Possible duplicates',
@@ -248,5 +260,8 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'consensus.linkedDone': 'Consensus reached; source linked',
     'consensus.splitProposed': 'Split consensus vote submitted',
     'consensus.ineligible': 'Requires at least 3 non-archived works and publishing eligibility to vote',
+    'sources.pendingConsensusProgressBadge': 'Pending {yes}/{quorum} · Only you',
+    'sources.withdrawPendingBtn': 'Withdraw pending source',
+    'sources.withdrawnSuccess': 'Pending source withdrawn',
   },
 } as const;

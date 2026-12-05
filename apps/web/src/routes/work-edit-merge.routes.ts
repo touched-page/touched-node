@@ -26,7 +26,7 @@ export function parseWorkMergeAction(kind: WorkMergeAction['kind'], input: unkno
   } else if (kind === 'consensus_vote') {
     const proposalId = id(body.proposalId);
     const vote = body.vote;
-    if (proposalId && (vote === 'yes' || vote === 'no')) return { kind, proposalId, vote };
+    if (proposalId && (vote === 'yes' || vote === 'no' || vote === 'withdraw')) return { kind, proposalId, vote };
   } else {
     const otherWorkId = id(body.otherWorkId);
     if (!otherWorkId) return;

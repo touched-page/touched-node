@@ -1,5 +1,6 @@
 import { escapeHtml } from '@touched/widgets';
 import type { DemoSourceRef, DemoWork } from '../data.js';
+import type { WorkPendingConsensusProposal } from '../data/work-merge.js';
 import { t } from '../i18n.js';
 import { URL_MAX } from '../utils/limits.js';
 import { isAdultNamespace } from '../utils/nsfw.js';
@@ -91,6 +92,7 @@ export interface RenderWorkEditSourcesOptions {
   work: DemoWork;
   feedback?: WorkEditSourceFeedback;
   canMerge?: boolean;
+  pendingProposals?: readonly WorkPendingConsensusProposal[];
   catalogEdgeUrl?: string;
   catalogEdgeToken?: string;
   catalogEdgeTokenExp?: number;
@@ -104,7 +106,7 @@ const EXT_ARROW_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
 
 function resolveFeedbackTone(status: string): 'success' | 'info' | 'error' {
-  if (['linked', 'already_linked', 'merged', 'unlinked', 'split'].includes(status)) {
+  if (['linked', 'already_linked', 'merged', 'unlinked', 'split', 'withdrawn'].includes(status)) {
     return 'success';
   }
   if (status === 'proposed') {
@@ -125,6 +127,7 @@ function renderSourceRow(
   canUnlink: boolean,
   canSplit: boolean,
   hasEdgeUrl: boolean,
+  pendingProposal?: WorkPendingConsensusProposal,
 ): string {
   const ns = sr.namespace.toLowerCase();
   const pName = getSourcePlatformName(ns, sr.canonicalUrl) || sr.label || sr.namespace;
@@ -136,18 +139,32 @@ function renderSourceRow(
   const unlinkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(workId)}/sources/${encodeURIComponent(sr.id)}/delete`;
   const unlinkLabel = t('sources.unlinkBtn');
   const unlinkBtnHtml = `<button type="submit" formaction="${escapeHtml(unlinkAction)}" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="${escapeHtml(sr.id)}" title="${escapeHtml(unlinkLabel)}" aria-label="${escapeHtml(unlinkLabel)}">${UNLINK_ICON_SVG}<span class="sr-only">${escapeHtml(unlinkLabel)}</span></button>`;
+  const withdrawProposalId = isPending
+    ? (pendingProposal?.id || sr.pendingProposalId || (sr.id.startsWith('pending:') ? sr.id.slice('pending:'.length) : ''))
+    : '';
+  const pendingYes = pendingProposal?.yesCount ?? sr.pendingYesCount;
+  const pendingQuorum = pendingProposal?.quorum ?? sr.pendingQuorum;
+  const pendingBadgeText =
+    typeof pendingYes === 'number' && typeof pendingQuorum === 'number' && pendingQuorum > 0
+      ? t('sources.pendingConsensusProgressBadge', { yes: pendingYes, quorum: pendingQuorum })
+      : t('sources.pendingConsensusBadge');
+  const withdrawLabel = t('sources.withdrawPendingBtn');
+  const withdrawBtnHtml =
+    isPending && withdrawProposalId
+      ? `<button type="submit" formaction="${escapeHtml(unlinkAction)}" formnovalidate class="pn-fp-action-btn is-danger pn-source-withdraw-btn" data-source-withdraw-btn="${escapeHtml(withdrawProposalId)}" data-source-withdraw-ref="${escapeHtml(sr.id)}" title="${escapeHtml(withdrawLabel)}" aria-label="${escapeHtml(withdrawLabel)}">${UNLINK_ICON_SVG}<span class="sr-only">${escapeHtml(withdrawLabel)}</span></button>`
+      : '';
   const rowCanUnlink = canUnlink && !isPending;
   const rowCanSplit = canSplit && !isPending;
   const canRefresh = verified && hasEdgeUrl && !isPending;
   const statusBadgeHtml = isPending
-    ? `<span class="pn-source-personal-badge pn-source-pending-badge" data-source-pending-badge="true" title="${escapeHtml(t('sources.pendingConsensusHint'))}">${escapeHtml(t('sources.pendingConsensusBadge'))}</span>`
+    ? `<span class="pn-source-personal-badge pn-source-pending-badge" data-source-pending-badge="true" title="${escapeHtml(t('sources.pendingConsensusHint'))}">${escapeHtml(pendingBadgeText)}</span>`
     : verified
       ? ''
       : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
   const extractedTitle = (sr.extractedTitle || '').trim();
   const extractedYear = typeof sr.extractedReleaseYear === 'number' && sr.extractedReleaseYear > 0 ? String(sr.extractedReleaseYear) : '';
   return `
-    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-pending="${isPending ? 'true' : 'false'}" data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
+    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-pending="${isPending ? 'true' : 'false'}"${withdrawProposalId ? ` data-pending-proposal-id="${escapeHtml(withdrawProposalId)}"` : ''} data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
       <div class="pn-edit-source-row-left">
         ${renderSourcePillHtml(sr)}
         <div class="pn-edit-source-meta">
@@ -156,8 +173,8 @@ function renderSourceRow(
         </div>
       </div>
       ${
-        canRefresh || rowCanSplit || rowCanUnlink
-          ? `<div class="pn-source-row-actions">${rowCanSplit ? renderSplitButton(sr.id) : ''}${canRefresh ? renderRefreshButton(sr) : ''}${rowCanUnlink ? unlinkBtnHtml : ''}</div>`
+        canRefresh || rowCanSplit || rowCanUnlink || withdrawBtnHtml
+          ? `<div class="pn-source-row-actions">${rowCanSplit ? renderSplitButton(sr.id) : ''}${canRefresh ? renderRefreshButton(sr) : ''}${rowCanUnlink ? unlinkBtnHtml : ''}${withdrawBtnHtml}</div>`
           : ''
       }
     </div>`;
@@ -168,8 +185,14 @@ function renderSplitButton(sourceRefId = ''): string {
 }
 
 export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptions): string {
-  const { handle, work, feedback, canMerge, catalogEdgeUrl, catalogEdgeToken, catalogEdgeTokenExp } = options;
+  const { handle, work, feedback, canMerge, pendingProposals = [], catalogEdgeUrl, catalogEdgeToken, catalogEdgeTokenExp } = options;
   const linkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/sources`;
+  const consensusVoteAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/consensus-vote`;
+  const pendingProposalByPair = new Map<string, WorkPendingConsensusProposal>();
+  for (const prop of pendingProposals) {
+    if (prop.kind !== 'link_source') continue;
+    pendingProposalByPair.set(`${prop.sourceNamespace.toLowerCase()}::${prop.sourceExternalId}`, prop);
+  }
   const edgeUrl = (catalogEdgeUrl || '').trim();
   const hasEdgeUrl = Boolean(edgeUrl);
   const confirmedRefsCount = (work.sourceRefs as readonly SourceRefWithCover[]).filter((sr) => !sr.isPendingConsensus).length;
@@ -210,7 +233,10 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-handle="${escapeHtml(handle)}"
       data-work-id="${escapeHtml(work.id)}"
       data-link-action="${escapeHtml(linkAction)}"
+      data-consensus-vote-action="${escapeHtml(consensusVoteAction)}"
       data-unlink-label="${escapeHtml(t('sources.unlinkBtn'))}"
+      data-withdraw-label="${escapeHtml(t('sources.withdrawPendingBtn'))}"
+      data-withdrawn-msg="${escapeHtml(t('sources.withdrawnSuccess'))}"
       data-linking-label="${escapeHtml(t('sources.linking'))}"
       data-unlinking-label="${escapeHtml(t('sources.unlinking'))}"
       data-link-btn-label="${escapeHtml(t('sources.linkBtn'))}"
@@ -219,6 +245,7 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-personal-link-badge="${escapeHtml(t('sources.personalLinkBadge'))}"
       data-personal-link-hint="${escapeHtml(t('sources.personalLinkHint'))}"
       data-pending-consensus-badge="${escapeHtml(t('sources.pendingConsensusBadge'))}"
+      data-pending-progress-tpl="${escapeHtml(t('sources.pendingConsensusProgressBadge'))}"
       data-pending-consensus-hint="${escapeHtml(t('sources.pendingConsensusHint'))}"
       data-cover-picker-label="${escapeHtml(t('workEdit.sourceCoversLabel'))}"
       data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}"${edgeRefreshAttrs}>
@@ -227,7 +254,10 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
         <span class="badge-mono pn-sources-count" data-sources-count>${work.sourceRefs.length}</span>
       </div>
       <div class="pn-edit-sources-list" data-work-sources-list>
-        ${(work.sourceRefs as readonly SourceRefWithCover[]).map((sr) => renderSourceRow(handle, work.id, sr, canUnlink, canSplit, hasEdgeUrl)).join('')}
+        ${(work.sourceRefs as readonly SourceRefWithCover[]).map((sr) => {
+          const pairKey = `${sr.namespace.toLowerCase()}::${sr.externalId}`;
+          return renderSourceRow(handle, work.id, sr, canUnlink, canSplit, hasEdgeUrl, sr.isPendingConsensus ? pendingProposalByPair.get(pairKey) : undefined);
+        }).join('')}
       </div>
       <div class="pn-source-link-composer">
         <input type="text" name="sourceInput" class="pn-edit-input" data-source-link-input autocomplete="off" placeholder="${escapeHtml(t('sources.inputPlaceholder'))}" aria-label="${escapeHtml(t('sources.sectionTitle'))}" />

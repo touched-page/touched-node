@@ -309,13 +309,6 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
                 </span>
                 <select name="lang" class="hl-selector dropdown-lang-select" data-hl-select data-tp-select aria-label="${language}">${LANGUAGE_OPTIONS.map(([value, label]) => `<option value="${value}" ${value === locale ? 'selected' : ''}>${label}</option>`).join('')}</select>
               </div>
-              <a href="/docs" target="_blank" rel="noopener noreferrer" class="dropdown-menu-item" data-header-docs-link>
-                <span class="dropdown-item-left">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                  <span>${escapeHtml(t('guardrails.docsLink'))}</span>
-                </span>
-                <span class="dropdown-item-meta">↗</span>
-              </a>
               <button type="button" class="dropdown-menu-item" data-pwa-install-menu-item data-pwa-install-btn hidden>
                 <span class="dropdown-item-left">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>

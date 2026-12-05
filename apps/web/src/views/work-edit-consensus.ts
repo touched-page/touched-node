@@ -105,9 +105,12 @@ export function renderWorkEditConsensusSlot(options: RenderWorkEditConsensusOpti
     dirty: t('merge.dirty'),
   };
 
+  const visibleProposals = proposals.filter(
+    (proposal) => !(proposal.kind === 'link_source' && proposal.viewerVote === 'yes'),
+  );
   const serializedLabels = JSON.stringify(labels).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
-  if (proposals.length === 0) {
+  if (visibleProposals.length === 0) {
     return `<div class="pn-consensus-slot" data-work-consensus-slot data-base="${escapeHtml(base)}" data-consensus-labels="${escapeHtml(serializedLabels)}" hidden></div>`;
   }
 
@@ -116,10 +119,10 @@ export function renderWorkEditConsensusSlot(options: RenderWorkEditConsensusOpti
       <div class="pn-edit-consensus-sec" data-work-consensus-section>
         <div class="pn-edit-sec-head pn-edit-sources-head">
           <span class="pn-edit-label">${escapeHtml(t('consensus.sectionTitle'))}</span>
-          <span class="badge-mono pn-sources-count" data-consensus-count>${proposals.length}</span>
+          <span class="badge-mono pn-sources-count" data-consensus-count>${visibleProposals.length}</span>
         </div>
         <div class="pn-consensus-list" data-work-consensus-list>
-          ${proposals.map(renderConsensusRow).join('')}
+          ${visibleProposals.map(renderConsensusRow).join('')}
         </div>
       </div>
     </div>`;

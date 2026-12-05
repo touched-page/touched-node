@@ -106,9 +106,29 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
         if (noBtn) noBtn.setAttribute('aria-pressed', String(state.viewerVote === 'no'));
       };
 
+      const removeProposalRow = (slot, proposalId) => {
+        if (!slot || !proposalId) return;
+        const list = slot.querySelector('[data-work-consensus-list]');
+        if (!list) return;
+        const row = list.querySelector('[data-consensus-proposal="' + escAttr(proposalId) + '"]');
+        if (row) row.remove();
+        const remaining = list.querySelectorAll('[data-consensus-proposal]').length;
+        if (remaining === 0) {
+          slot.replaceChildren();
+          slot.hidden = true;
+          return;
+        }
+        const cnt = slot.querySelector('[data-consensus-count]');
+        if (cnt) cnt.textContent = String(remaining);
+      };
+
       const upsertProposal = (proposal, sourceRefId) => {
         const slot = getSlot();
         if (!slot || !proposal?.id) return;
+        if (proposal.kind === 'link_source' && proposal.viewerVote === 'yes') {
+          removeProposalRow(slot, proposal.id);
+          return;
+        }
         const labels = readLabels(slot);
         const sec = ensureSection(slot, labels);
         const list = sec.querySelector('[data-work-consensus-list]');

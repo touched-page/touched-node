@@ -1,6 +1,7 @@
 import type { ClientScriptConfig } from './index.js';
 import { cfgJs } from './runtime-config.js';
 import { ADULT_WORK_NAMESPACES } from '../utils/nsfw.js';
+import { renderWorkEditAliasesScript } from './work-edit-aliases.js';
 import { renderWorkEditCoverPickerScript } from './work-edit-cover-picker.js';
 import { renderWorkEditSourceRefreshScript } from './work-edit-source-refresh.js';
 
@@ -10,19 +11,9 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
       const adultSourceNs = new Set(${JSON.stringify(ADULT_WORK_NAMESPACES)});
       const unlinkIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const refreshIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
-      const aliasDelIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       const extArrowIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
       const esc = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       const safeHref = (val) => (/^https?:\\/\\//i.test(String(val ?? '').trim()) ? String(val).trim() : '#');
-      const formatAliasBadge = (loc) => {
-        const l = String(loc || '').trim().replace(/_/g, '-').toLowerCase();
-        if (l === 'zh-cn' || l === 'zh-hans' || l === 'zh-sg' || l === 'zh') return 'ZH';
-        if (l === 'zh-tw' || l === 'zh-hant' || l === 'zh-hk' || l === 'zh-mo') return 'ZH-TW';
-        if (l === 'ja' || l.startsWith('ja-')) return 'JA';
-        if (l === 'ko' || l.startsWith('ko-')) return 'KO';
-        if (l === 'en' || l.startsWith('en-')) return 'EN';
-        return String(loc || '').toUpperCase().slice(0, 6);
-      };
 
       const setFeedback = (section, tone, message) => {
         const el = section.querySelector('[data-source-feedback]');
@@ -46,6 +37,14 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         return '<button type="submit" formaction="' + esc(unlinkAction) + '" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="' + esc(sourceRefId) + '" title="' + esc(unlinkLabel) + '" aria-label="' + esc(unlinkLabel) + '">' + unlinkIcon + '<span class="sr-only">' + esc(unlinkLabel) + '</span></button>';
       };
 
+      const buildWithdrawBtnHtml = (section, sourceRefId, proposalId) => {
+        const handle = section.getAttribute('data-handle') || '';
+        const workId = section.getAttribute('data-work-id') || '';
+        const withdrawLabel = section.getAttribute('data-withdraw-label') || 'Withdraw pending source';
+        const unlinkAction = '/@' + encodeURIComponent(handle) + '/works/' + encodeURIComponent(workId) + '/sources/' + encodeURIComponent(sourceRefId) + '/delete';
+        return '<button type="submit" formaction="' + esc(unlinkAction) + '" formnovalidate class="pn-fp-action-btn is-danger pn-source-withdraw-btn" data-source-withdraw-btn="' + esc(proposalId) + '" data-source-withdraw-ref="' + esc(sourceRefId) + '" title="' + esc(withdrawLabel) + '" aria-label="' + esc(withdrawLabel) + '">' + unlinkIcon + '<span class="sr-only">' + esc(withdrawLabel) + '</span></button>';
+      };
+
       const buildRefreshBtnHtml = (section, sourceRefId, sourceUrl) => {
         const label = section.getAttribute('data-refresh-label') || 'Refresh source metadata';
         return '<button type="button" class="pn-fp-action-btn tp-source-refresh-btn" data-source-refresh-btn="' + esc(sourceRefId) + '" data-source-url="' + esc(sourceUrl) + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + refreshIcon + '<span class="sr-only">' + esc(label) + '</span></button>';
@@ -60,8 +59,19 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const isPending = Boolean(sr.isPendingConsensus || (meta && meta.pending));
         const personalBadgeLabel = section.getAttribute('data-personal-link-badge') || 'Personal link';
         const personalBadgeHint = section.getAttribute('data-personal-link-hint') || '';
-        const pendingBadgeLabel = section.getAttribute('data-pending-consensus-badge') || personalBadgeLabel;
+        const pendingBadgeFallback = section.getAttribute('data-pending-consensus-badge') || personalBadgeLabel;
+        const pendingProgressTpl = section.getAttribute('data-pending-progress-tpl') || '';
         const pendingBadgeHint = section.getAttribute('data-pending-consensus-hint') || '';
+        const yesCount = typeof (meta && meta.yesCount) === 'number' ? meta.yesCount : sr.pendingYesCount;
+        const quorum = typeof (meta && meta.quorum) === 'number' ? meta.quorum : sr.pendingQuorum;
+        const pendingBadgeLabel =
+          pendingProgressTpl && typeof yesCount === 'number' && typeof quorum === 'number' && quorum > 0
+            ? pendingProgressTpl.replace('{yes}', String(yesCount)).replace('{quorum}', String(quorum))
+            : pendingBadgeFallback;
+        const rawId = String(sr.id || '');
+        const withdrawProposalId = isPending
+          ? String((meta && meta.proposalId) || sr.pendingProposalId || (rawId.startsWith('pending:') ? rawId.slice(8) : ''))
+          : '';
         const statusBadgeHtml = isPending
           ? '<span class="pn-source-personal-badge pn-source-pending-badge" data-source-pending-badge="true" title="' + esc(pendingBadgeHint) + '">' + esc(pendingBadgeLabel) + '</span>'
           : isVerified
@@ -77,13 +87,15 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const sourceNsfw = adultNs || sr.isNsfw === true;
         const rowCanUnlink = canUnlink && !isPending;
         const canRefresh = isVerified && !isPending && Boolean((section.getAttribute('data-catalog-edge-url') || '').trim()) && href !== '#';
-        const actionsHtml = canRefresh || rowCanUnlink
-          ? '<div class="pn-source-row-actions">' + (canRefresh ? buildRefreshBtnHtml(section, sr.id, href) : '') + (rowCanUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') + '</div>'
+        const withdrawBtnHtml = isPending && withdrawProposalId ? buildWithdrawBtnHtml(section, sr.id, withdrawProposalId) : '';
+        const actionsHtml = canRefresh || rowCanUnlink || withdrawBtnHtml
+          ? '<div class="pn-source-row-actions">' + (canRefresh ? buildRefreshBtnHtml(section, sr.id, href) : '') + (rowCanUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') + withdrawBtnHtml + '</div>'
           : '';
         const titleAttr = sr.extractedTitle ? ' data-source-title="' + esc(sr.extractedTitle) + '"' : '';
         const yearAttr = Number(sr.extractedReleaseYear) > 0 ? ' data-source-year="' + esc(sr.extractedReleaseYear) + '"' : '';
+        const proposalAttr = withdrawProposalId ? ' data-pending-proposal-id="' + esc(withdrawProposalId) + '"' : '';
         const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '"' + (isPending ? ' data-source-pending="true"' : '') + ' title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
-        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-pending="' + (isPending ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
+        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-pending="' + (isPending ? 'true' : 'false') + '"' + proposalAttr + ' data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
           '<div class="pn-edit-source-row-left">' +
             pillHtml +
             '<div class="pn-edit-source-meta">' +
@@ -191,7 +203,8 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
           const tone = data.status === 'proposed' ? 'info' : 'success';
           setFeedback(section, tone, data.message || '');
           input.value = '';
-          if (data.status === 'proposed' && data.proposal && typeof window.__tpUpsertConsensusProposal === 'function') {
+          const isOwnPendingLink = Boolean(data.proposal && data.proposal.kind === 'link_source' && data.proposal.viewerVote === 'yes');
+          if (data.status === 'proposed' && data.proposal && !isOwnPendingLink && typeof window.__tpUpsertConsensusProposal === 'function') {
             window.__tpUpsertConsensusProposal(data.proposal);
           }
 
@@ -224,7 +237,14 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
                 (refNs && refExt && el.getAttribute('data-source-ns') === refNs && el.getAttribute('data-source-ext-id') === refExt),
               );
               if (!exists) {
-                listEl.insertAdjacentHTML('beforeend', buildSourceRowHtml(section, insertedRef, true, { verified: data.verified, badge: data.badge, pending: Boolean(insertedRef.isPendingConsensus) }));
+                listEl.insertAdjacentHTML('beforeend', buildSourceRowHtml(section, insertedRef, true, {
+                  verified: data.verified,
+                  badge: data.badge,
+                  pending: Boolean(insertedRef.isPendingConsensus),
+                  proposalId: data.proposalId || (data.proposal && data.proposal.id) || '',
+                  yesCount: data.consensus && data.consensus.yesCount,
+                  quorum: data.consensus && data.consensus.quorum,
+                }));
               }
             }
             syncSourcesUi(section);
@@ -279,172 +299,65 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         }
       };
 
-      const submitAddAlias = async (field) => {
-        if (!field) return;
-        const input = field.querySelector('[data-edit-alias-input]');
-        const localeSel = field.querySelector('[data-edit-alias-locale]');
-        const addBtn = field.querySelector('[data-work-alias-add]');
-        if (!input || (addBtn && addBtn.disabled)) return;
-        const title = (input.value || '').trim();
-        const locale = (localeSel ? localeSel.value : 'auto').trim() || 'auto';
-        if (!title) {
-          const emptyMsg = field.getAttribute('data-alias-empty-msg') || '';
-          if (typeof showToast === 'function' && emptyMsg) showToast({ message: emptyMsg, tone: 'error' });
-          if (typeof input.focus === 'function') input.focus();
-          return;
-        }
-        const actionUrl = field.getAttribute('data-alias-add-action') || '';
-        if (!actionUrl) return;
-        if (addBtn) addBtn.disabled = true;
+      const submitWithdrawPendingSource = async (btn) => {
+        const section = btn.closest('[data-work-sources-section]');
+        if (!section || btn.disabled) return;
+        const proposalId = btn.getAttribute('data-source-withdraw-btn') || '';
+        const sourceRefId = btn.getAttribute('data-source-withdraw-ref') || '';
+        const voteAction = section.getAttribute('data-consensus-vote-action') || '';
+        if (!proposalId || !voteAction) return;
+
+        btn.disabled = true;
         try {
-          const res = await fetch(actionUrl, {
+          const res = await fetch(voteAction, {
             method: 'POST',
             headers: {
               'content-type': 'application/json',
               'accept': 'application/json',
               'x-requested-with': 'fetch',
             },
-            body: JSON.stringify({ title, locale }),
+            body: JSON.stringify({ proposalId, vote: 'withdraw' }),
           });
           const data = await res.json().catch((err) => {
-            console.warn('[touched.page] Invalid alias add JSON response:', err);
-            return null;
-          });
-          if (!res.ok || !data || !data.ok) {
-            const errMsg = (data && (data.error || data.message)) || field.getAttribute('data-alias-add-failed-msg') || '';
-            if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
-            return;
-          }
-          if (data.pendingConsensus === true) {
-            input.value = '';
-            if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-            const pendingMsg = data.message || field.getAttribute('data-alias-added-msg') || '';
-            if (typeof showToast === 'function' && pendingMsg) {
-              showToast({ message: pendingMsg, tone: 'info' });
-            }
-            return;
-          }
-          const resolvedLocale = String(data.locale || (data.alias && data.alias.locale) || (locale !== 'auto' ? locale : 'en')).trim();
-          const resolvedTitle = String(data.title || (data.alias && data.alias.title) || title).trim();
-          const resolvedBadge = String(data.badge || (data.alias && data.alias.badge) || formatAliasBadge(resolvedLocale)).trim();
-          if (resolvedTitle) {
-            let list = field.querySelector('[data-work-existing-aliases]');
-            if (!list) {
-              list = document.createElement('div');
-              list.className = 'pn-edit-aliases-list';
-              list.setAttribute('data-work-existing-aliases', '');
-              list.setAttribute('data-alias-delete-action', field.getAttribute('data-alias-delete-action') || '');
-              list.setAttribute('data-alias-removed-msg', field.getAttribute('data-alias-removed-msg') || '');
-              list.setAttribute('data-alias-failed-msg', field.getAttribute('data-alias-failed-msg') || '');
-              const labelEl = document.createElement('span');
-              labelEl.className = 'pn-edit-aliases-label';
-              labelEl.textContent = field.getAttribute('data-alias-existing-label') || '';
-              list.appendChild(labelEl);
-              field.appendChild(list);
-            }
-            const normAliasKey = (v) => String(v || '').replace(/[\uFF5E\u301C\u223C]/g, '~').replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
-            const resolvedKey = normAliasKey(resolvedTitle);
-            const alreadyRendered = Array.from(list.querySelectorAll('[data-alias-chip]')).some((chip) => {
-              const cTitle = (chip.querySelector('[data-work-alias-delete]')?.getAttribute('data-alias-title')
-                || chip.querySelector('span:not(.pn-edit-alias-loc)')?.textContent || '').trim();
-              return Boolean(resolvedKey && normAliasKey(cTitle) === resolvedKey);
-            });
-            if (!alreadyRendered) {
-              const chipEl = document.createElement('span');
-              chipEl.className = 'pn-edit-alias-chip';
-              chipEl.setAttribute('data-alias-chip', '');
-              chipEl.setAttribute('data-alias-locale', resolvedLocale);
-              const locEl = document.createElement('span');
-              locEl.className = 'pn-edit-alias-loc';
-              locEl.textContent = resolvedBadge;
-              const titleEl = document.createElement('span');
-              titleEl.textContent = resolvedTitle;
-              chipEl.append(locEl, titleEl);
-              if (field.getAttribute('data-can-delete-alias') === 'true') {
-                const ariaTpl = field.getAttribute('data-alias-remove-aria-tpl') || 'Remove {title}';
-                const removeAria = ariaTpl.replace('{title}', resolvedTitle);
-                const delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.className = 'pn-edit-alias-del';
-                delBtn.setAttribute('data-work-alias-delete', '');
-                delBtn.setAttribute('data-alias-locale', resolvedLocale);
-                delBtn.setAttribute('data-alias-title', resolvedTitle);
-                delBtn.title = removeAria;
-                delBtn.setAttribute('aria-label', removeAria);
-                delBtn.innerHTML = aliasDelIcon;
-                chipEl.append(delBtn);
-              }
-              list.appendChild(chipEl);
-            }
-          }
-          input.value = '';
-          if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-          const isDup = Boolean(data.duplicate || data.status === 'duplicate' || data.added === false);
-          const okMsg = data.message || (isDup ? field.getAttribute('data-alias-duplicate-msg') : field.getAttribute('data-alias-added-msg')) || '';
-          if (typeof showToast === 'function' && okMsg) {
-            showToast({ message: okMsg, tone: isDup ? 'info' : 'success' });
-          }
-        } catch (error) {
-          console.warn('[touched.page] Alias add request failed:', error);
-          const errMsg = field.getAttribute('data-alias-add-failed-msg') || '';
-          if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
-        } finally {
-          if (addBtn) addBtn.disabled = false;
-        }
-      };
-
-      const submitDeleteAlias = async (btn) => {
-        const list = btn.closest('[data-work-existing-aliases]');
-        if (!list || btn.disabled) return;
-        const actionUrl = list.getAttribute('data-alias-delete-action') || '';
-        const locale = btn.getAttribute('data-alias-locale') || '';
-        const title = btn.getAttribute('data-alias-title') || '';
-        if (!actionUrl || !locale || !title) return;
-        btn.disabled = true;
-        try {
-          const res = await fetch(actionUrl, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
-            body: JSON.stringify({ locale, title }),
-          });
-          const data = await res.json().catch((err) => {
-            console.warn('[touched.page] Invalid alias delete JSON response:', err);
+            console.warn('[touched.page] Invalid source withdraw JSON response:', err);
             return null;
           });
           if (!res.ok || !data || !data.ok) {
             btn.disabled = false;
-            const errMsg = (data && (data.error || data.message)) || list.getAttribute('data-alias-failed-msg') || '';
+            const errMsg = (data && (data.message || data.error)) || section.getAttribute('data-error-msg') || '';
             if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
+            else setFeedback(section, 'error', errMsg);
             return;
           }
-          const chip = btn.closest('[data-alias-chip]');
-          if (chip) chip.remove();
-          if (!list.querySelector('[data-alias-chip]')) list.remove();
+          const targetRow = btn.closest('.pn-edit-source-row');
+          if (targetRow) targetRow.remove();
+          else if (sourceRefId) {
+            Array.from(section.querySelectorAll('[data-source-ref-id]')).forEach((row) => {
+              if (row.getAttribute('data-source-ref-id') === sourceRefId) row.remove();
+            });
+          }
+          syncSourcesUi(section);
+          setFeedback(section, '', '');
           if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-          const okMsg = data.message || list.getAttribute('data-alias-removed-msg') || '';
-          if (typeof showToast === 'function' && okMsg) showToast({ message: okMsg, tone: 'success' });
+          if (data.proposal && typeof window.__tpUpsertConsensusProposal === 'function') {
+            window.__tpUpsertConsensusProposal(data.proposal);
+          }
+          const okMsg = section.getAttribute('data-withdrawn-msg') || '';
+          if (typeof showToast === 'function' && okMsg) {
+            showToast({ message: okMsg, tone: 'success' });
+          } else if (okMsg) {
+            setFeedback(section, 'success', okMsg);
+          }
         } catch (error) {
-          console.warn('[touched.page] Alias delete request failed:', error);
+          console.warn('[touched.page] Pending source withdraw failed:', error);
           btn.disabled = false;
-          const errMsg = list.getAttribute('data-alias-failed-msg') || '';
+          const errMsg = section.getAttribute('data-error-msg') || '';
           if (typeof showToast === 'function' && errMsg) showToast({ message: errMsg, tone: 'error' });
+          else setFeedback(section, 'error', errMsg);
         }
       };
 
       document.addEventListener('click', (e) => {
-        const aliasAddBtn = e.target.closest('[data-work-alias-add]');
-        if (aliasAddBtn) {
-          e.preventDefault();
-          const field = aliasAddBtn.closest('[data-work-alias-field]');
-          if (field) submitAddAlias(field);
-          return;
-        }
-        const aliasDelBtn = e.target.closest('[data-work-alias-delete]');
-        if (aliasDelBtn) {
-          e.preventDefault();
-          submitDeleteAlias(aliasDelBtn);
-          return;
-        }
         const linkBtn = e.target.closest('[data-source-link-submit]');
         if (linkBtn) {
           e.preventDefault();
@@ -456,6 +369,12 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         if (unlinkBtn) {
           e.preventDefault();
           submitUnlinkSource(unlinkBtn);
+          return;
+        }
+        const withdrawBtn = e.target.closest('[data-source-withdraw-btn]');
+        if (withdrawBtn) {
+          e.preventDefault();
+          submitWithdrawPendingSource(withdrawBtn);
           return;
         }
         const focusTrigger = e.target.closest('[data-focus-source-input]');
@@ -473,13 +392,6 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target && e.target.matches && e.target.matches('[data-edit-alias-input]')) {
-          e.preventDefault();
-          e.stopPropagation();
-          const field = e.target.closest('[data-work-alias-field]');
-          if (field) submitAddAlias(field);
-          return;
-        }
         if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target && e.target.matches && e.target.matches('[data-source-link-input]')) {
           e.preventDefault();
           const section = e.target.closest('[data-work-sources-section]');
@@ -487,5 +399,5 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         }
       });
     })();
-${renderWorkEditCoverPickerScript()}${renderWorkEditSourceRefreshScript()}`;
+${renderWorkEditAliasesScript()}${renderWorkEditCoverPickerScript()}${renderWorkEditSourceRefreshScript()}`;
 }

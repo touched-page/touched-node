@@ -52,9 +52,32 @@ export const WORK_EDIT_MERGE_CSS = `
   }
   .pn-merge-actions button, .pn-source-split-btn { font-size: 0.78rem; }
   .pn-source-row-actions { flex-shrink: 0; }
+  .pn-source-pending-badge {
+    font-variant-numeric: tabular-nums;
+  }
+  .pn-source-row-actions .pn-source-withdraw-btn {
+    position: relative; box-sizing: border-box;
+    width: var(--tp-ctrl-xs, 28px); height: var(--tp-ctrl-xs, 28px);
+    min-width: var(--tp-ctrl-xs, 28px); min-height: var(--tp-ctrl-xs, 28px);
+    padding: 0; border-radius: 7px; flex-shrink: 0;
+    border: 1px solid var(--tp-border-strong); background: transparent;
+    color: var(--tp-ink-secondary); cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .pn-source-row-actions .pn-source-withdraw-btn:hover:not(:disabled) {
+    border-color: rgba(244, 63, 94, 0.44); background: rgba(244, 63, 94, 0.12); color: var(--tp-rose-ink);
+  }
+  .pn-source-row-actions .pn-source-withdraw-btn:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
+  .pn-source-row-actions .pn-source-withdraw-btn:disabled { opacity: 0.5; cursor: progress; }
+  html[data-theme="light"] .pn-source-row-actions .pn-source-withdraw-btn {
+    background: #FFFFFF; border-color: rgba(15, 23, 42, 0.15); color: #64748B;
+  }
+  html[data-theme="light"] .pn-source-row-actions .pn-source-withdraw-btn:hover:not(:disabled) {
+    background: rgba(225, 29, 72, 0.08); border-color: rgba(225, 29, 72, 0.36); color: #BE123C;
+  }
   .pn-source-row-actions .pn-source-unlink-btn,
   .pn-source-row-actions .tp-source-refresh-btn {
-    box-sizing: border-box;
+    position: relative; box-sizing: border-box;
     width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px);
     min-width: var(--tp-ctrl-sm, 32px); min-height: var(--tp-ctrl-sm, 32px);
     padding: 0; border-radius: 8px; flex-shrink: 0;

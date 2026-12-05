@@ -30,15 +30,7 @@ export {
 export * from './data.js';
 export * from './layout.js';
 export { getAppCss, getAppCssHash, getAppCssPath, getAppJs, getAppJsHash, getAppJsPath, getAppAssetsMeta, registerAppAssetRoutes, IMMUTABLE_ASSET_CACHE_CONTROL, type AppAssetsMeta } from './assets.js';
-export type {
-  ConsensusVoteChoice,
-  WorkMergeAction,
-  WorkMergeContext,
-  WorkMergeRepository,
-  WorkMergeResult,
-  WorkMergeReviewChoice,
-  WorkPendingConsensusProposal,
-} from './data/work-merge.js';
+export type { ConsensusVoteAction, ConsensusVoteChoice, WorkMergeAction, WorkMergeContext, WorkMergeRepository, WorkMergeResult, WorkMergeReviewChoice, WorkPendingConsensusProposal } from './data/work-merge.js';
 export { renderArticleMarkdownHtml, renderCommentInlineHtml } from './views/cards.view.js';
 export { renderReviewInlineHtml } from './utils/review-inline.js';
 export { renderDiscoverFeedItemsHtml } from './views/discover-infinite-cards.js';

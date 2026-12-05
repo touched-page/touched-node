@@ -173,6 +173,8 @@ export function renderLibraryWorkbenchEvents(config: ClientScriptConfig): string
       root.querySelectorAll('[data-work-edit-panel]').forEach((panel) => {
         panel.hidden = panel.getAttribute('data-work-edit-panel') !== targetTab;
       });
+      const editScroll = root.querySelector('[data-work-edit-scroll]');
+      if (editScroll) editScroll.scrollTop = 0;
       const activeTabIn = root.querySelector('[data-work-edit-active-tab]');
       if (activeTabIn) activeTabIn.value = targetTab;
       const switchTabIn = root.querySelector('[data-work-edit-switch-tab]');

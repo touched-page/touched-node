@@ -298,12 +298,14 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               <button type="submit" class="tp-btn-solid tp-btn-sm pn-edit-save-btn" data-add-work-submit disabled>${escapeHtml(t('wave2.createSubmitBtn'))}</button>
             </div>
           </header>
-          <p class="tp-add-work-error pn-create-error" data-add-work-error role="alert" hidden></p>
-          <section class="pn-edit-panel" data-work-edit-panel="media">
-            ${basicInfoHtml}
-          </section>
-          ${reviewPanelHtml}
-          ${curationPanelHtml}
+          <div class="pn-edit-main-scroll" data-work-edit-scroll>
+            <p class="tp-add-work-error pn-create-error" data-add-work-error role="alert" hidden></p>
+            <section class="pn-edit-panel" data-work-edit-panel="media">
+              ${basicInfoHtml}
+            </section>
+            ${reviewPanelHtml}
+            ${curationPanelHtml}
+          </div>
         </div>
       </form>
     </div>`;
@@ -398,6 +400,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               <button type="submit" form="pn-work-edit-form" class="tp-btn-solid tp-btn-sm pn-edit-save-btn" data-work-edit-save-btn><span class="pn-save-dirty-dot" data-work-edit-dirty-dot aria-hidden="true" hidden></span><span>${t('save')}</span></button>
             </div>
           </header>
+          <div class="pn-edit-main-scroll" data-work-edit-scroll>
           ${reviewPanelHtml}
           ${curationPanelHtml}
           <section class="pn-edit-panel" data-work-edit-panel="media"${normalizedTab === 'media' ? '' : ' hidden'}>
@@ -435,6 +438,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
               work,
               feedback: opts.sourceFeedback,
               canMerge,
+              pendingProposals: opts.pendingConsensusProposals,
               catalogEdgeUrl: opts.catalogEdgeUrl,
               catalogEdgeToken: opts.catalogEdgeToken,
               catalogEdgeTokenExp: opts.catalogEdgeTokenExp,
@@ -445,6 +449,7 @@ export function renderWorkEditorWorkspace(opts: WorkEditorWorkspaceOptions): str
           ${existingState ? `<footer class="pn-edit-footer" data-work-edit-footer>
             <button type="submit" formaction="/@${escapeHtml(handle)}/works/${escapeHtml(work.id)}/delete" formnovalidate class="tp-btn-outline pn-btn-danger pn-delete-work-btn" data-delete-work-btn>${t('workEdit.deleteWorkBtn')}</button>
           </footer>` : ''}
+          </div>
         </div>
       </form>`;
 }
