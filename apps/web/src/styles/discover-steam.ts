@@ -113,6 +113,7 @@ export const DISCOVER_STEAM_CSS = `
     font-size: 0.84rem;
     color: var(--tp-ink-secondary);
     font-weight: 500;
+    white-space: nowrap;
   }
   .tp-feed-work-link {
     color: var(--tp-ink);

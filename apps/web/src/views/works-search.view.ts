@@ -52,6 +52,9 @@ const CLEAR_ICON_SVG =
 const EXTERNAL_ARROW_ICON_SVG =
   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 
+const STEAM_MONO_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>';
+
 function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: boolean): string {
   const displayTitle = work.personalTitle?.trim() || localizedWorkTitle(work) || work.primaryTitle;
   const cleanTitle = cleanWorkTitle(displayTitle);
@@ -198,15 +201,85 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
         </div>
         <div class="tp-ws-filter-bar">
           ${renderCatalogMediaPills(media, 'data-ws-media-pill')}
-          <a href="/docs/guide/supported-sites" target="_blank" rel="noopener noreferrer" class="tp-ws-supported-sites-link" data-supported-sites-link>
-            <span>${escapeHtml(t('catalog.supportedSitesLink'))}</span>${EXTERNAL_ARROW_ICON_SVG}
-          </a>
+          <div class="tp-ws-filter-actions">
+            ${
+              isSignedIn
+                ? `<button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-trigger" data-ws-steam-trigger hidden>${STEAM_MONO_ICON_SVG}<span>${escapeHtml(t('steamScan.triggerBtn'))}</span></button>`
+                : ''
+            }
+            <a href="/docs/guide/supported-sites" target="_blank" rel="noopener noreferrer" class="tp-ws-supported-sites-link" data-supported-sites-link>
+              <span>${escapeHtml(t('catalog.supportedSitesLink'))}</span>${EXTERNAL_ARROW_ICON_SVG}
+            </a>
+          </div>
         </div>
       </form>
       ${
         isSignedIn
           ? '<p class="tp-catalog-inline-hint" data-ws-hint role="status" hidden></p>'
           : `<p class="tp-ws-guest-hint" data-ws-guest-hint${/^https?:\/\//i.test(query) ? ' data-ws-guest-url-hint="1"' : ''}><span data-ws-guest-hint-text>${escapeHtml(/^https?:\/\//i.test(query) ? t('catalog.guestUrlExtractHint') : t('catalog.guestExternalHint'))}</span><a href="${escapeHtml(loginHref)}" class="tp-inline-link">${escapeHtml(t('signIn'))}</a></p>`
+      }
+      ${
+        isSignedIn
+          ? `<section class="tp-ws-section tp-ws-steam-section" data-ws-steam-section aria-live="polite" hidden>
+        <script type="application/json" data-ws-steam-i18n>${JSON.stringify({
+            triggerBtn: t('steamScan.triggerBtn'),
+            sectionTitle: t('steamScan.sectionTitle'),
+            scanning: t('steamScan.scanning'),
+            rescanBtn: t('steamScan.rescanBtn'),
+            pickFolderBtn: t('steamScan.pickFolderBtn'),
+            closeAria: t('steamScan.closeAria'),
+            tabUnimported: t('steamScan.tabUnimported'),
+            tabInLibrary: t('steamScan.tabInLibrary'),
+            importAllBtn: t('steamScan.importAllBtn'),
+            stopImportBtn: t('steamScan.stopImportBtn'),
+            progressTpl: t('steamScan.progressTpl'),
+            lastPlayedTpl: t('steamScan.lastPlayedTpl'),
+            emptyNotFound: t('steamScan.emptyNotFound'),
+            emptyAllImported: t('steamScan.emptyAllImported'),
+            emptyNoneInLibrary: t('steamScan.emptyNoneInLibrary'),
+            viewInLibraryBtn: t('steamScan.viewInLibraryBtn'),
+            scanFailed: t('steamScan.scanFailed'),
+            metaRootsTpl: t('steamScan.metaRootsTpl'),
+            metaTruncatedTpl: t('steamScan.metaTruncatedTpl'),
+            batchDoneToast: t('steamScan.batchDoneToast'),
+            batchStoppedToast: t('steamScan.batchStoppedToast'),
+            batchQuotaToast: t('steamScan.batchQuotaToast'),
+            batchRateLimitToast: t('steamScan.batchRateLimitToast'),
+            batchPartialErrorToast: t('steamScan.batchPartialErrorToast'),
+          }).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')}</script>
+        <div class="tp-ws-steam-head">
+          <div class="tp-ws-steam-head-left">
+            <div class="tp-ws-steam-title-row">
+              <h2 class="tp-ws-steam-title">${escapeHtml(t('steamScan.sectionTitle'))}</h2>
+            </div>
+            <p class="tp-ws-steam-meta" data-ws-steam-meta hidden></p>
+          </div>
+          <div class="tp-ws-steam-actions">
+            <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-pick-dir hidden>${escapeHtml(t('steamScan.pickFolderBtn'))}</button>
+            <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-rescan>${escapeHtml(t('steamScan.rescanBtn'))}</button>
+            <button type="button" class="tp-btn-solid tp-btn-sm" data-ws-steam-import-all hidden>${escapeHtml(t('steamScan.importAllBtn'))}</button>
+            <button type="button" class="tp-btn-outline tp-btn-sm tp-icon-btn" data-ws-steam-close title="${escapeHtml(t('steamScan.closeAria'))}" aria-label="${escapeHtml(t('steamScan.closeAria'))}">${CLEAR_ICON_SVG}<span class="sr-only">${escapeHtml(t('steamScan.closeAria'))}</span></button>
+          </div>
+        </div>
+        <div class="tp-ws-steam-tabs" data-ws-steam-tabs role="group" aria-label="${escapeHtml(t('steamScan.sectionTitle'))}" hidden>
+          <button type="button" class="tp-ws-steam-tab is-active" data-ws-steam-tab="unimported" aria-pressed="true">${escapeHtml(t('steamScan.tabUnimported', { count: 0 }))}</button>
+          <button type="button" class="tp-ws-steam-tab" data-ws-steam-tab="in_library" aria-pressed="false">${escapeHtml(t('steamScan.tabInLibrary', { count: 0 }))}</button>
+        </div>
+        <div class="tp-ws-steam-progress" data-ws-steam-progress role="status" hidden>
+          <span class="tp-ws-steam-progress-label" data-ws-steam-progress-label></span>
+          <div class="tp-ws-steam-progress-track" aria-hidden="true"><div class="tp-ws-steam-progress-fill" data-ws-steam-progress-fill></div></div>
+        </div>
+        <div class="tp-catalog-skeleton-list" data-ws-steam-loading aria-hidden="true" hidden>
+          ${renderCatalogSkeletonRows(3)}
+        </div>
+        <div class="tp-ws-results tp-catalog-results" data-ws-steam-results role="list"></div>
+        <div class="tp-ws-steam-empty" data-ws-steam-empty hidden>
+          <p data-ws-steam-empty-text>${escapeHtml(t('steamScan.emptyNotFound'))}</p>
+          <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-pick-dir data-ws-steam-empty-pick hidden>${escapeHtml(t('steamScan.pickFolderBtn'))}</button>
+          <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-view-in-lib hidden>${escapeHtml(t('steamScan.viewInLibraryBtn'))}</button>
+        </div>
+      </section>`
+          : ''
       }
       <section class="tp-ws-section" data-ws-local-section>
         <div class="tp-catalog-sec-head">

@@ -22,6 +22,7 @@ import { SETTINGS_APP_CSS } from './settings-app.js';
 import { SETTINGS_AVATAR_PICKER_CSS } from './settings-avatar-picker.js';
 import { SOFT_NAV_CSS } from './soft-nav.js';
 import { WORKS_SEARCH_CSS } from './works-search.js';
+import { STEAM_SCAN_CSS } from './steam-scan.js';
 import { WORK_EDITOR_UNIFIED_CSS } from './work-editor-unified.js';
 import { NOTIFICATIONS_CSS } from './notifications.js';
 import { MOBILE_BORDERLESS_STREAMS_CSS } from './mobile-borderless-streams.js';
@@ -57,6 +58,7 @@ export const GLOBAL_STUDY_CSS = [
   SETTINGS_AVATAR_PICKER_CSS,
   SOFT_NAV_CSS,
   WORKS_SEARCH_CSS,
+  STEAM_SCAN_CSS,
   WORK_EDITOR_UNIFIED_CSS,
   NOTIFICATIONS_CSS,
   MOBILE_BORDERLESS_STREAMS_CSS,

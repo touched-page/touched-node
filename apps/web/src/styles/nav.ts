@@ -188,6 +188,9 @@ export const NAV_CSS = `
     from { opacity: 0; transform: translateY(6px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
+  .header-dropdown:not([open]) > .header-dropdown-menu {
+    display: none;
+  }
   .header-dropdown-menu {
     position: absolute; right: 0; top: calc(100% + 10px); width: 244px;
     padding: 0.42rem; display: flex; flex-direction: column; gap: 2px;
