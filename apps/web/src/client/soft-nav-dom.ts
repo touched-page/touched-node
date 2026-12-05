@@ -195,6 +195,7 @@ export function renderSoftNavDomHelpersScript(): string {
           document.querySelectorAll('[data-review-note-input]').forEach(syncReviewNoteCounter);
         }
         if (typeof window.__tpSyncPwaInstallUi === 'function') window.__tpSyncPwaInstallUi();
+        if (typeof window.__tpSyncAppNotifUi === 'function') window.__tpSyncAppNotifUi();
         if (typeof window.__tpSyncSpaceWs === 'function') window.__tpSyncSpaceWs();
         if (typeof window.__tpCheckAccountDeletedToast === 'function') window.__tpCheckAccountDeletedToast();
         if (typeof syncWebScrollbar === 'function') requestAnimationFrame(syncWebScrollbar);

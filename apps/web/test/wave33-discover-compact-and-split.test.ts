@@ -334,7 +334,7 @@ describe('Wave 33 — Discover Compact Right-End Review Cards, .gh-home-split Fi
       }
 
       expect(PROFILE_CSS).toContain('.gh-home-split.is-single-col .gh-footprints-col');
-      expect(PROFILE_CSS).toContain('max-width: 560px;');
+      expect(PROFILE_CSS).toContain('max-width: 720px; margin-inline: auto;');
       expect(GLOBAL_STUDY_CSS).toContain('.gh-home-split.is-single-col .gh-timeline-rail');
     } finally {
       cleanup();

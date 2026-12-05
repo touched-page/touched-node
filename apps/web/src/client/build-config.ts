@@ -238,6 +238,10 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         relMinutes: t('notif.relMinutes'),
         relHours: t('notif.relHours'),
         relDays: t('notif.relDays'),
+        appNativeEnabledToast: t('notif.appNativeEnabledToast'),
+        appNativeDisabledToast: t('notif.appNativeDisabledToast'),
+        appNativeDeniedToast: t('notif.appNativeDeniedToast'),
+        appNativeFailedToast: t('notif.appNativeFailedToast'),
       },
       catalog: {
         mediaAll: t('catalog.mediaAll'), mediaGame: t('catalog.mediaGame'), mediaFilm: t('catalog.mediaFilm'), mediaBook: t('catalog.mediaBook'), mediaAudio: t('catalog.mediaAudio'),

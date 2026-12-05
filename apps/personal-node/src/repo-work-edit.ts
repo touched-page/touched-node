@@ -94,6 +94,7 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       }
       const patch: Parameters<typeof upsertWorkState>[3] = {};
       let overlayPatch: PersonalOverlayPatch | null = null;
+      let shouldBumpUpdatedAt = !prevState;
 
       if (!isScopedTab || activeTab === 'general') {
         const rawPlacement = String(body.placement ?? '').trim();
@@ -104,11 +105,24 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
         const summaryNote = String(body.note ?? body.summaryNote ?? '').trim();
         if (codePointLength(statusText) > STATUS_TEXT_MAX) return { kind: 'error', status: 400, error: t('limits.statusTooLong') };
         if (weightedTextLength(summaryNote) > REVIEW_NOTE_MAX_WEIGHT) return { kind: 'error', status: 400, error: t('limits.reviewNoteTooLong') };
-        patch.systemList = isArchive ? 'archive' : parsedRating ? String(parsedRating) : 'ready';
-        patch.rating = isArchive ? null : parsedRating;
+        const nextSysList = isArchive ? 'archive' : parsedRating ? String(parsedRating) : 'ready';
+        const nextRating = isArchive ? null : parsedRating;
+        const nextVisibility = body.visibility === 'private' ? 'private' : 'public';
+        if (
+          prevState &&
+          (nextSysList !== prevState.system_list ||
+            nextRating !== (prevState.rating ?? null) ||
+            summaryNote !== (prevState.summary_note ?? '') ||
+            statusText !== (prevState.status_text ?? '') ||
+            (prevState.visibility === 'private' && nextVisibility === 'public'))
+        ) {
+          shouldBumpUpdatedAt = true;
+        }
+        patch.systemList = nextSysList;
+        patch.rating = nextRating;
         patch.statusText = statusText;
         patch.summaryNote = summaryNote;
-        patch.visibility = body.visibility === 'private' ? 'private' : 'public';
+        patch.visibility = nextVisibility;
       }
 
       if (!isScopedTab || activeTab === 'curation') {
@@ -274,6 +288,7 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       }
 
       patch.defaultVisibility = owner.defaultWorkVisibility;
+      if (prevState && !shouldBumpUpdatedAt) patch.updatedAt = prevState.updated_at;
       let savedRow = await upsertWorkState(db, workRow, refRow, patch);
       if (overlayPatch) {
         savedRow = await applyWorkStateOverlayColumns(db, savedRow.id, overlayPatch, savedRow);

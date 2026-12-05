@@ -132,6 +132,12 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         if (weightedTextLength(summaryNote) > REVIEW_NOTE_MAX_WEIGHT) {
           return { kind: 'error', status: 400, error: t('limits.reviewNoteTooLong') };
         }
+        const reviewChanged =
+          sysList !== (userState.systemList ?? (userState.rating ? String(userState.rating) : 'ready')) ||
+          (parsedRating ?? undefined) !== (userState.rating ?? undefined) ||
+          summaryNote !== (userState.summaryNote ?? '') ||
+          statusText !== (userState.statusText ?? userState.status ?? '') ||
+          (userState.visibility === 'private' && visibility === 'public');
         Object.assign(userState, {
           systemList: sysList,
           rating: parsedRating,
@@ -140,7 +146,7 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
           partContext: statusText,
           summaryNote,
           visibility,
-          updatedAt: todayIso(),
+          ...(reviewChanged ? { updatedAt: todayIso() } : {}),
         });
       }
 
@@ -178,7 +184,6 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         if (topicTitle && !study.topics.some(tp => tp.title === topicTitle) && study.topics.length >= 50) {
           return { kind: 'error', status: 400, error: t('organizationLimit') };
         }
-        userState.updatedAt = todayIso();
         const curRating = userState.rating;
         if (tagsProvided) {
           userState.tags = tags.slice(0, 50);
@@ -338,6 +343,11 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
         const defaultBackdrop = work.backdropUrl || '';
         const isDataImageUri = (u: string | null | undefined) => /^data:image\//i.test((u || '').trim());
         const resolvedCustomTitle = rawCustomTitle && rawCustomTitle !== defaultTitle ? rawCustomTitle : undefined;
+        const nextVis =
+          input.isJson && body.visibility !== undefined
+            ? (body.visibility === 'private' || !store.canPublish(handle) ? 'private' : 'public')
+            : undefined;
+        const flippedToPublic = userState.visibility === 'private' && nextVis === 'public';
         Object.assign(userState, {
           customTitle: resolvedCustomTitle,
           sortTitle: resolvedCustomTitle,
@@ -360,11 +370,9 @@ export function createMemoryWorkEditMethods(store: WebStoreInstance): WorkEditMe
             : isDataImageUri(userState.customBackdropUrl)
               ? userState.customBackdropUrl
               : undefined,
-          ...(input.isJson && body.visibility !== undefined
-            ? { visibility: body.visibility === 'private' || !store.canPublish(handle) ? 'private' : 'public' }
-            : {}),
+          ...(nextVis ? { visibility: nextVis } : {}),
           allowComments,
-          updatedAt: todayIso(),
+          ...(flippedToPublic ? { updatedAt: todayIso() } : {}),
         });
       }
 

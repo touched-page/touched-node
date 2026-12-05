@@ -401,6 +401,9 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     font-family: var(--tp-font-mono);
     font-size: 0.86rem;
   }
+  [data-settings-app-notif-section][hidden] {
+    display: none !important;
+  }
   @media (min-width: 769px) {
     .tp-auth-shell {
       padding-top: 2.75rem;

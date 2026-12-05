@@ -190,6 +190,10 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
         relMinutes: '',
         relHours: '',
         relDays: '',
+        appNativeEnabledToast: '',
+        appNativeDisabledToast: '',
+        appNativeDeniedToast: '',
+        appNativeFailedToast: '',
       },
       catalog: {} as NonNullable<ClientScriptConfig['i18nStrings']['catalog']>,
       stickers: {

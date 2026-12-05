@@ -298,13 +298,24 @@ export function createTopicsOperations(db: PersonalNodeDb) {
         st => getSystemList(st) !== 'archive' && (!input.category || input.category === 'all' || st.category === input.category) && (!input.tag || st.tags?.includes(String(input.tag))),
       );
       const now = new Date().toISOString();
+      let resetCount = 0;
       await db.transaction(async tx => {
         for (let i = 0; i < selected.length; i++) {
-          const wRow = snap.workRowByPublicId.get(selected[i].workId);
-          if (wRow) await tx.query(`UPDATE work_states SET system_list = 'ready', rating = NULL, tier_order = $1, updated_at = $2 WHERE work_id = $3`, [i, now, wRow.id]);
+          const st = selected[i];
+          const wRow = snap.workRowByPublicId.get(st.workId);
+          if (!wRow) continue;
+          const alreadyReady = getSystemList(st) === 'ready' && (st.rating ?? null) === null;
+          if (alreadyReady) {
+            if ((st.tierOrder ?? 0) !== i) {
+              await tx.query(`UPDATE work_states SET tier_order = $1 WHERE work_id = $2`, [i, wRow.id]);
+            }
+            continue;
+          }
+          await tx.query(`UPDATE work_states SET system_list = 'ready', rating = NULL, tier_order = $1, updated_at = $2 WHERE work_id = $3`, [i, now, wRow.id]);
+          resetCount += 1;
         }
       });
-      return { count: selected.length };
+      return { count: resetCount };
     },
 
     async saveTierBatch(handle: string, input: { topicId?: string; tiers: unknown }): Promise<TierBatchResult> {
@@ -348,7 +359,16 @@ export function createTopicsOperations(db: PersonalNodeDb) {
           const rating = tier === 'ready' || tier === 'archive' ? null : Number(tier);
           for (let i = 0; i < ids.length; i++) {
             const wRow = snap.workRowByPublicId.get(ids[i]);
-            if (wRow) await tx.query(`UPDATE work_states SET system_list = $1, rating = $2, tier_order = $3, updated_at = $4 WHERE work_id = $5`, [tier, rating, i, now, wRow.id]);
+            const prev = snap.stateByPublicWorkId.get(ids[i]);
+            if (!wRow || !prev) continue;
+            const tierChanged = getSystemList(prev) !== tier || (prev.rating ?? null) !== rating;
+            const orderChanged = (prev.tierOrder ?? 0) !== i;
+            if (!tierChanged && !orderChanged) continue;
+            if (tierChanged) {
+              await tx.query(`UPDATE work_states SET system_list = $1, rating = $2, tier_order = $3, updated_at = $4 WHERE work_id = $5`, [tier, rating, i, now, wRow.id]);
+            } else {
+              await tx.query(`UPDATE work_states SET tier_order = $1 WHERE work_id = $2`, [i, wRow.id]);
+            }
           }
         }
       });
@@ -377,7 +397,13 @@ export function createTopicsOperations(db: PersonalNodeDb) {
       }
       const rating = targetTier === 'ready' || targetTier === 'archive' ? null : Number(targetTier);
       const targetIdx = Number.isInteger(input.targetIndex) ? Math.max(0, input.targetIndex as number) : 0;
-      await db.query(`UPDATE work_states SET system_list = $1, rating = $2, tier_order = $3, updated_at = $4 WHERE work_id = $5`, [targetTier, rating, targetIdx, now, wRow.id]);
+      const tierChanged = getSystemList(st) !== targetTier || (st.rating ?? null) !== rating;
+      const orderChanged = (st.tierOrder ?? 0) !== targetIdx;
+      if (tierChanged) {
+        await db.query(`UPDATE work_states SET system_list = $1, rating = $2, tier_order = $3, updated_at = $4 WHERE work_id = $5`, [targetTier, rating, targetIdx, now, wRow.id]);
+      } else if (orderChanged) {
+        await db.query(`UPDATE work_states SET tier_order = $1 WHERE work_id = $2`, [targetIdx, wRow.id]);
+      }
       return { ok: true, workId: input.workId, targetTier };
     },
   };

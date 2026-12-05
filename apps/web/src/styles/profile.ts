@@ -382,9 +382,11 @@ export const PROFILE_CSS = `
   .gh-home-split.is-single-col {
     grid-template-columns: minmax(0, 1fr); gap: 1.25rem;
   }
-  .gh-home-split.is-single-col .gh-footprints-col,
+  .gh-home-split.is-single-col .gh-footprints-col {
+    width: 100%; max-width: 720px; margin-inline: auto;
+  }
   .gh-home-split.is-single-col .gh-timeline-rail {
-    max-width: 560px;
+    max-width: 100%;
   }
   .gh-timeline-rail {
     position: relative; margin-left: 0.45rem; padding-left: 1.35rem; border-left: 1.5px solid var(--tp-border-strong);
@@ -404,6 +406,9 @@ export const PROFILE_CSS = `
   .gh-timeline-meta {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem;
     font-size: 0.74rem; color: var(--tp-ink-muted); margin-bottom: 0.22rem;
+  }
+  .gh-timeline-meta .rating {
+    margin-left: 0;
   }
   .gh-timeline-work {
     display: inline-block; font-size: 0.9rem; font-weight: 700; color: var(--tp-ink);

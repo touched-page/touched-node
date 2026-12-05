@@ -343,6 +343,7 @@ ${quickPicker.panelClicks}      }
       const scopeKey = (activeTopicId || '__global__') + ':' + workId;
       const fromTierNow = sourceZone?.getAttribute('data-tier-dropzone') || 'ready';
       const fromIndexNow = Math.max(0, Array.from(sourceZone?.querySelectorAll('.poster-card') || []).filter((c) => c.style.display !== 'none').indexOf(card));
+      const fromRawIndex = sourceZone === zone ? Array.from(track.querySelectorAll('.poster-card')).indexOf(card) : -1;
       if (!tmMoveState.has(scopeKey)) {
         tmMoveState.set(scopeKey, { seq: 0, committedSeq: 0, committedTier: fromTierNow, committedIndex: fromIndexNow, inFlight: new Set() });
       }
@@ -361,6 +362,10 @@ ${quickPicker.panelClicks}      }
       card.classList.remove('is-tm-selected');
       const isUndo = Boolean(moveOpts && moveOpts.isUndo);
       const targetIndex = Array.from(track.querySelectorAll('.poster-card')).indexOf(card);
+      if (targetTier === fromTierNow && targetIndex === fromRawIndex && !isUndo) {
+        st.seq -= 1;
+        return;
+      }
       const tierNames = ${tierNamesExpr};
       let activeTopicObj = null;
       if (activeTopicId && tmPanel) {

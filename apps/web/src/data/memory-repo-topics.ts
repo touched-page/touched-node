@@ -353,13 +353,21 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
           (!input.category || input.category === 'all' || st.category === input.category) &&
           (!input.tag || st.tags?.includes(String(input.tag))),
       );
+      let resetCount = 0;
       selected.forEach((st, i) => {
+        const alreadyReady = getSystemList(st) === 'ready' && st.rating == null;
+        if (alreadyReady) {
+          if ((st.tierOrder ?? 0) !== i) st.tierOrder = i;
+          return;
+        }
         st.rating = undefined;
         st.systemList = 'ready';
         st.tierOrder = i;
+        st.updatedAt = new Date().toISOString();
+        resetCount += 1;
       });
       store.save();
-      return { count: selected.length };
+      return { count: resetCount };
     },
 
     async saveTierBatch(handle: string, input: { topicId?: string; tiers: unknown }): Promise<TierBatchResult> {
@@ -400,16 +408,28 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
         store.save();
         return { ok: true, topic };
       }
+      let anyTierChanged = false;
       for (const [tier, ids] of Object.entries(tiers)) {
-        ids.forEach((id, i) =>
-          Object.assign(study.states.find(st => st.workId === id)!, {
-            systemList: tier,
-            rating: ['ready', 'archive'].includes(tier) ? undefined : Number(tier),
-            tierOrder: i,
-          }),
-        );
+        const nextRating = ['ready', 'archive'].includes(tier) ? undefined : Number(tier);
+        ids.forEach((id, i) => {
+          const st = study.states.find(s => s.workId === id)!;
+          const tierChanged = getSystemList(st) !== tier || (st.rating ?? undefined) !== nextRating;
+          const orderChanged = (st.tierOrder ?? 0) !== i;
+          if (!tierChanged && !orderChanged) return;
+          if (tierChanged) {
+            anyTierChanged = true;
+            Object.assign(st, {
+              systemList: tier,
+              rating: nextRating,
+              tierOrder: i,
+              updatedAt: new Date().toISOString(),
+            });
+          } else {
+            st.tierOrder = i;
+          }
+        });
       }
-      if (seen.size) store.performDailyCheckin(handle, todayIso());
+      if (anyTierChanged) store.performDailyCheckin(handle, todayIso());
       store.save();
       return { ok: true };
     },
@@ -455,22 +475,18 @@ export function createMemoryTopicTierMethods(store: WebStoreInstance): TopicTier
         store.save();
         return { ok: true, workId: input.workId, targetTier, topicId: topic.id };
       }
+      const prevTier = getSystemList(state);
+      const nextRating = targetTier === 'ready' || targetTier === 'archive' ? undefined : (normalizeRating(targetTier) ?? 5);
+      const tierChanged = prevTier !== targetTier || (state.rating ?? undefined) !== nextRating;
       state.systemList = targetTier as NonNullable<DemoUserState['systemList']>;
       const peers = study.states
         .filter(s => s !== state && getSystemList(s) === targetTier)
         .sort((a, b) => (a.tierOrder ?? 0) - (b.tierOrder ?? 0));
-      const index = Number.isInteger(input.targetIndex)
-        ? Math.max(0, Math.min(peers.length, input.targetIndex as number))
-        : peers.length;
+      const index = Number.isInteger(input.targetIndex) ? Math.max(0, Math.min(peers.length, input.targetIndex as number)) : peers.length;
       peers.splice(index, 0, state);
-      peers.forEach((st, i) => {
-        st.tierOrder = i;
-      });
-      if (targetTier === 'ready' || targetTier === 'archive') {
-        state.rating = undefined;
-      } else {
-        state.rating = normalizeRating(targetTier) ?? 5;
-      }
+      peers.forEach((st, i) => { st.tierOrder = i; });
+      state.rating = nextRating;
+      if (tierChanged) state.updatedAt = new Date().toISOString();
       store.save();
       return { ok: true, workId: input.workId, targetTier };
     },

@@ -3,7 +3,10 @@ export function renderPwaInstallScript(): string {
     (() => {
       if (typeof window === 'undefined') return;
 
-      const isNativeShell = () => Boolean(window.TouchedNative && window.TouchedNative.isNativeShell === true);
+      const isNativeShell = () => Boolean(
+        (window.TouchedNative && window.TouchedNative.isNativeShell === true)
+        || (window.__TOUCHED_TAURI_BRIDGE__ && typeof window.__TOUCHED_TAURI_BRIDGE__ === 'object'),
+      );
       const isStandaloneMode = () => Boolean(
         isNativeShell()
         || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)

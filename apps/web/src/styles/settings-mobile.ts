@@ -296,7 +296,8 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell #settings-profile [data-settings-account-status-row],
     .tp-settings-shell #settings-profile .tp-settings-profile-footer,
     .tp-settings-shell [data-settings-personalization-row] > .tp-setting-label,
-    .tp-settings-shell [data-byok-sync-row] > .tp-setting-label {
+    .tp-settings-shell [data-byok-sync-row] > .tp-setting-label,
+    .tp-settings-shell [data-settings-app-notif-row] > .tp-setting-label {
       display: none !important;
     }
     .tp-settings-shell .tp-sec-bar {
@@ -355,6 +356,7 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell .tp-byok-sync-inline-label { display: inline; }
     .tp-settings-shell .tp-oauth-consent-bar [data-oauth-visibility-status],
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-personalization-status],
+    .tp-settings-shell .tp-oauth-consent-bar [data-settings-app-notif-status],
     .tp-settings-shell .tp-consent-check [data-blog-public-status],
     .tp-settings-shell .tp-consent-check [data-node-public-status] {
       display: none !important;
