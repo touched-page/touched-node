@@ -137,16 +137,17 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
     expect(DISCOVER_STEAM_CSS).not.toContain('.tp-feed-review-rating-date');
   });
 
-  it('2. Right-aligns comment delete trash SVG flush with #1 floor label and adds deleted-user styles', () => {
+  it('2. Right-aligns comment trailing icon SVGs flush with #1 floor label and adds deleted-user styles', () => {
     expect(CONTENT_COMMENTS_CSS).toMatch(
       /\.tp-comment-actions-row\s*\{[^}]*margin:\s*0 0 0 -0\.45rem;[^}]*padding:\s*0;[^}]*width:\s*calc\(100% \+ 0\.45rem\);/,
     );
     expect(CONTENT_COMMENTS_CSS).toMatch(
-      /\.tp-comment-actions-row \.comment-delete-btn\s*\{[^}]*margin-left:\s*auto;[^}]*width:\s*auto;[^}]*min-width:\s*var\(--tp-ctrl-xs\);[^}]*justify-content:\s*flex-end;[^}]*padding:\s*4px 0 4px 10px;/,
+      /\.tp-comment-actions-row \.comment-report-btn,\s*\.tp-comment-actions-row \.comment-delete-btn\s*\{[^}]*margin-left:\s*auto;[^}]*width:\s*var\(--tp-ctrl-xs\);[^}]*min-width:\s*var\(--tp-ctrl-xs\);[^}]*justify-content:\s*center;/,
     );
+    expect(CONTENT_COMMENTS_CSS).toContain('.tp-comment-actions-row .comment-report-btn:last-child,\n  .tp-comment-actions-row .comment-delete-btn:last-child:not([data-confirming="true"]) { margin-right: calc((13px - var(--tp-ctrl-xs, 28px)) / 2); }');
     expect(CONTENT_COMMENTS_CSS).toContain('.tp-comment-actions-row .comment-delete-btn svg { display: block; flex-shrink: 0; }');
     expect(CONTENT_COMMENTS_CSS).toMatch(
-      /\.tp-comment-actions-row \.comment-delete-btn\[data-confirming="true"\]\s*\{[^}]*margin-left:\s*auto;[^}]*width:\s*auto;/,
+      /\.tp-comment-actions-row \.comment-delete-btn\[data-confirming="true"\]\s*\{[^}]*width:\s*auto;[^}]*justify-content:\s*flex-end;[^}]*margin-right:\s*0;/,
     );
     expect(CONTENT_COMMENTS_CSS).toContain('.tp-comment-avatar.is-deleted-user');
     expect(CONTENT_COMMENTS_CSS).toContain('.tp-comment-author-deleted');
