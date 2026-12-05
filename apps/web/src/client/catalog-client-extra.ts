@@ -195,11 +195,20 @@ export function renderCatalogClientExtraProvidersScript(): string {
       return m ? m[1] : '';
     };
 
+    const parseXboxBigIdFromUrl = (rawUrl) => {
+      const s = String(rawUrl || '').trim();
+      const m = /^https?:\\/\\/(?:www\\.)?xbox\\.com\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?games\\/store\\/(?:[^/]+\\/)?([A-Za-z0-9]{12})(?:[/?#]|$)/i.exec(s)
+        || /^https?:\\/\\/apps\\.microsoft\\.com\\/(?:store\\/)?detail\\/(?:[^/]+\\/)?([A-Za-z0-9]{12})(?:[/?#]|$)/i.exec(s)
+        || /^https?:\\/\\/(?:www\\.)?microsoft\\.com\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?p\\/[^/]+\\/([A-Za-z0-9]{12})(?:[/?#]|$)/i.exec(s);
+      return m ? m[1].toUpperCase() : '';
+    };
+
     const isDirectCorsExtractableUrl = (rawUrl) => {
       const s = String(rawUrl || '').trim();
       return Boolean(
         parseBangumiSubjectIdFromUrl(s) ||
         parseNeodbExternalIdFromUrl(s) ||
+        parseXboxBigIdFromUrl(s) ||
         /^https?:\\/\\/(?:www\\.)?anilist\\.co\\/(anime|manga)\\/(\\d+)/i.test(s),
       );
     };
@@ -218,6 +227,37 @@ export function renderCatalogClientExtraProvidersScript(): string {
     const clientExtractDirectCorsUrl = async (rawUrl, locale, outerSignal, byok) => {
       if (parseNeodbExternalIdFromUrl(rawUrl)) {
         return clientExtractNeodbUrl(rawUrl, locale, outerSignal);
+      }
+      const xboxId = parseXboxBigIdFromUrl(rawUrl);
+      if (xboxId) {
+        const dcLang = locale === 'zh-TW' ? 'zh-TW,zh-CN,en-US' : locale === 'ja' ? 'ja-JP,en-US' : locale === 'ko' ? 'ko-KR,en-US' : String(locale || '').startsWith('zh') ? 'zh-CN,en-US' : 'en-US';
+        const data = await fetchProviderJsonDirect(
+          'https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=' + encodeURIComponent(xboxId) + '&market=US&languages=' + encodeURIComponent(dcLang),
+          { method: 'GET', headers: { accept: 'application/json' } },
+          4500,
+          outerSignal,
+        );
+        const prod = Array.isArray(data?.Products) ? data.Products[0] : null;
+        const lp = Array.isArray(prod?.LocalizedProperties) ? prod.LocalizedProperties[0] : null;
+        const rawTitle = String(lp?.ProductTitle || '').trim().replace(/^《([^《》]+)》$/, '$1');
+        if (!rawTitle) return null;
+        const imgs = Array.isArray(lp?.Images) ? lp.Images : [];
+        const pickImg = (p) => normalizeClientHttps(imgs.find((i) => i && i.ImagePurpose === p)?.Uri || '');
+        const coverUrl = pickImg('Poster') || pickImg('BrandedKeyArt') || pickImg('BoxArt') || undefined;
+        const creator = String(lp?.DeveloperName || lp?.PublisherName || '').trim() || undefined;
+        const rawYear = extractClientYear(prod?.MarketProperties?.[0]?.OriginalReleaseDate);
+        const releaseYear = rawYear && rawYear <= new Date().getUTCFullYear() + 5 ? rawYear : undefined;
+        const canonicalUrl = 'https://www.xbox.com/games/store/_/' + xboxId;
+        return {
+          ok: true, status: 'ok',
+          source: { namespace: 'xbox', externalId: xboxId, url: canonicalUrl, verified: true },
+          candidate: {
+            namespace: 'xbox', externalId: xboxId, canonicalUrl, title: rawTitle, primaryTitle: rawTitle,
+            mediaType: 'game', category: 'game', ...(creator ? { creator, creatorText: creator } : {}),
+            ...(releaseYear ? { releaseYear } : {}), ...(coverUrl ? { coverUrl } : {}),
+            isNsfw: false, sourceName: 'Xbox', badge: TP_CATALOG_SOURCE_META.xbox?.badge,
+          },
+        };
       }
       const bgmId = parseBangumiSubjectIdFromUrl(rawUrl);
       if (bgmId) {

@@ -86,6 +86,8 @@ export function renderCatalogUrlExtractScript(): string {
       const isCurrent = () => !ctrl || tpWsExternalAbort === ctrl;
 
       const sectionEl = root.querySelector('[data-ws-external-section]');
+      const localSectionEl = root.querySelector('[data-ws-local-section]');
+      if (localSectionEl) localSectionEl.hidden = true;
       const titleEl = sectionEl ? sectionEl.querySelector('[data-ws-external-title]') : null;
       const loadingEl = root.querySelector('[data-ws-external-loading]');
       const resultsEl = root.querySelector('[data-ws-external-results]');

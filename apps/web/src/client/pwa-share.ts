@@ -281,6 +281,27 @@ export function renderPwaShareScript(): string {
             },
           };
         }
+        const xbox = rawUrl.match(/^https?:\\/\\/(?:www\\.)?xbox\\.com\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?games\\/store\\/(?:[^/]+\\/)?([A-Za-z0-9]{12})(?:[/?#]|$)/i)
+          || rawUrl.match(/^https?:\\/\\/apps\\.microsoft\\.com\\/(?:store\\/)?detail\\/(?:[^/]+\\/)?([A-Za-z0-9]{12})(?:[/?#]|$)/i);
+        if (xbox) {
+          const bigId = xbox[1].toUpperCase();
+          return {
+            source: 'Xbox',
+            run: async (sig) => {
+              const loc = (document.documentElement.getAttribute('data-hl') || 'zh-CN');
+              const lang = loc === 'zh-TW' ? 'zh-TW,zh-CN,en-US' : loc === 'ja' ? 'ja-JP,en-US' : loc === 'ko' ? 'ko-KR,en-US' : loc.startsWith('zh') ? 'zh-CN,en-US' : 'en-US';
+              const d = await fetchJsonWithTimeout('https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=' + encodeURIComponent(bigId) + '&market=US&languages=' + encodeURIComponent(lang), { headers: { Accept: 'application/json' } }, 5000, sig);
+              const prod = Array.isArray(d?.Products) ? d.Products[0] : null, lp = prod?.LocalizedProperties?.[0];
+              const title = String(lp?.ProductTitle || '').trim().replace(/^《([^《》]+)》$/, '$1');
+              if (!title) return null;
+              const imgs = Array.isArray(lp?.Images) ? lp.Images : [];
+              const rawImg = (imgs.find((i) => i?.ImagePurpose === 'Poster') || imgs.find((i) => i?.ImagePurpose === 'BrandedKeyArt') || imgs.find((i) => i?.ImagePurpose === 'BoxArt'))?.Uri || '';
+              const coverUrl = rawImg.startsWith('//') ? ('https:' + rawImg) : rawImg;
+              const yr = parseYear(prod?.MarketProperties?.[0]?.OriginalReleaseDate);
+              return { source: 'Xbox', title, originalTitle: '', coverUrl, releaseYear: yr && yr <= new Date().getUTCFullYear() + 5 ? yr : 0, creatorText: String(lp?.DeveloperName || lp?.PublisherName || '').trim(), mediaType: 'game', subtype: '', isNsfw: false };
+            },
+          };
+        }
         return null;
       };
 

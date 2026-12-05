@@ -216,6 +216,7 @@ export const WORKS_SEARCH_CSS = `
   .tp-ws-submit-btn { box-sizing: border-box; height: var(--tp-ctrl-md, 36px); padding: 0 0.95rem; border-radius: 10px; line-height: 1; }
   .tp-ws-guest-hint { margin: -0.2rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--tp-ink-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem; }
   .tp-ws-section { display: flex; flex-direction: column; gap: 0.58rem; }
+  .tp-ws-section[hidden] { display: none !important; }
   .tp-ws-results { display: flex; flex-direction: column; gap: 0; }
   .tp-ws-row, .tp-ws-results .tp-catalog-row {
     display: flex; align-items: center; gap: 1.05rem; padding: 0.9rem 0.5rem;

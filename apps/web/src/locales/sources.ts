@@ -16,6 +16,7 @@ const communitySourceNames = {
   'source.anilist': 'AniList',
   'source.applepodcasts': 'Apple Podcasts',
   'source.neodb': 'NeoDB',
+  'source.xbox': 'Xbox',
 } as const;
 
 const sourcesZhCN = {

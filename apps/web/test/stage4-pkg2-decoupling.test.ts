@@ -15,6 +15,7 @@ const EXPECTED_VIEWS = [
   'blog-index.view.ts',
   'cards.view.ts',
   'discover.view.ts',
+  'docs-workdb.view.ts',
   'guidelines.view.ts',
   'library-sidebar.view.ts',
   'login.view.ts',

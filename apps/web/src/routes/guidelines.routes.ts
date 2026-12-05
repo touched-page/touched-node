@@ -1,6 +1,7 @@
 import type { WebAppContext } from '../context.js';
 import { currentLocale } from '../i18n.js';
 import { renderGuidelinesPage } from '../views/guidelines.view.js';
+import { renderDocsWorkdbPage } from '../views/docs-workdb.view.js';
 
 const DOCS_ORIGIN = 'https://touched-page.github.io';
 const SAFE_DOC_SEGMENT = /^[a-z0-9][a-z0-9._-]*$/i;
@@ -43,6 +44,13 @@ export function registerGuidelinesRoutes(ctx: WebAppContext) {
   });
 
   app.get('/community', c => c.redirect('/guidelines', 302));
+
+  app.get('/docs/community-workdb', async c => {
+    const display = await buildDisplayContext();
+    return c.html(renderDocsWorkdbPage({ display }));
+  });
+
+  app.get('/docs/workdb', c => c.redirect('/docs/community-workdb', 302));
 
   const redirectToDocs = (c: any) => {
     const target = resolveDocsRedirectTarget(currentLocale(), c.req.path);

@@ -51,6 +51,7 @@ const EXTRA_PLATFORM_LABELS: Record<string, string> = {
   getchu: 'Getchu',
   anilist: 'AniList',
   neodb: 'NeoDB',
+  xbox: 'Xbox',
 };
 
 const HOST_NAMESPACE_MAP: Array<[RegExp, string]> = [
@@ -68,6 +69,7 @@ const HOST_NAMESPACE_MAP: Array<[RegExp, string]> = [
   [/(?:^|\.)getchu\.com$/i, 'getchu'],
   [/(?:^|\.)anilist\.co$/i, 'anilist'],
   [/(?:^|\.)neodb\.social$/i, 'neodb'],
+  [/(?:^|\.)xbox\.com$/i, 'xbox'],
 ];
 
 const SITE_TITLE_SUFFIX_RE =

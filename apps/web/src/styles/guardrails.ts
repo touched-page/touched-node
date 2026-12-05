@@ -236,6 +236,12 @@ export const GUARDRAILS_CSS = `
     .tp-guidelines-title { font-size: 1.38rem; }
     .tp-guidelines-card { padding: 1.05rem 1.05rem; border-radius: 16px; }
     .tp-guidelines-list { font-size: 0.87rem; }
+    body:has([data-docs-workdb-page]) .site-header {
+      display: none !important;
+    }
+    body:has([data-docs-workdb-page]) .page-container {
+      padding-bottom: 2.25rem;
+    }
   }
 
   /* Hairline Separator & Quiet Report Action inside Card (...) Popover */

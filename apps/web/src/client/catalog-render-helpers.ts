@@ -352,10 +352,14 @@ export function renderCatalogRenderHelpersScript(): string {
       const box = root.querySelector('[data-ws-local-results]');
       const emptyEl = root.querySelector('[data-ws-local-empty]');
       const countEl = root.querySelector('[data-ws-local-count]');
+      const localSectionEl = root.querySelector('[data-ws-local-section]');
       const isSignedIn = root.getAttribute('data-ws-signed-in') === 'true';
       const list = Array.isArray(items) ? items : [];
       tpWsLocalWorks = list.map(normalizeLocalWorkEntry).filter((w) => w.id);
       if (countEl) countEl.textContent = String(list.length);
+      if (localSectionEl && isSignedIn && root.getAttribute('data-ws-ext-active') === '1' && typeof isCatalogUrlQuery === 'function' && isCatalogUrlQuery(root.getAttribute('data-ws-ext-query') || '')) {
+        localSectionEl.hidden = list.length === 0;
+      }
       if (!box) return;
       if (!list.length) {
         box.innerHTML = '';

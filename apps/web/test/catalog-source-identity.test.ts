@@ -22,6 +22,9 @@ it.each([
   ['neodb', 'game/5pvs201VxbkldH4LOEtDVt', 'https://neodb.social/game/5pvs201VxbkldH4LOEtDVt'],
   ['neodb', 'album/1kuiN0moh7A5noue6TJjoM', 'https://neodb.social/album/1kuiN0moh7A5noue6TJjoM'],
   ['neodb', 'podcast/6b4pji77bWy6GXSNlRySag', 'https://neodb.social/podcast/6b4pji77bWy6GXSNlRySag'],
+  ['xbox', '9PP5G1F0C2B6', 'https://www.xbox.com/games/store/_/9PP5G1F0C2B6'],
+  ['xbox', '9PP5G1F0C2B6', 'https://www.xbox.com/en-US/games/store/halo-infinite/9PP5G1F0C2B6'],
+  ['xbox', '9MW9469V91LM', 'https://www.xbox.com/zh-CN/games/store/hollow-knight/9mw9469v91lm'],
 ])('accepts the exact %s catalog identity', (namespace, id, url) => {
   expect(matchesCatalogSourceIdentity(namespace, id, url)).toBe(true);
   expect(matchesCatalogSourceIdentity(namespace, `${id}-other`, url)).toBe(false);

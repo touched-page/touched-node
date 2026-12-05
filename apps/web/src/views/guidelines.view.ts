@@ -89,6 +89,7 @@ export function renderGuidelinesPage(vm: GuidelinesViewModel): string {
               <li>${escapeHtml(t('publishUnlock.faqWayGithub', { days: thresholds.githubMinAgeDays }))}</li>
               <li>${escapeHtml(t('publishUnlock.faqWayCheckin', { days: thresholds.activeDaysRequired }))}</li>
             </ul>
+            <p class="tp-guidelines-note">${escapeHtml(t('docsWorkdb.guidelinesCrossLinkPrefix'))}<a href="/docs/community-workdb" class="tp-guidelines-contact-email" data-guidelines-workdb-guide-link>${escapeHtml(t('docsWorkdb.guidelinesCrossLinkLabel'))}</a></p>
           </section>
         </article>
       </div>

@@ -327,6 +327,10 @@ export function matchesCatalogSourceIdentity(namespace: string, externalId: stri
     case 'neodb':
       key = /^\/((?:book|movie|game|album|podcast|tv\/season|tv|performance\/production|performance)\/[A-Za-z0-9_-]{8,64})\/?$/.exec(path)?.[1];
       break;
+    case 'xbox': {
+      const m = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?games\/store\/(?:[^/]+\/)?([A-Za-z0-9]{12})\/?$/i.exec(path);
+      return Boolean(m && /^[A-Za-z0-9]{12}$/.test(externalId) && m[1].toUpperCase() === externalId.toUpperCase());
+    }
     default:
       if (FLEXIBLE_IDENTITY_NAMESPACES.has(namespace)) {
         return matchesFlexibleCatalogIdentity(namespace, externalId, url);

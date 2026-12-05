@@ -292,7 +292,7 @@ describe('Wave 5 editor merge interactions', () => {
   it.each([
     ['merge_topic_privacy_conflict', 409, 'non-public topic'],
     ['split_topic_privacy_conflict', 409, 'non-public topic'],
-    ['shared_split_forbidden', 403, 'at least 3 non-archived works'],
+    ['shared_split_forbidden', 403, 'publishing eligibility'],
   ] as const)('shows a specific error without an unrelated refresh for %s', async (error, status, message) => {
     const ui = setup();
     try {

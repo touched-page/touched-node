@@ -341,14 +341,14 @@ ${renderCatalogClientNeodbScript()}${renderCatalogClientExtraProvidersScript()}
       const byokList = [];
       if ((m === 'all' || m === 'film') && hasTmdb) byokList.push('tmdb');
       if ((m === 'all' || m === 'film') && hasOmdb) byokList.push('omdb');
-      if (m === 'game') return { directFree: ['bangumi', 'vndb', 'neodb'], directByok: [], edgeProviders: ['steam', 'igdb'], keylessEdgeProviders: includeEgs ? ['erogamescape', 'gog'] : ['gog'] };
+      if (m === 'game') return { directFree: ['bangumi', 'vndb', 'neodb'], directByok: [], edgeProviders: ['steam', 'igdb', 'xbox'], keylessEdgeProviders: includeEgs ? ['erogamescape', 'gog'] : ['gog'] };
       if (m === 'film') return { directFree: ['bangumi', 'anilist', 'neodb'], directByok: byokList, edgeProviders: hasTmdb ? [] : ['tmdb'], keylessEdgeProviders: ['douban', 'imdb'] };
       if (m === 'book') return { directFree: ['bangumi', 'googlebooks', 'anilist', 'neodb'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['douban', ...cjkBookProviders, 'ranobedb', 'openlibrary'] };
       if (m === 'audio') return { directFree: ['itunes', 'applepodcasts', 'bangumi', 'neodb'], directByok: [], edgeProviders: [], keylessEdgeProviders: ['douban', 'musicbrainz'] };
       return {
         directFree: ['bangumi', 'vndb', 'itunes', 'applepodcasts', 'googlebooks', 'anilist', 'neodb'],
         directByok: byokList,
-        edgeProviders: hasTmdb ? ['steam', 'igdb'] : ['steam', 'tmdb', 'igdb'],
+        edgeProviders: hasTmdb ? ['steam', 'igdb', 'xbox'] : ['steam', 'tmdb', 'igdb', 'xbox'],
         keylessEdgeProviders: ['douban', ...cjkBookProviders, 'ranobedb', 'openlibrary', 'imdb', ...(includeEgs ? ['erogamescape'] : []), 'gog', 'musicbrainz'],
       };
     };

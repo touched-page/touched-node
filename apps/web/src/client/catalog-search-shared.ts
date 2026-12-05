@@ -111,6 +111,8 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         return;
       }
       if (isCatalogUrlQuery(q)) { void runWsUrlExtract(root, q); return; }
+      const localSectionEl = root.querySelector('[data-ws-local-section]');
+      if (localSectionEl) localSectionEl.hidden = false;
       if (hintEl) hintEl.hidden = true;
       root.setAttribute('data-ws-ext-active', '1');
       root.setAttribute('data-ws-ext-query', q);
@@ -228,6 +230,8 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         if (input) input.value = '';
         wsClearBtn.hidden = true;
         ['[data-ws-hint]', '[data-ws-external-section]', '[data-ws-external-chips]'].forEach((sel) => { const el = root.querySelector(sel); if (el) el.hidden = true; });
+        const localSectionEl = root.querySelector('[data-ws-local-section]');
+        if (localSectionEl) localSectionEl.hidden = false;
         const extChips = root.querySelector('[data-ws-external-chips]');
         if (extChips) extChips.innerHTML = '';
         root.setAttribute('data-ws-ext-active', '0'); root.removeAttribute('data-ws-ext-query');
@@ -295,6 +299,8 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       const root = e.target.closest('[data-works-search-page]');
       if (!root) return;
       const val = e.target.value || '', clearBtn = root.querySelector('[data-ws-search-clear]'), hintEl = root.querySelector('[data-ws-hint]');
+      const localSectionEl = root.querySelector('[data-ws-local-section]');
+      if (localSectionEl && !isCatalogUrlQuery(val)) localSectionEl.hidden = false;
       if (clearBtn) clearBtn.hidden = !val.trim(); if (hintEl) hintEl.hidden = true;
       syncGuestUrlHint(root, val);
       const media = root.getAttribute('data-ws-media') || 'all';
