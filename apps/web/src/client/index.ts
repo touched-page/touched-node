@@ -51,6 +51,7 @@ export interface ClientScriptConfig {
   loginPath?: string;
   currentUserHandle: string;
   currentUserAvatarUrl?: string;
+  catalogByokSyncEnabled?: boolean;
   tierNames: Record<string, string | undefined>;
   i18nStrings: {
     copiedHtml: string;
@@ -255,8 +256,18 @@ export interface ClientScriptConfig {
       modalExternalPrompt: string;
       byokStatusEmpty?: string;
       byokStatusActive?: string;
+      byokStatusActiveSynced?: string;
       byokSavedToast?: string;
+      byokSavedSyncedToast?: string;
+      byokSyncEnabledToast?: string;
+      byokSyncDisabledToast?: string;
+      byokSyncFailedToast?: string;
       byokClearedToast?: string;
+      byokClearedSyncedToast?: string;
+      byokLocalNote?: string;
+      byokSyncedNote?: string;
+      byokClearBtn?: string;
+      byokClearSyncedBtn?: string;
       studioTitle?: string;
       tabSearch?: string;
       tabCreate?: string;
@@ -392,6 +403,7 @@ export function renderStaticClientScript(): string {
     loginPath: '/login',
     currentUserHandle: '',
     currentUserAvatarUrl: '',
+    catalogByokSyncEnabled: false,
     tierNames: {},
     i18nStrings: {},
   }, __tpReadClientConfig());

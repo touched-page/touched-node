@@ -75,6 +75,7 @@ export interface WebPersistentState {
   personalizationByHandle?: Record<string, boolean>;
   nsfwModeByHandle?: Record<string, 'hide' | 'blur' | 'show'>;
   defaultWorkVisibilityByHandle?: Record<string, 'public' | 'private'>;
+  catalogKeysByHandle?: Record<string, { encryptedPayload: string; updatedAt: string }>;
   inviteCodes?: Array<{
     id: string;
     code: string;

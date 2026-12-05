@@ -240,10 +240,11 @@ describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 8
         expect(byok?.textContent).toContain('外部目录密钥');
         expect(byok?.textContent).toContain('密钥仅保存在当前浏览器，不会上传到服务器');
 
+        const bgmIn = byok?.querySelector('[data-byok-input="bangumiToken"]') as HappyInput;
         const tmdbIn = byok?.querySelector('[data-byok-input="tmdbToken"]') as HappyInput;
         const omdbIn = byok?.querySelector('[data-byok-input="omdbKey"]') as HappyInput;
         const gbIn = byok?.querySelector('[data-byok-input="googleBooksKey"]') as HappyInput;
-        for (const el of [tmdbIn, omdbIn, gbIn]) {
+        for (const el of [bgmIn, tmdbIn, omdbIn, gbIn]) {
           expect(el.getAttribute('name')).toBeNull();
           expect(el.getAttribute('type')).toBe('password');
         }
@@ -259,6 +260,7 @@ describe('Client-First Federated Search, Local BYOK, Progressive Source Chips, 8
 
         expect(fetchSpy).not.toHaveBeenCalled();
         expect(JSON.parse(win.localStorage.getItem('tp-catalog-byok-v1') || '{}')).toEqual({
+          bangumiToken: '',
           tmdbToken: 'tok_123',
           omdbKey: 'key_456',
           googleBooksKey: '',

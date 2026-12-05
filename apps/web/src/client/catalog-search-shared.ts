@@ -323,8 +323,12 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       closeWsLinkPopover(false);
       const root = document.querySelector('[data-works-search-page]');
       if (!root) { tpWsLocalWorks = []; return; }
-      if (root.getAttribute('data-ws-signed-in') === 'true') syncCatalogEdgeAuthFromEl(root);
-      else clearCatalogEdgeAuth();
+      if (root.getAttribute('data-ws-signed-in') === 'true') {
+        syncCatalogEdgeAuthFromEl(root);
+        if (typeof ensureCatalogByokHydrated === 'function') void ensureCatalogByokHydrated(false);
+      } else {
+        clearCatalogEdgeAuth();
+      }
       hydrateWsLocalWorksFromDom(root);
       if (typeof initCustomSelects === 'function') initCustomSelects();
       if (typeof syncReviewNoteCounter === 'function') {
@@ -339,7 +343,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         initialQ &&
         root.getAttribute('data-ws-active-tab') !== 'create' &&
         root.getAttribute('data-ws-signed-in') === 'true' &&
-        root.getAttribute('data-catalog-edge-url') &&
+        (root.getAttribute('data-catalog-edge-url') || (typeof isDirectCorsExtractableUrl === 'function' && isDirectCorsExtractableUrl(initialQ))) &&
         isCatalogUrlQuery(initialQ)
       ) {
         void runWsUrlExtract(root, initialQ);

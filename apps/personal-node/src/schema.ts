@@ -160,6 +160,11 @@ export const PERSONAL_NODE_DDL_STATEMENTS: readonly string[] = [
     created_at TEXT NOT NULL,
     reverted_at TEXT
   )`,
+  `CREATE TABLE IF NOT EXISTS owner_catalog_keys (
+    id TEXT PRIMARY KEY DEFAULT 'owner' CHECK (id = 'owner'),
+    encrypted_payload TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_work_merge_redirects_work ON work_merge_redirects(work_id)`,
   `CREATE INDEX IF NOT EXISTS idx_work_revisions_primary ON work_revisions(primary_work_id)`,
   `CREATE INDEX IF NOT EXISTS idx_works_cloud_public_id ON works(cloud_public_id)`,

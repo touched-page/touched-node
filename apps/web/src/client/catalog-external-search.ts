@@ -17,7 +17,10 @@ export function renderCatalogExternalSearchScript(): string {
 
       const signal = abortCtrl ? abortCtrl.signal : undefined;
       const locale = resolveCatalogLocale();
-      const byok = typeof readCatalogByok === 'function' ? readCatalogByok() : { tmdbToken: '', omdbKey: '', googleBooksKey: '' };
+      const byok = typeof ensureCatalogByokHydrated === 'function'
+        ? await ensureCatalogByokHydrated()
+        : (typeof readCatalogByok === 'function' ? readCatalogByok() : { bangumiToken: '', tmdbToken: '', omdbKey: '', googleBooksKey: '' });
+      if ((signal && signal.aborted) || (typeof isCurrent === 'function' && !isCurrent())) return;
       const plan = planClientCatalogProviders(media || 'all', byok, query);
       const providerResults = new Map();
       const overlaidKeys = new Set();

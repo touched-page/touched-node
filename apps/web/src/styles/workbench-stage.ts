@@ -7,38 +7,42 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
       display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 0; margin: 0;
     }
     .pn-mobile-cards {
-      display: flex; flex-direction: column; gap: 0;
+      display: flex; flex-direction: column; gap: 1rem; padding: 0.5rem 0 0.25rem;
     }
     .pn-mobile-card {
-      display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0.85rem;
-      background: transparent; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 0; padding: 0.9rem 0.15rem; align-items: start;
+      display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0.9rem;
+      background: transparent; border: none; border-bottom: none;
+      border-radius: 0; padding: 0.08rem 0.1rem; align-items: start;
     }
-    html[data-theme="light"] .pn-mobile-card {
-      border-bottom-color: var(--tp-border);
+    .pn-mobile-card .pn-mob-cover {
+      box-sizing: border-box; width: 64px; height: 96px; border-radius: 7px; overflow: hidden;
+      border: 1px solid var(--tp-poster-hairline, var(--tp-border)); display: block; flex-shrink: 0;
+      box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.42);
     }
-    .pn-mob-cover {
-      width: 64px; height: 96px; border-radius: 7px; overflow: hidden;
-      border: 1px solid var(--tp-border); display: block; flex-shrink: 0;
+    html[data-theme="light"] .pn-mobile-card .pn-mob-cover {
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
     }
-    .pn-mob-cover img {
+    .pn-mobile-card .pn-mob-cover img {
       width: 100%; height: 100%; object-fit: cover; display: block;
     }
-    .pn-mob-body {
-      display: flex; flex-direction: column; gap: 0.26rem; min-width: 0;
+    .pn-mobile-card > .pn-mob-body {
+      display: flex; flex-direction: column; justify-content: center;
+      min-height: 96px; gap: 0.34rem; min-width: 0; padding: 0.04rem 0;
     }
-    .pn-mob-head {
+    .pn-mobile-card .pn-mob-head {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; min-width: 0;
     }
-    .pn-mob-title {
-      font-size: 0.96rem; font-weight: 600; line-height: 22px; color: var(--tp-ink);
-      text-decoration: none; flex: 1; min-width: 0; word-break: break-word;
+    .pn-mobile-card .pn-mob-title {
+      font-size: 0.96rem; font-weight: 700; line-height: 1.36; letter-spacing: -0.012em; color: var(--tp-ink);
+      text-decoration: none; flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-word;
     }
-    .pn-mob-submeta {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+    .pn-mobile-card .pn-mob-submeta {
+      display: flex; flex-wrap: nowrap; align-items: center; gap: 0.42rem; min-width: 0;
     }
-    .pn-mob-meta-text {
-      font-size: 0.72rem; color: var(--tp-ink-muted);
+    .pn-mobile-card .pn-mob-meta-text {
+      font-size: 0.74rem; font-weight: 500; line-height: 1.3; color: var(--tp-ink-secondary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+      font-variant-numeric: tabular-nums;
     }
     .pn-mob-edit-trigger {
       box-sizing: border-box;
@@ -50,8 +54,12 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
       box-sizing: border-box;
       margin-left: auto; margin-top: -2px; flex-shrink: 0; height: 26px; padding: 0 0.55rem; border-radius: 999px;
       display: inline-flex; align-items: center; justify-content: center; line-height: 1;
-      border: 1px solid var(--tp-accent); background: var(--tp-accent-soft); color: var(--tp-accent);
-      font-family: var(--tp-font-sans); font-size: 0.68rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--tp-border-strong); background: transparent; color: var(--tp-ink-secondary);
+      font-family: var(--tp-font-sans); font-size: 0.68rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .pn-mob-collect-btn:hover, .pn-mob-collect-btn:active {
+      border-color: var(--tp-accent); background: var(--tp-accent-soft); color: var(--tp-accent);
     }
     .pn-mob-collected-tag {
       box-sizing: border-box;
@@ -97,11 +105,12 @@ export const WORKBENCH_STAGE_CSS = `  @media (max-width: 768px) {
     .pn-mob-tier-badge[data-tier="1"] { background: var(--tp-tier-1-badge-bg); color: var(--tp-tier-1-badge-ink); border-color: var(--tp-tier-1-badge-border); }
     .pn-mob-tier-badge[data-tier="ready"] { background: var(--tp-accent-soft); color: var(--tp-accent); border-color: var(--tp-accent-border); }
     .pn-mob-tier-badge.is-topic-unrated { background: var(--tp-bg-inset); color: var(--tp-ink-muted); border: 1px solid var(--tp-border); }
-    .pn-mob-note {
-      margin: 0.1rem 0 0; font-size: 0.79rem; line-height: 1.48; color: var(--tp-ink-secondary);
+    .pn-mobile-card .pn-mob-note {
+      margin: 0.04rem 0 0; font-size: 0.78rem; line-height: 1.48; color: var(--tp-ink-muted);
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      overflow-wrap: anywhere;
     }
-    .pn-mob-note:empty {
+    .pn-mobile-card .pn-mob-note:empty {
       display: none;
     }
     .pn-hero-banner {

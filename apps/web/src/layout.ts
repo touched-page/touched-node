@@ -27,6 +27,7 @@ export interface LayoutUser {
   hasUnreadNotifications?: boolean;
   nsfwMode?: NsfwDisplayMode;
   defaultWorkVisibility?: DefaultWorkVisibility;
+  catalogByokSyncEnabled?: boolean;
 }
 
 export interface RenderDisplayContext {
@@ -127,6 +128,7 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
     currentUserHandle: currentUser?.handle || '',
     currentUserDisplayName: currentUser?.displayName || currentUser?.handle || '',
     currentUserAvatarUrl: userAvatarSrc,
+    catalogByokSyncEnabled: Boolean(currentUser?.catalogByokSyncEnabled),
   }));
   const appCssPath = getAppCssPath();
   const appJsPath = getAppJsPath();

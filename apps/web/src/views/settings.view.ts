@@ -76,6 +76,7 @@ export interface SettingsViewModel {
   personalizationEnabled?: boolean;
   nsfwMode?: NsfwDisplayMode;
   defaultWorkVisibility?: 'public' | 'private';
+  catalogByokSyncEnabled?: boolean;
   mutes?: UserMutesResult;
   providers?: OAuthProviderAvailability;
   message?: string;
@@ -309,7 +310,7 @@ export function renderSettings(vm: SettingsViewModel): string {
         </div>`}
       </section>
       ${renderSettingsMcpSection({ origin: vm.publicOrigin || 'https://touched.page', isPersonalNode })}
-      ${renderSettingsCatalogByokSection()}
+      ${renderSettingsCatalogByokSection({ signedIn: Boolean(vm.display.viewer), syncEnabled: Boolean(vm.catalogByokSyncEnabled ?? vm.display.viewer?.catalogByokSyncEnabled) })}
           </div>
           <div id="settings-protocol" class="tp-settings-anchor" data-settings-section="settings-protocol">
       <section class="tp-settings-group" data-settings-outbound-section>

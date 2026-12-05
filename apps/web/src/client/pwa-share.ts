@@ -171,20 +171,26 @@ export function renderPwaShareScript(): string {
         return requestEdgeExtractUrl(edgeUrl, targetUrl, locale, outerSignal, form);
       };
 
-      const detectCorsEnricher = (rawUrl) => {
+      const detectCorsEnricher = (rawUrl, byok) => {
         const bgm = rawUrl.match(/^https?:\\/\\/(?:bgm\\.tv|bangumi\\.tv|chii\\.in)\\/subject\\/(\\d+)/i);
         if (bgm) {
+          const bgmToken = String(byok?.bangumiToken || '').trim();
           return {
             source: 'Bangumi',
+            preferDirect: Boolean(bgmToken),
             run: async (sig) => {
-              const d = await fetchJsonWithTimeout('https://api.bgm.tv/v0/subjects/' + bgm[1], { headers: { Accept: 'application/json' } }, 5000, sig);
+              const headers = { Accept: 'application/json' };
+              if (bgmToken) headers.Authorization = 'Bearer ' + bgmToken;
+              const d = await fetchJsonWithTimeout('https://api.bgm.tv/v0/subjects/' + bgm[1], { headers }, 5000, sig);
               if (!d) return null;
               const typeMap = { 1: 'book', 2: 'anime', 3: 'music', 4: 'game', 6: 'movie' };
               const title = String(d.name_cn || d.name || '').trim(), originalTitle = String(d.name || '').trim();
+              const infoHit = Array.isArray(d.infobox) ? d.infobox.find((e) => e && /^(?:作者|导演|监督|开发|原作)$/.test(String(e.key || '').trim())) : null;
+              const creatorText = infoHit && typeof infoHit.value === 'string' ? infoHit.value.replace(/\\s+/g, ' ').trim().slice(0, 160) : '';
               return {
                 source: 'Bangumi', title, originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
                 coverUrl: String(d.images?.large || d.images?.common || d.images?.medium || '').trim(),
-                releaseYear: parseYear(d.date), creatorText: '', mediaType: typeMap[d.type] || 'anime', isNsfw: Boolean(d.nsfw),
+                releaseYear: parseYear(d.date), creatorText, mediaType: typeMap[d.type] || 'anime', isNsfw: Boolean(d.nsfw),
               };
             },
           };
@@ -327,6 +333,25 @@ export function renderPwaShareScript(): string {
         }
         let blocked = false;
         try {
+          const byok = typeof ensureCatalogByokHydrated === 'function'
+            ? await ensureCatalogByokHydrated()
+            : (typeof readCatalogByok === 'function' ? readCatalogByok() : { bangumiToken: '' });
+          if (mySeq !== extractSeq || (sourceInput && sourceInput.value.trim() !== targetUrl)) return;
+          const enricher = detectCorsEnricher(targetUrl, byok);
+          if (enricher && enricher.preferDirect) {
+            try {
+              const directMeta = await enricher.run(ctrl ? ctrl.signal : undefined);
+              if (mySeq !== extractSeq || (sourceInput && sourceInput.value.trim() !== targetUrl)) return;
+              if (directMeta && (directMeta.title || directMeta.coverUrl)) {
+                if (statusEl) { statusEl.classList.remove('is-loading'); statusEl.hidden = true; }
+                applyShareMeta(directMeta);
+                return;
+              }
+            } catch (directErr) {
+              if (directErr && directErr.name === 'AbortError' && ctrl && ctrl.signal.aborted) return;
+              console.warn('[touched.page] Share direct Bangumi enrich failed, falling back to edge:', directErr);
+            }
+          }
           if (edgeUrl) {
             try {
               const res = await extractViaCatalogEdge(targetUrl, ctrl ? ctrl.signal : undefined);
@@ -346,8 +371,7 @@ export function renderPwaShareScript(): string {
               console.warn('[touched.page] Share edge extract failed, trying CORS enricher:', edgeErr);
             }
           }
-          const enricher = detectCorsEnricher(targetUrl);
-          if (enricher) {
+          if (enricher && !enricher.preferDirect) {
             const meta = await enricher.run(ctrl ? ctrl.signal : undefined);
             if (mySeq !== extractSeq || (sourceInput && sourceInput.value.trim() !== targetUrl)) return;
             if (meta && (meta.title || meta.coverUrl)) {

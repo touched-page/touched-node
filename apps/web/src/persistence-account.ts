@@ -210,6 +210,10 @@ export function changeMemoryHandle(
     state.mutesByHandle[newHandle] = state.mutesByHandle[currentHandle];
     delete state.mutesByHandle[currentHandle];
   }
+  if (state.catalogKeysByHandle && Object.hasOwn(state.catalogKeysByHandle, currentHandle)) {
+    state.catalogKeysByHandle[newHandle] = state.catalogKeysByHandle[currentHandle];
+    delete state.catalogKeysByHandle[currentHandle];
+  }
   save();
   return {
     ok: true,
@@ -284,6 +288,7 @@ export function deleteMemoryAccount(
   delete state.personalizationByHandle?.[currentHandle];
   delete state.nsfwModeByHandle?.[currentHandle];
   delete state.defaultWorkVisibilityByHandle?.[currentHandle];
+  delete state.catalogKeysByHandle?.[currentHandle];
   delete state.mutesByHandle?.[currentHandle];
   if (state.mutesByHandle) {
     for (const [h, list] of Object.entries(state.mutesByHandle)) {

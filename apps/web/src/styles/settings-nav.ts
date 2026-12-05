@@ -180,6 +180,9 @@ export const SETTINGS_NAV_CSS = `
   .tp-settings-form[hidden] { display: none !important; }
   .tp-byok-status { height: auto; min-height: 22px; padding: 0.12rem 0.56rem; line-height: 1.35; white-space: normal; max-width: 100%; }
   .tp-byok-privacy-note { margin: 0; }
+  .tp-oauth-consent-bar.tp-byok-sync-bar { padding: 0.1rem 0 0; border: none; border-radius: 0; background: transparent; justify-content: flex-start; }
+  .tp-byok-sync-inline-label { display: none; }
+  .tp-byok-hint-link { display: inline-flex; align-items: center; gap: 0.18rem; margin-left: 0.35rem; white-space: nowrap; vertical-align: baseline; }
   .tp-byok-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.15rem; }
   .tp-settings-profile-footer {
     display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem;

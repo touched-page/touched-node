@@ -11,6 +11,7 @@ export interface BuildClientScriptConfigInput {
   currentUserHandle: string;
   currentUserDisplayName: string;
   currentUserAvatarUrl: string;
+  catalogByokSyncEnabled?: boolean;
 }
 
 export function buildClientScriptConfig(input: BuildClientScriptConfigInput): ClientScriptConfig {
@@ -22,6 +23,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
     loginPath: input.loginPath,
     currentUserHandle: input.currentUserHandle,
     currentUserAvatarUrl: input.currentUserAvatarUrl,
+    catalogByokSyncEnabled: Boolean(input.catalogByokSyncEnabled),
     tierNames: {
       '5': getRatingSemanticLabel(5)!,
       '4': getRatingSemanticLabel(4)!,
@@ -242,7 +244,11 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         addBtn: t('catalog.addBtn'), addingBtn: t('catalog.addingBtn'), addedBadge: t('catalog.addedBadge'), addedToast: t('catalog.addedToast'), openWorkCta: t('catalog.openWorkCta'),
         externalEmpty: t('catalog.externalEmpty'), externalQueryRequired: t('catalog.externalQueryRequired'), externalFailed: t('catalog.externalFailed'), externalUnavailable: t('catalog.externalUnavailable'),
         materializeFailed: t('catalog.materializeFailed'), partialDegraded: t('catalog.partialDegraded'), localEmpty: t('catalog.localEmpty'), modalExternalPrompt: t('catalog.modalExternalPrompt'),
-        byokStatusEmpty: t('catalog.byokStatusEmpty'), byokStatusActive: t('catalog.byokStatusActive'), byokSavedToast: t('catalog.byokSavedToast'), byokClearedToast: t('catalog.byokClearedToast'),
+        byokStatusEmpty: t('catalog.byokStatusEmpty'), byokStatusActive: t('catalog.byokStatusActive'), byokStatusActiveSynced: t('catalog.byokStatusActiveSynced'),
+        byokSavedToast: t('catalog.byokSavedToast'), byokSavedSyncedToast: t('catalog.byokSavedSyncedToast'),
+        byokSyncEnabledToast: t('catalog.byokSyncEnabledToast'), byokSyncDisabledToast: t('catalog.byokSyncDisabledToast'), byokSyncFailedToast: t('catalog.byokSyncFailedToast'),
+        byokClearedToast: t('catalog.byokClearedToast'), byokClearedSyncedToast: t('catalog.byokClearedSyncedToast'),
+        byokLocalNote: t('catalog.byokLocalNote'), byokSyncedNote: t('catalog.byokSyncedNote'), byokClearBtn: t('catalog.byokClearBtn'), byokClearSyncedBtn: t('catalog.byokClearSyncedBtn'),
         studioTitle: t('catalog.studioTitle'), tabSearch: t('catalog.tabSearch'), tabCreate: t('catalog.tabCreate'), backToLibrary: t('catalog.backToLibrary'),
         linkExistingBtn: t('catalog.linkExistingBtn'), linkingBtn: t('catalog.linkingBtn'), linkedBadge: t('catalog.linkedBadge'), linkProposedBadge: t('catalog.linkProposedBadge'),
         linkPopoverTitle: t('catalog.linkPopoverTitle'), linkInLibraryTag: t('catalog.linkInLibraryTag'), linkedToast: t('catalog.linkedToast'), linkProposedToast: t('catalog.linkProposedToast'), linkBlockedToast: t('catalog.linkBlockedToast'),

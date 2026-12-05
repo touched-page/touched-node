@@ -295,7 +295,8 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell #settings-profile .tp-sec-bar,
     .tp-settings-shell #settings-profile [data-settings-account-status-row],
     .tp-settings-shell #settings-profile .tp-settings-profile-footer,
-    .tp-settings-shell [data-settings-personalization-row] > .tp-setting-label {
+    .tp-settings-shell [data-settings-personalization-row] > .tp-setting-label,
+    .tp-settings-shell [data-byok-sync-row] > .tp-setting-label {
       display: none !important;
     }
     .tp-settings-shell .tp-sec-bar {
@@ -351,6 +352,7 @@ export const SETTINGS_MOBILE_CSS = `
       font-size: 0.83rem;
       font-weight: 500;
     }
+    .tp-settings-shell .tp-byok-sync-inline-label { display: inline; }
     .tp-settings-shell .tp-oauth-consent-bar [data-oauth-visibility-status],
     .tp-settings-shell .tp-oauth-consent-bar [data-settings-personalization-status],
     .tp-settings-shell .tp-consent-check [data-blog-public-status],

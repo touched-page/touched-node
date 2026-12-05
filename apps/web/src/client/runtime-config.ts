@@ -17,6 +17,7 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
     loginPath: '/login',
     currentUserHandle: '',
     currentUserAvatarUrl: '',
+    catalogByokSyncEnabled: false,
     tierNames: {},
     i18nStrings: {
       copiedHtml: '',

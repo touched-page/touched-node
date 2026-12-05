@@ -27,7 +27,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
   });
   const db = await openDatabase({ dataDir: options.dataDir, databaseUrl: options.databaseUrl });
   try {
-    const repo = new PersonalNodeRepository(db);
+    const repo = new PersonalNodeRepository(db, { encryptionSecret: options.ownerKey });
     const handle = options.handle?.trim().toLowerCase() || 'owner';
     if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(handle)) throw new Error('OWNER_HANDLE is invalid');
     const now = new Date().toISOString();

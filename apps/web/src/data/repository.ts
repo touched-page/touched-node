@@ -14,6 +14,7 @@ import type { ArticleReaderData, AuthorWorkStateSummary } from './article-reader
 export type { ArticleReaderData, AuthorWorkStateSummary };
 import type { TopicPageData, TopicPageItemData } from './topic-page-types.js';
 import type { WorkMergeRepository } from './work-merge.js';
+import type { CatalogKeysRepository } from '../utils/catalog-byok-crypto.js';
 export type { TopicPageData, TopicPageItemData };
 import type {
   CommunityWorkTag, DemoArticle, DemoFootprint, DemoSourceRef, DemoTopic, DemoUserState, DemoUserStudy, DemoWork,
@@ -64,6 +65,7 @@ export interface SettingsPageData {
   personalizationEnabled?: boolean;
   nsfwMode?: NsfwDisplayMode;
   defaultWorkVisibility?: DefaultWorkVisibility;
+  catalogByokSyncEnabled?: boolean;
   mutes?: UserMutesResult;
   avatars: Record<string, string>;
   extraProtocolHtml?: string;
@@ -401,7 +403,7 @@ export type PublishArticleResult =
   | { kind: 'error'; error: string }
   | { kind: 'ok'; article: DemoArticle };
 
-export interface WebRepository extends Partial<WorkMergeRepository> {
+export interface WebRepository extends Partial<WorkMergeRepository>, Partial<CatalogKeysRepository> {
   // Auth, sessions & profile settings
   resolveSession(token: string): Promise<string | null>;
   createSession(handle: string, demo?: boolean): Promise<string>;

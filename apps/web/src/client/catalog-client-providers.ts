@@ -81,15 +81,21 @@ export function renderCatalogClientProvidersScript(): string {
       return null;
     };
 
-    const clientSearchBangumi = async (query, media, locale, outerSignal) => {
+    const clientSearchBangumi = async (query, media, locale, outerSignal, token) => {
       const typeMap = { game: [4], film: [2, 6], book: [1], audio: [3] };
       const types = typeMap[media];
+      const headers = { 'content-type': 'application/json', accept: 'application/json' };
+      const cleanToken = String(token || '').trim();
+      if (cleanToken) headers.Authorization = 'Bearer ' + cleanToken;
+      const filter = {};
+      if (types) filter.type = types;
+      if (isClientNsfwHidden()) filter.nsfw = false;
       const payload = await fetchProviderJsonDirect(
-        'https://api.bgm.tv/v0/search/subjects?limit=8',
+        'https://api.bgm.tv/v0/search/subjects?limit=15',
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({ keyword: query, sort: 'match', ...(types ? { filter: { type: types } } : {}) }),
+          headers,
+          body: JSON.stringify({ keyword: query, sort: 'match', ...(Object.keys(filter).length ? { filter } : {}) }),
         },
         TP_CLIENT_DIRECT_TIMEOUT_MS,
         outerSignal,
@@ -121,7 +127,7 @@ export function renderCatalogClientProvidersScript(): string {
           canonicalUrl: 'https://bgm.tv/subject/' + encodeURIComponent(externalId),
           isNsfw: Boolean(item.nsfw), sourceName: 'Bangumi', badge: TP_CATALOG_SOURCE_META.bangumi.badge,
         });
-        if (out.length >= 8) break;
+        if (out.length >= 15) break;
       }
       return out;
     };
@@ -347,7 +353,7 @@ ${renderCatalogClientExtraProvidersScript()}
     };
 
     const runSingleClientProvider = (providerId, query, media, locale, outerSignal, byok) => {
-      if (providerId === 'bangumi') return clientSearchBangumi(query, media, locale, outerSignal);
+      if (providerId === 'bangumi') return clientSearchBangumi(query, media, locale, outerSignal, byok?.bangumiToken || '');
       if (providerId === 'vndb') return clientSearchVndb(query, media, locale, outerSignal);
       if (providerId === 'itunes') return clientSearchItunes(query, media, locale, outerSignal);
       if (providerId === 'applepodcasts') return clientSearchApplePodcasts(query, media, locale, outerSignal);

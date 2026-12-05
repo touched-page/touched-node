@@ -441,6 +441,7 @@ export {
   type RuntimeMode,
   type StorageEngine,
 } from './utils/self-host.js';
+export * from './utils/catalog-byok-crypto.js';
 export {
   createBlogTemplateApp,
   createVercelBlogApp,

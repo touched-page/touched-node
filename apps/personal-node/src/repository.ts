@@ -1,7 +1,10 @@
 import {
   BIO_MAX,
   codePointLength,
+  decryptCatalogByokKeys,
   DISPLAY_NAME_MAX,
+  emptyCatalogByokKeys,
+  encryptCatalogByokKeys,
   escapeHtml,
   fetchPublic,
   getSystemList,
@@ -15,6 +18,8 @@ import {
   t,
   URL_MAX,
   type AddUserMuteInput,
+  type CatalogByokKeys,
+  type CatalogKeysState,
   type CreateWorkFromWebInput,
   type DiscoverFeedPageResult,
   type DiscoverFeedQueryInput,
@@ -56,14 +61,16 @@ export class PersonalNodeRepository implements WebRepository {
   private readonly workMergeOps;
   private readonly topicsOps;
   private readonly blogOps;
+  private readonly byokFallbackSecret?: string;
   private cloudFeedProvider: CloudDiscoverFeedProvider | null = null;
 
-  constructor(readonly db: PersonalNodeDb) {
+  constructor(readonly db: PersonalNodeDb, opts?: { encryptionSecret?: string }) {
     this.worksOps = createWorksOperations(db);
     this.workEditOps = createWorkEditOperations(db);
     this.workMergeOps = createWorkMergeOperations(db);
     this.topicsOps = createTopicsOperations(db);
     this.blogOps = createBlogOperations(db);
+    this.byokFallbackSecret = opts?.encryptionSecret?.trim() || undefined;
   }
 
   setCloudFeedProvider(provider: CloudDiscoverFeedProvider | null): void {
@@ -103,9 +110,19 @@ export class PersonalNodeRepository implements WebRepository {
   async registerStudy(_input: RegisterStudyInput) { return { handle: (await loadOwnerConfig(this.db)).handle }; }
   async getDemoSwitchHandles() { return []; }
 
+  private async hasSyncedCatalogKeys(): Promise<boolean> {
+    const row = await this.db.queryOne<{ id: string }>(
+      `SELECT id FROM owner_catalog_keys WHERE id = 'owner' LIMIT 1`,
+    );
+    return Boolean(row);
+  }
+
   async getViewerSummary(handle: string | null): Promise<ViewerSummary | null> {
     if (!handle) return null;
-    const snap = await loadFullSnapshot(this.db);
+    const [snap, catalogByokSyncEnabled] = await Promise.all([
+      loadFullSnapshot(this.db),
+      this.hasSyncedCatalogKeys(),
+    ]);
     if (handle !== snap.owner.handle) return null;
     return {
       handle: snap.owner.handle,
@@ -114,13 +131,17 @@ export class PersonalNodeRepository implements WebRepository {
       canPublishPublicly: true,
       nsfwMode: snap.owner.nsfwMode,
       defaultWorkVisibility: snap.owner.defaultWorkVisibility,
+      catalogByokSyncEnabled,
       checkinDaysCount: computeActiveDays(snap.study.states, snap.articles).length,
       tierLabels: snap.owner.tierLabels,
     };
   }
 
   async getSettingsPageData(handle: string): Promise<SettingsPageData | null> {
-    const snap = await loadFullSnapshot(this.db);
+    const [snap, catalogByokSyncEnabled] = await Promise.all([
+      loadFullSnapshot(this.db),
+      this.hasSyncedCatalogKeys(),
+    ]);
     if (handle !== snap.owner.handle) return null;
     const activeDays = computeActiveDays(snap.study.states, snap.articles);
     const avatars: Record<string, string> = snap.owner.avatarUrl ? { [snap.owner.handle.toLowerCase()]: snap.owner.avatarUrl } : {};
@@ -161,6 +182,7 @@ export class PersonalNodeRepository implements WebRepository {
       personalizationEnabled: snap.owner.personalizationEnabled,
       nsfwMode: snap.owner.nsfwMode,
       defaultWorkVisibility: snap.owner.defaultWorkVisibility,
+      catalogByokSyncEnabled,
       mutes: { mutedWorks: [], mutedUsers: [] },
       avatars,
       extraProtocolHtml,
@@ -411,6 +433,46 @@ export class PersonalNodeRepository implements WebRepository {
   getWorksCatalog() { return this.blogOps.getWorksCatalog(); }
   saveOrPublishArticle(h: string, i: PublishArticleInput) { return this.blogOps.saveOrPublishArticle(h, i); }
   deleteArticle(h: string, id: string) { return this.blogOps.deleteArticle(h, id); }
+  async getCatalogKeys(handle: string): Promise<CatalogKeysState> {
+    const owner = await loadOwnerConfig(this.db);
+    if (handle !== owner.handle) return { enabled: false, keys: emptyCatalogByokKeys() };
+    const row = await this.db.queryOne<{ encrypted_payload: string; updated_at: string }>(
+      `SELECT encrypted_payload, updated_at FROM owner_catalog_keys WHERE id = 'owner' LIMIT 1`,
+    );
+    if (!row?.encrypted_payload) return { enabled: false, keys: emptyCatalogByokKeys() };
+    const decrypted = decryptCatalogByokKeys(row.encrypted_payload, {
+      aad: 'owner',
+      fallbackSecret: this.byokFallbackSecret,
+    });
+    if (!decrypted) return { enabled: false, keys: emptyCatalogByokKeys(), decryptFailed: true };
+    return { enabled: true, keys: decrypted, updatedAt: row.updated_at };
+  }
+
+  async saveCatalogKeys(handle: string, keys: CatalogByokKeys): Promise<{ ok: true; enabled: true; updatedAt: string }> {
+    const owner = await loadOwnerConfig(this.db);
+    if (handle !== owner.handle) throw new Error(t('ownStudyOnly'));
+    const updatedAt = new Date().toISOString();
+    const encrypted = encryptCatalogByokKeys(keys, {
+      aad: 'owner',
+      fallbackSecret: this.byokFallbackSecret,
+    });
+    await this.db.query(
+      `INSERT INTO owner_catalog_keys (id, encrypted_payload, updated_at)
+       VALUES ('owner', $1, $2)
+       ON CONFLICT (id) DO UPDATE SET encrypted_payload = EXCLUDED.encrypted_payload, updated_at = EXCLUDED.updated_at`,
+      [encrypted, updatedAt],
+    );
+    return { ok: true, enabled: true, updatedAt };
+  }
+
+  async deleteCatalogKeys(handle: string): Promise<{ ok: true; enabled: false }> {
+    const owner = await loadOwnerConfig(this.db);
+    if (handle === owner.handle) {
+      await this.db.query(`DELETE FROM owner_catalog_keys WHERE id = 'owner'`);
+    }
+    return { ok: true, enabled: false };
+  }
+
   fetchPublic(url: string) { return fetchPublic(url); }
   async flush() {}
 }

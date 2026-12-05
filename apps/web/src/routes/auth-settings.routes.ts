@@ -129,7 +129,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       renderSettings({
         display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
         isAdmin: data.isAdmin, adminInvites: data.adminInvites, inviteCode,
-        personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, mutes: data.mutes,
+        personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, catalogByokSyncEnabled: data.catalogByokSyncEnabled, mutes: data.mutes,
         providers: getConfiguredOAuthProviders(), message, isError, rawKey,
         publicOrigin: origin, extraProtocolHtml: data.extraProtocolHtml,
         initialSection, mobileSavedNotice,

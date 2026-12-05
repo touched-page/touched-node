@@ -190,7 +190,79 @@ export function renderCatalogClientExtraProvidersScript(): string {
       return out;
     };
 
-    const clientExtractDirectCorsUrl = async (rawUrl, locale, outerSignal) => {
+    const parseBangumiSubjectIdFromUrl = (rawUrl) => {
+      const m = /^https?:\\/\\/(?:bgm\\.tv|bangumi\\.tv|chii\\.in)\\/subject\\/(\\d+)(?:[/?#]|$)/i.exec(String(rawUrl || '').trim());
+      return m ? m[1] : '';
+    };
+
+    const isDirectCorsExtractableUrl = (rawUrl) => {
+      const s = String(rawUrl || '').trim();
+      return Boolean(parseBangumiSubjectIdFromUrl(s) || /^https?:\\/\\/(?:www\\.)?anilist\\.co\\/(anime|manga)\\/(\\d+)/i.test(s));
+    };
+
+    const extractBangumiInfoboxCreatorClient = (infobox) => {
+      if (!Array.isArray(infobox)) return '';
+      const hit = infobox.find((e) => e && /^(?:作者|导演|监督|开发|原作)$/.test(String(e.key || '').trim()));
+      if (!hit) return '';
+      if (typeof hit.value === 'string') return hit.value.replace(/\\s+/g, ' ').trim().slice(0, 160);
+      if (Array.isArray(hit.value)) {
+        return hit.value.map((v) => String(v?.v || v?.value || '').trim()).filter(Boolean).slice(0, 3).join(', ').slice(0, 160);
+      }
+      return '';
+    };
+
+    const clientExtractDirectCorsUrl = async (rawUrl, locale, outerSignal, byok) => {
+      const bgmId = parseBangumiSubjectIdFromUrl(rawUrl);
+      if (bgmId) {
+        const headers = { accept: 'application/json' };
+        const cleanToken = String(byok?.bangumiToken || '').trim();
+        if (cleanToken) headers.Authorization = 'Bearer ' + cleanToken;
+        const item = await fetchProviderJsonDirect(
+          'https://api.bgm.tv/v0/subjects/' + encodeURIComponent(bgmId),
+          { method: 'GET', headers },
+          4500,
+          outerSignal,
+        );
+        if (!item || typeof item !== 'object') return null;
+        const mapped = mapBangumiTypeClient(item.type);
+        const rawName = String(item.name || '').trim();
+        const rawCn = String(item.name_cn || '').trim();
+        const isZh = String(locale || '').toLowerCase().startsWith('zh');
+        const title = isZh ? (rawCn || rawName) : (rawName || rawCn);
+        if (!mapped || !title) return null;
+        const altTitles = {};
+        if (rawCn) altTitles['zh-CN'] = [rawCn];
+        if (rawName && rawName !== rawCn) altTitles.ja = [rawName];
+        const coverUrl = normalizeClientHttps(item.images?.large || item.images?.common || item.images?.medium || item.image) || undefined;
+        const rawFb = normalizeClientHttps(item.images?.common || item.images?.medium || item.images?.small);
+        const coverFallbackUrl = rawFb && rawFb !== coverUrl ? rawFb : undefined;
+        const creator = extractBangumiInfoboxCreatorClient(item.infobox) || undefined;
+        const canonicalUrl = 'https://bgm.tv/subject/' + encodeURIComponent(bgmId);
+        const category = mapped.mediaType === 'film' ? 'screen' : mapped.mediaType;
+        return {
+          ok: true,
+          status: 'ok',
+          source: { namespace: 'bangumi', externalId: bgmId, url: canonicalUrl, verified: true },
+          candidate: {
+            namespace: 'bangumi',
+            externalId: bgmId,
+            canonicalUrl,
+            title,
+            primaryTitle: title,
+            ...(Object.keys(altTitles).length ? { altTitles, titlesI18n: altTitles } : {}),
+            mediaType: mapped.mediaType,
+            category,
+            ...(mapped.subtype ? { subtype: mapped.subtype } : {}),
+            ...(creator ? { creator, creatorText: creator } : {}),
+            releaseYear: extractClientYear(item.date),
+            ...(coverUrl ? { coverUrl } : {}),
+            ...(coverFallbackUrl ? { coverFallbackUrl } : {}),
+            isNsfw: Boolean(item.nsfw),
+            sourceName: 'Bangumi',
+            badge: TP_CATALOG_SOURCE_META.bangumi?.badge,
+          },
+        };
+      }
       const m = /^https?:\\/\\/(?:www\\.)?anilist\\.co\\/(anime|manga)\\/(\\d+)/i.exec(String(rawUrl || '').trim());
       if (!m) return null;
       const kind = m[1].toLowerCase();

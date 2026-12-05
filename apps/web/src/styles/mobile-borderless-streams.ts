@@ -294,26 +294,39 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       -webkit-backdrop-filter: none !important;
     }
 
-    /* 2. /@handle Tab Me Lower Streams (Reviews Timeline & Recent Posts — Top Profile Card UNTOUCHED) */
+    /* 2. /@handle Tab Me Lower Streams (Desktop Vertical Timeline Restored + Borderless Recent Posts) */
+    .poster-grid .poster-title {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      min-height: 2.6em;
+    }
     .gh-home-split {
-      gap: 0;
+      gap: 1.25rem;
+    }
+    .gh-footprints-col {
+      min-width: 0;
+      max-width: 100%;
     }
     .gh-timeline-rail {
-      width: auto;
-      margin-inline: -0.75rem;
-      padding-left: 0;
-      border-left: none;
-      gap: 0;
+      min-width: 0;
+      max-width: 100%;
+      margin-left: 0.45rem;
+      padding-left: 1.35rem;
+      border-left: 1.5px solid var(--tp-border-strong);
+      gap: 1.15rem;
     }
-    .gh-timeline-item {
-      padding: 13px 14px 12px;
-      border-bottom: 1px solid var(--tp-border);
-    }
-    .gh-timeline-item:first-child {
-      border-top: 1px solid var(--tp-border);
-    }
-    .gh-timeline-item::before {
-      display: none;
+    .gh-timeline-item,
+    .gh-timeline-meta,
+    .gh-timeline-work,
+    .gh-timeline-note {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
     .gh-thoughts-col {
       width: auto;
@@ -331,7 +344,7 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       padding: 13px 14px 12px !important;
       margin: 0 !important;
     }
-    .gh-home-split.is-single-col .gh-thoughts-col > .study-card:first-child {
+    .gh-thoughts-col > .study-card:first-child {
       border-top: 1px solid var(--tp-border) !important;
     }
     .gh-thoughts-col > .tp-quiet-empty-inline {

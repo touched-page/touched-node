@@ -14,6 +14,12 @@ import {
   type AdminInviteCodeItem,
   type CreateAdminInviteInput,
 } from '../utils/invite-codes.js';
+import {
+  decryptCatalogByokKeys,
+  emptyCatalogByokKeys,
+  encryptCatalogByokKeys,
+  type CatalogByokKeys,
+} from '../utils/catalog-byok-crypto.js';
 import type {
   RegisterStudyInput,
   SetOAuthVisibilityInput,
@@ -52,6 +58,9 @@ type AuthMethods = Pick<
   | 'revokeAdminInvite'
   | 'getNotificationsPage'
   | 'markNotificationsRead'
+  | 'getCatalogKeys'
+  | 'saveCatalogKeys'
+  | 'deleteCatalogKeys'
 >;
 
 export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
@@ -112,6 +121,7 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
         tierLabels: study.tierLabels,
         nsfwMode: getMemoryNsfwMode(store, study.handle),
         defaultWorkVisibility: getMemoryDefaultWorkVisibility(store, study.handle),
+        catalogByokSyncEnabled: Boolean(store.state.catalogKeysByHandle?.[study.handle]?.encryptedPayload),
       };
     },
     async getDemoSwitchHandles() {
@@ -147,6 +157,7 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
         personalizationEnabled: getMemoryPersonalizationEnabled(store, handle),
         nsfwMode: getMemoryNsfwMode(store, handle),
         defaultWorkVisibility: getMemoryDefaultWorkVisibility(store, handle),
+        catalogByokSyncEnabled: Boolean(store.state.catalogKeysByHandle?.[handle]?.encryptedPayload),
         mutes: {
           mutedWorks: rawMutes.filter(m => m.targetType === 'work'),
           mutedUsers: rawMutes.filter(m => m.targetType === 'user'),
@@ -308,6 +319,32 @@ export function createMemoryAuthMethods(store: WebStoreInstance): AuthMethods {
       }
       store.save();
       return { ok: true as const, markedRead, hasUnread: list.some(item => !item.read) };
+    },
+    async getCatalogKeys(handle: string) {
+      const row = store.state.catalogKeysByHandle?.[handle];
+      if (!row?.encryptedPayload) {
+        return { enabled: false, keys: emptyCatalogByokKeys() };
+      }
+      const decrypted = decryptCatalogByokKeys(row.encryptedPayload, { aad: handle });
+      if (!decrypted) {
+        return { enabled: false, keys: emptyCatalogByokKeys(), decryptFailed: true };
+      }
+      return { enabled: true, keys: decrypted, updatedAt: row.updatedAt };
+    },
+    async saveCatalogKeys(handle: string, keys: CatalogByokKeys) {
+      const updatedAt = new Date().toISOString();
+      const encryptedPayload = encryptCatalogByokKeys(keys, { aad: handle });
+      store.state.catalogKeysByHandle ??= {};
+      store.state.catalogKeysByHandle[handle] = { encryptedPayload, updatedAt };
+      store.save();
+      return { ok: true as const, enabled: true as const, updatedAt };
+    },
+    async deleteCatalogKeys(handle: string) {
+      if (store.state.catalogKeysByHandle && Object.hasOwn(store.state.catalogKeysByHandle, handle)) {
+        delete store.state.catalogKeysByHandle[handle];
+        store.save();
+      }
+      return { ok: true as const, enabled: false as const };
     },
   };
 }

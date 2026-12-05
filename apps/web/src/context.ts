@@ -230,6 +230,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
           !c.req.path.startsWith('/api/notifications') &&
           !c.req.path.startsWith('/api/me/mutes') &&
           !c.req.path.startsWith('/api/me/preferences') &&
+          !c.req.path.startsWith('/api/me/catalog-keys') &&
           !c.req.path.startsWith('/api/me/oauth/') &&
           c.req.path !== '/api/me' &&
           c.req.path !== '/api/me/handle' &&

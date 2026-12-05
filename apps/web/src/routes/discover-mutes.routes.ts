@@ -8,6 +8,7 @@ import {
 } from '../utils/discover-feed-helpers.js';
 import { parseNsfwModeStrict } from '../utils/nsfw.js';
 import { parseDefaultWorkVisibilityStrict } from '../utils/work-visibility.js';
+import { validateCatalogByokInput } from '../utils/catalog-byok-crypto.js';
 import { renderDiscoverFeedItemsHtml } from '../views/discover-infinite-cards.js';
 
 export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
@@ -217,5 +218,49 @@ export function registerStandaloneDiscoverMutesRoutes(ctx: WebAppContext) {
       c.header('Set-Cookie', `${name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${securePart}`, { append: true });
     }
     return c.json({ ok: true }, 200);
+  });
+
+  const rejectApiKeyOnCatalogKeys = (c: any) => {
+    c.header('Cache-Control', 'private, no-store');
+    if (c.req.header('Authorization') || c.req.header('X-API-Key')) {
+      return c.json({ ok: false, error: 'api_key_not_allowed' }, 403);
+    }
+    return null;
+  };
+
+  app.get('/api/me/catalog-keys', async c => {
+    const blocked = rejectApiKeyOnCatalogKeys(c);
+    if (blocked) return blocked;
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    if (!repo.getCatalogKeys) return c.json({ ok: false, error: 'not_supported' }, 501);
+    const data = await repo.getCatalogKeys(viewer);
+    return c.json({ ok: true, ...data }, 200);
+  });
+
+  app.put('/api/me/catalog-keys', async c => {
+    const blocked = rejectApiKeyOnCatalogKeys(c);
+    if (blocked) return blocked;
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    if (!repo.saveCatalogKeys) return c.json({ ok: false, error: 'not_supported' }, 501);
+    const rawBody = await c.req.json().catch((error: unknown) => {
+      console.warn('[touched.page] Invalid catalog keys JSON payload:', error instanceof Error ? error.name : 'parse_error');
+      return null;
+    });
+    const parsed = validateCatalogByokInput(rawBody);
+    if (!parsed.ok) return c.json({ ok: false, error: parsed.error }, 400);
+    const result = await repo.saveCatalogKeys(viewer, parsed.keys);
+    return c.json(result, 200);
+  });
+
+  app.delete('/api/me/catalog-keys', async c => {
+    const blocked = rejectApiKeyOnCatalogKeys(c);
+    if (blocked) return blocked;
+    const viewer = currentHandle();
+    if (!viewer) return rejectUnauthenticated(c);
+    if (!repo.deleteCatalogKeys) return c.json({ ok: false, error: 'not_supported' }, 501);
+    const result = await repo.deleteCatalogKeys(viewer);
+    return c.json(result, 200);
   });
 }

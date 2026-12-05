@@ -102,7 +102,8 @@ export function renderCatalogUrlExtractScript(): string {
       if (noteEl) { noteEl.hidden = true; noteEl.textContent = ''; }
 
       const edgeUrl = (root.getAttribute('data-catalog-edge-url') || '').trim();
-      if (!edgeUrl) {
+      const canDirectCors = typeof isDirectCorsExtractableUrl === 'function' && isDirectCorsExtractableUrl(targetUrl);
+      if (!edgeUrl && !canDirectCors) {
         if (loadingEl) loadingEl.hidden = true;
         if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, TP_CATALOG_STR.urlExtractUnavailable);
         return;
@@ -111,11 +112,35 @@ export function renderCatalogUrlExtractScript(): string {
       setCatalogTriggerLoading(triggerBtn, true, TP_CATALOG_STR.urlExtracting);
       const signal = ctrl ? ctrl.signal : undefined;
       try {
-        let res = await requestEdgeExtractUrl(edgeUrl, targetUrl, resolveCatalogLocale(), signal, root);
+        const byok = typeof ensureCatalogByokHydrated === 'function'
+          ? await ensureCatalogByokHydrated()
+          : (typeof readCatalogByok === 'function' ? readCatalogByok() : { bangumiToken: '' });
         if (!isCurrent()) return;
-        if ((!res || !res.ok || !res.candidate) && typeof clientExtractDirectCorsUrl === 'function') {
+        const locale = resolveCatalogLocale();
+        const isBangumiDirect = Boolean(
+          typeof parseBangumiSubjectIdFromUrl === 'function' &&
+          parseBangumiSubjectIdFromUrl(targetUrl) &&
+          byok &&
+          byok.bangumiToken,
+        );
+        let res = null;
+        if (isBangumiDirect && typeof clientExtractDirectCorsUrl === 'function') {
           try {
-            const direct = await clientExtractDirectCorsUrl(targetUrl, resolveCatalogLocale(), signal);
+            const directBgm = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
+            if (directBgm && directBgm.ok && directBgm.candidate) res = directBgm;
+          } catch (bgmErr) {
+            if (bgmErr && bgmErr.name === 'AbortError' && signal && signal.aborted) return;
+            console.warn('[touched.page] Direct Bangumi URL extract fallback:', bgmErr);
+          }
+          if (!isCurrent()) return;
+        }
+        if ((!res || !res.ok || !res.candidate) && edgeUrl) {
+          res = await requestEdgeExtractUrl(edgeUrl, targetUrl, locale, signal, root);
+          if (!isCurrent()) return;
+        }
+        if ((!res || !res.ok || !res.candidate) && !isBangumiDirect && typeof clientExtractDirectCorsUrl === 'function') {
+          try {
+            const direct = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
             if (direct && direct.ok && direct.candidate) res = direct;
           } catch (directErr) {
             if (directErr && directErr.name === 'AbortError' && signal && signal.aborted) return;
