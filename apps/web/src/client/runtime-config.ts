@@ -124,6 +124,7 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
         readMore: '',
         expandFull: '',
         collapse: '',
+        ratedWork: '',
       },
       infiniteFeed: {
         prefEnabledToast: '',

@@ -130,8 +130,10 @@ describe('Wave 22 — Part 2: Discover card vertical center, CJK 《 spacing & e
     const html = withDisplayContext({ locale: 'zh-CN' }, () =>
       renderSteamReviewCard(fp, { wa2: work }, { viewerHandle: 'alice', returnTo: '/' }),
     );
-    // Zero stray whitespace between 评价了 and 《白色相簿2》
-    expect(html).toContain('<span class="tp-feed-action-verb">评价了</span><a href="/works/wa2" class="tp-feed-work-link is-cjk-quoted">《白色相簿2》</a>');
+    // Unified 将《...》评为 phrasing with zero stray whitespace between 将 and 《白色相簿2》
+    expect(html).toContain(
+      '<span class="tp-feed-action-verb is-rated-prefix">将</span><a href="/works/wa2" class="tp-feed-work-link is-cjk-quoted">《白色相簿2》</a><span class="tp-feed-action-verb is-rated-suffix">评为</span>',
+    );
     // Poster precedes .feed-media-main in DOM so float: right works from top right when expanded
     const posterIdx = html.indexOf('feed-mini-poster');
     const mainIdx = html.indexOf('feed-media-main');

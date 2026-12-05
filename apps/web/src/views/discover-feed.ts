@@ -117,6 +117,15 @@ function renderFeedViewerSocialControls(opts: {
   return { resonanceHtml, collectHtml };
 }
 
+function renderDiscoverReviewHeadlineAction(workLinkHtml: string, hasRating: boolean): string {
+  if (!hasRating) {
+    return `<span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>${workLinkHtml}`;
+  }
+  const [verbPrefix, ...rest] = t('feed.ratedWork', { work: '__WORK__' }).split('__WORK__');
+  const verbSuffix = rest.join('');
+  return `${verbPrefix ? `<span class="tp-feed-action-verb is-rated-prefix">${escapeHtml(verbPrefix)}</span>` : ''}${workLinkHtml}${verbSuffix ? `<span class="tp-feed-action-verb is-rated-suffix">${escapeHtml(verbSuffix)}</span>` : ''}`;
+}
+
 export function renderSteamReviewCard(
   fp: DemoFootprint,
   worksMap: Record<string, DemoWork>,
@@ -178,6 +187,7 @@ export function renderSteamReviewCard(
   const densityInfo = estimateDiscoverReviewDensity(bodyContent, Boolean(reviewParts.expandBtnHtml));
 
   const rightActionHtml = resonanceHtml || collectHtml;
+  const headlineActionHtml = renderDiscoverReviewHeadlineAction(workLinkHtml, Boolean(fp.ratingAtLog));
 
   if (densityInfo.density !== 'full') {
     const isRatingOnly = densityInfo.density === 'rating';
@@ -186,9 +196,6 @@ export function renderSteamReviewCard(
       : !densityInfo.hasBody && densityInfo.estimatedLines <= 1
         ? 'compact-1'
         : 'compact-2';
-    const headlineActionHtml = isRatingOnly
-      ? `<span class="tp-feed-action-verb">${escapeHtml(t('feed.ratedWork', { work: '__WORK__' })).replace('__WORK__', workLinkHtml)}</span>`
-      : `<span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>${workLinkHtml}`;
     const likeFooterHtml = renderReviewLikeFooter({
       stateId: fp.id,
       likeCount: fp.likeCount,
@@ -262,7 +269,7 @@ export function renderSteamReviewCard(
     hasCardMore: Boolean(muteMenuHtml),
     headlineExtraClass: 'tp-feed-action-headline',
     sublineExtraClass: 'tp-feed-review-subline',
-    headlineHtml: `${renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: authorDisplayName, fullName: authorFullName })}<span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>${workLinkHtml}${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
+    headlineHtml: `${renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: authorDisplayName, fullName: authorFullName })}${headlineActionHtml}${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}`,
     sublineHtml: `<time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}`,
     trailingHtml: muteMenuHtml,
   });

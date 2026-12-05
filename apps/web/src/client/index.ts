@@ -164,6 +164,7 @@ export interface ClientScriptConfig {
       readMore: string;
       expandFull: string;
       collapse: string;
+      ratedWork?: string;
     };
     infiniteFeed: {
       prefEnabledToast: string;

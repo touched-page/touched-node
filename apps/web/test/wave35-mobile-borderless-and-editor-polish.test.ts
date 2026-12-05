@@ -342,12 +342,24 @@ describe('Wave 35 — Mobile Borderless Hairline Streams, Viewer Rating Pill Ded
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('.np-profile-card');
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('.tp-settings-');
 
-    // Wave 35.2 Plan 1: Mobile 2-column .compact-end layout ([Left: headline + review + footer | Right: poster]), zero 3-row grid void, hidden .tp-rating-mob-meta
+    // Wave 35.3: Mobile 2-column .compact-end layout, centered avatar alignment (compact + full), and unified 56x84 rating/1-line poster
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
       /\.tp-discover-stream > \.tp-feed-micro-card \.compact-end \{\s*display:\s*flex;\s*align-items:\s*stretch;\s*gap:\s*12px;/,
     );
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
       /\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-main \{\s*flex:\s*1 1 0;\s*min-width:\s*0;\s*display:\s*flex;\s*flex-direction:\s*column;\s*justify-content:\s*space-between;\s*gap:\s*6px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-headline \{\s*display:\s*flex;\s*align-items:\s*center;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-headline-main \{\s*display:\s*flex;\s*align-items:\s*center;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-copy \{[\s\S]*?padding-top:\s*0;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-steam-review-card > \.card-meta-row,\s*\.tp-discover-stream > article\[data-feed-kind="article"\] > \.card-meta-row \{\s*align-items:\s*center;/,
     );
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('display: contents;');
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('grid-row:');
@@ -357,9 +369,9 @@ describe('Wave 35 — Mobile Borderless Hairline Streams, Viewer Rating Pill Ded
       /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-footer \{[\s\S]*?flex-wrap:\s*nowrap;[\s\S]*?margin-top:\s*auto;/,
     );
 
-    // Mobile (<= 768px) poster/cover regression lock: full reviews, expanded reviews, posts & /t/:id tracklist stay full 80x120px; compact density ladder >= pre-Wave-35
+    // Mobile (<= 768px) poster/cover regression lock: 0-word & 1-line unified 56x84 -> 2-line 64x96 -> 3-line 72x108 -> 4+ line / posts 80x120
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
-      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-poster,\s*\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-poster \{[\s\S]*?align-self:\s*center;\s*width:\s*52px;\s*height:\s*78px;\s*flex:\s*0 0 52px;/,
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-poster,\s*\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-poster \{[\s\S]*?align-self:\s*center;\s*width:\s*56px;\s*height:\s*84px;\s*flex:\s*0 0 56px;/,
     );
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
       /\.tp-discover-stream > \.tp-feed-micro-card\.is-density-compact-1 \.compact-end-poster \{\s*width:\s*56px;\s*height:\s*84px;\s*flex:\s*0 0 56px;/,
@@ -380,6 +392,7 @@ describe('Wave 35 — Mobile Borderless Hairline Streams, Viewer Rating Pill Ded
       /\.tp-track-poster \{\s*width:\s*80px;\s*height:\s*120px;\s*flex:\s*0 0 80px;/,
     );
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('width: 48px;');
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('width: 52px;');
 
     // Mobile-only (<= 768px) 3-column grid for 按作品找同好 matching .poster-grid (desktop > 768px untouched)
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
@@ -388,5 +401,72 @@ describe('Wave 35 — Mobile Borderless Hairline Streams, Viewer Rating Pill Ded
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
       /\.tp-discover-works-grid > \.poster-card:nth-child\(n \+ 5\) \{\s*display:\s*flex;/,
     );
+  });
+
+  it('4. Wave 35.3 unifies ALL Discover review headlines (0-word, 1-line, 2-line & full) to 将《...》评为 across all 5 locales', async () => {
+    const worksMap = { [WORK_A.id]: WORK_A };
+    const variants: Array<{ id: string; content: string }> = [
+      { id: 'fp-w353-rating', content: '' },
+      { id: 'fp-w353-1line', content: '了解自己' },
+      { id: 'fp-w353-2line', content: '第一行短评引言\n第二行补充说明细节与节奏。' },
+      {
+        id: 'fp-w353-full',
+        content: [
+          '第一段长评引言：雪夜与海湾之间的对话余韵悠长。',
+          '第二段展开讨论叙事结构与角色弧光。',
+          '第三段记录配乐与美术如何在终局形成回声。',
+          '第四段总结二周目重新体验时的细节变化。',
+        ].join('\n\n'),
+      },
+    ];
+    const expectations: Record<'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko', { mustInclude: string[]; mustExclude: string[] }> = {
+      'zh-CN': { mustInclude: ['将', '《极乐迪斯科》', '评为'], mustExclude: ['评价了'] },
+      'zh-TW': { mustInclude: ['將', '《极乐迪斯科》', '評為'], mustExclude: ['評價了'] },
+      en: { mustInclude: ['rated ', '极乐迪斯科'], mustExclude: ['reviewed'] },
+      ja: { mustInclude: ['が', '『极乐迪斯科』', 'を評価しました'], mustExclude: ['がレビューしました'] },
+      ko: { mustInclude: ['〈极乐迪斯科〉', '평가'], mustExclude: ['평가함'] },
+    };
+
+    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const) {
+      for (const variant of variants) {
+        const html = localeContext.run(locale, () =>
+          renderSteamReviewCard(
+            {
+              id: variant.id,
+              userHandle: 'cico',
+              userName: 'cico',
+              workId: WORK_A.id,
+              workTitle: WORK_A.primaryTitle,
+              category: 'game',
+              language: locale,
+              statusAtLog: '正在体验',
+              partProgressText: '正在体验',
+              ratingAtLog: 4,
+              content: variant.content,
+              createdAt: '2026-12-05T08:00:00.000Z',
+              allowComments: false,
+              comments: [],
+              likeCount: 1,
+            },
+            worksMap,
+            { viewerHandle: 'haruka', returnTo: '/' },
+          ),
+        );
+        const frag = parseFragment(html);
+        try {
+          const headlineText = (
+            frag.doc.querySelector('.tp-micro-copy') ?? frag.doc.querySelector('.tp-feed-action-headline')
+          )?.textContent || '';
+          for (const token of expectations[locale].mustInclude) {
+            expect(headlineText).toContain(token);
+          }
+          for (const forbidden of expectations[locale].mustExclude) {
+            expect(headlineText).not.toContain(forbidden);
+          }
+        } finally {
+          await frag.close();
+        }
+      }
+    }
   });
 });

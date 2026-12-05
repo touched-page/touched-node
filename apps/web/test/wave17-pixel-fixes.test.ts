@@ -67,12 +67,13 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
       expect(workLink).not.toBeNull();
       expect(ratingInHeadline).not.toBeNull();
 
-      // Verify rating badge appears directly after workLink in Line 1 DOM order
+      // Verify rating badge appears after workLink (and optional suffix verb such as 评为) in Line 1 DOM order
       const children = Array.from(headline!.children);
       const workIdx = children.findIndex((el) => el.classList.contains('tp-feed-work-link'));
       const ratingIdx = children.findIndex((el) => el.classList.contains('rating'));
       expect(workIdx).toBeGreaterThan(-1);
-      expect(ratingIdx).toBe(workIdx + 1);
+      expect(ratingIdx).toBeGreaterThan(workIdx);
+      expect(children[workIdx + 1]?.textContent?.trim()).toBe('评为');
 
       // Line 2 holds date + optional status badge ONLY (no tier badge)
       expect(subline!.querySelector('.rating')).toBeNull();

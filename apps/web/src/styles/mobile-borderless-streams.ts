@@ -82,7 +82,7 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       color: var(--tp-ink);
     }
 
-    /* Wave 35.2 Plan 1 — Mobile 2-Column Compact & Rating Review Cards ([Left: headline + short review + footer | Right: poster]) */
+    /* Wave 35.3 — Mobile 2-Column Compact & Rating Review Cards ([Left: headline + short review + footer | Right: poster]) */
     .tp-discover-stream > .tp-feed-micro-card .compact-end {
       display: flex; align-items: stretch; gap: 12px; min-width: 0; width: 100%;
     }
@@ -90,23 +90,23 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline {
-      display: flex; align-items: flex-start; flex-wrap: nowrap; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; line-height: 1.4;
+      display: flex; align-items: center; flex-wrap: nowrap; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; line-height: 1.4;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline-main {
-      display: flex; align-items: flex-start; flex-wrap: nowrap; gap: 7px; flex: 1 1 0; min-width: 0;
+      display: flex; align-items: center; flex-wrap: nowrap; gap: 7px; flex: 1 1 0; min-width: 0;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-avatar { flex-shrink: 0; }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy {
-      flex: 1 1 0; min-width: 0; font-size: 0.84rem; line-height: 1.42; padding-top: 2px;
+      flex: 1 1 0; min-width: 0; font-size: 0.84rem; line-height: 1.42; padding-top: 0;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy .tp-feed-author-link,
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy .tp-feed-work-link { font-size: 0.86rem; }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-copy .tp-feed-action-verb { font-size: 0.82rem; }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline > .tp-card-more-wrap {
-      align-self: flex-start; margin-left: auto; flex-shrink: 0;
+      align-self: center; margin-left: auto; flex-shrink: 0;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-headline .tp-card-more-btn {
-      width: 24px; height: 24px; margin-top: 1px; margin-right: -3px;
+      width: 24px; height: 24px; margin-top: 0; margin-right: -3px;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-mute-popover { max-width: min(240px, calc(100vw - 32px)); }
     .tp-discover-stream > .tp-feed-micro-card .compact-end-review { margin: 0; min-width: 0; }
@@ -114,9 +114,9 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-poster,
     .tp-discover-stream > .tp-feed-micro-card .compact-end-poster {
       align-self: center;
-      width: 52px;
-      height: 78px;
-      flex: 0 0 52px;
+      width: 56px;
+      height: 84px;
+      flex: 0 0 56px;
       border-radius: 7px;
       box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.36);
     }
@@ -171,13 +171,13 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
     /* Plan A Full Reviews & Posts on Home / Discover */
     .tp-discover-stream > .tp-steam-review-card > .card-meta-row,
     .tp-discover-stream > article[data-feed-kind="article"] > .card-meta-row {
-      align-items: flex-start;
+      align-items: center;
       gap: 8px;
       margin-bottom: 8px;
     }
     .tp-discover-stream > .tp-steam-review-card > .card-meta-row > .tp-card-more-wrap,
     .tp-discover-stream > article[data-feed-kind="article"] > .card-meta-row > .tp-card-more-wrap {
-      align-self: flex-start;
+      align-self: center;
     }
     .tp-discover-stream .feed-media-layout,
     .tp-discover-stream .essay-feed-layout {

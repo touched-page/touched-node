@@ -40,7 +40,9 @@ export const DISCOVER_STEAM_CSS = `
   .tp-feed-action-headline > strong { margin-right: 0.24rem; }
   .tp-feed-action-headline > .tp-feed-action-verb { margin-right: 0.26rem; }
   .tp-feed-action-headline > .tp-feed-action-verb:has(+ .tp-feed-work-link.is-cjk-quoted) { margin-right: 0; }
+  .tp-feed-action-headline > .tp-feed-action-verb.is-rated-prefix { margin-right: 0; }
   .tp-feed-action-headline > .tp-feed-work-link.is-cjk-quoted + .rating { margin-left: 0.12rem !important; }
+  .tp-feed-action-headline > .tp-feed-action-verb.is-rated-suffix + .rating { margin-left: 0 !important; }
   .tp-feed-action-headline .rating,
   .tp-micro-headline .rating {
     margin-left: 0 !important;
@@ -244,6 +246,7 @@ export const DISCOVER_STEAM_CSS = `
   .tp-micro-copy > strong { margin-right: 0.24rem; }
   .tp-micro-copy > .tp-feed-action-verb { margin-right: 0.24rem; }
   .tp-micro-copy > .tp-feed-action-verb:has(+ .tp-feed-work-link.is-cjk-quoted) { margin-right: 0; }
+  .tp-micro-copy > .tp-feed-action-verb.is-rated-prefix { margin-right: 0; }
   .tp-micro-copy .rating { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 0 !important; line-height: 1; transform: translateY(-1px); }
   .tp-micro-copy > .tp-feed-work-link + .rating { margin-left: 0.3rem !important; }
   .tp-micro-copy > .tp-feed-work-link.is-cjk-quoted + .rating { margin-left: 0.14rem !important; }

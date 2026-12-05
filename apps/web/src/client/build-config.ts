@@ -164,6 +164,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         readMore: t('protocol.extNodesReadMore'),
         expandFull: t('review.expandFull'),
         collapse: t('review.collapse'),
+        ratedWork: t('feed.ratedWork'),
       },
       infiniteFeed: {
         prefEnabledToast: t('feed.personalizationEnabledToast'),

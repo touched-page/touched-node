@@ -56,6 +56,35 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         return m ? m[1] : '';
       };
       const cleanTitle = (raw) => String(raw || '').replace(/\\s*\\([^)]*\\)\\s*$/, '').trim() || String(raw || '');
+      const formatExtWorkRef = (title) => {
+        const s = String(title || '').trim();
+        if ((s.startsWith('《') && s.endsWith('》')) || (s.startsWith('『') && s.endsWith('』')) || (s.startsWith('〈') && s.endsWith('〉'))) return s;
+        const hl = (document.documentElement.lang || '').toLowerCase();
+        if (hl.startsWith('zh')) return '《' + title + '》';
+        if (hl.startsWith('ja')) return '『' + title + '』';
+        if (hl.startsWith('ko')) return '〈' + title + '〉';
+        return title;
+      };
+      const appendRatedWorkHeadline = (parent, workHref, displayTitle) => {
+        const isCjkQuoted = /^(zh|ja|ko)/i.test(document.documentElement.lang || 'zh-CN');
+        const tpl = String(EXT_TXT.ratedWork || '将{work}评为');
+        const parts = tpl.split('{work}');
+        const prefix = parts[0] || '';
+        const suffix = parts.length > 1 ? parts.slice(1).join('') : '';
+        if (prefix) {
+          const sp = document.createElement('span');
+          sp.className = 'tp-feed-action-verb is-rated-prefix';
+          sp.textContent = prefix;
+          parent.appendChild(sp);
+        }
+        parent.appendChild(makeExtAnchor(workHref, isCjkQuoted ? 'tp-feed-work-link is-cjk-quoted' : 'tp-feed-work-link', formatExtWorkRef(displayTitle)));
+        if (suffix) {
+          const sp = document.createElement('span');
+          sp.className = 'tp-feed-action-verb is-rated-suffix';
+          sp.textContent = suffix;
+          parent.appendChild(sp);
+        }
+      };
       const makeExtAnchor = (href, cls, text) => {
         const a = document.createElement('a');
         const safe = tpExternalNodes.sanitizeHttpUrl(href);
@@ -254,7 +283,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         const baseCls = isDirect ? 'study-card tp-external-card tp-direct-node-card' : 'study-card tp-external-card';
         art.className = isCompact
           ? baseCls + ' tp-feed-micro-card tp-compact-end-card is-density-' + posterVariant
-          : baseCls;
+          : baseCls + ' tp-steam-review-card';
         art.setAttribute('data-external-node-card', '1');
         if (isDirect) art.setAttribute('data-direct-node-card', '1');
         art.setAttribute('data-external-node-url', payload.fetchedFromUrl);
@@ -300,7 +329,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
           const strong = document.createElement('strong');
           strong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', profile.displayName));
           copy.appendChild(strong);
-          copy.appendChild(makeExtAnchor(workHref, 'tp-feed-work-link', '《' + displayTitle + '》'));
+          appendRatedWorkHeadline(copy, workHref, displayTitle);
           const rNode = makeRatingNode();
           if (rNode) copy.appendChild(rNode);
           if (review.statusText) {
@@ -335,30 +364,44 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
           art.appendChild(outer);
           return art;
         }
-        const leftExtras = [];
-        const rightExtras = [];
+        const metaRow = document.createElement('div');
+        metaRow.className = 'card-meta-row tp-steam-meta-row';
+        metaRow.appendChild(makeAvatar(profile));
+        const metaMain = document.createElement('div');
+        metaMain.className = 'tp-card-meta-main';
+        const headlineDiv = document.createElement('div');
+        headlineDiv.className = 'tp-feed-card-headline tp-feed-action-headline';
+        const authorStrong = document.createElement('strong');
+        authorStrong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', profile.displayName));
+        headlineDiv.appendChild(authorStrong);
+        appendRatedWorkHeadline(headlineDiv, workHref, displayTitle);
+        const fullRating = makeRatingNode();
+        if (fullRating) headlineDiv.appendChild(fullRating);
+        metaMain.appendChild(headlineDiv);
+        const sublineDiv = document.createElement('div');
+        sublineDiv.className = 'tp-feed-card-subline tp-feed-review-subline';
+        const timeEl = document.createElement('time');
+        timeEl.className = 'tp-feed-time';
+        timeEl.textContent = formatDate(review.updatedAt);
+        sublineDiv.appendChild(timeEl);
+        sublineDiv.appendChild(makeNodeBadge(profile, isDirect));
         if (review.statusText) {
           const stBadge = document.createElement('span');
           stBadge.className = 'badge-mono badge-accent';
           stBadge.textContent = review.statusText;
-          leftExtras.push(stBadge);
+          sublineDiv.appendChild(stBadge);
         }
-        const fullRating = makeRatingNode();
-        if (fullRating) rightExtras.push(fullRating);
-        art.appendChild(makeCardMetaRow(profile, review.updatedAt, leftExtras, rightExtras, isDirect));
+        metaMain.appendChild(sublineDiv);
+        metaRow.appendChild(metaMain);
+        art.appendChild(metaRow);
         const mediaLayout = document.createElement('div');
         mediaLayout.className = 'feed-media-layout';
         const leftCol = document.createElement('div');
-        const workTitleRow = document.createElement('div');
-        workTitleRow.style.cssText = 'font-weight:700;font-size:0.96rem;margin-bottom:0.25rem;';
-        const workLink = makeExtAnchor(workHref, '', '《' + displayTitle + '》');
-        workLink.style.color = 'var(--tp-ink)';
-        workTitleRow.appendChild(workLink);
-        leftCol.appendChild(workTitleRow);
+        leftCol.className = 'feed-media-main';
         const bodyEl = buildReviewBodyEl(review.note);
         if (bodyEl) leftCol.appendChild(bodyEl);
-        mediaLayout.appendChild(leftCol);
         mediaLayout.appendChild(makeReviewCoverEl(review, workHref, displayTitle, 'feed-mini-poster'));
+        mediaLayout.appendChild(leftCol);
         art.appendChild(mediaLayout);
         return art;
       };
