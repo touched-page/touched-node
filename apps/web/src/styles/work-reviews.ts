@@ -345,6 +345,13 @@ export const WORK_REVIEWS_CSS = `
     line-height: 1;
     transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
   }
+  .tp-review-report-btn svg {
+    display: block;
+    flex-shrink: 0;
+  }
+  .tp-review-footer-right > .tp-review-report-btn:last-child {
+    margin-right: calc((13px - var(--tp-ctrl-xs, 28px)) / 2);
+  }
   .tp-review-report-btn:hover,
   .tp-review-report-btn:focus-visible {
     opacity: 1;

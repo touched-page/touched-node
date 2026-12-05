@@ -137,14 +137,18 @@ export const CONTENT_COMMENTS_CSS = `
   .tp-comment-actions-row .comment-like-btn [data-like-count]:empty { display: none; }
   .tp-comment-actions-row .comment-like-btn.is-liked,
   .tp-comment-actions-row .comment-reply-trigger.is-active { color: var(--tp-accent) !important; background: var(--tp-accent-soft) !important; }
-  .tp-comment-actions-row .comment-report-btn { margin-left: auto; width: var(--tp-ctrl-xs); min-width: var(--tp-ctrl-xs); padding: 0; justify-content: center; opacity: 0.56; }
+  .tp-comment-actions-row .comment-report-btn,
+  .tp-comment-actions-row .comment-delete-btn { margin-left: auto; width: var(--tp-ctrl-xs); min-width: var(--tp-ctrl-xs); height: var(--tp-ctrl-xs); padding: 0; justify-content: center; opacity: 0.6; }
+  .tp-comment-actions-row .comment-report-btn svg,
+  .tp-comment-actions-row .comment-delete-btn svg { display: block; flex-shrink: 0; }
+  .tp-comment-actions-row .comment-report-btn:last-child,
+  .tp-comment-actions-row .comment-delete-btn:last-child:not([data-confirming="true"]) { margin-right: calc((13px - var(--tp-ctrl-xs, 28px)) / 2); }
+  .tp-comment-actions-row .comment-report-btn + .comment-delete-btn { margin-left: 0; }
   .tp-comment-actions-row .comment-report-btn:hover,
   .tp-comment-actions-row .comment-report-btn:focus-visible { opacity: 1; }
-  .tp-comment-actions-row .comment-delete-btn { margin-left: auto; width: auto; min-width: var(--tp-ctrl-xs); justify-content: flex-end; padding: 4px 0 4px 10px; opacity: 0.65; }
-  .tp-comment-actions-row .comment-report-btn + .comment-delete-btn { margin-left: 0; width: var(--tp-ctrl-xs); justify-content: center; padding: 0; }
-  .tp-comment-actions-row .comment-delete-btn svg { display: block; flex-shrink: 0; }
-  .tp-comment-actions-row .comment-delete-btn:hover { opacity: 1; color: #E11D48; background: rgba(225, 29, 72, 0.1); }
-  .tp-comment-actions-row .comment-delete-btn[data-confirming="true"] { margin-left: auto; width: auto; justify-content: flex-end; padding: 0 0.45rem; opacity: 1; }
+  .tp-comment-actions-row .comment-delete-btn:hover,
+  .tp-comment-actions-row .comment-delete-btn:focus-visible { opacity: 1; color: #E11D48; background: rgba(225, 29, 72, 0.1); }
+  .tp-comment-actions-row .comment-delete-btn[data-confirming="true"] { width: auto; justify-content: flex-end; padding: 0 0.45rem; margin-right: 0; opacity: 1; }
   .tp-comment-children { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.5rem; margin-left: calc(28px + 0.65rem); padding: 0.65rem 0.75rem; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: none; }
   html[data-theme="light"] .tp-comment-children { background: rgba(15, 23, 42, 0.035); }
   .tp-comment-children:empty { display: none; }

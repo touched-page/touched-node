@@ -182,7 +182,7 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
     .tp-discover-stream .feed-media-layout,
     .tp-discover-stream .essay-feed-layout {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
     }

@@ -263,4 +263,14 @@ describe('Wave 37 — Report Dialog Context-Awareness, Public Feedback Links, Re
       await win.happyDOM.close();
     }
   });
+
+  it('unifies trailing comment and review icon buttons with flush-right optical alignment and mobile post vertical centering', () => {
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-comment-actions-row .comment-report-btn,\n  .tp-comment-actions-row .comment-delete-btn');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-comment-actions-row .comment-report-btn:last-child,\n  .tp-comment-actions-row .comment-delete-btn:last-child:not([data-confirming="true"]) { margin-right: calc((13px - var(--tp-ctrl-xs, 28px)) / 2); }');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-comment-actions-row .comment-report-btn + .comment-delete-btn { margin-left: 0; }');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-review-footer-right > .tp-review-report-btn:last-child {\n    margin-right: calc((13px - var(--tp-ctrl-xs, 28px)) / 2);\n  }');
+    expect(GLOBAL_STUDY_CSS).toMatch(/\.tp-discover-stream \.feed-media-layout,\s*\.tp-discover-stream \.essay-feed-layout\s*\{[\s\S]*?align-items:\s*center;/);
+    expect(GLOBAL_STUDY_CSS).toContain('.essay-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 0.95rem; align-items: center; }');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-post-card-body-row.has-work-cover { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 0.95rem; align-items: center; }');
+  });
 });
