@@ -411,7 +411,7 @@ describe('Wave 22 — /works/:id Related Posts full-width layout & redundant wor
       bWin.document.body.innerHTML = await blogRes.text();
       const blogCard = bWin.document.querySelector('[data-np-tab-panel="blog"] article[data-article-id="art-single-work"]');
       expect(blogCard?.querySelector('.essay-feed-cover')).not.toBeNull();
-      expect(blogCard?.querySelector(`.tp-blog-work-badge[href="/works/${disco.id}"]`)).not.toBeNull();
+      expect(blogCard?.querySelector(`.tp-note-works-row .tp-note-work-pill[href="/works/${disco.id}"]`)).not.toBeNull();
     } finally {
       await bWin.happyDOM.close();
     }

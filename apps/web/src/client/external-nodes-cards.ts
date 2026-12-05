@@ -214,60 +214,11 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         veil.appendChild(pill);
         coverLink.append(veil, chip);
       };
-      const buildReviewCard = (payload, review, opts) => {
-        const isDirect = Boolean(opts && opts.isDirect);
-        const profile = payload.profile;
-        const art = document.createElement('article');
-        art.className = isDirect ? 'study-card tp-external-card tp-direct-node-card' : 'study-card tp-external-card';
-        art.setAttribute('data-external-node-card', '1');
-        if (isDirect) art.setAttribute('data-direct-node-card', '1');
-        art.setAttribute('data-external-node-url', payload.fetchedFromUrl);
-        art.setAttribute('data-author-handle', (opts && opts.followedHandle) || profile.handle || '');
-        art.setAttribute('data-feed-kind', 'review');
-        art.setAttribute('data-feed-ts', review.updatedAt);
-        const revDay = formatDate(review.updatedAt);
-        if (revDay) art.setAttribute('data-feed-day', revDay);
-        if (review.rating) art.setAttribute('data-tier', String(review.rating));
-        const aliases = Object.values(review.work.titlesI18n || {}).reduce((acc, arr) => acc.concat(arr), []).join(' ');
-        if (aliases) art.setAttribute('data-work-aliases', aliases);
-        const leftExtras = [];
-        const rightExtras = [];
-        if (review.statusText) {
-          const stBadge = document.createElement('span');
-          stBadge.className = 'badge-mono badge-accent';
-          stBadge.textContent = review.statusText;
-          leftExtras.push(stBadge);
-        }
-        if (review.rating && review.rating >= 1 && review.rating <= 5) {
-          const ratingDiv = document.createElement('div');
-          ratingDiv.className = 'rating';
-          ratingDiv.setAttribute('data-rating', String(review.rating));
-          const scoreSpan = document.createElement('span');
-          scoreSpan.className = 'rating-score';
-          scoreSpan.setAttribute('data-tier', String(review.rating));
-          scoreSpan.textContent = review.tierLabel || TIER_NAMES[String(review.rating)] || String(review.rating);
-          ratingDiv.appendChild(scoreSpan);
-          rightExtras.push(ratingDiv);
-        }
-        art.appendChild(makeCardMetaRow(profile, review.updatedAt, leftExtras, rightExtras, isDirect));
-        const mediaLayout = document.createElement('div');
-        mediaLayout.className = 'feed-media-layout';
-        const leftCol = document.createElement('div');
-        const workHref = review.work.workUrl || profile.spaceUrl;
-        const workTitleRow = document.createElement('div');
-        workTitleRow.style.cssText = 'font-weight:700;font-size:0.96rem;margin-bottom:0.25rem;';
-        const displayTitle = cleanTitle(review.work.title);
-        const workLink = makeExtAnchor(workHref, '', '《' + displayTitle + '》');
-        workLink.style.color = 'var(--tp-ink)';
-        workTitleRow.appendChild(workLink);
-        leftCol.appendChild(workTitleRow);
-        const bodyEl = buildReviewBodyEl(review.note);
-        if (bodyEl) leftCol.appendChild(bodyEl);
-        mediaLayout.appendChild(leftCol);
+      const makeReviewCoverEl = (review, workHref, displayTitle, wrapClass) => {
         const safeCover = tpExternalNodes.sanitizeHttpUrl(review.work.coverUrl);
         const isProxyCover = safeCover && /^\\/api\\/(?:proxy\\/image|image-proxy)\\/?$/i.test(new URL(safeCover).pathname);
         if (safeCover && !isProxyCover) {
-          const coverLink = makeExtAnchor(workHref, 'feed-mini-poster');
+          const coverLink = makeExtAnchor(workHref, wrapClass);
           coverLink.setAttribute('aria-hidden', 'true');
           const img = document.createElement('img');
           img.setAttribute('referrerpolicy', 'no-referrer');
@@ -280,15 +231,133 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
           img.setAttribute('src', safeCover);
           coverLink.appendChild(img);
           if (review.isNsfw && typeof shouldBlurNsfwClient === 'function' && shouldBlurNsfwClient()) addNsfwCoverVeil(coverLink);
-          mediaLayout.appendChild(coverLink);
-        } else {
-          const fb = makeExtAnchor(workHref, 'feed-mini-poster tp-external-cover-fallback');
-          fb.setAttribute('aria-hidden', 'true');
-          const cap = document.createElement('span');
-          cap.textContent = displayTitle.slice(0, 16);
-          fb.appendChild(cap);
-          mediaLayout.appendChild(fb);
+          return coverLink;
         }
+        const fb = makeExtAnchor(workHref, wrapClass + ' tp-external-cover-fallback');
+        fb.setAttribute('aria-hidden', 'true');
+        const cap = document.createElement('span');
+        cap.textContent = displayTitle.slice(0, 16);
+        fb.appendChild(cap);
+        return fb;
+      };
+      const buildReviewCard = (payload, review, opts) => {
+        const isDirect = Boolean(opts && opts.isDirect);
+        const profile = payload.profile;
+        const densityInfo = typeof estimateDiscoverReviewDensityClient === 'function'
+          ? estimateDiscoverReviewDensityClient(review.note)
+          : { density: (review.note || '').trim() ? 'full' : 'rating', estimatedLines: 0, hasBody: false };
+        const isCompact = densityInfo.density !== 'full';
+        const posterVariant = densityInfo.density === 'rating'
+          ? 'rating'
+          : (!densityInfo.hasBody && densityInfo.estimatedLines <= 1 ? 'compact-1' : 'compact-2');
+        const art = document.createElement('article');
+        const baseCls = isDirect ? 'study-card tp-external-card tp-direct-node-card' : 'study-card tp-external-card';
+        art.className = isCompact
+          ? baseCls + ' tp-feed-micro-card tp-compact-end-card is-density-' + posterVariant
+          : baseCls;
+        art.setAttribute('data-external-node-card', '1');
+        if (isDirect) art.setAttribute('data-direct-node-card', '1');
+        art.setAttribute('data-external-node-url', payload.fetchedFromUrl);
+        art.setAttribute('data-author-handle', (opts && opts.followedHandle) || profile.handle || '');
+        art.setAttribute('data-feed-kind', 'review');
+        art.setAttribute('data-feed-density', densityInfo.density);
+        if (isCompact) art.setAttribute('data-feed-compact', 'true');
+        art.setAttribute('data-feed-ts', review.updatedAt);
+        const revDay = formatDate(review.updatedAt);
+        if (revDay) art.setAttribute('data-feed-day', revDay);
+        if (review.rating) art.setAttribute('data-tier', String(review.rating));
+        const aliases = Object.values(review.work.titlesI18n || {}).reduce((acc, arr) => acc.concat(arr), []).join(' ');
+        if (aliases) art.setAttribute('data-work-aliases', aliases);
+        const workHref = review.work.workUrl || profile.spaceUrl;
+        const displayTitle = cleanTitle(review.work.title);
+        const makeRatingNode = () => {
+          if (!(review.rating && review.rating >= 1 && review.rating <= 5)) return null;
+          const ratingDiv = document.createElement('div');
+          ratingDiv.className = 'rating';
+          ratingDiv.setAttribute('data-rating', String(review.rating));
+          const scoreSpan = document.createElement('span');
+          scoreSpan.className = 'rating-score';
+          scoreSpan.setAttribute('data-tier', String(review.rating));
+          scoreSpan.textContent = review.tierLabel || TIER_NAMES[String(review.rating)] || String(review.rating);
+          ratingDiv.appendChild(scoreSpan);
+          return ratingDiv;
+        };
+        if (isCompact) {
+          const outer = document.createElement('div');
+          outer.className = 'compact-end';
+          const mainCol = document.createElement('div');
+          mainCol.className = 'tp-micro-main compact-end-main';
+          const headline = document.createElement('div');
+          headline.className = 'tp-micro-headline';
+          const headlineMain = document.createElement('div');
+          headlineMain.className = 'tp-micro-headline-main';
+          const av = makeAvatar(profile);
+          av.classList.add('tp-micro-avatar');
+          headlineMain.appendChild(av);
+          const copy = document.createElement('div');
+          copy.className = 'tp-micro-copy';
+          const strong = document.createElement('strong');
+          strong.appendChild(makeExtAnchor(profile.spaceUrl, 'tp-feed-author-link', profile.displayName));
+          copy.appendChild(strong);
+          copy.appendChild(makeExtAnchor(workHref, 'tp-feed-work-link', '《' + displayTitle + '》'));
+          const rNode = makeRatingNode();
+          if (rNode) copy.appendChild(rNode);
+          if (review.statusText) {
+            const stBadge = document.createElement('span');
+            stBadge.className = 'badge-mono badge-accent';
+            stBadge.textContent = review.statusText;
+            copy.appendChild(stBadge);
+          }
+          headlineMain.appendChild(copy);
+          headline.appendChild(headlineMain);
+          mainCol.appendChild(headline);
+          const bodyEl = densityInfo.density === 'compact' ? buildReviewBodyEl(review.note) : null;
+          if (bodyEl) {
+            const revWrap = document.createElement('div');
+            revWrap.className = 'compact-end-review';
+            revWrap.appendChild(bodyEl);
+            mainCol.appendChild(revWrap);
+          }
+          const foot = document.createElement('div');
+          foot.className = 'tp-micro-footer';
+          const footLeft = document.createElement('div');
+          footLeft.className = 'tp-micro-footer-left';
+          const timeEl = document.createElement('time');
+          timeEl.className = 'tp-feed-time';
+          timeEl.textContent = formatDate(review.updatedAt);
+          footLeft.appendChild(timeEl);
+          footLeft.appendChild(makeNodeBadge(profile, isDirect));
+          foot.appendChild(footLeft);
+          mainCol.appendChild(foot);
+          outer.appendChild(mainCol);
+          outer.appendChild(makeReviewCoverEl(review, workHref, displayTitle, 'tp-micro-poster compact-end-poster'));
+          art.appendChild(outer);
+          return art;
+        }
+        const leftExtras = [];
+        const rightExtras = [];
+        if (review.statusText) {
+          const stBadge = document.createElement('span');
+          stBadge.className = 'badge-mono badge-accent';
+          stBadge.textContent = review.statusText;
+          leftExtras.push(stBadge);
+        }
+        const fullRating = makeRatingNode();
+        if (fullRating) rightExtras.push(fullRating);
+        art.appendChild(makeCardMetaRow(profile, review.updatedAt, leftExtras, rightExtras, isDirect));
+        const mediaLayout = document.createElement('div');
+        mediaLayout.className = 'feed-media-layout';
+        const leftCol = document.createElement('div');
+        const workTitleRow = document.createElement('div');
+        workTitleRow.style.cssText = 'font-weight:700;font-size:0.96rem;margin-bottom:0.25rem;';
+        const workLink = makeExtAnchor(workHref, '', '《' + displayTitle + '》');
+        workLink.style.color = 'var(--tp-ink)';
+        workTitleRow.appendChild(workLink);
+        leftCol.appendChild(workTitleRow);
+        const bodyEl = buildReviewBodyEl(review.note);
+        if (bodyEl) leftCol.appendChild(bodyEl);
+        mediaLayout.appendChild(leftCol);
+        mediaLayout.appendChild(makeReviewCoverEl(review, workHref, displayTitle, 'feed-mini-poster'));
         art.appendChild(mediaLayout);
         return art;
       };

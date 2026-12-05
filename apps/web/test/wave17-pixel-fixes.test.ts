@@ -86,7 +86,7 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
     }
   });
 
-  it('1b. Keeps short pure-body reviews flush at top of .feed-media-copy and preserves rating-only micro-cards', async () => {
+  it('1b. Renders 1-line short reviews & rating-only reviews as unified compact right-end cards', async () => {
     const shortHtml = localeContext.run('zh-CN', () =>
       renderSteamReviewCard(
         { ...SAMPLE_REVIEW, id: 'fp-short', partProgressText: undefined, content: '测试评价' },
@@ -105,11 +105,11 @@ describe('Wave 17 Lane B — Discover Review Card, Comment Floor Alignment & Des
     const shortFrag = parseFragment(shortHtml);
     const microFrag = parseFragment(microHtml);
     try {
-      const subline = shortFrag.doc.querySelector('.tp-feed-review-subline');
-      expect(subline?.querySelector('time.tp-feed-time')?.textContent?.trim()).toBe('2026-12-04');
-      expect(subline?.querySelector('.badge-mono')).toBeNull();
-
-      const firstCopyEl = shortFrag.doc.querySelector('.tp-steam-review-card .feed-media-copy > :first-child');
+      const shortCard = shortFrag.doc.querySelector('article.tp-feed-micro-card[data-feed-density="compact"]');
+      expect(shortCard).not.toBeNull();
+      expect(shortCard?.querySelector('.tp-micro-footer time.tp-feed-time')?.textContent?.trim()).toBe('2026-12-04');
+      expect(shortCard?.querySelector('.tp-micro-copy .badge-mono')).toBeNull();
+      const firstCopyEl = shortCard?.querySelector('.compact-end-review > :first-child');
       expect(firstCopyEl?.classList.contains('tp-review-lead')).toBe(true);
       expect(firstCopyEl?.textContent?.trim()).toBe('测试评价');
 

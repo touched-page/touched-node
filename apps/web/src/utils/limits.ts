@@ -124,6 +124,57 @@ export function shouldClampCardReview(raw: string, split: SplitReviewResult): bo
   return totalLines > 4 || bodyLines > 4 || weightedTextLength(normalized) > 220;
 }
 
+export type DiscoverReviewDensity = 'rating' | 'compact' | 'full';
+
+export interface DiscoverReviewDensityMetrics {
+  density: DiscoverReviewDensity;
+  estimatedLines: number;
+  hasBody: boolean;
+  split: SplitReviewResult;
+}
+
+/**
+ * Deterministic SSR + client density classifier for Home / Discover review cards.
+ * Estimates desktop visual lines using weightedTextLength (CJK=2, ASCII=1):
+ * - 0 chars -> 'rating'
+ * - 1..3 estimated lines without expand trigger -> 'compact'
+ * - >= 4 estimated lines or triggers expand -> 'full'
+ */
+export function estimateDiscoverReviewDensity(
+  summaryNote: string | null | undefined,
+  hasExpand?: boolean,
+): DiscoverReviewDensityMetrics {
+  const raw = String(summaryNote ?? '').trim();
+  const split = splitReviewQuoteAndBody(raw);
+  if (!raw || (!split.quote && !split.body)) {
+    return { density: 'rating', estimatedLines: 0, hasBody: false, split };
+  }
+  const quoteLines = split.quote ? Math.ceil(weightedTextLength(split.quote) / 60) : 0;
+  const bodyLines = split.body
+    ? split.body
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .reduce((sum, line) => sum + Math.max(1, Math.ceil(weightedTextLength(line) / 72)), 0)
+    : 0;
+  const estimatedLines = quoteLines + bodyLines;
+  const triggersExpand = hasExpand !== undefined ? hasExpand : shouldClampCardReview(raw, split);
+  const density: DiscoverReviewDensity = triggersExpand || estimatedLines >= 4 ? 'full' : 'compact';
+  return {
+    density,
+    estimatedLines,
+    hasBody: Boolean(split.body),
+    split,
+  };
+}
+
+export function classifyDiscoverReviewDensity(
+  summaryNote: string | null | undefined,
+  hasExpand?: boolean,
+): DiscoverReviewDensity {
+  return estimateDiscoverReviewDensity(summaryNote, hasExpand).density;
+}
+
 export function formatReviewCounter(value: string, locale: string): {
   weight: number;
   firstLineWeight: number;

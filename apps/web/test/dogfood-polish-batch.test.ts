@@ -66,6 +66,10 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
     const { app, cleanup } = createIsolatedApp('haruka');
     try {
       await app.repo.setPersonalizationEnabled('haruka', false);
+      const linRated = app.store.studyFor('lin').states.find(st => st.rating && st.rating >= 1 && st.systemList !== 'archive');
+      if (linRated) {
+        linRated.summaryNote = '首行核心感受应当清晰有力。\n第二行补充叙事结构与角色弧光。\n第三行记录配乐节奏与美术克制。\n第四行收尾确保触发完整卡片排版。';
+      }
       const html = await (await app.request('/?tab=latest')).text();
       const { doc, close } = parseDoc(html, 'http://localhost/?tab=latest');
       try {

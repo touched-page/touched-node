@@ -290,7 +290,7 @@ describe('Pre-Launch Upgrade #2 — Unified Notes & Essays (Web)', () => {
       expect(pubCard?.querySelector('h3')).toBeNull();
       expect(pubCard?.textContent).toContain('Public quick thought connecting');
       expect(pubCard?.querySelector(`a[href="/articles/${pubId}"]`)).not.toBeNull();
-      const badgesText = Array.from(pubCard?.querySelectorAll('.tp-blog-work-badge') ?? []).map(el => el.textContent).join(' ');
+      const badgesText = Array.from(pubCard?.querySelectorAll('.tp-note-work-pill') ?? []).map(el => el.textContent).join(' ');
       expect(badgesText).toContain('极乐迪斯科');
       expect(badgesText).toContain('看不见的城市');
 
@@ -433,6 +433,12 @@ describe('Pre-Launch Upgrade #2 — Unified Notes & Essays (Web)', () => {
     expect(markRes.status).toBe(200);
 
     await withHtmlDoc(await (await app.request('/@quiet?tab=me')).text(), doc => {
+      expect(doc.querySelector('.gh-home-split')?.classList.contains('is-single-col')).toBe(true);
+      expect(doc.querySelector('.gh-footprints-col')?.textContent).toContain('One quiet library footprint');
+      expect(doc.querySelector('.gh-thoughts-col')).toBeNull();
+    });
+    await withHtmlDoc(await (await app.request('/@quiet?tab=me', { headers: { cookie: quietCookie } })).text(), doc => {
+      expect(doc.querySelector('.gh-home-split')?.classList.contains('is-single-col')).toBe(false);
       expect(doc.querySelector('.gh-footprints-col')?.textContent).toContain('One quiet library footprint');
       expect(doc.querySelector('.tp-quiet-empty-inline')?.textContent).toContain('暂时还没有公开随笔');
     });

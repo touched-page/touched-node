@@ -8,7 +8,7 @@ import { resolvePersonalCategory, resolvePersonalNsfw, resolvePersonalTitle } fr
 import { renderWorkCoverBox } from './work-cover.js';
 import { formatEditorialDate, formatEditorialDateTime, resolveFootprintBadges, sanitizeEditorialStatus } from '../utils/format-editorial.js';
 import { decodeBasicEntities, deriveNoteExcerpt, isTitlelessArticle, stripArticlePlainText } from '../utils/article-text.js';
-import { COMMENT_BODY_MAX, splitReviewQuoteAndBody } from '../utils/limits.js';
+import { COMMENT_BODY_MAX, splitReviewQuoteAndBody, weightedTextLength } from '../utils/limits.js';
 import { renderArticleCardFooter, renderCardReviewParts, renderReviewLikeFooter } from './review-display.js';
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import {
@@ -27,6 +27,7 @@ import { configureArticleMarkdownIt } from '../utils/article-markdown.js';
 import { renderReviewInlineHtml } from '../utils/review-inline.js';
 import {
   FEED_CARD_BODY_CLASS,
+  FEED_CARD_TITLE_CLASS,
   renderFeedCardArticle,
   renderFeedCardAuthorLink,
   renderFeedCardHeader,
@@ -406,21 +407,23 @@ export function renderArticleCard(
     coverWork
       ? renderWorkCoverBox({ tag: 'a', href: articleHref, wrapClass: cls, unblurredWrapAttrs: `aria-label="${escapeHtml(label)}"`, coverUrl: coverWork.coverUrl, fallbackTitle: cleanWorkTitle(fullTitle), alt: fullTitle, loading: 'lazy', isNsfw: covNsfw, compact: true })
       : '';
+  const worksRowHtml = pillWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : '';
   if (options.compactAuthor) {
+    const hasVisibleExcerpt = hasTitle && art.displayMode !== 'title_only' && Boolean(cappedSummary);
+    const shortWeight = hasTitle ? (hasVisibleExcerpt ? weightedTextLength(cappedSummary) : 0) : weightedTextLength(rawSummary || stripArticlePlainText(art.contentMarkdown || ''));
+    const compactDensityCls = !coverWork ? '' : (!hasVisibleExcerpt && hasTitle) ? ' is-minimal-post' : shortWeight <= 72 ? ' is-short-post' : '';
     if (!hasTitle) {
       const miniCoverHtml = renderCover('pn-mob-cover essay-feed-cover tp-note-mini-cover', t('notes.viewDetail'));
       return `
-      <article class="study-card tp-blog-compact-card is-quick-note ${coverWork ? 'has-work-cover' : ''}" data-feed-kind="article" data-note-kind="quick" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}">
+      <article class="study-card tp-blog-compact-card is-quick-note ${coverWork ? 'has-work-cover' : ''}${compactDensityCls}" data-feed-kind="article" data-note-kind="quick" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}">
         <div class="tp-post-card-body-row${coverWork ? ' has-work-cover' : ''}">
           <div class="pn-mob-body">
-            <div class="tp-note-body-row">
-              <div class="tp-note-body-text tp-note-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div>
-            </div>
+            <div class="tp-note-body-row"><div class="tp-note-body-text tp-note-prose is-clickable-note" data-note-href="${escapeHtml(articleHref)}">${renderQuickNoteStreamHtml(art)}</div></div>
             <div class="pn-mob-submeta tp-note-submeta">
-              ${renderWorkChips('pn-mob-tier-badge tp-blog-work-badge')}
               <a href="${escapeHtml(articleHref)}" class="pn-mob-meta-text tp-note-permalink">${escapeHtml(formatArticleDate(art.publishedAt))}</a>
-               ${privateBadgeHtml}${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
+              ${privateBadgeHtml}${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}
             </div>
+            ${worksRowHtml}
           </div>
           ${miniCoverHtml}
         </div>
@@ -429,18 +432,18 @@ export function renderArticleCard(
     }
     const coverHtml = renderCover('pn-mob-cover essay-feed-cover', cleanArtTitle);
     return `
-      <article class="study-card tp-blog-compact-card ${coverWork ? 'has-work-cover' : ''}" data-feed-kind="article" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}">
+      <article class="study-card tp-blog-compact-card ${coverWork ? 'has-work-cover' : ''}${compactDensityCls}" data-feed-kind="article" data-lang="${escapeHtml(art.language)}" data-article-id="${escapeHtml(art.id)}">
         <div class="tp-post-card-body-row${coverWork ? ' has-work-cover' : ''}">
           <div class="pn-mob-body">
             <div class="pn-mob-head">
-               <h3 class="serif-heading pn-mob-title"><a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''} style="color:inherit;">${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}</h3>
+              <h3 class="serif-heading ${FEED_CARD_TITLE_CLASS} pn-mob-title"><a href="${titleHref}"${isExternalSummaryOnly ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(cleanArtTitle)}</a>${!coverWork ? renderNsfwBadgeHtml(artNsfw) : ''}</h3>
             </div>
             <div class="pn-mob-submeta">
-              ${renderWorkChips('pn-mob-tier-badge tp-blog-work-badge')}
-              <span class="pn-mob-meta-text">${escapeHtml(formatArticleDate(art.publishedAt))} · ${readMins} ${t('minRead')}</span>
+              <span class="pn-mob-meta-text"><time class="tp-feed-time">${escapeHtml(formatArticleDate(art.publishedAt))}</time> · ${readMins} ${t('minRead')}</span>
               ${privateBadgeHtml}
             </div>
-            ${art.displayMode === 'title_only' || !cappedSummary ? '' : `<p class="impression-body essay-excerpt-clamp pn-mob-note"><a class="tp-post-excerpt-link" href="${escapeHtml(articleHref)}">${renderReviewInlineHtml(cappedSummary)}</a></p>`}
+            ${hasVisibleExcerpt ? `<p class="${FEED_CARD_BODY_CLASS} essay-excerpt-clamp pn-mob-note"><a class="tp-post-excerpt-link" href="${escapeHtml(articleHref)}">${renderReviewInlineHtml(cappedSummary)}</a></p>` : ''}
+            ${worksRowHtml}
           </div>
           ${coverHtml}
         </div>
@@ -463,7 +466,6 @@ export function renderArticleCard(
   const authorFullName = localizedPersonName(art.userName, art.userHandle);
   const authorLinkHtml = renderFeedCardAuthorLink({ href: rawAuthorHref, displayName: cleanPersonName(authorFullName), fullName: authorFullName });
   const dateText = escapeHtml(formatArticleDate(art.publishedAt));
-  const worksRowHtml = pillWorks.length ? `<div class="tp-note-works-row">${renderWorkChips('pill tp-note-work-pill', true)}</div>` : '';
   const headerHtml = renderFeedCardHeader({
     avatarHtml: renderUserAvatarHtml({ handle: art.userHandle, name: authorFullName, href: rawAuthorHref, ariaLabel: cleanPersonName(authorFullName) }),
     hasReviewerAction: Boolean(subBtnHtml),

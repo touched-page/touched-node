@@ -182,6 +182,7 @@ html[data-theme="light"] .tp-nsfw-reblur-chip {
   height: 11px;
 }
 .tp-micro-poster.tp-nsfw-cover .tp-nsfw-veil-pill,
+.tp-blog-compact-card.is-minimal-post .pn-mob-cover.tp-nsfw-cover .tp-nsfw-veil-pill,
 .tp-share-candidate-thumb-wrap.tp-nsfw-cover .tp-nsfw-veil-pill,
 .tp-batch-poster-img-wrap.tp-nsfw-cover .tp-nsfw-veil-pill,
 .tm-board .poster-art-wrap.tp-nsfw-cover .tp-nsfw-veil-pill {
@@ -191,10 +192,12 @@ html[data-theme="light"] .tp-nsfw-reblur-chip {
   gap: 0;
 }
 .tp-micro-poster.tp-nsfw-cover .tp-nsfw-veil-pill > span,
+.tp-blog-compact-card.is-minimal-post .pn-mob-cover.tp-nsfw-cover .tp-nsfw-veil-pill > span,
 .tp-share-candidate-thumb-wrap.tp-nsfw-cover .tp-nsfw-veil-pill > span,
 .tp-batch-poster-img-wrap.tp-nsfw-cover .tp-nsfw-veil-pill > span,
 .tm-board .poster-art-wrap.tp-nsfw-cover .tp-nsfw-veil-pill > span,
 .tp-micro-poster.tp-nsfw-cover .tp-nsfw-reblur-chip > span,
+.tp-blog-compact-card.is-minimal-post .pn-mob-cover.tp-nsfw-cover .tp-nsfw-reblur-chip > span,
 .tp-share-candidate-thumb-wrap.tp-nsfw-cover .tp-nsfw-reblur-chip > span,
 .tp-batch-poster-img-wrap.tp-nsfw-cover .tp-nsfw-reblur-chip > span,
 .tm-board .poster-art-wrap.tp-nsfw-cover .tp-nsfw-reblur-chip > span {

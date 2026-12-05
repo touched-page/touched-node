@@ -382,6 +382,10 @@ export const PROFILE_CSS = `
   .gh-home-split.is-single-col {
     grid-template-columns: minmax(0, 1fr); gap: 1.25rem;
   }
+  .gh-home-split.is-single-col .gh-footprints-col,
+  .gh-home-split.is-single-col .gh-timeline-rail {
+    max-width: 560px;
+  }
   .gh-timeline-rail {
     position: relative; margin-left: 0.45rem; padding-left: 1.35rem; border-left: 1.5px solid var(--tp-border-strong);
     display: flex; flex-direction: column; gap: 1.25rem;

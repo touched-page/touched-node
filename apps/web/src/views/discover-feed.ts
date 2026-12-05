@@ -26,6 +26,7 @@ import { formatEditorialDate, resolveFootprintBadges } from '../utils/format-edi
 import { collectDedupWorkTitles, extractNormalizedSourceKeys } from '../utils/direct-node-dedup.js';
 import { normalizeIsoTimestamp } from '../utils/touched-protocol.js';
 import { getAllWorkTitleAliases } from '../utils/work-titles.js';
+import { estimateDiscoverReviewDensity } from '../utils/limits.js';
 import { renderArticleCard } from './cards.view.js';
 import {
   renderFeedCardArticle,
@@ -159,8 +160,21 @@ export function renderSteamReviewCard(
   const sourceRefAttr = isVerifiedSourceRef(fp.sourceRef)
     ? ` data-source-ref="${escapeHtml(`${fp.sourceRef.label} · ${fp.sourceRef.externalId}`)}"`
     : '';
-  if (!bodyContent) {
-    const ratedSentence = escapeHtml(t('feed.ratedWork', { work: '__WORK__' })).replace('__WORK__', workLinkHtml);
+  const reviewParts = bodyContent
+    ? renderCardReviewParts(bodyContent)
+    : { bodyHtml: '', expandBtnHtml: '', hasExpandableBody: false, isTruncatedLead: false };
+  const densityInfo = estimateDiscoverReviewDensity(bodyContent, Boolean(reviewParts.expandBtnHtml));
+
+  if (densityInfo.density !== 'full') {
+    const isRatingOnly = densityInfo.density === 'rating';
+    const posterVariant = isRatingOnly
+      ? 'rating'
+      : !densityInfo.hasBody && densityInfo.estimatedLines <= 1
+        ? 'compact-1'
+        : 'compact-2';
+    const headlineActionHtml = isRatingOnly
+      ? `<span class="tp-feed-action-verb">${escapeHtml(t('feed.ratedWork', { work: '__WORK__' })).replace('__WORK__', workLinkHtml)}</span>`
+      : `<span class="tp-feed-action-verb">${escapeHtml(t('feed.reviewedWork'))}</span>${workLinkHtml}`;
     const likeFooterHtml = renderReviewLikeFooter({
       stateId: fp.id,
       likeCount: fp.likeCount,
@@ -170,34 +184,37 @@ export function renderSteamReviewCard(
       readOnlyLikes: Boolean(opts.cloudContentBase),
       feedCard: false,
     });
+    const compactReviewHtml =
+      !isRatingOnly && reviewParts.bodyHtml
+        ? `<div class="compact-end-review">${reviewParts.bodyHtml}</div>`
+        : '';
     return `
-      <article class="study-card tp-feed-micro-card" data-feed-kind="review" data-feed-compact="true"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
+      <article class="study-card tp-feed-micro-card tp-compact-end-card is-density-${posterVariant}" data-feed-kind="review" data-feed-compact="true" data-feed-density="${densityInfo.density}" data-feed-lines="${densityInfo.estimatedLines}"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}>
         ${reasonHtml}
-        ${renderFeedPoster('tp-micro-poster')}
-        <div class="tp-micro-main">
-          <div class="tp-micro-headline">
-            <div class="tp-micro-headline-main">
-              ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar', href: rawAuthorHref, ariaLabel: authorDisplayName })}
-              <div class="tp-micro-copy">
-                <strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>
-                <span class="tp-feed-action-verb">${ratedSentence}</span>${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}
+        <div class="compact-end">
+          <div class="tp-micro-main compact-end-main">
+            <div class="tp-micro-headline">
+              <div class="tp-micro-headline-main">
+                ${renderUserAvatarHtml({ handle: fp.userHandle, name: authorFullName, className: 'author-avatar tp-micro-avatar', href: rawAuthorHref, ariaLabel: authorDisplayName })}
+                <div class="tp-micro-copy"><strong><a href="${authorHref}" class="tp-feed-author-link">${escapeHtml(authorDisplayName)}<span class="sr-only"> ${escapeHtml(authorFullName)}</span></a></strong>${headlineActionHtml}${fp.ratingAtLog ? renderRatingStars(fp.ratingAtLog) : ''}${statusText ? `<span class="badge-mono badge-accent">${escapeHtml(statusText)}</span>` : ''}</div>
               </div>
+              ${muteMenuHtml}
             </div>
-            ${muteMenuHtml}
-          </div>
-          <div class="tp-micro-footer">
-            <div class="tp-micro-footer-left">
-              <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
-              ${likeFooterHtml}
-              ${resonanceHtml}
+            ${compactReviewHtml}
+            <div class="tp-micro-footer">
+              <div class="tp-micro-footer-left">
+                <time class="tp-feed-time">${escapeHtml(formatEditorialDate(fp.createdAt))}</time>
+                ${likeFooterHtml}
+                ${resonanceHtml}
+              </div>
+              ${collectHtml ? `<div class="tp-micro-footer-right">${collectHtml}</div>` : ''}
             </div>
-            ${collectHtml ? `<div class="tp-micro-footer-right">${collectHtml}</div>` : ''}
           </div>
+          ${renderFeedPoster('tp-micro-poster compact-end-poster')}
         </div>
       </article>`;
   }
 
-  const reviewParts = renderCardReviewParts(bodyContent);
   const expandWrapCls = reviewParts.hasExpandableBody
     ? reviewParts.isTruncatedLead
       ? 'tp-card-expand-wrap is-truncated-lead'
@@ -229,7 +246,7 @@ export function renderSteamReviewCard(
 
   return renderFeedCardArticle({
     className: 'study-card tp-steam-review-card',
-    attrs: ` data-feed-kind="review"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}`,
+    attrs: ` data-feed-kind="review" data-feed-density="full" data-feed-lines="${densityInfo.estimatedLines}"${entryIdAttr}${workIdAttr}${dedupAttrs} data-feed-ts="${toEpochMsAttr(fp.createdAt)}" data-feed-day="${escapeHtml(dayKey)}" data-lang="${escapeHtml(fp.language)}" data-review-id="${escapeHtml(fp.id)}" data-footprint-id="${escapeHtml(fp.id)}" data-author-handle="${escapeHtml(fp.userHandle)}"${effectiveTierAttr}${workAliasesAttr}${sourceRefAttr}`,
     reasonHtml,
     headerHtml,
     bodyHtml: renderFeedCardMediaBody({

@@ -37,16 +37,17 @@ describe('Step 8B Bundle A — Pixel-Alignment & Optical Fixes (A01–A17)', () 
     expect(GLOBAL_STUDY_CSS).toContain('.tp-discover-live-count {\n    box-sizing: border-box;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    height: var(--tp-ctrl-sm, 32px);');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-pref-toggle-pill {\n    box-sizing: border-box;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 0.38rem;\n    height: var(--tp-ctrl-sm, 32px);');
 
-    // A04: rating-only micro-card 2-col avatar-left + flowing inline copy + flush full-height 2:3 poster
-    expect(GLOBAL_STUDY_CSS).toContain('.tp-micro-headline-main {\n    display: flex;\n    align-items: flex-start;\n    flex-wrap: nowrap;');
-    expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: 56px minmax(0, 1fr);');
-    expect(GLOBAL_STUDY_CSS).toContain('align-items: stretch;');
-    expect(GLOBAL_STUDY_CSS).toContain('width: 56px;\n    height: 84px;\n    aspect-ratio: 2 / 3;\n    align-self: start;');
-    expect(GLOBAL_STUDY_CSS).toContain('.tp-micro-main {\n    display: flex;\n    flex-direction: column;\n    justify-content: space-between;\n    gap: 0.45rem;\n    min-width: 0;\n    min-height: 100%;');
-    expect(GLOBAL_STUDY_CSS).toContain('.tp-feed-micro-card > .tp-feed-reason-line {\n    grid-column: 1 / -1;');
+    // A04: Wave 33 unified compact right-end review card (left avatar rail + right-end 2:3 poster)
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-micro-headline-main { display: flex; align-items: center; flex-wrap: nowrap;');
+    expect(GLOBAL_STUDY_CSS).toContain('.compact-end { display: flex; align-items: stretch; gap: 14px;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 52px; height: 78px; aspect-ratio: 2 / 3;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 62px; height: 93px;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 72px; height: 108px;');
+    expect(GLOBAL_STUDY_CSS).toContain('.compact-end-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-feed-micro-card > .tp-feed-reason-line {');
     expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .tp-micro-poster {');
-    expect(GLOBAL_STUDY_CSS).toContain('grid-template-columns: 60px minmax(0, 1fr);');
-    expect(GLOBAL_STUDY_CSS).toContain('width: 60px;\n      height: 90px;\n      border-radius: 7px;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 46px; height: 69px; border-radius: 7px;');
+    expect(GLOBAL_STUDY_CSS).toContain('width: 58px; height: 87px;');
 
     // A05: unified --tp-badge-h (22px) across badge-mono, private lock badge, mobile tier badge
     expect(GLOBAL_STUDY_CSS).toContain('--tp-badge-h: 22px;');
@@ -227,7 +228,9 @@ describe('Step 8B Bundle A — Pixel-Alignment & Optical Fixes (A01–A17)', () 
         const card = win.document.querySelector('article.tp-feed-micro-card');
         expect(card).not.toBeNull();
         const children = Array.from(card?.children ?? []);
-        expect(children.map(el => el.classList[0])).toEqual(['tp-feed-reason-line', 'tp-micro-poster', 'tp-micro-main']);
+        expect(children.map(el => el.classList[0])).toEqual(['tp-feed-reason-line', 'compact-end']);
+        const rowChildren = Array.from(card?.querySelector('.compact-end')?.children ?? []);
+        expect(rowChildren.map(el => el.classList[0])).toEqual(['tp-micro-main', 'tp-micro-poster']);
         expect(card?.querySelector('.tp-micro-main .tp-feed-reason-line')).toBeNull();
         const poster = card?.querySelector('.tp-micro-poster');
         expect(poster?.classList.contains('tp-nsfw-cover')).toBe(true);

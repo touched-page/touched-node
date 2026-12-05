@@ -63,6 +63,33 @@ export function renderReviewDisplayScript(): ClientScriptParts {
       if (trimmed.split('\\n').length > 4) return true;
       return Array.from(trimmed).length > 240 || weightedReviewLength(trimmed) > 320;
     }
+    function shouldClampCardReviewClient(raw, split) {
+      if (!split.quote && !split.body) return false;
+      if (split.quoteTruncated) return true;
+      if (!split.body) return false;
+      const normalized = String(raw || '').replace(/\\r\\n?/g, '\\n').trim();
+      const totalLines = normalized.split('\\n').length;
+      const bodyLines = split.body.split('\\n').length;
+      return totalLines > 4 || bodyLines > 4 || weightedReviewLength(normalized) > 220;
+    }
+    function estimateDiscoverReviewDensityClient(rawNote, hasExpand) {
+      const raw = String(rawNote || '').trim();
+      const split = splitReviewQuoteAndBodyClient(raw, ${REVIEW_QUOTE_MAX_WEIGHT});
+      if (!raw || (!split.quote && !split.body)) {
+        return { density: 'rating', estimatedLines: 0, hasBody: false, split };
+      }
+      const quoteLines = split.quote ? Math.ceil(weightedReviewLength(split.quote) / 60) : 0;
+      const bodyLines = split.body
+        ? split.body.split(/\\r?\\n/).map((l) => l.trim()).filter(Boolean).reduce((sum, l) => sum + Math.max(1, Math.ceil(weightedReviewLength(l) / 72)), 0)
+        : 0;
+      const estimatedLines = quoteLines + bodyLines;
+      const triggersExpand = hasExpand !== undefined ? Boolean(hasExpand) : shouldClampCardReviewClient(raw, split);
+      const density = (triggersExpand || estimatedLines >= 4) ? 'full' : 'compact';
+      return { density, estimatedLines, hasBody: Boolean(split.body), split };
+    }
+    function classifyDiscoverReviewDensityClient(rawNote, hasExpand) {
+      return estimateDiscoverReviewDensityClient(rawNote, hasExpand).density;
+    }
     function renderReviewParagraphsClient(text) {
       const normalized = String(text || '').replace(/\\r\\n?/g, '\\n').trim();
       if (!normalized) return '';

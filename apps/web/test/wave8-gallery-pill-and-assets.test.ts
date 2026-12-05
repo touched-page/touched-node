@@ -326,6 +326,10 @@ describe('Wave 8 — Gallery Pill Tier Walls (Desktop Left-Lane + 88×132 + Hove
     const env = createIsolatedApp('haruka');
     try {
       await env.app.repo.setPersonalizationEnabled('haruka', false);
+      const linRated = env.app.store.studyFor('lin').states.find(st => st.rating && st.rating >= 1 && st.systemList !== 'archive');
+      if (linRated) {
+        linRated.summaryNote = '首行总结这部作品的独特气质。\n第二行记录叙事节奏与对话张力。\n第三行讨论美术光影与音乐余韵。\n第四行收尾，验证完整卡片两行头部。';
+      }
       const res = await env.app.request('/?tab=latest');
       expect(res.status).toBe(200);
       const html = await res.text();

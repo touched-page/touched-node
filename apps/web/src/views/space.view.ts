@@ -454,14 +454,19 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
               <p>${escapeHtml(t('notes.emptyVisitor'))}</p>
               ${isOwner ? `<a href="/@${escapeHtml(study.handle)}/blog/new" class="pill">${escapeHtml(t('profile.emptyOwnerWritePost'))}</a>` : ''}
             </div>`
-                  : `<div class="gh-home-split${recentReviews.length === 0 || study.articles.length === 0 ? ' is-single-col' : ''}">
-              ${recentReviews.length > 0 ? `<section class="gh-footprints-col" aria-label="${escapeHtml(t('recentLogs'))}"><div class="gh-timeline-rail">${recentReviews.map(fp => renderHomeTimelineItem(fp, works)).join('')}</div></section>` : ''}
-              <section class="gh-thoughts-col">${
+                  : (() => {
+                      const hasLeftColumn = recentReviews.length > 0;
+                      const hasRightColumn = study.articles.length > 0 || isOwner;
+                      const isSingleCol = !hasLeftColumn || !hasRightColumn;
+                      return `<div class="gh-home-split${isSingleCol ? ' is-single-col' : ''}">
+              ${hasLeftColumn ? `<section class="gh-footprints-col" aria-label="${escapeHtml(t('recentLogs'))}"><div class="gh-timeline-rail">${recentReviews.map(fp => renderHomeTimelineItem(fp, works)).join('')}</div></section>` : ''}
+              ${hasRightColumn ? `<section class="gh-thoughts-col">${
                 study.articles.length > 0
                   ? study.articles.slice(0, 3).map(a => renderArticleCard(a, works, { compactAuthor: true, showCommentMeta: true, viewerHandle, returnTo: `/@${encodeURIComponent(study.handle)}` })).join('')
-                  : `<div class="tp-quiet-empty-inline"><p>${escapeHtml(t('notes.emptyVisitor'))}</p>${isOwner ? `<a href="/@${escapeHtml(study.handle)}/blog/new" class="pill">${escapeHtml(t('notes.writeFirstCta'))}</a>` : ''}</div>`
-              }</section>
-            </div>`
+                  : `<div class="tp-quiet-empty-inline"><p>${escapeHtml(t('notes.emptyVisitor'))}</p><a href="/@${escapeHtml(study.handle)}/blog/new" class="pill">${escapeHtml(t('notes.writeFirstCta'))}</a></div>`
+              }</section>` : ''}
+            </div>`;
+                    })()
             }
           </section>
 ${renderSpaceLibrary(model)}
