@@ -33,6 +33,7 @@ export type WorkMergeResult =
       mergedWorkId?: string;
       canonicalWorkSlug?: string;
       splitWorkSlug?: string;
+      redirectWorkPublicId?: string;
       workId?: string;
       pending?: boolean;
       stateMoved?: boolean;

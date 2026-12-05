@@ -65,8 +65,14 @@ export function renderWorkEditMergeScript(): string {
             }
           };
           toast({ message: labels[notice.key], tone: notice.key === 'pending' ? 'info' : 'success', actionLabel: labels.undo, onAction, durationMs: 8000 });
-        } else if (notice.workId) {
-          toast({ message: labels[notice.key], tone: 'success', actionLabel: labels.openWork, actionHref: '/works/' + encodeURIComponent(notice.workId) });
+        } else if (notice.workId || notice.actionHref) {
+          toast({
+            message: notice.message || labels[notice.key],
+            tone: 'success',
+            actionLabel: notice.actionLabel || labels.openWork,
+            actionHref: notice.actionHref || '/works/' + encodeURIComponent(notice.workId),
+            durationMs: 6500,
+          });
         } else show(labels, notice.key, notice.key === 'pending' ? 'info' : 'success');
       };
       const navigate = (base, notice, labels) => {
@@ -264,20 +270,6 @@ export function renderWorkEditMergeScript(): string {
             }
             (next?.querySelector('[data-merge-dismiss]') || document.querySelector('[data-merge-search]'))?.focus();
             show(labels, 'dismissed');
-          } else if (button.hasAttribute('data-source-split')) {
-            const sourceRefId = button.dataset.sourceSplit;
-            const res = await post(base, 'source-split', { sourceRefId });
-            if (res.status === 'split_proposed') {
-              clearCache();
-              if (res.proposal && typeof window.__tpUpsertConsensusProposal === 'function') {
-                window.__tpUpsertConsensusProposal(res.proposal, sourceRefId);
-              }
-              show(labels, 'splitProposed', 'info');
-            } else {
-              const workId = res.splitWorkSlug || res.workId;
-              const target = res.stateMoved && workId ? base.slice(0, base.lastIndexOf('/') + 1) + encodeURIComponent(workId) : base;
-              navigate(target, { key: 'splitSuccess', workId }, labels);
-            }
           } else if (session?.other && session.base === base && (!session.conflict || session.review)) {
             const { current, other, primary, review } = session;
             const payload = { otherWorkId: other.id, primaryWorkId: primary };
@@ -314,39 +306,14 @@ export function renderWorkEditMergeScript(): string {
         }
       };
 
-      const syncSplits = (list) => {
-        const template = list?.closest('[data-work-sources-section]')?.querySelector('[data-source-split-template]');
-        if (!template) return;
-        const rows = Array.from(list.querySelectorAll('[data-source-ref-id]'));
-        for (const row of rows) {
-          const split = row.querySelector('[data-source-split]');
-          const unlink = row.querySelector('[data-source-unlink-btn]');
-          const refresh = row.querySelector('[data-source-refresh-btn]');
-          const wrap = row.querySelector('.pn-source-row-actions');
-          if (rows.length < 2) {
-            if (wrap && !unlink && !refresh) wrap.remove();
-            else split?.remove();
-          } else if (!split) {
-            const actions = wrap || el('div', 'pn-source-row-actions');
-            const newSplit = template.content.firstElementChild.cloneNode(true);
-            newSplit.dataset.sourceSplit = row.dataset.sourceRefId;
-            actions.prepend(newSplit);
-            if (unlink) actions.append(unlink);
-            if (!wrap) row.append(actions);
-          }
-        }
-      };
       const initialize = () => {
         consumeNotice();
         const media = document.querySelector('[data-work-edit-panel="media"]');
         if (!media || !currentRegion()) return;
-        const list = media.querySelector('[data-work-sources-list]');
         const observer = new window.MutationObserver((changes) => {
           if (changes.some((change) => change.target === media) && !media.hidden) void loadRegion(currentRegion());
-          if (changes.some((change) => change.type === 'childList')) syncSplits(list);
         });
         observer.observe(media, { attributes: true, attributeFilter: ['hidden'] });
-        if (list) observer.observe(list, { childList: true, subtree: true });
         if (!media.hidden) void loadRegion(currentRegion());
       };
       document.addEventListener('click', (e) => {
@@ -356,7 +323,7 @@ export function renderWorkEditMergeScript(): string {
         if (!dlg) return;
         if (button.matches('[data-merge-search], [data-merge-suggestion] [data-merge-pick]')) {
           if (!busy) void open(button);
-        } else if (button.matches('[data-merge-dismiss], [data-source-split], [data-merge-submit]')) {
+        } else if (button.matches('[data-merge-dismiss], [data-merge-submit]')) {
           void mutate(button);
         } else if (dlg.contains(button) && session && !busy) {
           if (button.matches('[data-merge-pick]')) confirm(dlg, button.dataset.mergePick)?.focus();

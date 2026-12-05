@@ -22,14 +22,14 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
         for (const name of ['saved', 'sourceStatus', 'sourceMsg']) queries.delete(name);
         return base + '/edit?' + queries;
       };
-      const navigateToWork = (base, targetWorkSlug, noticeKey, labels) => {
+      const navigateToWork = (base, targetWorkSlug, noticeKey, labels, noticeWorkSlug) => {
         window.__tpClearSoftNavCache?.();
         const nextBase = targetWorkSlug ? base.slice(0, base.lastIndexOf('/') + 1) + encodeURIComponent(targetWorkSlug) : base;
         try {
           window.sessionStorage.setItem(storageKey, JSON.stringify({
             key: noticeKey,
             base: nextBase,
-            workId: targetWorkSlug || undefined,
+            workId: noticeWorkSlug || targetWorkSlug || undefined,
             expires: Date.now() + 30000,
           }));
         } catch (err) {
@@ -274,7 +274,9 @@ export function renderWorkEditConsensusScript(config?: ClientScriptConfig): stri
             return;
           }
           if (data.status === 'split') {
-            navigateToWork(base, data.splitWorkSlug || data.workId || '', 'consensusSplit', labels);
+            const targetSlug = data.redirectWorkPublicId || data.canonicalWorkSlug || '';
+            const otherSlug = data.splitWorkSlug || data.workId || '';
+            navigateToWork(base, targetSlug, 'consensusSplit', labels, otherSlug);
             return;
           }
           if (data.status === 'linked') {

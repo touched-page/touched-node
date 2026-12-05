@@ -52,6 +52,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.pendingConsensusProgressBadge': '待共识 {yes}/{quorum} · 仅自己可见',
     'sources.withdrawPendingBtn': '撤回待议来源',
     'sources.withdrawnSuccess': '已撤回待议来源',
+    'sources.viewSplitWork': '查看 →',
   },
   'zh-TW': {
     'merge.sectionTitle': '合併重複作品',
@@ -106,6 +107,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.pendingConsensusProgressBadge': '待共識 {yes}/{quorum} · 僅自己可見',
     'sources.withdrawPendingBtn': '撤回待議來源',
     'sources.withdrawnSuccess': '已撤回待議來源',
+    'sources.viewSplitWork': '查看 →',
   },
   ja: {
     'merge.sectionTitle': '重複作品を統合',
@@ -160,6 +162,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.pendingConsensusProgressBadge': '合意待ち {yes}/{quorum} · 自分のみ',
     'sources.withdrawPendingBtn': '合意待ちの出典を取り消す',
     'sources.withdrawnSuccess': '合意待ちの出典を取り消しました',
+    'sources.viewSplitWork': '見る →',
   },
   ko: {
     'merge.sectionTitle': '중복 작품 병합',
@@ -214,6 +217,7 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.pendingConsensusProgressBadge': '합의 대기 {yes}/{quorum} · 나만 보기',
     'sources.withdrawPendingBtn': '대기 중인 출처 철회',
     'sources.withdrawnSuccess': '대기 중인 출처를 철회했습니다',
+    'sources.viewSplitWork': '보기 →',
   },
   en: {
     'merge.sectionTitle': 'Merge duplicates',
@@ -268,5 +272,6 @@ export const WORK_EDIT_MERGE_MESSAGES = {
     'sources.pendingConsensusProgressBadge': 'Pending {yes}/{quorum} · Only you',
     'sources.withdrawPendingBtn': 'Withdraw pending source',
     'sources.withdrawnSuccess': 'Pending source withdrawn',
+    'sources.viewSplitWork': 'View →',
   },
 } as const;

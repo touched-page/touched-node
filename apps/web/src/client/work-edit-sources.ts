@@ -181,11 +181,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         try {
           const res = await fetch(actionUrl, {
             method: 'POST',
-            headers: {
-              'content-type': 'application/json',
-              'accept': 'application/json',
-              'x-requested-with': 'fetch',
-            },
+            headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-requested-with': 'fetch' },
             body: JSON.stringify({ sourceInput }),
           });
           const data = await res.json().catch((err) => {
@@ -193,11 +189,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
             return null;
           });
           if (!res.ok || !data || !data.ok) {
-            setFeedback(
-              section,
-              'error',
-              (data && (data.error || data.message)) || section.getAttribute('data-error-msg') || '',
-            );
+            setFeedback(section, 'error', (data && (data.error || data.message)) || section.getAttribute('data-error-msg') || '');
             return;
           }
           const tone = data.status === 'proposed' ? 'info' : 'success';
@@ -258,6 +250,39 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         }
       };
 
+      const sourceToastKey = 'tp-editor-source-toast-v1';
+      const hasToastFn = () => typeof showToast === 'function' || (typeof window !== 'undefined' && typeof window.tpShowToast === 'function');
+      const emitToast = (opts) => {
+        if (typeof showToast === 'function') showToast(opts);
+        else if (typeof window !== 'undefined' && typeof window.tpShowToast === 'function') window.tpShowToast(opts);
+      };
+      const consumeSourceToast = () => {
+        try {
+          const raw = window.sessionStorage.getItem(sourceToastKey);
+          if (!raw) return;
+          window.sessionStorage.removeItem(sourceToastKey);
+          const item = JSON.parse(raw);
+          if (!item || !item.message || (item.expires && item.expires <= Date.now())) return;
+          const opts = { message: item.message, tone: item.tone || 'success' };
+          if (item.actionLabel && item.actionHref) {
+            opts.actionLabel = item.actionLabel;
+            opts.actionHref = item.actionHref;
+            opts.durationMs = 6500;
+          }
+          emitToast(opts);
+        } catch (err) {
+          console.warn('[touched.page] Source toast consume failed:', err);
+        }
+      };
+
+      const resolveUnlinkErrorMsg = (section, data) => {
+        const code = data && data.error;
+        if (code === 'shared_split_forbidden') return section.getAttribute('data-ineligible-msg') || (data && data.message) || section.getAttribute('data-error-msg') || '';
+        if (code === 'split_topic_privacy_conflict') return section.getAttribute('data-topic-privacy-msg') || (data && data.message) || section.getAttribute('data-error-msg') || '';
+        if (code === 'merge_requires_ownership' || code === 'own_work_required') return section.getAttribute('data-must-own-msg') || (data && data.message) || section.getAttribute('data-error-msg') || '';
+        return (data && (data.message || data.error)) || section.getAttribute('data-error-msg') || '';
+      };
+
       const submitUnlinkSource = async (btn) => {
         const section = btn.closest('[data-work-sources-section]');
         if (!section || btn.disabled) return;
@@ -269,10 +294,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         try {
           const res = await fetch(unlinkUrl, {
             method: 'POST',
-            headers: {
-              'accept': 'application/json',
-              'x-requested-with': 'fetch',
-            },
+            headers: { 'accept': 'application/json', 'x-requested-with': 'fetch' },
           });
           const data = await res.json().catch((err) => {
             console.warn('[touched.page] Invalid source unlink JSON response:', err);
@@ -280,22 +302,76 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
           });
           if (!res.ok || !data || !data.ok) {
             btn.disabled = false;
-            setFeedback(
-              section,
-              'error',
-              (data && (data.error || data.message)) || section.getAttribute('data-error-msg') || '',
-            );
+            const errMsg = resolveUnlinkErrorMsg(section, data);
+            setFeedback(section, 'error', errMsg);
+            if (errMsg) emitToast({ message: errMsg, tone: 'error' });
+            return;
+          }
+          if (typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
+          if (data.status === 'split_proposed') {
+            btn.disabled = false;
+            if (data.proposal && typeof window.__tpUpsertConsensusProposal === 'function') {
+              window.__tpUpsertConsensusProposal(data.proposal, sourceRefId);
+            }
+            const proposedMsg = section.getAttribute('data-split-proposed-msg') || data.message || '';
+            if (hasToastFn() && proposedMsg) {
+              setFeedback(section, '', '');
+              emitToast({ message: proposedMsg, tone: 'info' });
+            } else {
+              setFeedback(section, 'info', proposedMsg);
+            }
+            return;
+          }
+          if (data.status === 'split') {
+            const handle = section.getAttribute('data-handle') || '';
+            const currentWorkId = section.getAttribute('data-work-id') || '';
+            const otherSlug = data.splitWorkSlug || data.splitWorkPublicId || '';
+            const otherHref = data.splitWorkUrl || (otherSlug ? '/works/' + encodeURIComponent(otherSlug) : '');
+            const redirectSlug = data.redirectWorkPublicId || '';
+            const splitMsg = section.getAttribute('data-split-success-msg') || data.message || '';
+            const viewLabel = section.getAttribute('data-view-work-label') || 'View →';
+            if (redirectSlug && redirectSlug !== currentWorkId) {
+              try {
+                window.sessionStorage.setItem(sourceToastKey, JSON.stringify({
+                  message: splitMsg, tone: 'success', ...(otherHref ? { actionLabel: viewLabel, actionHref: otherHref } : {}), expires: Date.now() + 30000,
+                }));
+              } catch (err) {
+                console.warn('[touched.page] Source toast storage unavailable:', err);
+              }
+              const curParams = new URLSearchParams(location.search);
+              curParams.set('tab', 'media');
+              for (const key of ['saved', 'sourceStatus', 'sourceMsg']) curParams.delete(key);
+              const nextEditUrl = '/@' + encodeURIComponent(handle) + '/works/' + encodeURIComponent(redirectSlug) + '/edit?' + curParams.toString();
+              if (typeof window !== 'undefined' && (typeof window.happyDOM === 'undefined' || (location && typeof location.assign === 'function' && location.assign.mock))) {
+                location.assign(nextEditUrl);
+                return;
+              }
+            }
+            Array.from(section.querySelectorAll('[data-source-ref-id]')).forEach((row) => {
+              if (row.getAttribute('data-source-ref-id') === sourceRefId) row.remove();
+            });
+            syncSourcesUi(section);
+            if (hasToastFn() && splitMsg) {
+              setFeedback(section, '', '');
+              emitToast(otherHref ? { message: splitMsg, tone: 'success', actionLabel: viewLabel, actionHref: otherHref, durationMs: 6500 } : { message: splitMsg, tone: 'success' });
+            } else {
+              setFeedback(section, 'success', splitMsg);
+            }
             return;
           }
           Array.from(section.querySelectorAll('[data-source-ref-id]')).forEach((row) => {
             if (row.getAttribute('data-source-ref-id') === sourceRefId) row.remove();
           });
           syncSourcesUi(section);
-          setFeedback(section, 'success', data.message || '');
+          const okMsg = data.message || section.getAttribute(data.status === 'withdrawn' ? 'data-withdrawn-msg' : 'data-unlinked-msg') || '';
+          setFeedback(section, 'success', okMsg);
+          if (okMsg) emitToast({ message: okMsg, tone: 'success' });
         } catch (error) {
           console.warn('[touched.page] Source unlink request failed:', error);
           btn.disabled = false;
-          setFeedback(section, 'error', section.getAttribute('data-error-msg') || '');
+          const errMsg = section.getAttribute('data-error-msg') || '';
+          setFeedback(section, 'error', errMsg);
+          if (errMsg) emitToast({ message: errMsg, tone: 'error' });
         }
       };
 
@@ -398,6 +474,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
           if (section) submitLinkSource(section);
         }
       });
+      consumeSourceToast();
     })();
 ${renderWorkEditAliasesScript()}${renderWorkEditCoverPickerScript()}${renderWorkEditSourceRefreshScript()}`;
 }

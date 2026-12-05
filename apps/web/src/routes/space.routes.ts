@@ -361,9 +361,9 @@ export function registerSpaceRoutes(ctx: WebAppContext) {
     if (wantsJson) {
       return c.json(result, result.ok ? 200 : result.status);
     }
-    const canonicalKey = result.ok ? result.canonicalKey : workId;
+    const canonicalKey = result.ok ? (result.redirectWorkPublicId || result.canonicalKey) : workId;
     const statusParam = result.ok ? result.status : 'error';
-    const msgParam = result.ok ? result.message : result.error;
+    const msgParam = result.ok ? result.message : (result.message || result.error);
     return c.redirect(
       `/@${encodeURIComponent(rawHandle)}/works/${encodeURIComponent(canonicalKey)}/edit?tab=media&from=${encodeURIComponent(fromPage)}&sourceStatus=${encodeURIComponent(statusParam)}&sourceMsg=${encodeURIComponent(msgParam)}`,
       303,

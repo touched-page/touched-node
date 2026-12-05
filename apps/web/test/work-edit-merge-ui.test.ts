@@ -2,6 +2,8 @@ import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWorkEditConsensusScript } from '../src/client/work-edit-consensus.js';
 import { renderWorkEditMergeScript } from '../src/client/work-edit-merge.js';
+import { renderWorkEditSources } from '../src/client/work-edit-sources.js';
+import type { ClientScriptConfig } from '../src/client/index.js';
 import type { DemoUserState, DemoUserStudy, DemoWork } from '../src/data.js';
 import type { WorkPendingConsensusProposal } from '../src/data/work-merge.js';
 import { withDisplayContext } from '../src/i18n.js';
@@ -61,7 +63,8 @@ describe('Wave 5 editor merge UI', () => {
       expect(panel.firstElementChild?.querySelector('[data-edit-alias-input]')).not.toBeNull();
       const entries = JSON.parse(region.getAttribute('data-merge-library') || '{}').entries;
       expect(entries.map((entry: { id: string }) => entry.id)).toEqual(['duplicate']);
-      expect(win.document.querySelectorAll('[data-source-split]')).toHaveLength(2);
+      expect(win.document.querySelectorAll('[data-source-split]')).toHaveLength(0);
+      expect(win.document.querySelectorAll('[data-source-unlink-btn]')).toHaveLength(2);
       const labels = (selector: string) => Array.from(win.document.querySelectorAll(selector)).map((node) => node.textContent);
       const autonyms = ['简体', '繁體', '日本語', '한국어', 'EN'];
       expect(labels('[data-hl-select] option')).toEqual(autonyms);
@@ -96,8 +99,14 @@ function setup(
   Object.assign(win, { __tpClearSoftNavCache: clearCache });
   const fetch = vi.fn();
   const toast = vi.fn();
-  new Function('window', 'document', 'location', 'fetch', 'showToast', renderWorkEditMergeScript() + renderWorkEditConsensusScript())(
-    win, win.document, location, fetch, toast,
+  const sourcesScript = renderWorkEditSources({
+    i18nStrings: { sourceNames: { steam: 'Steam', vndb: 'VNDB' } },
+  } as unknown as ClientScriptConfig);
+  new Function(
+    'window', 'document', 'location', 'fetch', 'showToast', 'CustomEvent',
+    renderWorkEditMergeScript() + renderWorkEditConsensusScript() + sourcesScript,
+  )(
+    win, win.document, location, fetch, toast, win.CustomEvent,
   );
   const click = (selector: string) => win.document.querySelector<import('happy-dom').HTMLElement>(selector)!.click();
   return { win, doc: win.document, click, fetch, toast, location, clearCache };
@@ -157,13 +166,27 @@ describe('Wave 5 editor merge interactions', () => {
       expect(ui.doc.querySelector('[data-merge-search]')).not.toBeNull();
       expect(ui.fetch.mock.calls[0][0]).toBe(base + '/merge-dismiss');
       expect(JSON.parse(ui.fetch.mock.calls[0][1].body)).toEqual({ otherWorkId: 'duplicate' });
-      ui.fetch.mockResolvedValueOnce(Response.json({ workId: 'split-work' }));
-      ui.click('[data-source-split="vndb-source"]');
-      await vi.waitFor(() => expect(ui.location.assign).toHaveBeenCalledWith(base + '/edit?tab=media'));
+      ui.fetch.mockResolvedValueOnce(Response.json({
+        ok: true,
+        status: 'split',
+        workId: 'current',
+        canonicalKey: 'current',
+        removedSourceRefId: 'vndb-source',
+        splitWorkSlug: 'split-work',
+        splitWorkUrl: '/works/split-work',
+        stateMoved: false,
+        message: 'Source split into a separate work',
+      }));
+      ui.click('[data-source-unlink-btn="vndb-source"]');
+      await vi.waitFor(() => expect(ui.doc.querySelectorAll('[data-work-sources-list] .pn-edit-source-row')).toHaveLength(1));
       expect(ui.clearCache).toHaveBeenCalledOnce();
-      expect(ui.clearCache.mock.invocationCallOrder[0]).toBeLessThan(ui.location.assign.mock.invocationCallOrder[0]);
-      expect(ui.fetch.mock.calls[1][0]).toBe(base + '/source-split');
-      expect(JSON.parse(ui.fetch.mock.calls[1][1].body)).toEqual({ sourceRefId: 'vndb-source' });
+      expect(ui.fetch.mock.calls[1][0]).toBe(base + '/sources/vndb-source/delete');
+      expect(ui.toast).toHaveBeenLastCalledWith(expect.objectContaining({
+        message: 'Source split into a separate work',
+        tone: 'success',
+        actionLabel: 'View →',
+        actionHref: '/works/split-work',
+      }));
     } finally {
       await ui.win.happyDOM.close();
     }
@@ -186,14 +209,39 @@ describe('Wave 5 editor merge interactions', () => {
   it('opens a detached editor when the actor state moved and surfaces split Toast even without a region', async () => {
     const ui = setup();
     try {
-      ui.fetch.mockResolvedValueOnce(Response.json({ workId: 'detached', stateMoved: true }));
-      ui.click('[data-source-split="vndb-source"]');
+      ui.fetch.mockResolvedValueOnce(Response.json({
+        ok: true,
+        status: 'split',
+        workId: 'detached',
+        canonicalKey: 'detached',
+        removedSourceRefId: 'vndb-source',
+        splitWorkSlug: 'current',
+        splitWorkUrl: '/works/current',
+        redirectWorkPublicId: 'detached',
+        stateMoved: true,
+        message: 'Source split into a separate work',
+      }));
+      ui.click('[data-source-unlink-btn="vndb-source"]');
       await vi.waitFor(() => expect(ui.location.assign).toHaveBeenCalledWith('/@lin/works/detached/edit?tab=media'));
-      const next = setup(ui.win.sessionStorage.getItem('tp-editor-merge-toast-v1')!, true, work('detached'), false);
+      const savedToast = ui.win.sessionStorage.getItem('tp-editor-source-toast-v1')!;
+      expect(savedToast).toBeTruthy();
+      const nextWin = new Window({ url: 'https://touched.page/@lin/works/detached/edit?tab=media' });
       try {
-        expect(next.toast.mock.lastCall![0]).toMatchObject({ message: 'Source split into a separate work', actionHref: '/works/detached' });
+        nextWin.sessionStorage.setItem('tp-editor-source-toast-v1', savedToast);
+        const nextToast = vi.fn();
+        const sourcesScript = renderWorkEditSources({
+          i18nStrings: { sourceNames: { steam: 'Steam', vndb: 'VNDB' } },
+        } as unknown as ClientScriptConfig);
+        new Function('window', 'document', 'location', 'fetch', 'showToast', 'CustomEvent', sourcesScript)(
+          nextWin, nextWin.document, { search: '?tab=media', assign: vi.fn(), reload: vi.fn() }, vi.fn(), nextToast, nextWin.CustomEvent,
+        );
+        expect(nextToast).toHaveBeenLastCalledWith(expect.objectContaining({
+          message: 'Source split into a separate work',
+          actionLabel: 'View →',
+          actionHref: '/works/current',
+        }));
       } finally {
-        await next.win.happyDOM.close();
+        await nextWin.happyDOM.close();
       }
     } finally {
       await ui.win.happyDOM.close();
@@ -244,18 +292,18 @@ describe('Wave 5 editor merge interactions', () => {
   it.each([
     ['merge_topic_privacy_conflict', 409, 'non-public topic'],
     ['split_topic_privacy_conflict', 409, 'non-public topic'],
-    ['shared_split_forbidden', 403, 'other people’s libraries'],
+    ['shared_split_forbidden', 403, 'at least 3 non-archived works'],
   ] as const)('shows a specific error without an unrelated refresh for %s', async (error, status, message) => {
     const ui = setup();
     try {
-      ui.fetch.mockResolvedValueOnce(Response.json({ error }, { status }));
+      ui.fetch.mockResolvedValueOnce(Response.json({ ok: false, error }, { status }));
       if (error.startsWith('merge_')) {
         ui.click('[data-merge-pick="duplicate"]');
         await vi.waitFor(() => expect(ui.doc.querySelector('dialog')?.hasAttribute('open')).toBe(true));
         ui.click('[data-merge-review="a"]');
         ui.click('[data-merge-submit]');
       } else {
-        ui.click('[data-source-split="vndb-source"]');
+        ui.click('[data-source-unlink-btn="vndb-source"]');
       }
       await vi.waitFor(() => expect(ui.toast).toHaveBeenCalledWith({ message: expect.stringContaining(message), tone: 'error' }));
       expect(ui.location.assign).not.toHaveBeenCalled();
@@ -292,7 +340,7 @@ describe('Wave 5 editor merge interactions', () => {
         viewerVote: 'yes',
         proposal: splitProposal,
       }));
-      ui.click('[data-source-split="vndb-source"]');
+      ui.click('[data-source-unlink-btn="vndb-source"]');
       await vi.waitFor(() => expect(ui.doc.querySelector('[data-consensus-proposal="prop-split-1"]')).not.toBeNull());
       expect(ui.doc.querySelector('[data-work-consensus-slot]')?.hasAttribute('hidden')).toBe(false);
       expect(ui.doc.querySelector('[data-consensus-tally]')?.textContent).toContain('支持拆分 1 · 保留合并 3');

@@ -180,55 +180,8 @@ export interface WorkKeyResolution {
   matchedVia: 'canonical' | 'merged' | 'alias';
 }
 
-export interface LinkWorkSourceInput {
-  attachOnly?: boolean;
-  sourceInput?: string;
-  url?: string;
-  namespace?: string;
-  externalId?: string;
-  canonicalUrl?: string;
-  title?: string;
-  originalTitle?: string;
-  localizedTitles?: Record<string, string[]>;
-  coverUrl?: string;
-  backdropUrl?: string;
-  category?: DemoWork['category'];
-  subtype?: string;
-  creatorText?: string;
-  releaseYear?: number;
-  isNsfw?: boolean;
-}
-
-export type LinkWorkSourceResult =
-  | {
-      ok: true;
-      status: 'linked' | 'already_linked' | 'merged' | 'proposed';
-      workId: string;
-      canonicalKey: string;
-      canonicalWorkSlug?: string;
-      sourceRef?: DemoSourceRef;
-      pendingSourceRef?: DemoSourceRef;
-      verified?: boolean;
-      badge?: { label: string; bg: string; fg: string; icon?: string };
-      mergedWorkId?: string;
-      proposalId?: string;
-      deduplicated?: boolean;
-      proposal?: import('./work-merge.js').WorkPendingConsensusProposal;
-      consensus?: { yesCount: number; noCount: number; total: number; quorum?: number; disputed?: boolean; blockedDoNotMerge?: boolean };
-      message: string;
-    }
-  | { ok: false; status: 400 | 403 | 404 | 409; error: string };
-
-export type UnlinkWorkSourceResult =
-  | {
-      ok: true;
-      status: 'unlinked' | 'split' | 'withdrawn';
-      workId: string;
-      canonicalKey: string;
-      removedSourceRefId: string;
-      message: string;
-    }
-  | { ok: false; status: 400 | 403 | 404 | 409; error: string };
+import type { LinkWorkSourceInput, LinkWorkSourceResult, UnlinkWorkSourceResult } from './work-sources.js';
+export type { LinkWorkSourceInput, LinkWorkSourceResult, UnlinkWorkSourceResult } from './work-sources.js';
 
 export interface ReviewerSocialContext {
   isFollowing: boolean;

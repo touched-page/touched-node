@@ -77,7 +77,7 @@ export const OVERLAYS_CSS = `
   }
   .tp-global-toast-action {
     flex-shrink: 0;
-    color: var(--tp-accent);
+    color: var(--tp-accent-hover, #93C5FD);
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;

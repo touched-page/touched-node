@@ -109,7 +109,7 @@ function resolveFeedbackTone(status: string): 'success' | 'info' | 'error' {
   if (['linked', 'already_linked', 'merged', 'unlinked', 'split', 'withdrawn'].includes(status)) {
     return 'success';
   }
-  if (status === 'proposed') {
+  if (status === 'proposed' || status === 'split_proposed') {
     return 'info';
   }
   return 'error';
@@ -125,7 +125,6 @@ function renderSourceRow(
   workId: string,
   sr: SourceRefWithCover,
   canUnlink: boolean,
-  canSplit: boolean,
   hasEdgeUrl: boolean,
   pendingProposal?: WorkPendingConsensusProposal,
 ): string {
@@ -154,7 +153,6 @@ function renderSourceRow(
       ? `<button type="submit" formaction="${escapeHtml(unlinkAction)}" formnovalidate class="pn-fp-action-btn is-danger pn-source-withdraw-btn" data-source-withdraw-btn="${escapeHtml(withdrawProposalId)}" data-source-withdraw-ref="${escapeHtml(sr.id)}" title="${escapeHtml(withdrawLabel)}" aria-label="${escapeHtml(withdrawLabel)}">${UNLINK_ICON_SVG}<span class="sr-only">${escapeHtml(withdrawLabel)}</span></button>`
       : '';
   const rowCanUnlink = canUnlink && !isPending;
-  const rowCanSplit = canSplit && !isPending;
   const canRefresh = verified && hasEdgeUrl && !isPending;
   const statusBadgeHtml = isPending
     ? `<span class="pn-source-personal-badge pn-source-pending-badge" data-source-pending-badge="true" title="${escapeHtml(t('sources.pendingConsensusHint'))}">${escapeHtml(pendingBadgeText)}</span>`
@@ -173,19 +171,15 @@ function renderSourceRow(
         </div>
       </div>
       ${
-        canRefresh || rowCanSplit || rowCanUnlink || withdrawBtnHtml
-          ? `<div class="pn-source-row-actions">${rowCanSplit ? renderSplitButton(sr.id) : ''}${canRefresh ? renderRefreshButton(sr) : ''}${rowCanUnlink ? unlinkBtnHtml : ''}${withdrawBtnHtml}</div>`
+        canRefresh || rowCanUnlink || withdrawBtnHtml
+          ? `<div class="pn-source-row-actions">${canRefresh ? renderRefreshButton(sr) : ''}${rowCanUnlink ? unlinkBtnHtml : ''}${withdrawBtnHtml}</div>`
           : ''
       }
     </div>`;
 }
 
-function renderSplitButton(sourceRefId = ''): string {
-  return `<button type="button" class="tp-btn-outline tp-btn-sm pn-source-split-btn" data-source-split="${escapeHtml(sourceRefId)}">${escapeHtml(t('merge.split'))}</button>`;
-}
-
 export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptions): string {
-  const { handle, work, feedback, canMerge, pendingProposals = [], catalogEdgeUrl, catalogEdgeToken, catalogEdgeTokenExp } = options;
+  const { handle, work, feedback, pendingProposals = [], catalogEdgeUrl, catalogEdgeToken, catalogEdgeTokenExp } = options;
   const linkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/sources`;
   const consensusVoteAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/consensus-vote`;
   const pendingProposalByPair = new Map<string, WorkPendingConsensusProposal>();
@@ -197,7 +191,6 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
   const hasEdgeUrl = Boolean(edgeUrl);
   const confirmedRefsCount = (work.sourceRefs as readonly SourceRefWithCover[]).filter((sr) => !sr.isPendingConsensus).length;
   const canUnlink = confirmedRefsCount > 1;
-  const canSplit = canUnlink && Boolean(canMerge);
   const hasFeedback = Boolean(feedback && feedback.message.trim());
   const tone = feedback ? resolveFeedbackTone(feedback.status) : '';
   const refreshAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/refresh-source`;
@@ -235,6 +228,13 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-link-action="${escapeHtml(linkAction)}"
       data-consensus-vote-action="${escapeHtml(consensusVoteAction)}"
       data-unlink-label="${escapeHtml(t('sources.unlinkBtn'))}"
+      data-unlinked-msg="${escapeHtml(t('sources.unlinkedSuccess'))}"
+      data-split-success-msg="${escapeHtml(t('merge.splitSuccess'))}"
+      data-split-proposed-msg="${escapeHtml(t('consensus.splitProposed'))}"
+      data-view-work-label="${escapeHtml(t('sources.viewSplitWork'))}"
+      data-ineligible-msg="${escapeHtml(t('consensus.ineligible'))}"
+      data-topic-privacy-msg="${escapeHtml(t('merge.topicPrivacy'))}"
+      data-must-own-msg="${escapeHtml(t('workEdit.mustOwnToEditMedia'))}"
       data-withdraw-label="${escapeHtml(t('sources.withdrawPendingBtn'))}"
       data-withdrawn-msg="${escapeHtml(t('sources.withdrawnSuccess'))}"
       data-linking-label="${escapeHtml(t('sources.linking'))}"
@@ -256,14 +256,13 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       <div class="pn-edit-sources-list" data-work-sources-list>
         ${(work.sourceRefs as readonly SourceRefWithCover[]).map((sr) => {
           const pairKey = `${sr.namespace.toLowerCase()}::${sr.externalId}`;
-          return renderSourceRow(handle, work.id, sr, canUnlink, canSplit, hasEdgeUrl, sr.isPendingConsensus ? pendingProposalByPair.get(pairKey) : undefined);
+          return renderSourceRow(handle, work.id, sr, canUnlink, hasEdgeUrl, sr.isPendingConsensus ? pendingProposalByPair.get(pairKey) : undefined);
         }).join('')}
       </div>
       <div class="pn-source-link-composer">
         <input type="text" name="sourceInput" class="pn-edit-input" data-source-link-input autocomplete="off" placeholder="${escapeHtml(t('sources.inputPlaceholder'))}" aria-label="${escapeHtml(t('sources.sectionTitle'))}" />
         <button type="submit" formaction="${escapeHtml(linkAction)}" formnovalidate class="tp-btn-outline pn-source-link-btn" data-source-link-submit>${t('sources.linkBtn')}</button>
       </div>
-      ${canMerge ? `<template data-source-split-template>${renderSplitButton()}</template>` : ''}
       <p class="pn-source-feedback" role="status" aria-live="polite" data-source-feedback${hasFeedback ? ` data-tone="${escapeHtml(tone)}"` : ' hidden'}>${hasFeedback ? escapeHtml(feedback!.message) : ''}</p>
     </div>`;
 }

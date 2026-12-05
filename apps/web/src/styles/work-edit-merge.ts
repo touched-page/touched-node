@@ -44,45 +44,25 @@ export const WORK_EDIT_MERGE_CSS = `
     background: #FFFBEB; color: #92400E; border-color: rgba(180, 83, 9, 0.24);
   }
   .pn-merge-actions, .pn-source-row-actions {
-    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
+    display: inline-flex; align-items: center; gap: 0.35rem;
   }
+  .pn-merge-actions { flex-wrap: wrap; }
   .pn-merge-actions button, .pn-source-row-actions button {
     box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
     min-height: var(--tp-ctrl-sm, 32px); line-height: 1; white-space: nowrap;
   }
-  .pn-merge-actions button, .pn-source-split-btn { font-size: 0.78rem; }
-  .pn-source-row-actions { flex-shrink: 0; }
+  .pn-merge-actions button { font-size: 0.78rem; }
+  .pn-source-row-actions { flex-shrink: 0; flex-wrap: nowrap; }
   .pn-source-pending-badge {
     font-variant-numeric: tabular-nums;
   }
-  .pn-source-row-actions .pn-source-withdraw-btn {
-    position: relative; box-sizing: border-box;
-    width: var(--tp-ctrl-xs, 28px); height: var(--tp-ctrl-xs, 28px);
-    min-width: var(--tp-ctrl-xs, 28px); min-height: var(--tp-ctrl-xs, 28px);
-    padding: 0; border-radius: 7px; flex-shrink: 0;
-    border: 1px solid var(--tp-border-strong); background: transparent;
-    color: var(--tp-ink-secondary); cursor: pointer;
-    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-  }
-  .pn-source-row-actions .pn-source-withdraw-btn:hover:not(:disabled) {
-    border-color: rgba(244, 63, 94, 0.44); background: rgba(244, 63, 94, 0.12); color: var(--tp-rose-ink);
-  }
-  .pn-source-row-actions .pn-source-withdraw-btn:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
-  .pn-source-row-actions .pn-source-withdraw-btn:disabled { opacity: 0.5; cursor: progress; }
-  html[data-theme="light"] .pn-source-row-actions .pn-source-withdraw-btn {
-    background: #FFFFFF; border-color: rgba(15, 23, 42, 0.15); color: #64748B;
-  }
-  html[data-theme="light"] .pn-source-row-actions .pn-source-withdraw-btn:hover:not(:disabled) {
-    background: rgba(225, 29, 72, 0.08); border-color: rgba(225, 29, 72, 0.36); color: #BE123C;
-  }
   .pn-source-row-actions .pn-source-unlink-btn,
+  .pn-source-row-actions .pn-source-withdraw-btn,
   .pn-source-row-actions .tp-source-refresh-btn {
     position: relative; box-sizing: border-box;
     width: var(--tp-ctrl-sm, 32px); height: var(--tp-ctrl-sm, 32px);
     min-width: var(--tp-ctrl-sm, 32px); min-height: var(--tp-ctrl-sm, 32px);
     padding: 0; border-radius: 8px; flex-shrink: 0;
-  }
-  .pn-source-row-actions .tp-source-refresh-btn {
     border: 1px solid var(--tp-border-strong); background: transparent;
     color: var(--tp-ink-secondary); cursor: pointer;
     transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -90,13 +70,27 @@ export const WORK_EDIT_MERGE_CSS = `
   .pn-source-row-actions .tp-source-refresh-btn:hover:not(:disabled) {
     border-color: var(--tp-border-strong); background: var(--tp-bg-inset); color: var(--tp-ink);
   }
+  .pn-source-row-actions .pn-source-unlink-btn:hover:not(:disabled),
+  .pn-source-row-actions .pn-source-withdraw-btn:hover:not(:disabled) {
+    border-color: rgba(244, 63, 94, 0.44); background: rgba(244, 63, 94, 0.12); color: var(--tp-rose-ink);
+  }
+  .pn-source-row-actions .pn-source-unlink-btn:focus-visible,
+  .pn-source-row-actions .pn-source-withdraw-btn:focus-visible,
   .pn-source-row-actions .tp-source-refresh-btn:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
+  .pn-source-row-actions .pn-source-unlink-btn:disabled,
+  .pn-source-row-actions .pn-source-withdraw-btn:disabled { opacity: 0.5; cursor: progress; }
   .pn-source-row-actions .tp-source-refresh-btn:disabled { opacity: 0.55; cursor: wait; }
+  html[data-theme="light"] .pn-source-row-actions .pn-source-unlink-btn,
+  html[data-theme="light"] .pn-source-row-actions .pn-source-withdraw-btn,
   html[data-theme="light"] .pn-source-row-actions .tp-source-refresh-btn {
     background: #FFFFFF; border-color: rgba(15, 23, 42, 0.15); color: #475569;
   }
   html[data-theme="light"] .pn-source-row-actions .tp-source-refresh-btn:hover:not(:disabled) {
     background: #F8FAFC; border-color: rgba(15, 23, 42, 0.28); color: #0F172A;
+  }
+  html[data-theme="light"] .pn-source-row-actions .pn-source-unlink-btn:hover:not(:disabled),
+  html[data-theme="light"] .pn-source-row-actions .pn-source-withdraw-btn:hover:not(:disabled) {
+    background: rgba(225, 29, 72, 0.08); border-color: rgba(225, 29, 72, 0.36); color: #BE123C;
   }
   @keyframes tp-source-spin {
     to { transform: rotate(360deg); }
@@ -136,8 +130,6 @@ export const WORK_EDIT_MERGE_CSS = `
   }
   @media (max-width: 520px) {
     .pn-merge-choices, .pn-merge-review-texts { grid-template-columns: 1fr; }
-    .pn-edit-source-row:has(.pn-source-row-actions) { flex-wrap: wrap; }
-    .pn-source-row-actions { margin-inline-start: auto; }
   }
 
   /* Tab 3 Pending Consensus Proposals (.pn-edit-consensus-sec) */
