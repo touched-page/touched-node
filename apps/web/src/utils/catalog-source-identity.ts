@@ -270,7 +270,16 @@ export function matchesCatalogSourceIdentity(namespace: string, externalId: stri
     case 'mal': key = /^\/((?:anime|manga)\/\d+)(?:\/|$)/.exec(path)?.[1]; break;
     case 'gog': key = /^\/(?:[a-z]{2}\/)?game\/([a-z0-9_-]+)\/?$/.exec(path)?.[1]; break;
     case 'applepodcasts': key = /^\/(?:[a-z]{2}\/)?podcast\/(?:[^/]+\/)?id(\d+)\/?$/i.exec(path)?.[1]; break;
-    case 'musicbrainz': key = /^\/(?:release-group|release)\/([0-9a-f-]{36})\/?$/.exec(path)?.[1]; break;
+    case 'musicbrainz': {
+      const recMatch = /^\/recording\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(path);
+      if (recMatch) {
+        key = `recording/${recMatch[1].toLowerCase()}`;
+        break;
+      }
+      const rgMatch = /^\/(?:release-group|release)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(path);
+      key = rgMatch ? rgMatch[1].toLowerCase() : null;
+      break;
+    }
     case 'erogamescape': key = singleQueryParam(url.searchParams, 'game', /^\d+$/); break;
     case '2dfan': key = /^\/subjects\/(\d+)\/?$/.exec(path)?.[1]; break;
     case 'dlsite': key = /\/product_id\/([A-Z]{2}\d+)\.html(?:\/|$)/.exec(path)?.[1]; break;
@@ -285,7 +294,7 @@ export function matchesCatalogSourceIdentity(namespace: string, externalId: stri
     case 'gongzicp': key = /^\/novel-(\d+)\.html\/?$/.exec(path)?.[1]; break;
     case 'books_tw': key = /^\/products\/([A-Za-z0-9]+)(?:\/|$)/.exec(path)?.[1]; break;
     case 'readmoo': key = /^\/book\/(\d+)(?:\/|$)/.exec(path)?.[1]; break;
-    case 'ypshuo': key = /^\/book\/(\d+)(?:\/|\.html|$)/.exec(path)?.[1]; break;
+    case 'ypshuo': key = /^\/(?:book|novel)\/(\d+)(?:\/|\.html|$)/i.exec(path)?.[1]; break;
     case 'douban': key = /^\/(?:(?:book|movie|music)\/)?(?:subject|game)\/(\d+)(?:\/|$)/.exec(path)?.[1]; break;
     case 'kakuyomu': key = /^\/works\/(\d+)(?:\/|$)/.exec(path)?.[1]; break;
     case 'novelpia': key = /^\/novel\/(\d+)(?:\/|$)/.exec(path)?.[1]; break;

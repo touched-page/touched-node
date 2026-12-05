@@ -9,6 +9,10 @@ it.each([
   ['applemusic', 'song/1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875'],
   ['applemusic', 'song/1845819875', 'https://music.apple.com/song/1845819875'],
   ['applemusic', 'song/1845819875', 'https://music.apple.com/us/song/%E7%A7%81%E5%A5%94/1845819875'],
+  ['musicbrainz', 'b1392450-e666-3926-a536-22c65f834433', 'https://musicbrainz.org/release-group/b1392450-e666-3926-a536-22c65f834433'],
+  ['musicbrainz', 'recording/3d5f5b21-c05f-4c7d-8ae2-76b56292f7c3', 'https://musicbrainz.org/recording/3d5f5b21-c05f-4c7d-8ae2-76b56292f7c3'],
+  ['ypshuo', '12345', 'https://www.ypshuo.com/novel/12345.html'],
+  ['ypshuo', '12345', 'https://www.ypshuo.com/book/12345'],
   ['googlebooks', 'zyTCAlFPjgYC', 'https://books.google.com/books?id=zyTCAlFPjgYC'],
   ['tmdb', 'movie/550', 'https://www.themoviedb.org/movie/550'],
   ['imdb', 'tt0133093', 'https://www.imdb.com/title/tt0133093/'],
@@ -29,4 +33,7 @@ it('rejects ambiguous or non-HTTPS source URLs', () => {
   expect(matchesCatalogSourceIdentity('applemusic', '1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875')).toBe(false);
   expect(matchesCatalogSourceIdentity('applemusic', 'song/1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682')).toBe(false);
   expect(matchesCatalogSourceIdentity('applemusic', 'song/1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875&i=999')).toBe(false);
+  // MusicBrainz recording vs release-group non-collision and anti-spoofing
+  expect(matchesCatalogSourceIdentity('musicbrainz', '3d5f5b21-c05f-4c7d-8ae2-76b56292f7c3', 'https://musicbrainz.org/recording/3d5f5b21-c05f-4c7d-8ae2-76b56292f7c3')).toBe(false);
+  expect(matchesCatalogSourceIdentity('musicbrainz', 'recording/b1392450-e666-3926-a536-22c65f834433', 'https://musicbrainz.org/release-group/b1392450-e666-3926-a536-22c65f834433')).toBe(false);
 });
