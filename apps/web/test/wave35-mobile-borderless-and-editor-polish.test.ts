@@ -341,5 +341,37 @@ describe('Wave 35 — Mobile Borderless Hairline Streams, Viewer Rating Pill Ded
     expect(MOBILE_BORDERLESS_STREAMS_CSS).toContain('.tp-ws-results,');
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('.np-profile-card');
     expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('.tp-settings-');
+
+    // Mobile (<= 768px) poster/cover regression lock: full reviews, expanded reviews, posts & /t/:id tracklist stay full 80x120px; compact density ladder >= pre-Wave-35
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card \.tp-micro-poster,\s*\.tp-discover-stream > \.tp-feed-micro-card \.compact-end-poster \{[\s\S]*?width:\s*52px;\s*height:\s*78px;\s*flex:\s*0 0 52px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card\.is-density-compact-1 \.compact-end-poster \{\s*width:\s*56px;\s*height:\s*84px;\s*flex:\s*0 0 56px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card\.is-density-compact-2 \.compact-end-poster \{\s*width:\s*64px;\s*height:\s*96px;\s*flex:\s*0 0 64px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream > \.tp-feed-micro-card\.is-density-compact-2\[data-feed-lines="3"\] \.compact-end-poster \{\s*width:\s*72px;\s*height:\s*108px;\s*flex:\s*0 0 72px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream \.feed-media-layout > \.feed-mini-poster,\s*\.tp-discover-stream \.essay-feed-layout > \.essay-feed-cover \{[\s\S]*?width:\s*80px;\s*height:\s*120px;\s*flex:\s*0 0 80px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-stream \.tp-card-expand-wrap\.is-expanded > \.feed-media-layout > \.feed-mini-poster \{[\s\S]*?width:\s*80px;\s*height:\s*120px;\s*flex:\s*0 0 80px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-track-poster \{\s*width:\s*80px;\s*height:\s*120px;\s*flex:\s*0 0 80px;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).not.toContain('width: 48px;');
+
+    // Mobile-only (<= 768px) 3-column grid for 按作品找同好 matching .poster-grid (desktop > 768px untouched)
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-works-grid \{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)\s*!important;\s*gap:\s*0\.6rem\s*!important;/,
+    );
+    expect(MOBILE_BORDERLESS_STREAMS_CSS).toMatch(
+      /\.tp-discover-works-grid > \.poster-card:nth-child\(n \+ 5\) \{\s*display:\s*flex;/,
+    );
   });
 });

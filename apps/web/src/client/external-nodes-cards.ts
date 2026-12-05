@@ -261,6 +261,7 @@ export function renderExternalNodesCardBuilders(config: ClientScriptConfig): str
         art.setAttribute('data-author-handle', (opts && opts.followedHandle) || profile.handle || '');
         art.setAttribute('data-feed-kind', 'review');
         art.setAttribute('data-feed-density', densityInfo.density);
+        art.setAttribute('data-feed-lines', String(densityInfo.estimatedLines));
         if (isCompact) art.setAttribute('data-feed-compact', 'true');
         art.setAttribute('data-feed-ts', review.updatedAt);
         const revDay = formatDate(review.updatedAt);

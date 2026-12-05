@@ -138,20 +138,31 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       overflow-wrap: anywhere;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-poster,
-    .tp-discover-stream > .tp-feed-micro-card .compact-end-poster,
-    .tp-discover-stream > .tp-feed-micro-card.is-density-compact-1 .compact-end-poster {
+    .tp-discover-stream > .tp-feed-micro-card .compact-end-poster {
       grid-column: 2;
       grid-row: 2;
       justify-self: end;
       align-self: start;
-      width: 48px;
-      height: 72px;
+      width: 52px;
+      height: 78px;
+      flex: 0 0 52px;
       border-radius: 7px;
       box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.36);
     }
-    .tp-discover-stream > .tp-feed-micro-card.is-density-compact-2 .compact-end-poster {
+    .tp-discover-stream > .tp-feed-micro-card.is-density-compact-1 .compact-end-poster {
       width: 56px;
       height: 84px;
+      flex: 0 0 56px;
+    }
+    .tp-discover-stream > .tp-feed-micro-card.is-density-compact-2 .compact-end-poster {
+      width: 64px;
+      height: 96px;
+      flex: 0 0 64px;
+    }
+    .tp-discover-stream > .tp-feed-micro-card.is-density-compact-2[data-feed-lines="3"] .compact-end-poster {
+      width: 72px;
+      height: 108px;
+      flex: 0 0 72px;
     }
     .tp-discover-stream > .tp-feed-micro-card .tp-micro-footer {
       grid-column: 1 / -1;
@@ -206,10 +217,10 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
     .tp-discover-stream .feed-media-layout > .feed-mini-poster,
     .tp-discover-stream .essay-feed-layout > .essay-feed-cover {
       order: 2;
-      width: 56px;
-      height: 84px;
-      border-radius: 7px;
-      flex-shrink: 0;
+      width: 80px;
+      height: 120px;
+      flex: 0 0 80px;
+      border-radius: 8px;
       align-self: flex-start;
     }
     .tp-discover-stream .tp-card-expand-wrap.is-expanded > .feed-media-layout {
@@ -217,8 +228,9 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
     }
     .tp-discover-stream .tp-card-expand-wrap.is-expanded > .feed-media-layout > .feed-mini-poster {
       float: right;
-      width: 56px;
-      height: 84px;
+      width: 80px;
+      height: 120px;
+      flex: 0 0 80px;
       margin: 2px 0 8px 12px;
     }
     .tp-discover-stream .tp-review-card-footer.tp-feed-card-footer,
@@ -273,6 +285,23 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
     }
     .tp-ext-nodes-card.is-collapsed {
       padding: 12px 14px;
+    }
+    /* Mobile-only (<= 768px) 3-column poster grid for 按作品找同好 — matches .poster-grid ("喜欢的人也喜欢") */
+    .tp-discover-works-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 0.6rem !important;
+      overflow: visible !important;
+    }
+    .tp-discover-works-grid > .poster-card:nth-child(n + 5) {
+      display: flex;
+    }
+    .tp-discover-works-grid .poster-title {
+      position: relative;
+      font-size: 0.76rem;
+    }
+    .tp-discover-works-grid .poster-sub {
+      font-size: 0.68rem;
     }
     .tp-discover-search-empty,
     .tp-subs-empty-card {
@@ -397,9 +426,10 @@ export const MOBILE_BORDERLESS_STREAMS_CSS = `
       gap: 10px;
     }
     .tp-track-poster {
-      width: 56px;
-      height: 84px;
-      border-radius: 6px;
+      width: 80px;
+      height: 120px;
+      flex: 0 0 80px;
+      border-radius: 8px;
     }
 
     /* 6. /notifications Full-Bleed Hairline List */
