@@ -106,7 +106,9 @@ export function renderCatalogUrlExtractScript(): string {
 
       const edgeUrl = (root.getAttribute('data-catalog-edge-url') || '').trim();
       const canDirectCors = typeof isDirectCorsExtractableUrl === 'function' && isDirectCorsExtractableUrl(targetUrl);
-      if (!edgeUrl && !canDirectCors) {
+      const bridgeAvailable = typeof hasLocalFetchBridge === 'function' && hasLocalFetchBridge();
+      const localOnly = bridgeAvailable && typeof getLocalFetchMode === 'function' && getLocalFetchMode() === 'local_only';
+      if (!edgeUrl && !canDirectCors && !bridgeAvailable) {
         if (loadingEl) loadingEl.hidden = true;
         if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, TP_CATALOG_STR.urlExtractUnavailable);
         return;
@@ -120,34 +122,61 @@ export function renderCatalogUrlExtractScript(): string {
           : (typeof readCatalogByok === 'function' ? readCatalogByok() : { bangumiToken: '' });
         if (!isCurrent()) return;
         const locale = resolveCatalogLocale();
-        const isBangumiDirect = Boolean(
-          typeof parseBangumiSubjectIdFromUrl === 'function' &&
-          parseBangumiSubjectIdFromUrl(targetUrl) &&
-          byok &&
-          byok.bangumiToken,
-        );
         let res = null;
-        if (isBangumiDirect && typeof clientExtractDirectCorsUrl === 'function') {
-          try {
-            const directBgm = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
-            if (directBgm && directBgm.ok && directBgm.candidate) res = directBgm;
-          } catch (bgmErr) {
-            if (bgmErr && bgmErr.name === 'AbortError' && signal && signal.aborted) return;
-            console.warn('[touched.page] Direct Bangumi URL extract fallback:', bgmErr);
+        if (bridgeAvailable) {
+          if (canDirectCors && typeof clientExtractDirectCorsUrl === 'function') {
+            try {
+              const direct = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
+              if (direct && direct.ok && direct.candidate) res = direct;
+            } catch (directErr) {
+              if (directErr && directErr.name === 'AbortError' && signal && signal.aborted) return;
+              console.warn('[touched.page] Direct CORS URL extract fallback:', directErr);
+            }
+            if (!isCurrent()) return;
           }
-          if (!isCurrent()) return;
-        }
-        if ((!res || !res.ok || !res.candidate) && edgeUrl) {
-          res = await requestEdgeExtractUrl(edgeUrl, targetUrl, locale, signal, root);
-          if (!isCurrent()) return;
-        }
-        if ((!res || !res.ok || !res.candidate) && !isBangumiDirect && typeof clientExtractDirectCorsUrl === 'function') {
-          try {
-            const direct = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
-            if (direct && direct.ok && direct.candidate) res = direct;
-          } catch (directErr) {
-            if (directErr && directErr.name === 'AbortError' && signal && signal.aborted) return;
-            console.warn('[touched.page] Direct CORS URL extract fallback failed:', directErr);
+          if ((!res || !res.ok || !res.candidate) && typeof clientExtractUrlViaLocalBridge === 'function') {
+            try {
+              res = await clientExtractUrlViaLocalBridge(targetUrl, locale, signal);
+            } catch (localErr) {
+              if (localErr && localErr.name === 'AbortError' && signal && signal.aborted) return;
+              console.warn('[touched.page] Local bridge URL extract failed:', localErr);
+            }
+            if (!isCurrent()) return;
+          }
+          if ((!res || !res.ok || !res.candidate) && !localOnly && edgeUrl) {
+            const edgeRes = await requestEdgeExtractUrl(edgeUrl, targetUrl, locale, signal, root);
+            if (!isCurrent()) return;
+            if (edgeRes) res = edgeRes;
+          }
+        } else {
+          const isBangumiDirect = Boolean(
+            typeof parseBangumiSubjectIdFromUrl === 'function' &&
+            parseBangumiSubjectIdFromUrl(targetUrl) &&
+            byok &&
+            byok.bangumiToken,
+          );
+          if (isBangumiDirect && typeof clientExtractDirectCorsUrl === 'function') {
+            try {
+              const directBgm = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
+              if (directBgm && directBgm.ok && directBgm.candidate) res = directBgm;
+            } catch (bgmErr) {
+              if (bgmErr && bgmErr.name === 'AbortError' && signal && signal.aborted) return;
+              console.warn('[touched.page] Direct Bangumi URL extract fallback:', bgmErr);
+            }
+            if (!isCurrent()) return;
+          }
+          if ((!res || !res.ok || !res.candidate) && edgeUrl) {
+            res = await requestEdgeExtractUrl(edgeUrl, targetUrl, locale, signal, root);
+            if (!isCurrent()) return;
+          }
+          if ((!res || !res.ok || !res.candidate) && !isBangumiDirect && typeof clientExtractDirectCorsUrl === 'function') {
+            try {
+              const direct = await clientExtractDirectCorsUrl(targetUrl, locale, signal, byok);
+              if (direct && direct.ok && direct.candidate) res = direct;
+            } catch (directErr) {
+              if (directErr && directErr.name === 'AbortError' && signal && signal.aborted) return;
+              console.warn('[touched.page] Direct CORS URL extract fallback failed:', directErr);
+            }
           }
         }
         if (!isCurrent()) return;
@@ -176,14 +205,15 @@ export function renderCatalogUrlExtractScript(): string {
         if (loadingEl) loadingEl.hidden = true;
         const msg = res && res.status === 'challenge_blocked'
           ? TP_CATALOG_STR.urlExtractBlocked
-          : TP_CATALOG_STR.urlExtractFailed;
+          : (localOnly ? (TP_CATALOG_STR.urlExtractLocalOnlyHint || TP_CATALOG_STR.urlExtractFailed) : TP_CATALOG_STR.urlExtractFailed);
         if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, msg);
       } catch (error) {
         if (error && error.name === 'AbortError' && signal && signal.aborted) return;
         if (!isCurrent()) return;
         console.warn('[touched.page] Catalog URL extract failed:', error);
         if (loadingEl) loadingEl.hidden = true;
-        if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, TP_CATALOG_STR.urlExtractFailed);
+        const errMsg = localOnly ? (TP_CATALOG_STR.urlExtractLocalOnlyHint || TP_CATALOG_STR.urlExtractFailed) : TP_CATALOG_STR.urlExtractFailed;
+        if (resultsEl) resultsEl.innerHTML = renderUrlExtractBlockedHtml(targetUrl, errMsg);
       } finally {
         if (isCurrent()) setCatalogTriggerLoading(triggerBtn, false);
       }

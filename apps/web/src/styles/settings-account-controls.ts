@@ -401,8 +401,24 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     font-family: var(--tp-font-mono);
     font-size: 0.86rem;
   }
-  [data-settings-app-notif-section][hidden] {
+  [data-settings-app-notif-section][hidden],
+  [data-settings-local-fetch-section][hidden] {
     display: none !important;
+  }
+  #local-fetch-bridge {
+    scroll-margin-top: 84px;
+  }
+  .tp-settings-shell .tp-local-fetch-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .tp-settings-shell .tp-local-fetch-segmented .tp-nsfw-seg-btn {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 100%;
   }
   @media (min-width: 769px) {
     .tp-auth-shell {
@@ -458,6 +474,18 @@ export const SETTINGS_ACCOUNT_CONTROLS_CSS = `
     .tp-settings-shell .tp-oauth-account-top,
     .tp-settings-shell .tp-oauth-sole-hint {
       padding-inline: 0;
+    }
+    .tp-settings-shell .tp-nsfw-segmented.tp-local-fetch-segmented {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .tp-settings-shell .tp-nsfw-segmented.tp-local-fetch-segmented .tp-nsfw-seg-btn {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      padding: 0 0.65rem;
+      font-size: 0.78rem;
     }
     .tp-account-modal {
       width: min(92vw, 420px);

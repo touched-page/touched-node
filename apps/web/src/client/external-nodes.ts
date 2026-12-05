@@ -307,6 +307,7 @@ export function renderExternalNodesRuntimeScript(): string {
         }
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
+        let shouldTryBridge = false;
         try {
           const res = await fetch(url, {
             method: 'GET',
@@ -315,21 +316,51 @@ export function renderExternalNodesRuntimeScript(): string {
             headers: { Accept: 'application/json' },
             signal: controller ? controller.signal : undefined,
           });
-          if (!res.ok) return { ok: false, reason: 'fetch_failed' };
-          const data = await res.json().catch((err) => {
-            console.warn('[touched.page] External node JSON parse failed:', err);
-            return null;
-          });
-          const parsed = parsePayload(data, url);
-          if (!parsed) return { ok: false, reason: 'invalid_payload' };
-          writeCache(url, parsed);
-          return { ok: true, payload: parsed, cached: false };
+          if (!res.ok) {
+            shouldTryBridge = true;
+          } else {
+            const data = await res.json().catch((err) => {
+              console.warn('[touched.page] External node JSON parse failed:', err);
+              return null;
+            });
+            const parsed = parsePayload(data, url);
+            if (!parsed) return { ok: false, reason: 'invalid_payload' };
+            writeCache(url, parsed);
+            return { ok: true, payload: parsed, cached: false };
+          }
         } catch (err) {
           console.warn('[touched.page] External node CORS fetch failed:', err);
-          return { ok: false, reason: 'fetch_failed' };
+          shouldTryBridge = true;
         } finally {
           if (timer) clearTimeout(timer);
         }
+        if (
+          shouldTryBridge &&
+          typeof hasLocalFetchBridge === 'function' &&
+          hasLocalFetchBridge() &&
+          url.startsWith('https://') &&
+          typeof fetchPublicTextViaBridge === 'function'
+        ) {
+          try {
+            const bridgeRes = await fetchPublicTextViaBridge(url, { accept: 'application/json', timeoutMs: TIMEOUT_MS });
+            if (bridgeRes && bridgeRes.status >= 200 && bridgeRes.status < 300) {
+              let data = null;
+              try {
+                data = JSON.parse(bridgeRes.body);
+              } catch (jsonErr) {
+                console.warn('[touched.page] External node bridge JSON parse failed:', jsonErr);
+                return { ok: false, reason: 'invalid_payload' };
+              }
+              const parsed = parsePayload(data, url);
+              if (!parsed) return { ok: false, reason: 'invalid_payload' };
+              writeCache(url, parsed);
+              return { ok: true, payload: parsed, cached: false, viaBridge: true };
+            }
+          } catch (bridgeErr) {
+            console.warn('[touched.page] External node local bridge fetch failed:', bridgeErr);
+          }
+        }
+        return { ok: false, reason: 'fetch_failed' };
       };
       const xmlEscape = (v) => String(v || '').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
       const mergeFollowingJson = (serverPayload, nodes) => {

@@ -4,6 +4,8 @@ import { renderCatalogClientProvidersScript } from './catalog-client-providers.j
 import { renderCatalogRenderHelpersScript } from './catalog-render-helpers.js';
 import { renderCatalogLinkExistingScript } from './catalog-link-existing.js';
 import { renderCatalogEdgeClientScript } from './catalog-edge.js';
+import { renderCatalogLocalExtractScript } from './catalog-local-extract.js';
+import { renderCatalogLocalProvidersScript } from './catalog-local-providers.js';
 import { renderCatalogExternalSearchScript } from './catalog-external-search.js';
 import { renderCatalogUrlExtractScript } from './catalog-url-extract.js';
 
@@ -36,6 +38,9 @@ const CATALOG_DEFAULTS = {
   guestExternalHint: 'Sign in to search external catalogs and add works',
   guestUrlExtractHint: 'Sign in to parse work links automatically, or add works manually',
   sourceQidian: 'Qidian',
+  localFetchSavedAuto: 'Switched to Smart local (Auto)',
+  localFetchSavedOnly: 'Switched to Local only',
+  urlExtractLocalOnlyHint: 'Could not load this link directly on your device. Local-only mode skipped online fallback. Add it manually, or switch to Smart mode in Settings.',
 };
 
 export function renderCatalogSearchSharedScript(config: ClientScriptConfig): ClientScriptParts {
@@ -62,7 +67,7 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
     const TP_CATALOG_NSFW_STR = ${nsfwStrExpr};
     const TP_CATALOG_PROXY_RE = /^https?:\\/\\/[^/]*\\.(?:doubanio\\.com|pximg\\.net|hdslb\\.com)\\//i;
     const TP_CATALOG_EYE_OFF_SVG = '<svg class="tp-nsfw-eye-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-${renderCatalogClientProvidersScript()}${renderCatalogEdgeClientScript()}
+${renderCatalogClientProvidersScript()}${renderCatalogLocalProvidersScript()}${renderCatalogLocalExtractScript()}${renderCatalogEdgeClientScript()}
     const tpCatalogCandidates = new Map();
     const tpCatalogMaterialized = new Map();
     let tpCatalogCandidateSeq = 0, tpWsLocalTimer = null, tpWsLocalAbort = null, tpWsExternalAbort = null;
@@ -352,7 +357,11 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
         initialQ &&
         root.getAttribute('data-ws-active-tab') !== 'create' &&
         root.getAttribute('data-ws-signed-in') === 'true' &&
-        (root.getAttribute('data-catalog-edge-url') || (typeof isDirectCorsExtractableUrl === 'function' && isDirectCorsExtractableUrl(initialQ))) &&
+        (
+          root.getAttribute('data-catalog-edge-url') ||
+          (typeof isDirectCorsExtractableUrl === 'function' && isDirectCorsExtractableUrl(initialQ)) ||
+          (typeof hasLocalFetchBridge === 'function' && hasLocalFetchBridge())
+        ) &&
         isCatalogUrlQuery(initialQ)
       ) {
         void runWsUrlExtract(root, initialQ);

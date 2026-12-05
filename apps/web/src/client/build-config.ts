@@ -262,6 +262,7 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         searchInputPlaceholder: t('catalog.searchInputPlaceholder'), urlExtractSectionTitle: t('catalog.urlExtractSectionTitle'), urlExtracting: t('catalog.urlExtracting'), urlExtractBlocked: t('catalog.urlExtractBlocked'),
         urlExtractFailed: t('catalog.urlExtractFailed'), urlExtractUnavailable: t('catalog.urlExtractUnavailable'), urlExtractManualBtn: t('catalog.urlExtractManualBtn'), personalLinkTag: t('catalog.personalLinkTag'),
         guestExternalHint: t('catalog.guestExternalHint'), guestUrlExtractHint: t('catalog.guestUrlExtractHint'), sourceQidian: t('catalog.sourceQidian'),
+        localFetchSavedAuto: t('catalog.localFetchSavedAuto'), localFetchSavedOnly: t('catalog.localFetchSavedOnly'), urlExtractLocalOnlyHint: t('catalog.urlExtractLocalOnlyHint'),
       },
       stickers: {
         spoilerRevealHint: t('spoiler.revealHint'),

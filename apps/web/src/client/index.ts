@@ -28,6 +28,7 @@ import { renderSettingsNavScript } from './settings-nav.js';
 import { renderSettingsInvitesScript } from './settings-invites.js';
 import { renderSettingsDeleteAccountScript } from './settings-delete-account.js';
 import { renderToastScript } from './toast.js';
+import { renderLocalFetchBridgeScript } from './local-fetch-bridge.js';
 import { renderPopoverControllerScript } from './popover-controller.js';
 import { renderAjaxActionScript } from './ajax-action.js';
 import { renderNsfwClientScript } from './nsfw-reveal.js';
@@ -306,6 +307,9 @@ export interface ClientScriptConfig {
       guestExternalHint?: string;
       guestUrlExtractHint?: string;
       sourceQidian?: string;
+      localFetchSavedAuto?: string;
+      localFetchSavedOnly?: string;
+      urlExtractLocalOnlyHint?: string;
     };
     stickers?: {
       spoilerRevealHint: string;
@@ -374,7 +378,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${sourcePopover.setup}${stickerPicker.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${renderLocalFetchBridgeScript(config)}${sourcePopover.setup}${stickerPicker.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });

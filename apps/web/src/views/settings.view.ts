@@ -352,6 +352,21 @@ export function renderSettings(vm: SettingsViewModel): string {
           </div>
         </div>
       </section>`}
+      <section class="tp-settings-group" id="local-fetch-bridge" data-settings-local-fetch-section hidden>
+        <div class="tp-sec-bar">
+          <h2 class="tp-sec-title">${escapeHtml(t('catalog.localFetchSectionTitle'))}</h2>
+        </div>
+        <div class="tp-setting-row tp-setting-row-last" data-settings-local-fetch-row>
+          <div class="tp-setting-label">${escapeHtml(t('catalog.localFetchLabel'))}</div>
+          <div class="tp-setting-control">
+            <div class="tp-nsfw-segmented is-cols-2 tp-local-fetch-segmented" role="radiogroup" aria-label="${escapeHtml(t('catalog.localFetchLabel'))}" data-settings-local-fetch-group data-current-mode="auto" data-saved-auto="${escapeHtml(t('catalog.localFetchSavedAuto'))}" data-saved-only="${escapeHtml(t('catalog.localFetchSavedOnly'))}">
+              <button type="button" role="radio" class="tp-nsfw-seg-btn is-active" data-settings-local-fetch-mode="auto" aria-checked="true">${escapeHtml(t('catalog.localFetchAuto'))}</button>
+              <button type="button" role="radio" class="tp-nsfw-seg-btn" data-settings-local-fetch-mode="local_only" aria-checked="false">${escapeHtml(t('catalog.localFetchOnly'))}</button>
+            </div>
+            <p class="tp-oauth-privacy-footnote">${escapeHtml(t('catalog.localFetchDesc'))}</p>
+          </div>
+        </div>
+      </section>
       <section class="tp-settings-group" id="pwa-install" data-pwa-install-section>
         <div class="tp-sec-bar">
           <h2 class="tp-sec-title">${escapeHtml(t('pwa.installSectionTitle'))}</h2>

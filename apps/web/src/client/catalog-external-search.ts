@@ -17,6 +17,14 @@ export function renderCatalogExternalSearchScript(): string {
 
       const signal = abortCtrl ? abortCtrl.signal : undefined;
       const locale = resolveCatalogLocale();
+      const bridgeActive = Boolean(
+        typeof hasLocalFetchBridge === 'function' &&
+        hasLocalFetchBridge() &&
+        typeof runLocalBridgeProvider === 'function' &&
+        typeof TP_LOCAL_BRIDGE_PROVIDERS !== 'undefined',
+      );
+      const localOnly = bridgeActive && typeof getLocalFetchMode === 'function' && getLocalFetchMode() === 'local_only';
+      const effectiveEdgeUrl = localOnly ? '' : String(edgeUrl || '').trim();
       const byok = typeof ensureCatalogByokHydrated === 'function'
         ? await ensureCatalogByokHydrated()
         : (typeof readCatalogByok === 'function' ? readCatalogByok() : { bangumiToken: '', tmdbToken: '', omdbKey: '', googleBooksKey: '' });
@@ -110,13 +118,13 @@ export function renderCatalogExternalSearchScript(): string {
         } catch (error) {
           if (isAbort(error) || !isStillCurrent()) return;
           diag(pid, error?.name === 'TimeoutError' ? 'direct_timeout' : 'direct_error', startedAt, 0, error);
-          if (!edgeUrl || !TP_CATALOG_FALLBACK_POOL.has(pid)) {
+          if (!effectiveEdgeUrl || !TP_CATALOG_FALLBACK_POOL.has(pid)) {
             degraded.add(pid);
             return;
           }
           const fbStartedAt = nowMs();
           try {
-            const fbData = await requestEdgeSingleFallbackProvider(edgeUrl, query, media || 'all', locale, pid, signal, authEl);
+            const fbData = await requestEdgeSingleFallbackProvider(effectiveEdgeUrl, query, media || 'all', locale, pid, signal, authEl);
             if (!isStillCurrent()) return;
             const fbItems = Array.isArray(fbData?.candidates) ? fbData.candidates : [];
             const fbDegraded = Array.isArray(fbData?.degradedProviders) ? fbData.degradedProviders : [];
@@ -152,7 +160,7 @@ export function renderCatalogExternalSearchScript(): string {
       const runKeyedEdgeProvider = async (pid) => {
         const startedAt = nowMs();
         try {
-          const data = await requestEdgeSingleProvider(edgeUrl, query, media || 'all', locale, pid, signal, authEl);
+          const data = await requestEdgeSingleProvider(effectiveEdgeUrl, query, media || 'all', locale, pid, signal, authEl);
           if (!isStillCurrent()) return;
           const items = Array.isArray(data?.candidates) ? data.candidates : [];
           const deg = Array.isArray(data?.degradedProviders) ? data.degradedProviders : [];
@@ -172,7 +180,7 @@ export function renderCatalogExternalSearchScript(): string {
       const runKeylessEdgeBatch = async (slotKey, providers) => {
         const startedAt = nowMs();
         try {
-          const data = await requestEdgeKeylessProviders(edgeUrl, query, media || 'all', locale, providers, signal, authEl);
+          const data = await requestEdgeKeylessProviders(effectiveEdgeUrl, query, media || 'all', locale, providers, signal, authEl);
           if (!isStillCurrent()) return;
           const items = Array.isArray(data?.candidates) ? data.candidates : [];
           const deg = Array.isArray(data?.degradedProviders) ? data.degradedProviders : [];
@@ -188,17 +196,65 @@ export function renderCatalogExternalSearchScript(): string {
         }
       };
 
+      const runLocalBridgeWithFallback = async (pid, fallbackKind) => {
+        const startedAt = nowMs();
+        try {
+          const items = await runLocalBridgeProvider(pid, query, media || 'all', locale, signal);
+          if (!isStillCurrent()) return;
+          succeededCount += 1;
+          diag(pid, 'local_bridge_ok', startedAt, items.length);
+          if (items.length > 0) await absorbBatch('local:' + pid, items);
+        } catch (error) {
+          if (isAbort(error) || !isStillCurrent()) return;
+          diag(pid, error?.name === 'TimeoutError' ? 'local_bridge_timeout' : 'local_bridge_error', startedAt, 0, error);
+          if (!effectiveEdgeUrl) {
+            degraded.add(pid);
+            return;
+          }
+          const fbStartedAt = nowMs();
+          try {
+            const fbData = fallbackKind === 'single'
+              ? await requestEdgeSingleProvider(effectiveEdgeUrl, query, media || 'all', locale, pid, signal, authEl)
+              : await requestEdgeKeylessProviders(effectiveEdgeUrl, query, media || 'all', locale, [pid], signal, authEl);
+            if (!isStillCurrent()) return;
+            const fbItems = Array.isArray(fbData?.candidates) ? fbData.candidates : [];
+            const fbDegraded = Array.isArray(fbData?.degradedProviders) ? fbData.degradedProviders : [];
+            if (fbItems.length > 0 || !fbDegraded.includes(pid)) succeededCount += 1;
+            fbDegraded.forEach((p) => degraded.add(p));
+            diag(pid, 'local_bridge_edge_fb_ok', fbStartedAt, fbItems.length);
+            if (fbItems.length > 0) await absorbBatch('edge:' + pid, fbItems);
+          } catch (fbError) {
+            if (isAbort(fbError) || !isStillCurrent()) return;
+            if (fallbackKind === 'single') edgeFailed = true;
+            degraded.add(pid);
+            diag(pid, fbError?.name === 'TimeoutError' ? 'local_bridge_edge_fb_timeout' : 'local_bridge_edge_fb_error', fbStartedAt, 0, fbError);
+            console.warn('[touched.page] Edge fallback after local bridge failed (' + pid + '):', fbError);
+          }
+        }
+      };
+
       try {
+        const activeMedia = media || 'all';
+        const edgeList = Array.isArray(plan.edgeProviders) ? plan.edgeProviders : [];
         const keylessList = Array.isArray(plan.keylessEdgeProviders) ? plan.keylessEdgeProviders : [];
+        const localCapableEdge = bridgeActive ? edgeList.filter((p) => TP_LOCAL_BRIDGE_PROVIDERS.has(p)) : [];
+        const remoteOnlyEdge = bridgeActive ? edgeList.filter((p) => !TP_LOCAL_BRIDGE_PROVIDERS.has(p)) : edgeList;
+        const localCapableKeyless = bridgeActive ? keylessList.filter((p) => TP_LOCAL_BRIDGE_PROVIDERS.has(p)) : [];
+        if (bridgeActive && (activeMedia === 'all' || activeMedia === 'film' || activeMedia === 'book') && !localCapableKeyless.includes('mal')) {
+          localCapableKeyless.push('mal');
+        }
+        const remoteOnlyKeyless = bridgeActive ? keylessList.filter((p) => !TP_LOCAL_BRIDGE_PROVIDERS.has(p)) : keylessList;
         const cjkKeylessSet = new Set(['douban', 'novelpia', 'naverseries', 'weread', 'qidian', 'bookwalker', 'erogamescape']);
-        const cjkKeyless = keylessList.filter((p) => cjkKeylessSet.has(p));
-        const globalKeyless = keylessList.filter((p) => !cjkKeylessSet.has(p));
+        const cjkKeyless = remoteOnlyKeyless.filter((p) => cjkKeylessSet.has(p));
+        const globalKeyless = remoteOnlyKeyless.filter((p) => !cjkKeylessSet.has(p));
         const tasks = [
           ...plan.directFree.map(runDirectFreeWithFallback),
           ...plan.directByok.map(runByokProvider),
-          ...(edgeUrl ? plan.edgeProviders.map(runKeyedEdgeProvider) : []),
-          ...(edgeUrl && cjkKeyless.length > 0 ? [runKeylessEdgeBatch('edge:keyless-cjk', cjkKeyless)] : []),
-          ...(edgeUrl && globalKeyless.length > 0 ? [runKeylessEdgeBatch('edge:keyless', globalKeyless)] : []),
+          ...localCapableEdge.map((p) => runLocalBridgeWithFallback(p, 'single')),
+          ...localCapableKeyless.map((p) => runLocalBridgeWithFallback(p, 'keyless')),
+          ...(effectiveEdgeUrl ? remoteOnlyEdge.map(runKeyedEdgeProvider) : []),
+          ...(effectiveEdgeUrl && cjkKeyless.length > 0 ? [runKeylessEdgeBatch('edge:keyless-cjk', cjkKeyless)] : []),
+          ...(effectiveEdgeUrl && globalKeyless.length > 0 ? [runKeylessEdgeBatch('edge:keyless', globalKeyless)] : []),
         ];
         await Promise.all(tasks);
         if (!isStillCurrent()) return;
