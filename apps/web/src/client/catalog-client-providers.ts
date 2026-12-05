@@ -191,51 +191,6 @@ export function renderCatalogClientProvidersScript(): string {
       return out;
     };
 
-    const clientSearchItunes = async (query, media, _locale, outerSignal) => {
-      if (media !== 'all' && media !== 'audio') return [];
-      const payload = await fetchProviderJsonDirect(
-        'https://itunes.apple.com/search?term=' + encodeURIComponent(query) + '&entity=album&limit=8',
-        { method: 'GET', headers: { accept: 'application/json' } },
-        TP_CLIENT_DIRECT_TIMEOUT_MS,
-        outerSignal,
-      );
-      if (!payload || !Array.isArray(payload.results)) throw new Error('Invalid iTunes payload');
-      const out = [];
-      for (const item of payload.results) {
-        if (!item || item.collectionId == null) continue;
-        const externalId = String(item.collectionId).trim();
-        const title = String(item.collectionName || '').trim();
-        if (!externalId || !title) continue;
-        const rawArt = String(item.artworkUrl100 || item.artworkUrl60 || '').trim();
-        const coverUrl = normalizeClientHttps(rawArt.replace(/\\d+x\\d+bb\\.(jpg|png|webp)$/i, '600x600bb.jpg'));
-        const fbArt = normalizeClientHttps(rawArt);
-        const coverFallbackUrl = fbArt && fbArt !== coverUrl ? fbArt : undefined;
-        let canonicalUrl = 'https://music.apple.com/album/' + encodeURIComponent(externalId);
-        if (typeof item.collectionViewUrl === 'string' && item.collectionViewUrl.trim()) {
-          try {
-            const parsed = new URL(item.collectionViewUrl.trim());
-            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-              parsed.protocol = 'https:';
-              if (parsed.hostname.toLowerCase() === 'itunes.apple.com') parsed.hostname = 'music.apple.com';
-              if (parsed.hostname.toLowerCase() === 'music.apple.com') {
-                parsed.searchParams.delete('uo');
-                canonicalUrl = parsed.toString();
-              }
-            }
-          } catch (error) { console.warn('[touched.page] Apple Music URL normalize skipped:', error); }
-        }
-        const creator = String(item.artistName || '').trim() || undefined;
-        out.push({
-          namespace: 'applemusic', externalId, title, mediaType: 'audio', subtype: 'album',
-          ...(creator ? { creator } : {}), releaseYear: extractClientYear(item.releaseDate),
-          ...(coverUrl ? { coverUrl } : {}), ...(coverFallbackUrl ? { coverFallbackUrl } : {}),
-          canonicalUrl, isNsfw: false, sourceName: 'Apple Music', badge: TP_CATALOG_SOURCE_META.applemusic.badge,
-        });
-        if (out.length >= 8) break;
-      }
-      return out;
-    };
-
     const clientSearchGoogleBooks = async (query, media, _locale, outerSignal, apiKey) => {
       if (media !== 'all' && media !== 'book') return [];
       const keyQs = apiKey ? '&key=' + encodeURIComponent(apiKey) : '';

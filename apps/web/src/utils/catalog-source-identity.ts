@@ -236,7 +236,25 @@ export function matchesCatalogSourceIdentity(namespace: string, externalId: stri
     case 'steam': key = /^\/app\/(\d+)(?:\/[^/]*)?\/?$/.exec(path)?.[1]; break;
     case 'bangumi': key = /^\/subject\/(\d+)\/?$/.exec(path)?.[1]; break;
     case 'vndb': key = /^\/(v\d+)\/?$/.exec(path)?.[1]; break;
-    case 'applemusic': key = /^\/(?:[a-z]{2}\/)?album\/(?:[^/]+\/)?(\d+)\/?$/i.exec(path)?.[1]; break;
+    case 'applemusic': {
+      const songMatch = /^\/(?:[a-z]{2}\/)?song\/(?:[^/]+\/)?(\d+)\/?$/i.exec(path);
+      if (songMatch) {
+        key = `song/${songMatch[1]}`;
+        break;
+      }
+      const albumMatch = /^\/(?:[a-z]{2}\/)?album\/(?:[^/]+\/)?(\d+)\/?$/i.exec(path);
+      if (!albumMatch) {
+        key = null;
+        break;
+      }
+      if (url.searchParams.has('i')) {
+        const trackId = singleQueryParam(url.searchParams, 'i', /^\d+$/);
+        key = trackId ? `song/${trackId}` : null;
+      } else {
+        key = albumMatch[1];
+      }
+      break;
+    }
     case 'googlebooks':
       key = /^\/books\/?$/.test(path) && url.searchParams.getAll('id').length === 1
         ? url.searchParams.get('id') : null;

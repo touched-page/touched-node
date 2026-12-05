@@ -304,7 +304,12 @@ export function renderCatalogRenderHelpersScript(): string {
           || TP_CATALOG_MEDIA_LABELS[c.mediaType] || TP_CATALOG_MEDIA_LABELS[c.category]
           || (subKey ? subKey.replace(/_/g, ' ') : '') || c.mediaType || '';
         const isSquareArtwork = c.mediaType === 'audio' || c.category === 'audio';
-        const restParts = [String(c.creator || c.creatorText || '').trim(), Number(c.releaseYear) > 0 ? String(c.releaseYear) : '', mediaText].filter(Boolean);
+        const restParts = [
+          String(c.creator || c.creatorText || '').trim(),
+          String(c.albumTitle || '').trim(),
+          Number(c.releaseYear) > 0 ? String(c.releaseYear) : '',
+          mediaText,
+        ].filter(Boolean);
         const sourceHref = safeCatalogSourceHref(c.sourceUrl || c.canonicalUrl || '');
         let subLineHtml = '';
         if (sourceHref && sourceName) {

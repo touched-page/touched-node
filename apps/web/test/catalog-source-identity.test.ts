@@ -6,6 +6,9 @@ it.each([
   ['bangumi', '326', 'https://bgm.tv/subject/326'],
   ['vndb', 'v2002', 'https://vndb.org/v2002'],
   ['applemusic', '1555511092', 'https://music.apple.com/jp/album/one-last-kiss-ep/1555511092'],
+  ['applemusic', 'song/1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875'],
+  ['applemusic', 'song/1845819875', 'https://music.apple.com/song/1845819875'],
+  ['applemusic', 'song/1845819875', 'https://music.apple.com/us/song/%E7%A7%81%E5%A5%94/1845819875'],
   ['googlebooks', 'zyTCAlFPjgYC', 'https://books.google.com/books?id=zyTCAlFPjgYC'],
   ['tmdb', 'movie/550', 'https://www.themoviedb.org/movie/550'],
   ['imdb', 'tt0133093', 'https://www.imdb.com/title/tt0133093/'],
@@ -20,4 +23,10 @@ it('rejects ambiguous or non-HTTPS source URLs', () => {
   expect(matchesCatalogSourceIdentity('vndb', 'v2002', 'http://vndb.org/v2002')).toBe(false);
   expect(matchesCatalogSourceIdentity('vndb', 'v2002', 'https://user@vndb.org/v2002')).toBe(false);
   expect(matchesCatalogSourceIdentity('vndb', 'v2002', 'https://vndb.org.example/v2002')).toBe(false);
+  // Apple Music song vs album non-collision and anti-spoofing
+  expect(matchesCatalogSourceIdentity('applemusic', '1845819875', 'https://music.apple.com/song/1845819875')).toBe(false);
+  expect(matchesCatalogSourceIdentity('applemusic', '1845819682', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875')).toBe(false);
+  expect(matchesCatalogSourceIdentity('applemusic', '1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875')).toBe(false);
+  expect(matchesCatalogSourceIdentity('applemusic', 'song/1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682')).toBe(false);
+  expect(matchesCatalogSourceIdentity('applemusic', 'song/1845819875', 'https://music.apple.com/us/album/%E7%A7%81%E5%A5%94/1845819682?i=1845819875&i=999')).toBe(false);
 });
