@@ -138,11 +138,13 @@ export function registerWorksRoutes(ctx: WebAppContext) {
     }
     return c.json({
       works: matches.map(w => {
-        const publicSources = filterPublicSourceRefs(w.sourceRefs);
+        const inLib = inLibIds.has(w.id);
+        const publicSources = filterPublicSourceRefs(w.sourceRefs, { includePending: inLib });
+        const displayTitle = w.personalTitle?.trim() || localizedWorkTitle(w) || w.primaryTitle;
         return {
           id: w.id,
-          title: localizedWorkTitle(w) || w.primaryTitle,
-          primaryTitle: w.primaryTitle,
+          title: displayTitle,
+          primaryTitle: w.personalTitle?.trim() || w.primaryTitle,
           titlesI18n: w.titlesI18n,
           category: w.category,
           subtype: w.subtype,
@@ -150,7 +152,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
           creatorText: w.creatorText,
           coverUrl: w.coverUrl || '',
           isNsfw: isWorkNsfw(w),
-          inLibrary: inLibIds.has(w.id),
+          inLibrary: inLib,
           sources: groupSourceRefsByNamespace(publicSources).map(group => {
             const first = group.items[0];
             return {
@@ -159,6 +161,7 @@ export function registerWorksRoutes(ctx: WebAppContext) {
               canonicalUrl: first.canonicalUrl,
               displayName: group.displayName,
               badge: group.badge,
+              ...(first.isPendingConsensus ? { pending: true } : {}),
             };
           }),
         };

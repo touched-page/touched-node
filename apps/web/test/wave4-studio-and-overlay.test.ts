@@ -290,9 +290,14 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
         expect(directParsed.doc.querySelector('.tp-track-poster.is-nsfw-blurred')).not.toBeNull();
       } finally { await directParsed.close(); }
 
-      // Public Home /, /works/:id, and /works/search <main> STRICTLY show global canonical values (ZERO personal overlay leak)
-      for (const path of ['/?tab=latest', '/works/disco-elysium', '/works/search?q=%E6%9E%81%E4%B9%90']) {
-        const parsed = parseDoc(await (await ownerEnv.app.request(path, { headers: { accept: 'text/html' } })).text());
+      // Home / strictly shows global canonical values even for owner; visitors & guests strictly see global canonical across /, /works/:id, and /works/search
+      for (const [env, path] of [
+        [ownerEnv, '/?tab=latest'],
+        [visitorEnv, '/?tab=latest'],
+        [visitorEnv, '/works/disco-elysium'],
+        [visitorEnv, '/works/search?q=%E6%9E%81%E4%B9%90'],
+      ] as const) {
+        const parsed = parseDoc(await (await env.app.request(path, { headers: { accept: 'text/html' } })).text());
         try {
           const mainHtml = parsed.doc.querySelector('main')?.innerHTML || '';
           expect(mainHtml, `${path} main must not leak personal customTitle`).not.toContain(personalTitle);
@@ -300,12 +305,21 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
           expect(mainHtml, `${path} main must keep global coverUrl`).toContain(globalCover);
         } finally { await parsed.close(); }
       }
-      const workPublicDoc = parseDoc(await (await ownerEnv.app.request('/works/disco-elysium')).text());
+      // Wave 32: Owner viewing /works/:id sees own personal overlay in hero while OG tags stay strictly safe/global; visitor sees global canonical only
+      const workOwnerDoc = parseDoc(await (await ownerEnv.app.request('/works/disco-elysium')).text());
       try {
-        expect(workPublicDoc.doc.querySelector('.emby-meta-ribbon')?.textContent).toContain('游戏');
-        expect(workPublicDoc.doc.querySelector('.emby-meta-ribbon')?.textContent).not.toContain('书籍');
-      } finally { await workPublicDoc.close(); }
-      const searchJson = (await (await ownerEnv.app.request('/works/search?format=json&q=%E6%9E%81%E4%B9%90')).json()) as {
+        expect(workOwnerDoc.doc.querySelector('h1')?.textContent).toContain(personalTitle);
+        expect(workOwnerDoc.doc.querySelector('.emby-meta-ribbon')?.textContent).toContain('书籍');
+        expect(workOwnerDoc.doc.querySelector('[data-work-cover] img')?.getAttribute('src')).toBe(unverifiedCover);
+        expect(workOwnerDoc.doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).not.toContain(personalTitle);
+        expect(workOwnerDoc.doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).not.toContain(unverifiedCover);
+      } finally { await workOwnerDoc.close(); }
+      const workVisitorDoc = parseDoc(await (await visitorEnv.app.request('/works/disco-elysium')).text());
+      try {
+        expect(workVisitorDoc.doc.querySelector('.emby-meta-ribbon')?.textContent).toContain('游戏');
+        expect(workVisitorDoc.doc.querySelector('.emby-meta-ribbon')?.textContent).not.toContain('书籍');
+      } finally { await workVisitorDoc.close(); }
+      const searchJson = (await (await visitorEnv.app.request('/works/search?format=json&q=%E6%9E%81%E4%B9%90')).json()) as {
         works: Array<{ id: string; title: string; category: string; coverUrl: string; isNsfw: boolean }>;
       };
       expect(searchJson.works.find(w => w.id === 'disco-elysium')).toMatchObject({ title: '极乐迪斯科', category: 'game', coverUrl: globalCover, isNsfw: false });

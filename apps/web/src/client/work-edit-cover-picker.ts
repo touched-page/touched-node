@@ -155,6 +155,7 @@ export function renderWorkEditCoverPickerScript(): string {
             name,
             adult,
             nsfw,
+            pending: row.getAttribute('data-source-pending') === 'true',
             badgeSvg: badgeSvg ? badgeSvg.cloneNode(true) : null,
           });
         });
@@ -162,7 +163,9 @@ export function renderWorkEditCoverPickerScript(): string {
         const allItems = Array.from(byUrl.values());
         const items = nsfwState.effectiveNsfw ? allItems : allItems.filter((item) => !item.nsfw);
         const existingPicker = field.querySelector('[data-work-cover-picker]');
-        if (items.length < 2) {
+        const defaultVal = sanitizeHttpsUrl(coverIn.getAttribute('data-default-value'));
+        const hasPendingAlt = items.length === 1 && items[0].pending && items[0].url !== defaultVal;
+        if (items.length < 2 && !hasPendingAlt) {
           if (existingPicker) existingPicker.remove();
           syncPreviewNsfwProtection(coverIn, nsfwState);
           return;
@@ -176,7 +179,6 @@ export function renderWorkEditCoverPickerScript(): string {
           existingPicker?.getAttribute('data-cover-picker-aria-tpl') ||
           section.getAttribute('data-cover-picker-aria-tpl') ||
           'Use {source} cover';
-        const defaultVal = sanitizeHttpsUrl(coverIn.getAttribute('data-default-value'));
         const activeUrl = (coverIn.value || '').trim() || defaultVal;
 
         let picker = existingPicker;

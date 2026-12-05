@@ -48,9 +48,10 @@ export function filterOwnerVisibleSourceRefs<T extends SourceRefLike>(
   ownerUserId?: string | null,
 ): T[] {
   if (!ownerUserId) return filterPublicSourceRefs(refs);
-  return refs.filter(
-    ref => isVerifiedSourceRef(ref) || !ref.createdByUserId || ref.createdByUserId === ownerUserId,
-  );
+  return refs.filter(ref => {
+    if (ref.isPendingConsensus) return ref.createdByUserId === ownerUserId;
+    return isVerifiedSourceRef(ref) || !ref.createdByUserId || ref.createdByUserId === ownerUserId;
+  });
 }
 
 export interface SourcePillItem extends SourceRefLike {
@@ -60,6 +61,7 @@ export interface SourcePillItem extends SourceRefLike {
   label?: string;
   extractedTitle?: string;
   extractedReleaseYear?: number;
+  isPendingConsensus?: boolean;
 }
 
 export interface SourceRefNamespaceGroup<T extends SourceRefLike = SourceRefLike> {
@@ -112,40 +114,50 @@ export function groupSourceRefsByNamespace<T extends SourceRefLike>(
 }
 
 export function renderSourcePillHtml(
-  sr: { namespace: string; externalId: string; canonicalUrl: string; label?: string },
+  sr: { namespace: string; externalId: string; canonicalUrl: string; label?: string; isPendingConsensus?: boolean },
   extraClass = '',
-  options: { resolvedName?: string } = {},
+  options: { resolvedName?: string; pendingBadgeLabel?: string } = {},
 ): string {
   const ns = (sr.namespace || '').toLowerCase();
   const resolved = resolveSourceBadge(sr);
   const name = options.resolvedName || resolved.displayName || sr.label || sr.namespace;
   const icon = renderSourceBadgeSvg(resolved.badge);
   const fullRef = `${sr.namespace}:${sr.externalId}`;
-  const tooltip = `${sr.label && sr.label !== sr.namespace ? sr.label : name} · ${sr.externalId}`;
-  return `<a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(ns)}" data-source-namespace="${escapeHtml(sr.namespace)}" data-source-verified="${resolved.verified ? 'true' : 'false'}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(fullRef)}</span></a>`;
+  const baseTooltip = `${sr.label && sr.label !== sr.namespace ? sr.label : name} · ${sr.externalId}`;
+  const pendingSuffix = sr.isPendingConsensus && options.pendingBadgeLabel ? ` (${options.pendingBadgeLabel})` : '';
+  const tooltip = `${baseTooltip}${pendingSuffix}`;
+  const pendingAttr = sr.isPendingConsensus ? ' data-source-pending="true"' : '';
+  return `<a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(ns)}" data-source-namespace="${escapeHtml(sr.namespace)}" data-source-verified="${resolved.verified ? 'true' : 'false'}"${pendingAttr} title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(fullRef)}</span></a>`;
 }
 
 export function renderGroupedSourcePillsHtml(
   refs: readonly SourcePillItem[],
   extraClass = '',
-  options: { resolvePlatformName?: (ns: string, rawUrl?: string) => string | undefined } = {},
+  options: { resolvePlatformName?: (ns: string, rawUrl?: string) => string | undefined; pendingBadgeLabel?: string } = {},
 ): string {
   return groupSourceRefsByNamespace(refs, options)
     .map(group => {
       if (group.items.length === 1) {
-        return renderSourcePillHtml(group.items[0], extraClass, { resolvedName: group.displayName });
+        return renderSourcePillHtml(group.items[0], extraClass, {
+          resolvedName: group.displayName,
+          pendingBadgeLabel: options.pendingBadgeLabel,
+        });
       }
       const icon = renderSourceBadgeSvg(group.badge);
-      const tooltip = `${group.displayName} (${group.items.length})`;
+      const allPending = group.items.every(sr => Boolean(sr.isPendingConsensus));
+      const baseTooltip = `${group.displayName} (${group.items.length})`;
+      const tooltip = allPending && options.pendingBadgeLabel ? `${baseTooltip} (${options.pendingBadgeLabel})` : baseTooltip;
       const popoverItems = group.items.map(sr => ({
         title: (sr.extractedTitle || '').trim() || sr.externalId,
         externalId: sr.externalId,
         ...(typeof sr.extractedReleaseYear === 'number' && sr.extractedReleaseYear > 0
           ? { year: sr.extractedReleaseYear }
           : {}),
+        ...(sr.isPendingConsensus ? { pending: true, ...(options.pendingBadgeLabel ? { pendingLabel: options.pendingBadgeLabel } : {}) } : {}),
         url: sr.canonicalUrl,
       }));
-      return `<button type="button" class="pn-source-pill pn-source-icon-only tp-source-group-trigger${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(group.namespace)}" data-source-namespace="${escapeHtml(group.namespace)}" data-source-verified="${group.verified ? 'true' : 'false'}" data-source-group-count="${group.items.length}" data-source-group-name="${escapeHtml(group.displayName)}" data-source-group-items="${escapeHtml(JSON.stringify(popoverItems))}" aria-haspopup="menu" aria-expanded="false" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(tooltip)}</span></button>`;
+      const pendingAttr = allPending ? ' data-source-pending="true"' : '';
+      return `<button type="button" class="pn-source-pill pn-source-icon-only tp-source-group-trigger${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(group.namespace)}" data-source-namespace="${escapeHtml(group.namespace)}" data-source-verified="${group.verified ? 'true' : 'false'}"${pendingAttr} data-source-group-count="${group.items.length}" data-source-group-name="${escapeHtml(group.displayName)}" data-source-group-items="${escapeHtml(JSON.stringify(popoverItems))}" aria-haspopup="menu" aria-expanded="false" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(tooltip)}</span></button>`;
     })
     .join('');
 }

@@ -205,20 +205,14 @@ export type LinkWorkSourceResult =
       canonicalKey: string;
       canonicalWorkSlug?: string;
       sourceRef?: DemoSourceRef;
+      pendingSourceRef?: DemoSourceRef;
       verified?: boolean;
       badge?: { label: string; bg: string; fg: string; icon?: string };
       mergedWorkId?: string;
       proposalId?: string;
       deduplicated?: boolean;
       proposal?: import('./work-merge.js').WorkPendingConsensusProposal;
-      consensus?: {
-        yesCount: number;
-        noCount: number;
-        total: number;
-        quorum?: number;
-        disputed?: boolean;
-        blockedDoNotMerge?: boolean;
-      };
+      consensus?: { yesCount: number; noCount: number; total: number; quorum?: number; disputed?: boolean; blockedDoNotMerge?: boolean };
       message: string;
     }
   | { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -298,6 +292,9 @@ export interface CatalogOverlayEntry {
   existingPublicId: string;
   inLibrary: boolean;
   isNsfw: boolean;
+  personalTitle?: string;
+  personalCoverUrl?: string;
+  pendingConsensus?: boolean;
 }
 
 export interface CreateWorkTopicEntryInput {

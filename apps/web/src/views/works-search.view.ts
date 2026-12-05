@@ -53,20 +53,23 @@ const EXTERNAL_ARROW_ICON_SVG =
   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 
 function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: boolean): string {
-  const displayTitle = localizedWorkTitle(work) || work.primaryTitle;
+  const displayTitle = work.personalTitle?.trim() || localizedWorkTitle(work) || work.primaryTitle;
   const cleanTitle = cleanWorkTitle(displayTitle);
   const workHref = `/works/${encodeURIComponent(work.id)}`;
   const nsfw = isWorkNsfw(work);
+  const coverNoProxy = Boolean(work.globalIsNsfw || nsfw);
   const categoryLabel = getCategoryBadgeLabel(work.category, work.subtype);
   const squareCls = work.category === 'audio' ? ' is-square-artwork' : '';
   const thumbHtml = renderWorkCoverBox({
     tag: 'a', href: workHref, blurredTag: 'div', wrapClass: `tp-ws-thumb-wrap${squareCls}`,
     coverUrl: work.coverUrl, fallbackTitle: cleanTitle, fallbackCategory: work.category,
-    alt: cleanTitle, className: 'tp-ws-thumb', loading: 'lazy', isNsfw: nsfw, compact: true, blurOnlyWithArtwork: true,
+    alt: cleanTitle, className: 'tp-ws-thumb', loading: 'lazy', isNsfw: nsfw, noProxy: coverNoProxy, compact: true, blurOnlyWithArtwork: true,
     attrs: `data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}"`,
   });
 
-  const publicSourceGroups = groupSourceRefsByNamespace(filterPublicSourceRefs(work.sourceRefs)).slice(0, 3);
+  const publicSourceGroups = groupSourceRefsByNamespace(
+    filterPublicSourceRefs(work.sourceRefs, { includePending: inLibrary }),
+  ).slice(0, 3);
   const badgesHtml = publicSourceGroups.length
     ? `<span class="tp-catalog-badge-strip" aria-hidden="true">${publicSourceGroups
         .map(g => renderSourceBadgeSvg(g.badge, { size: 18, className: 'tp-catalog-source-svg' }))

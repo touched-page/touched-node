@@ -229,11 +229,12 @@ export function renderWorkEditCoverPicker(options: RenderWorkEditCoverPickerOpti
     ...(ownerUserId !== undefined ? { ownerUserId } : {}),
     includeNsfwSources: effectiveNsfw,
   });
-  if (covers.length < 2) return '';
+  const cleanDefault = sanitizeSourceCoverUrl(options.defaultCoverUrl ?? work.coverUrl);
+  const hasPendingAlternate = covers.length === 1 && Boolean(covers[0].isPendingConsensus) && covers[0].coverUrl !== cleanDefault;
+  if (covers.length < 2 && !hasPendingAlternate) return '';
 
   const blurWhenNsfw = shouldBlurNsfwCover();
   const cleanCustom = sanitizeSourceCoverUrl(options.customCoverUrl);
-  const cleanDefault = sanitizeSourceCoverUrl(options.defaultCoverUrl ?? work.coverUrl);
   const activeCoverUrl = cleanCustom || cleanDefault;
   const pickerLabel = t('workEdit.sourceCoversLabel');
   const ariaTpl = t('workEdit.useSourceCoverAria', { source: '{source}' });

@@ -57,30 +57,37 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const pName = srcNames[ns] || sr.label || sr.namespace || '';
         const icon = typeof renderSourceBadgeSvgClient === 'function' ? renderSourceBadgeSvgClient(meta && meta.badge) : '';
         const isVerified = meta && typeof meta.verified === 'boolean' ? meta.verified : Boolean(srcNames[ns]);
+        const isPending = Boolean(sr.isPendingConsensus || (meta && meta.pending));
         const personalBadgeLabel = section.getAttribute('data-personal-link-badge') || 'Personal link';
         const personalBadgeHint = section.getAttribute('data-personal-link-hint') || '';
-        const personalBadgeHtml = isVerified
-          ? ''
-          : '<span class="pn-source-personal-badge" data-source-unverified="true" title="' + esc(personalBadgeHint) + '">' + esc(personalBadgeLabel) + '</span>';
+        const pendingBadgeLabel = section.getAttribute('data-pending-consensus-badge') || personalBadgeLabel;
+        const pendingBadgeHint = section.getAttribute('data-pending-consensus-hint') || '';
+        const statusBadgeHtml = isPending
+          ? '<span class="pn-source-personal-badge pn-source-pending-badge" data-source-pending-badge="true" title="' + esc(pendingBadgeHint) + '">' + esc(pendingBadgeLabel) + '</span>'
+          : isVerified
+            ? ''
+            : '<span class="pn-source-personal-badge" data-source-unverified="true" title="' + esc(personalBadgeHint) + '">' + esc(personalBadgeLabel) + '</span>';
         const fullRef = (sr.namespace || '') + ':' + (sr.externalId || '');
-        const tooltip = (sr.label || pName) + ' · ' + (sr.externalId || '');
+        const baseTooltip = (sr.label || pName) + ' · ' + (sr.externalId || '');
+        const tooltip = isPending ? (baseTooltip + ' (' + pendingBadgeLabel + ')') : baseTooltip;
         const href = safeHref(sr.canonicalUrl);
         const rawCover = String(sr.extractedCoverUrl || '').trim();
         const coverAttr = /^https:\\/\\//i.test(rawCover) ? ' data-source-cover-url="' + esc(rawCover) + '"' : '';
         const adultNs = adultSourceNs.has(ns);
         const sourceNsfw = adultNs || sr.isNsfw === true;
-        const canRefresh = isVerified && Boolean((section.getAttribute('data-catalog-edge-url') || '').trim()) && href !== '#';
-        const actionsHtml = canRefresh || canUnlink
-          ? '<div class="pn-source-row-actions">' + (canRefresh ? buildRefreshBtnHtml(section, sr.id, href) : '') + (canUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') + '</div>'
+        const rowCanUnlink = canUnlink && !isPending;
+        const canRefresh = isVerified && !isPending && Boolean((section.getAttribute('data-catalog-edge-url') || '').trim()) && href !== '#';
+        const actionsHtml = canRefresh || rowCanUnlink
+          ? '<div class="pn-source-row-actions">' + (canRefresh ? buildRefreshBtnHtml(section, sr.id, href) : '') + (rowCanUnlink ? buildUnlinkBtnHtml(section, sr.id) : '') + '</div>'
           : '';
         const titleAttr = sr.extractedTitle ? ' data-source-title="' + esc(sr.extractedTitle) + '"' : '';
         const yearAttr = Number(sr.extractedReleaseYear) > 0 ? ' data-source-year="' + esc(sr.extractedReleaseYear) + '"' : '';
-        const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
-        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
+        const pillHtml = '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only" data-source-ns="' + esc(ns) + '" data-source-namespace="' + esc(sr.namespace || '') + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '"' + (isPending ? ' data-source-pending="true"' : '') + ' title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + icon + '<span class="sr-only">' + esc(fullRef) + '</span></a>';
+        return '<div class="pn-edit-source-row" data-source-ref-id="' + esc(sr.id) + '" data-source-verified="' + (isVerified ? 'true' : 'false') + '" data-source-pending="' + (isPending ? 'true' : 'false') + '" data-source-ns="' + esc(ns) + '" data-source-ext-id="' + esc(sr.externalId || '') + '" data-source-url="' + esc(href) + '"' + titleAttr + yearAttr + ' data-source-name="' + esc(pName) + '" data-source-adult="' + (adultNs ? 'true' : 'false') + '" data-source-nsfw="' + (sourceNsfw ? 'true' : 'false') + '"' + coverAttr + '>' +
           '<div class="pn-edit-source-row-left">' +
             pillHtml +
             '<div class="pn-edit-source-meta">' +
-              '<strong class="pn-edit-source-name">' + esc(pName) + '</strong>' + personalBadgeHtml +
+              '<strong class="pn-edit-source-name">' + esc(pName) + '</strong>' + statusBadgeHtml +
               '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="tp-link-muted pn-source-id-link">' + esc(fullRef) + ' ' + extArrowIcon + '</a>' +
             '</div>' +
           '</div>' +
@@ -95,17 +102,19 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
         const countEl = section.querySelector('[data-sources-count]');
         if (countEl) countEl.textContent = String(rows.length);
 
-        const canUnlink = rows.length > 1;
+        const confirmedCount = rows.filter((r) => r.getAttribute('data-source-pending') !== 'true').length;
+        const canUnlink = confirmedCount > 1;
         rows.forEach((row) => {
+          const isPendingRow = row.getAttribute('data-source-pending') === 'true';
           const existingBtn = row.querySelector('[data-source-unlink-btn]');
-          if (canUnlink && !existingBtn) {
+          if (canUnlink && !isPendingRow && !existingBtn) {
             const refId = row.getAttribute('data-source-ref-id') || '';
             if (refId) {
               const wrap = row.querySelector('.pn-source-row-actions');
               if (wrap) wrap.insertAdjacentHTML('beforeend', buildUnlinkBtnHtml(section, refId));
               else row.insertAdjacentHTML('beforeend', '<div class="pn-source-row-actions">' + buildUnlinkBtnHtml(section, refId) + '</div>');
             }
-          } else if (!canUnlink && existingBtn) {
+          } else if ((!canUnlink || isPendingRow) && existingBtn) {
             const wrap = existingBtn.closest('.pn-source-row-actions');
             existingBtn.remove();
             if (wrap && wrap.children.length === 0) wrap.remove();
@@ -117,6 +126,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
           if (typeof window.__tpCloseSourceEditionsPopover === 'function') window.__tpCloseSourceEditionsPopover();
           const addBtn = sidebarWrap.querySelector('.pn-sidebar-source-add-btn');
           sidebarWrap.querySelectorAll('.pn-source-pill').forEach((pill) => pill.remove());
+          const pendingLbl = section.getAttribute('data-pending-consensus-badge') || '';
           const srcEntries = rows.map((row) => {
             const pill = row.querySelector('.pn-source-pill');
             const link = row.querySelector('.pn-source-id-link');
@@ -126,8 +136,9 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
             const name = row.getAttribute('data-source-name') || ns;
             const title = row.getAttribute('data-source-title') || '';
             const year = Number(row.getAttribute('data-source-year') || '0') || undefined;
+            const pending = row.getAttribute('data-source-pending') === 'true';
             const iconSvg = pill?.querySelector('svg');
-            return { ns, externalId: extId, label: ns + ':' + extId, url, name, title, year, verified: row.getAttribute('data-source-verified') !== 'false', iconHtml: iconSvg ? iconSvg.outerHTML : '' };
+            return { ns, externalId: extId, label: ns + ':' + extId, url, name, title, year, verified: row.getAttribute('data-source-verified') !== 'false', ...(pending ? { pending: true, pendingLabel: pendingLbl } : {}), iconHtml: iconSvg ? iconSvg.outerHTML : '' };
           });
           const groupedHtml = typeof renderGroupedSourcePillsClient === 'function' ? renderGroupedSourcePillsClient(srcEntries, '') : '';
           if (groupedHtml) {
@@ -200,14 +211,20 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
             }
           }
 
-          if (data.sourceRef && (data.status === 'linked' || data.status === 'merged')) {
+          const insertedRef = data.sourceRef && (data.status === 'linked' || data.status === 'merged')
+            ? data.sourceRef
+            : (data.status === 'proposed' && data.pendingSourceRef ? data.pendingSourceRef : null);
+          if (insertedRef) {
             const listEl = section.querySelector('[data-work-sources-list]');
             if (listEl) {
-              const exists = Array.from(listEl.querySelectorAll('[data-source-ref-id]')).some(
-                (el) => el.getAttribute('data-source-ref-id') === data.sourceRef.id,
+              const refNs = String(insertedRef.namespace || '').toLowerCase();
+              const refExt = String(insertedRef.externalId || '');
+              const exists = Array.from(listEl.querySelectorAll('[data-source-ref-id]')).some((el) =>
+                el.getAttribute('data-source-ref-id') === insertedRef.id ||
+                (refNs && refExt && el.getAttribute('data-source-ns') === refNs && el.getAttribute('data-source-ext-id') === refExt),
               );
               if (!exists) {
-                listEl.insertAdjacentHTML('beforeend', buildSourceRowHtml(section, data.sourceRef, true, { verified: data.verified, badge: data.badge }));
+                listEl.insertAdjacentHTML('beforeend', buildSourceRowHtml(section, insertedRef, true, { verified: data.verified, badge: data.badge, pending: Boolean(insertedRef.isPendingConsensus) }));
               }
             }
             syncSourcesUi(section);

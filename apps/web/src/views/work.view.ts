@@ -3,6 +3,15 @@ import { isQualifyingReviewState, type DemoArticle, type DemoFootprint, type Dem
 import type { CommunityWorkTag, ReviewerSocialContext } from '../data/repository.js';
 import { workImageUrl, cleanWorkTitle as cleanTitle, formatRatingCount, formatWorkTitleRef, t, getBaseRatingSemanticLabel, getRatingSemanticLabel, getCategoryBadgeLabel, getSystemList, localizedWorkTitle, resolveWorkOriginalSubtitle, localizedCreator, withDisplayContext } from '../i18n.js';
 import { isWorkNsfw, shouldBlurNsfwCover } from '../utils/nsfw.js';
+import {
+  resolvePersonalBackdropUrl,
+  resolvePersonalCategory,
+  resolvePersonalCreator,
+  resolvePersonalNsfw,
+  resolvePersonalReleaseYear,
+  resolvePersonalSubtype,
+  resolvePersonalTitle,
+} from '../utils/personal-overlay.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import { buildLoginHref, resolveLoginPath } from '../utils/auth-path.js';
 import { buildWorkOpenGraph } from '../utils/opengraph.js';
@@ -89,13 +98,44 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       : buildLoginHref(`/write?work=${encodeURIComponent(work.id)}`);
     const gridIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>';
     const listIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
+    const isCollectedByViewer = Boolean(viewerHandle && viewerWorkState && getSystemList(viewerWorkState) !== 'archive');
     const workFullTitle = localizedWorkTitle(work);
-    const workDisplayTitle = cleanTitle(workFullTitle);
+    const globalCleanTitle = cleanTitle(workFullTitle);
+    const workDisplayTitle = isCollectedByViewer
+      ? resolvePersonalTitle(viewerWorkState, globalCleanTitle)
+      : globalCleanTitle;
     const originalSubtitle = resolveWorkOriginalSubtitle(work, workDisplayTitle);
-    const workCreator = localizedCreator(work).trim();
-    const workNsfw = isWorkNsfw(work);
-    const workCover = resolveWorkCoverUrl({ coverUrl: work.coverUrl, fallbackTitle: workDisplayTitle, fallbackCategory: work.category, isNsfw: workNsfw });
-    const backdropSrc = work.backdropUrl || workCover.rawUrl;
+    const effectiveCategory = isCollectedByViewer ? resolvePersonalCategory(viewerWorkState, work) : work.category;
+    const effectiveSubtype = isCollectedByViewer ? resolvePersonalSubtype(viewerWorkState, work) : work.subtype;
+    const workCreator = (
+      isCollectedByViewer
+        ? (resolvePersonalCreator(viewerWorkState, work, localizedCreator(work)) || '')
+        : localizedCreator(work)
+    ).trim();
+    const effectiveReleaseYear = isCollectedByViewer
+      ? (resolvePersonalReleaseYear(viewerWorkState, work) ?? 0)
+      : (work.releaseYear || 0);
+    const globalWorkNsfw = isWorkNsfw(work);
+    const workNsfw = isCollectedByViewer
+      ? resolvePersonalNsfw({ state: viewerWorkState, work, isOwner: true })
+      : globalWorkNsfw;
+    const coverNoProxy = globalWorkNsfw || workNsfw;
+    const workCover = resolveWorkCoverUrl({
+      customCoverUrl: isCollectedByViewer ? viewerWorkState?.customCoverUrl : undefined,
+      coverUrl: work.coverUrl,
+      isOwner: isCollectedByViewer,
+      fallbackTitle: workDisplayTitle,
+      fallbackCategory: effectiveCategory,
+      isNsfw: workNsfw,
+      noProxy: coverNoProxy,
+    });
+    const backdropSrc = isCollectedByViewer
+      ? (resolvePersonalBackdropUrl({
+          customBackdropUrl: viewerWorkState?.customBackdropUrl,
+          globalBackdropUrl: work.backdropUrl,
+          isOwner: true,
+        }) || workCover.rawUrl)
+      : (work.backdropUrl || workCover.rawUrl);
     const ratedReviewScores = uniqueReviews
       .map(item => effectiveReviewTier(item))
       .filter((tier): tier is 1 | 2 | 3 | 4 | 5 => tier !== undefined);
@@ -128,15 +168,14 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
           ? 'tp-reviews-two'
           : 'np-masonry';
 
-    const workCategoryLabel = getCategoryBadgeLabel(work.category, work.subtype).trim();
+    const workCategoryLabel = getCategoryBadgeLabel(effectiveCategory, effectiveSubtype).trim();
     const heroMetaParts = [
       formatRatingCount(effectiveRatingCount),
       workCategoryLabel,
-      work.releaseYear && work.releaseYear > 0 ? String(work.releaseYear) : '',
+      effectiveReleaseYear > 0 ? String(effectiveReleaseYear) : '',
       workCreator,
       workNsfw && shouldBlurNsfwCover() ? 'NSFW' : '',
     ].filter(Boolean);
-    const isCollectedByViewer = Boolean(viewerHandle && viewerWorkState && getSystemList(viewerWorkState) !== 'archive');
     const editWorkHref = viewerHandle
       ? `/@${encodeURIComponent(viewerHandle)}/works/${encodeURIComponent(work.id)}/edit?from=work`
       : buildLoginHref(currentWorkHref);
@@ -149,10 +188,11 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
     const heroQuickEditIconHtml = viewerHandle && !isCollectedByViewer
       ? `<a href="${escapeHtml(editWorkHref)}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('recordThoughts'))}" aria-label="${escapeHtml(t('recordThoughts'))}">${editPenSvg}<span class="sr-only">${t('recordThoughts')}</span></a>`
       : '';
-    const ambientBgHtml = workNsfw
+    const ambientBgHtml = coverNoProxy
       ? `<div class="emby-ambient-bg is-nsfw-neutral" aria-hidden="true"></div>`
       : `<div class="emby-ambient-bg" style="background-image:url(${escapeHtml(JSON.stringify(workImageUrl(backdropSrc, false)))});" aria-hidden="true"></div>`;
-    const publicSourceRefs = filterPublicSourceRefs(work.sourceRefs);
+    const confirmedPublicSourceRefs = filterPublicSourceRefs(work.sourceRefs);
+    const visibleSourceRefs = filterPublicSourceRefs(work.sourceRefs, { includePending: isCollectedByViewer });
     const communityTags = (vm.communityTags ?? []).slice(0, 5);
     const communityTagsHtml =
       communityTags.length > 0
@@ -169,7 +209,7 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
       <section class="emby-ambient-shell" data-part-ref="Episode 11" data-discussion-policy="${t('discussionPolicy')}">
         ${ambientBgHtml}
         <div class="emby-hero-stage">
-          ${renderWorkCoverBox({ tag: 'div', wrapClass: 'emby-poster-frame', wrapAttrs: 'data-work-cover', src: workCover.src, alt: t('coverTitle', { title: escapeHtml(workFullTitle) }), rawAlt: true, isNsfw: workNsfw, lightbox: true })}
+          ${renderWorkCoverBox({ tag: 'div', wrapClass: 'emby-poster-frame', wrapAttrs: 'data-work-cover', src: workCover.src, alt: t('coverTitle', { title: escapeHtml(workDisplayTitle) }), rawAlt: true, isNsfw: workNsfw, noProxy: coverNoProxy, lightbox: true })}
           <div>
             <h1 class="serif-heading" style="font-size:2.35rem;color:var(--tp-ink);margin:0 0 ${originalSubtitle ? '0.24rem' : '0.65rem'};">
               ${escapeHtml(workDisplayTitle)}${workDisplayTitle !== workFullTitle ? `<span class="sr-only"> ${escapeHtml(workFullTitle)}</span>` : ''}
@@ -192,8 +232,8 @@ export function renderWorkPageHtml(vm: WorkPageViewModel): string {
               <span class="sr-only">${t('revisit')}${viewerWorkState?.reconsumeCount ? ` (${t('revisitCount', { count: viewerWorkState.reconsumeCount })})` : ''}</span>
               <div class="emby-action-icons">
                 ${heroQuickEditIconHtml}
-                ${renderGroupedSourcePillsHtml(publicSourceRefs, 'emby-pill-btn')}
-                <a href="/studio?workId=${encodeURIComponent(work.id)}${publicSourceRefs[0]?.canonicalUrl ? `&amp;url=${encodeURIComponent(publicSourceRefs[0].canonicalUrl)}` : ''}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('embed'))} · ${escapeHtml(t('embedHint'))}" aria-label="${escapeHtml(t('embed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="sr-only">${t('embed')}</span></a>
+                ${renderGroupedSourcePillsHtml(visibleSourceRefs, 'emby-pill-btn')}
+                <a href="/studio?workId=${encodeURIComponent(work.id)}${confirmedPublicSourceRefs[0]?.canonicalUrl ? `&amp;url=${encodeURIComponent(confirmedPublicSourceRefs[0].canonicalUrl)}` : ''}" class="emby-pill-btn tp-icon-btn" title="${escapeHtml(t('embed'))} · ${escapeHtml(t('embedHint'))}" aria-label="${escapeHtml(t('embed'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="sr-only">${t('embed')}</span></a>
                 ${viewerHandle ? `<button type="button" class="emby-pill-btn tp-icon-btn tp-work-mute-btn${vm.viewerMutedWorkId ? ' is-muted' : ''}" data-work-page-mute-btn data-work-id="${escapeHtml(work.id)}" data-work-title="${escapeHtml(workDisplayTitle)}" data-mute-id="${escapeHtml(vm.viewerMutedWorkId || '')}" aria-pressed="${vm.viewerMutedWorkId ? 'true' : 'false'}" title="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}" aria-label="${escapeHtml(vm.viewerMutedWorkId ? t('mute.unmuteThisWork') : t('mute.hideThisWork'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="sr-only">${escapeHtml(t('mute.hideThisWork'))}</span></button><button type="button" class="emby-pill-btn tp-icon-btn tp-work-report-btn" data-report-trigger data-report-target-type="work" data-report-target-id="${escapeHtml(work.id)}" data-report-work-id="${escapeHtml(work.id)}" data-report-label="${escapeHtml(formatWorkTitleRef(workDisplayTitle))}" title="${escapeHtml(t('guardrails.reportAction'))}" aria-label="${escapeHtml(t('guardrails.reportAction'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span class="sr-only">${escapeHtml(t('guardrails.reportAction'))}</span></button>` : ''}
               </div>
             </div>

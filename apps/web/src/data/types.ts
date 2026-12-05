@@ -157,6 +157,8 @@ export interface DemoSourceRef {
   isNsfw?: boolean;
   partContext?: string;
   relationType?: 'EQUIVALENT' | 'EDITION' | 'PART_OF';
+  isPendingConsensus?: boolean;
+  createdByUserId?: string | null;
 }
 
 export interface DemoFootprint {
@@ -274,6 +276,7 @@ export interface DemoUserState {
 export interface DemoWork {
   id: string;
   primaryTitle: string;
+  personalTitle?: string;
   titlesI18n: Record<string, string[]>;
   category: WorkCategory;
   subtype: string;
@@ -283,6 +286,7 @@ export interface DemoWork {
   coverUrl?: string;
   backdropUrl?: string;
   isNsfw?: boolean;
+  globalIsNsfw?: boolean;
   ratingAverage: string;
   ratingCount: number;
   sourceRefs: DemoSourceRef[];

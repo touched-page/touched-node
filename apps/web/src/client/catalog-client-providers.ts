@@ -429,6 +429,11 @@ ${renderCatalogMergeScript()}
           if (!hit) continue;
           c.existingWorkId = hit.existingWorkId; c.existingPublicId = hit.existingPublicId;
           c.inLibrary = Boolean(hit.inLibrary);
+          if (hit.personalTitle) c.title = hit.personalTitle;
+          if (hit.personalCoverUrl) {
+            c.coverUrl = hit.personalCoverUrl;
+            c.coverFallbackUrl = '';
+          }
           if (hit.isNsfw) markCatalogCandidateNsfw(c);
         }
       } catch (error) {

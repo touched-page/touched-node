@@ -16,6 +16,7 @@ export type SourceRefWithCover = DemoSourceRef & {
   extractedCoverUrl?: string | null;
   isNsfw?: boolean | null;
   createdByUserId?: string | null;
+  isPendingConsensus?: boolean;
 };
 
 export interface WorkSourceCoverOption {
@@ -27,6 +28,7 @@ export interface WorkSourceCoverOption {
   verified: boolean;
   isAdultSource: boolean;
   isNsfwSource: boolean;
+  isPendingConsensus?: boolean;
 }
 
 export function sanitizeSourceCoverUrl(raw?: string | null): string {
@@ -71,6 +73,7 @@ export function collectWorkSourceCovers(
       verified: resolved.verified,
       isAdultSource,
       isNsfwSource,
+      ...(sr.isPendingConsensus ? { isPendingConsensus: true } : {}),
     });
   }
 
@@ -126,30 +129,35 @@ function renderSourceRow(
   const ns = sr.namespace.toLowerCase();
   const pName = getSourcePlatformName(ns, sr.canonicalUrl) || sr.label || sr.namespace;
   const verified = isVerifiedSourceRef(sr);
+  const isPending = Boolean(sr.isPendingConsensus);
   const safeCover = sanitizeSourceCoverUrl(sr.extractedCoverUrl);
   const adultNs = isAdultNamespace(ns);
   const sourceNsfw = adultNs || sr.isNsfw === true;
   const unlinkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(workId)}/sources/${encodeURIComponent(sr.id)}/delete`;
   const unlinkLabel = t('sources.unlinkBtn');
   const unlinkBtnHtml = `<button type="submit" formaction="${escapeHtml(unlinkAction)}" formnovalidate class="pn-fp-action-btn is-danger pn-source-unlink-btn" data-source-unlink-btn="${escapeHtml(sr.id)}" title="${escapeHtml(unlinkLabel)}" aria-label="${escapeHtml(unlinkLabel)}">${UNLINK_ICON_SVG}<span class="sr-only">${escapeHtml(unlinkLabel)}</span></button>`;
-  const canRefresh = verified && hasEdgeUrl;
-  const personalBadgeHtml = verified
-    ? ''
-    : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
+  const rowCanUnlink = canUnlink && !isPending;
+  const rowCanSplit = canSplit && !isPending;
+  const canRefresh = verified && hasEdgeUrl && !isPending;
+  const statusBadgeHtml = isPending
+    ? `<span class="pn-source-personal-badge pn-source-pending-badge" data-source-pending-badge="true" title="${escapeHtml(t('sources.pendingConsensusHint'))}">${escapeHtml(t('sources.pendingConsensusBadge'))}</span>`
+    : verified
+      ? ''
+      : `<span class="pn-source-personal-badge" data-source-unverified="true" title="${escapeHtml(t('sources.personalLinkHint'))}">${escapeHtml(t('sources.personalLinkBadge'))}</span>`;
   const extractedTitle = (sr.extractedTitle || '').trim();
   const extractedYear = typeof sr.extractedReleaseYear === 'number' && sr.extractedReleaseYear > 0 ? String(sr.extractedReleaseYear) : '';
   return `
-    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
+    <div class="pn-edit-source-row" data-source-ref-id="${escapeHtml(sr.id)}" data-source-verified="${verified ? 'true' : 'false'}" data-source-pending="${isPending ? 'true' : 'false'}" data-source-ns="${escapeHtml(ns)}" data-source-ext-id="${escapeHtml(sr.externalId)}" data-source-url="${escapeHtml(sr.canonicalUrl)}"${extractedTitle ? ` data-source-title="${escapeHtml(extractedTitle)}"` : ''}${extractedYear ? ` data-source-year="${escapeHtml(extractedYear)}"` : ''} data-source-name="${escapeHtml(pName)}" data-source-adult="${adultNs ? 'true' : 'false'}" data-source-nsfw="${sourceNsfw ? 'true' : 'false'}"${safeCover ? ` data-source-cover-url="${escapeHtml(safeCover)}"` : ''}>
       <div class="pn-edit-source-row-left">
         ${renderSourcePillHtml(sr)}
         <div class="pn-edit-source-meta">
-          <strong class="pn-edit-source-name">${escapeHtml(pName)}</strong>${personalBadgeHtml}
+          <strong class="pn-edit-source-name">${escapeHtml(pName)}</strong>${statusBadgeHtml}
           <a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="tp-link-muted pn-source-id-link">${escapeHtml(sr.namespace)}:${escapeHtml(sr.externalId)} ${EXT_ARROW_SVG}</a>
         </div>
       </div>
       ${
-        canRefresh || canSplit || canUnlink
-          ? `<div class="pn-source-row-actions">${canSplit ? renderSplitButton(sr.id) : ''}${canRefresh ? renderRefreshButton(sr) : ''}${canUnlink ? unlinkBtnHtml : ''}</div>`
+        canRefresh || rowCanSplit || rowCanUnlink
+          ? `<div class="pn-source-row-actions">${rowCanSplit ? renderSplitButton(sr.id) : ''}${canRefresh ? renderRefreshButton(sr) : ''}${rowCanUnlink ? unlinkBtnHtml : ''}</div>`
           : ''
       }
     </div>`;
@@ -164,7 +172,8 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
   const linkAction = `/@${encodeURIComponent(handle)}/works/${encodeURIComponent(work.id)}/sources`;
   const edgeUrl = (catalogEdgeUrl || '').trim();
   const hasEdgeUrl = Boolean(edgeUrl);
-  const canUnlink = work.sourceRefs.length > 1;
+  const confirmedRefsCount = (work.sourceRefs as readonly SourceRefWithCover[]).filter((sr) => !sr.isPendingConsensus).length;
+  const canUnlink = confirmedRefsCount > 1;
   const canSplit = canUnlink && Boolean(canMerge);
   const hasFeedback = Boolean(feedback && feedback.message.trim());
   const tone = feedback ? resolveFeedbackTone(feedback.status) : '';
@@ -209,6 +218,8 @@ export function renderWorkEditSourcesSection(options: RenderWorkEditSourcesOptio
       data-error-msg="${escapeHtml(t('sources.requestFailed'))}"
       data-personal-link-badge="${escapeHtml(t('sources.personalLinkBadge'))}"
       data-personal-link-hint="${escapeHtml(t('sources.personalLinkHint'))}"
+      data-pending-consensus-badge="${escapeHtml(t('sources.pendingConsensusBadge'))}"
+      data-pending-consensus-hint="${escapeHtml(t('sources.pendingConsensusHint'))}"
       data-cover-picker-label="${escapeHtml(t('workEdit.sourceCoversLabel'))}"
       data-cover-picker-aria-tpl="${escapeHtml(t('workEdit.useSourceCoverAria', { source: '{source}' }))}"${edgeRefreshAttrs}>
       <div class="pn-edit-sec-head pn-edit-sources-head">

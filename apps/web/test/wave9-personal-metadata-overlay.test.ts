@@ -294,12 +294,17 @@ describe('Wave 9 Items 3 & 4 — Personal Metadata Overlay, Live Preview, Person
       });
       expect(topicEditHtml).toContain('书籍 · 散文');
 
-      // Public /works/:id & /works/search remain strictly canonical
-      const workMain = await (await app.request('/works/disco-elysium')).text();
-      expect(workMain).toContain('游戏 · 角色扮演');
-      expect(workMain).toContain('ZA/UM');
-      expect(workMain).not.toContain('林深自注作者');
-      expect(workMain).not.toContain('散文');
+      // Wave 32: Owner sees personal overlay on /works/:id while guest/visitor sees strictly canonical global metadata
+      const ownerWorkHtml = await (await app.request('/works/disco-elysium')).text();
+      expect(ownerWorkHtml).toContain('书籍 · 散文');
+      expect(ownerWorkHtml).toContain('林深自注作者');
+      const guestWorkHtml = await (await app.request('/works/disco-elysium', {
+        headers: { cookie: 'tp_session_user=guest' },
+      })).text();
+      expect(guestWorkHtml).toContain('游戏 · 角色扮演');
+      expect(guestWorkHtml).toContain('ZA/UM');
+      expect(guestWorkHtml).not.toContain('林深自注作者');
+      expect(guestWorkHtml).not.toContain('散文');
 
       // Also verify direct renderTopicPage & renderStudyPage recentReviews rating guard (only 1..5 rated reviews)
       const study = structuredClone(app.store.studyFor('lin'));

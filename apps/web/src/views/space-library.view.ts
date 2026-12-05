@@ -49,12 +49,15 @@ export function getSourcePlatformName(ns: string, rawUrl?: string): string | und
 }
 
 export function renderSourcePillHtml(
-  sr: { namespace: string; externalId: string; canonicalUrl: string; label?: string },
+  sr: { namespace: string; externalId: string; canonicalUrl: string; label?: string; isPendingConsensus?: boolean },
   extraClass = '',
 ) {
   const ns = (sr.namespace || '').toLowerCase();
   const resolvedName = getSourcePlatformName(ns, sr.canonicalUrl);
-  return renderVerifiedSourcePillHtml(sr, extraClass, { resolvedName });
+  return renderVerifiedSourcePillHtml(sr, extraClass, {
+    resolvedName,
+    pendingBadgeLabel: t('sources.pendingConsensusBadge'),
+  });
 }
 
 export function renderGroupedSourcePillsHtml(
@@ -63,6 +66,7 @@ export function renderGroupedSourcePillsHtml(
 ) {
   return renderVerifiedGroupedSourcePillsHtml(refs, extraClass, {
     resolvePlatformName: getSourcePlatformName,
+    pendingBadgeLabel: t('sources.pendingConsensusBadge'),
   });
 }
 
@@ -180,7 +184,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
     const n = Array.from(s).length;
     return n <= 1 ? '1' : n === 2 ? '2' : n <= 3 ? '3' : 'long';
   };
-  const stageSourceRefs = filterPublicSourceRefs(stageWork.sourceRefs, { includeUnverified: isOwner });
+  const stageSourceRefs = filterPublicSourceRefs(stageWork.sourceRefs, { includeUnverified: isOwner, includePending: isOwner });
   const stageCatText = getCategoryBadgeLabel(stageCat, stageSubtype).trim();
   const stageCreatorText = (resolvePersonalCreator(stageState, stageWork, localizedCreator(stageWork)) || '').trim();
   const stageUpdatedText = formatEditorialDate(stageState.updatedAt).trim();

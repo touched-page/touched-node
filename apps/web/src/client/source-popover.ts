@@ -35,7 +35,7 @@ export function renderSourcePopoverScript(): ClientScriptParts {
         const title = String(raw.title || raw.extractedTitle || '').trim() || extId || name;
         const yearNum = Number(raw.year ?? raw.extractedReleaseYear ?? 0);
         const year = Number.isInteger(yearNum) && yearNum >= 1800 && yearNum <= 2200 ? yearNum : undefined;
-        const entry = { ns, externalId: extId, label: raw.label || (ns + ':' + extId), url: href, name, badge: raw.badge, iconHtml: raw.iconHtml, verified: raw.verified, title, ...(year ? { year } : {}) };
+        const entry = { ns, externalId: extId, label: raw.label || (ns + ':' + extId), url: href, name, badge: raw.badge, iconHtml: raw.iconHtml, verified: raw.verified, pending: Boolean(raw.pending || raw.isPendingConsensus), pendingLabel: String(raw.pendingLabel || ''), title, ...(year ? { year } : {}) };
         const dedupKey = extId + '::' + href;
         const existing = groups.get(ns);
         if (existing) {
@@ -54,21 +54,28 @@ export function renderSourcePopoverScript(): ClientScriptParts {
         const verAttr = group.verified === false ? 'false' : 'true';
         if (group.items.length === 1) {
           const item = group.items[0];
-          const tooltip = item.externalId ? (group.name + ' · ' + item.externalId) : group.name;
+          const baseTooltip = item.externalId ? (group.name + ' · ' + item.externalId) : group.name;
+          const tooltip = item.pending && item.pendingLabel ? (baseTooltip + ' (' + item.pendingLabel + ')') : baseTooltip;
+          const pendAttr = item.pending ? ' data-source-pending="true"' : '';
           out.push(
-            '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only' + clsSuffix + '" data-source-ns="' + esc(group.ns) + '" data-source-namespace="' + esc(group.ns) + '" data-source-verified="' + verAttr + '" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + iconHtml + '<span class="sr-only">' + esc(item.label) + '</span></a>',
+            '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only' + clsSuffix + '" data-source-ns="' + esc(group.ns) + '" data-source-namespace="' + esc(group.ns) + '" data-source-verified="' + verAttr + '"' + pendAttr + ' title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + iconHtml + '<span class="sr-only">' + esc(item.label) + '</span></a>',
           );
           return;
         }
-        const tooltip = group.name + ' (' + group.items.length + ')';
+        const allPending = group.items.every((item) => item.pending);
+        const firstPendingLabel = group.items.find((item) => item.pendingLabel)?.pendingLabel || '';
+        const baseTooltip = group.name + ' (' + group.items.length + ')';
+        const tooltip = allPending && firstPendingLabel ? (baseTooltip + ' (' + firstPendingLabel + ')') : baseTooltip;
         const popItems = group.items.map((item) => ({
           title: item.title || item.externalId,
           externalId: item.externalId,
           ...(item.year ? { year: item.year } : {}),
+          ...(item.pending ? { pending: true, ...(item.pendingLabel ? { pendingLabel: item.pendingLabel } : {}) } : {}),
           url: item.url,
         }));
+        const pendAttr = allPending ? ' data-source-pending="true"' : '';
         out.push(
-          '<button type="button" class="pn-source-pill pn-source-icon-only tp-source-group-trigger' + clsSuffix + '" data-source-ns="' + esc(group.ns) + '" data-source-namespace="' + esc(group.ns) + '" data-source-verified="' + verAttr + '" data-source-group-count="' + group.items.length + '" data-source-group-name="' + esc(group.name) + '" data-source-group-items="' + esc(JSON.stringify(popItems)) + '" aria-haspopup="menu" aria-expanded="false" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + iconHtml + '<span class="sr-only">' + esc(tooltip) + '</span></button>',
+          '<button type="button" class="pn-source-pill pn-source-icon-only tp-source-group-trigger' + clsSuffix + '" data-source-ns="' + esc(group.ns) + '" data-source-namespace="' + esc(group.ns) + '" data-source-verified="' + verAttr + '"' + pendAttr + ' data-source-group-count="' + group.items.length + '" data-source-group-name="' + esc(group.name) + '" data-source-group-items="' + esc(JSON.stringify(popItems)) + '" aria-haspopup="menu" aria-expanded="false" title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + iconHtml + '<span class="sr-only">' + esc(tooltip) + '</span></button>',
         );
       });
       return out.join('');
@@ -176,7 +183,8 @@ export function renderSourcePopoverScript(): ClientScriptParts {
         copy.appendChild(titleEl);
         const extId = String(item.externalId || '').trim();
         const yearStr = Number(item.year) > 0 ? String(item.year) : '';
-        const metaParts = [yearStr, extId && extId !== mainText ? extId : ''].filter(Boolean);
+        const pendingStr = item.pending && item.pendingLabel ? String(item.pendingLabel) : '';
+        const metaParts = [yearStr, extId && extId !== mainText ? extId : '', pendingStr].filter(Boolean);
         if (metaParts.length) {
           const metaEl = document.createElement('span');
           metaEl.className = 'tp-source-edition-meta';
