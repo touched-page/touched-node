@@ -8,6 +8,7 @@ import { renderPageLayout, type CustomSpaceTabItem, type RenderDisplayContext } 
 import { currentPersonalNodeState } from '../utils/auth-path.js';
 import { resolveSettingsReturnContext } from '../utils/return-context.js';
 import { renderSettingsSessionSection } from './settings-session.js';
+import { renderSettingsAppSection } from './settings-app.js';
 import { renderSettingsFeedbackSection } from './settings-feedback.js';
 import { renderSettingsDeleteAccountDialog, renderSettingsDeleteAccountSection } from './settings-delete-account.js';
 export { demoEnabled, renderLogin, type LoginViewModel } from './login.view.js';
@@ -334,37 +335,7 @@ export function renderSettings(vm: SettingsViewModel): string {
           <div id="settings-account" class="tp-settings-anchor" data-settings-section="settings-account">
       ${!isPersonalNode && !eligible ? renderSettingsInviteRedeemSection(vm.inviteCode || '') : ''}
       ${renderSettingsFeedPrefsSection({ nsfwOnly: isPersonalNode, personalizationEnabled: vm.personalizationEnabled !== false, nsfwMode: vm.nsfwMode ?? vm.display.viewer?.nsfwMode ?? 'blur', defaultWorkVisibility: vm.defaultWorkVisibility ?? vm.display.viewer?.defaultWorkVisibility ?? 'public', mutes: vm.mutes ?? { mutedWorks: [], mutedUsers: [] } })}
-      ${isPersonalNode ? '' : `<section class="tp-settings-group" id="app-notifications" data-settings-app-notif-section hidden>
-        <div class="tp-sec-bar">
-          <h2 class="tp-sec-title">${escapeHtml(t('pwa.installSectionTitle'))}</h2>
-        </div>
-        <div class="tp-setting-row tp-setting-row-last" data-settings-app-notif-row>
-          <div class="tp-setting-label">${escapeHtml(t('notif.appNativeLabel'))}</div>
-          <div class="tp-setting-control">
-            <div class="tp-oauth-consent-bar">
-              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="false" data-settings-app-notif-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
-                <span class="tp-consent-switch" aria-hidden="true"></span>
-                <span>${escapeHtml(t('notif.appNativeLabel'))}</span>
-              </button>
-              <span class="tp-meta-status" data-settings-app-notif-status>${escapeHtml(t('notif.appNativeOff'))}</span>
-            </div>
-            <p class="tp-oauth-privacy-footnote">${escapeHtml(t('notif.appNativeDesc'))}</p>
-          </div>
-        </div>
-        <div class="tp-setting-row tp-setting-row-last" data-settings-app-tray-row hidden>
-          <div class="tp-setting-label">${escapeHtml(t('notif.appTrayLabel'))}</div>
-          <div class="tp-setting-control">
-            <div class="tp-oauth-consent-bar">
-              <button type="button" class="tp-consent-toggle-btn" role="switch" aria-checked="true" data-settings-app-tray-toggle data-label-on="${escapeHtml(t('notif.appNativeOn'))}" data-label-off="${escapeHtml(t('notif.appNativeOff'))}">
-                <span class="tp-consent-switch" aria-hidden="true"></span>
-                <span>${escapeHtml(t('notif.appTrayLabel'))}</span>
-              </button>
-              <span class="tp-meta-status is-ok" data-settings-app-tray-status>${escapeHtml(t('notif.appNativeOn'))}</span>
-            </div>
-            <p class="tp-oauth-privacy-footnote">${escapeHtml(t('notif.appTrayDesc'))}</p>
-          </div>
-        </div>
-      </section>`}
+      ${isPersonalNode ? '' : renderSettingsAppSection()}
       <section class="tp-settings-group" id="local-fetch-bridge" data-settings-local-fetch-section hidden>
         <div class="tp-sec-bar">
           <h2 class="tp-sec-title">${escapeHtml(t('catalog.localFetchSectionTitle'))}</h2>

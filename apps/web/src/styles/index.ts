@@ -18,6 +18,7 @@ import { GUARDRAILS_CSS } from './guardrails.js';
 import { TOPIC_PAGE_CSS } from './topic-page.js';
 import { SETTINGS_MOBILE_CSS } from './settings-mobile.js';
 import { SETTINGS_ACCOUNT_CONTROLS_CSS } from './settings-account-controls.js';
+import { SETTINGS_APP_CSS } from './settings-app.js';
 import { SETTINGS_AVATAR_PICKER_CSS } from './settings-avatar-picker.js';
 import { SOFT_NAV_CSS } from './soft-nav.js';
 import { WORKS_SEARCH_CSS } from './works-search.js';
@@ -52,6 +53,7 @@ export const GLOBAL_STUDY_CSS = [
   TOPIC_PAGE_CSS,
   SETTINGS_MOBILE_CSS,
   SETTINGS_ACCOUNT_CONTROLS_CSS,
+  SETTINGS_APP_CSS,
   SETTINGS_AVATAR_PICKER_CSS,
   SOFT_NAV_CSS,
   WORKS_SEARCH_CSS,

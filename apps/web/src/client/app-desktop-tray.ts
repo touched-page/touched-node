@@ -40,14 +40,16 @@ export function renderAppDesktopTrayScript(config: ClientScriptConfig): string {
         const notifRows = document.querySelectorAll('[data-settings-app-notif-row]');
         if (!bridge) {
           rows.forEach((row) => { row.hidden = true; });
-          notifRows.forEach((row) => { row.classList.add('tp-setting-row-last'); });
+          if (typeof window.__tpSyncAppSectionDividers === 'function') window.__tpSyncAppSectionDividers();
+          else notifRows.forEach((row) => { row.classList.add('tp-setting-row-last'); });
           return;
         }
         document.querySelectorAll('[data-settings-app-notif-section]').forEach((sec) => {
           sec.hidden = false;
         });
         rows.forEach((row) => { row.hidden = false; });
-        notifRows.forEach((row) => { row.classList.remove('tp-setting-row-last'); });
+        if (typeof window.__tpSyncAppSectionDividers === 'function') window.__tpSyncAppSectionDividers();
+        else notifRows.forEach((row) => { row.classList.remove('tp-setting-row-last'); });
         const mySeq = ++syncSeq;
         Promise.resolve(bridge.getMinimizeToTray())
           .then((enabled) => {

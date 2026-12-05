@@ -284,12 +284,17 @@ export function renderAppNotificationsScript(config: ClientScriptConfig): string
       const syncUi = () => {
         const bridge = getBridge();
         const sections = document.querySelectorAll('[data-settings-app-notif-section]');
+        const notifRows = document.querySelectorAll('[data-settings-app-notif-row]');
         if (!bridge) {
+          notifRows.forEach((row) => { row.hidden = true; });
           sections.forEach((sec) => { sec.hidden = true; });
+          if (typeof window.__tpSyncAppSectionDividers === 'function') window.__tpSyncAppSectionDividers();
           stopPoller();
           return;
         }
         sections.forEach((sec) => { sec.hidden = false; });
+        notifRows.forEach((row) => { row.hidden = false; });
+        if (typeof window.__tpSyncAppSectionDividers === 'function') window.__tpSyncAppSectionDividers();
         const enabled = isPrefEnabled();
         applyToggleUi(enabled);
         const handle = getCurrentHandle();

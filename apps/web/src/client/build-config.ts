@@ -246,6 +246,18 @@ export function buildClientScriptConfig(input: BuildClientScriptConfigInput): Cl
         appTrayDisabledToast: t('notif.appTrayDisabledToast'),
         appTrayFailedToast: t('notif.appTrayFailedToast'),
       },
+      appClient: {
+        nodeInvalidToast: t('appClient.nodeInvalidToast'),
+        nodeHealthFailedToast: t('appClient.nodeHealthFailedToast'),
+        nodeSwitchedToast: t('appClient.nodeSwitchedToast'),
+        nodeRestoredToast: t('appClient.nodeRestoredToast'),
+        nodeSwitchFailedToast: t('appClient.nodeSwitchFailedToast'),
+        offlineNotSynced: t('appClient.offlineNotSynced'),
+        offlineMetaTpl: t('appClient.offlineMetaTpl'),
+        offlineSyncedToast: t('appClient.offlineSyncedToast'),
+        offlineSyncFailedToast: t('appClient.offlineSyncFailedToast'),
+        offlineOpenFailedToast: t('appClient.offlineOpenFailedToast'),
+      },
       catalog: {
         mediaAll: t('catalog.mediaAll'), mediaGame: t('catalog.mediaGame'), mediaFilm: t('catalog.mediaFilm'), mediaBook: t('catalog.mediaBook'), mediaAudio: t('catalog.mediaAudio'),
         searchExternalBtn: t('catalog.searchExternalBtn'), searchingExternal: t('catalog.searchingExternal'), externalSectionTitle: t('catalog.externalSectionTitle'), localSectionTitle: t('catalog.localSectionTitle'),
