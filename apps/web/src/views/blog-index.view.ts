@@ -437,7 +437,7 @@ export function renderArticleBodyWithToc(
   return { html: annotatedHtml, tocItems };
 }
 
-export function renderArticleTocSidebar(tocItems: ArticleTocItem[], articleId: string, commentCount: number, allowComments = true): string {
+export function renderArticleTocSidebar(tocItems: ArticleTocItem[], _articleId: string, commentCount: number, allowComments = true): string {
   if (tocItems.length === 0) return '';
   const listHtml = tocItems.map((item, idx) => `<li class="essay-toc-item is-level-${item.level}"><a href="#${escapeHtml(item.id)}" class="essay-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-link="${escapeHtml(item.id)}">${escapeHtml(item.text)}</a></li>`).join('');
   return `
@@ -449,7 +449,7 @@ export function renderArticleTocSidebar(tocItems: ArticleTocItem[], articleId: s
       <nav class="essay-toc-nav" aria-label="${escapeHtml(t('blog.tocTitle'))}"><ol class="essay-toc-list">${listHtml}</ol></nav>
       <div class="essay-toc-foot">
         <button type="button" class="essay-toc-top-btn" data-toc-scroll-top>↑ ${t('blog.backToTop')}</button>
-        ${allowComments ? `<a href="/articles/${encodeURIComponent(articleId)}?tab=comments" class="essay-toc-comments-link" data-np-tab-btn="comments">${t('reader.pillReplies')}${commentCount > 0 ? ` (${commentCount})` : ''}</a>` : ''}
+        ${allowComments ? `<a href="#comments" class="essay-toc-comments-link" data-article-section-link="comments">${t('reader.pillReplies')}${commentCount > 0 ? ` (${commentCount})` : ''}</a>` : ''}
       </div>
     </aside>`;
 }

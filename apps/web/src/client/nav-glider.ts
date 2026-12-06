@@ -366,7 +366,7 @@ ${NAV_SCROLLBAR_SCRIPT}
         targetBtn.click();
         return true;
       }
-      if (targetBtn.hasAttribute('data-discover-tab-switch') || targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-ws-studio-tab')) {
+      if (targetBtn.hasAttribute('data-discover-tab-switch') || targetBtn.hasAttribute('data-work-edit-tab') || targetBtn.hasAttribute('data-ws-studio-tab') || targetBtn.hasAttribute('data-article-section-link')) {
         targetBtn.click();
         return true;
       }
@@ -406,9 +406,6 @@ ${NAV_SCROLLBAR_SCRIPT}
           gliderMo.observe(observedGliderNav, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
         }
 ${NAV_PILL_SCRUB_SCRIPT}      }
-      if (typeof location !== 'undefined' && location.hash === '#comments' && document.querySelector('.header-space-tabs [data-np-tab-btn="comments"]')) {
-        switchSpaceTab('comments');
-      }
     };
     if (typeof tpDeferInitToMount === 'undefined') initNavGliderMount();
 

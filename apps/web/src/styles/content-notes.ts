@@ -152,8 +152,7 @@ export const CONTENT_NOTES_CSS = `
   .pn-stage-note-link:hover { color: var(--tp-accent); }
 
   /* Single-Column Titleless Note Reader */
-  .essay-reader-shell.is-note-reader-shell,
-  .essay-reader-shell.is-note-reader-shell:has([data-np-tab-panel="article"]:not([style*="display:none"])) {
+  .essay-reader-shell.is-note-reader-shell {
     max-width: 760px;
   }
   .essay-reader-grid.is-note-reader { display: block; max-width: 720px; margin: 0 auto; }

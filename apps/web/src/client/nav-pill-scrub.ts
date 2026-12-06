@@ -102,7 +102,8 @@ export const NAV_PILL_SCRUB_SCRIPT = `        const evOpt = signal ? { signal } 
 
           const isDedicatedTab = targetBtn.hasAttribute('data-discover-tab-switch')
             || targetBtn.hasAttribute('data-work-edit-tab')
-            || targetBtn.hasAttribute('data-ws-studio-tab');
+            || targetBtn.hasAttribute('data-ws-studio-tab')
+            || targetBtn.hasAttribute('data-article-section-link');
           if (isDedicatedTab) {
             pendingScrubFromX = reduced ? null : lastX;
             try { targetBtn.click(); } finally { pendingScrubFromX = null; }

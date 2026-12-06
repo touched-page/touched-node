@@ -154,21 +154,21 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
     }
   });
 
-  it('P1 #4: renders scannable context card at top of /articles/:id?tab=comments for both essays and titleless notes', async () => {
+  it('P1 #4: renders continuous reading flow on /articles/:id?tab=comments (body + author card + #comments visible simultaneously) for both essays and titleless notes', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const essayHtml = await (await app.request('/articles/art-disco-1?tab=comments')).text();
       const { doc, close } = parseDoc(essayHtml, 'http://localhost/articles/art-disco-1?tab=comments');
       try {
-        const panel = doc.querySelector('[data-np-tab-panel="comments"]');
-        const ctxCard = panel?.querySelector('[data-comments-context-card]');
-        expect(ctxCard).not.toBeNull();
-        expect(ctxCard?.querySelector('.tp-comments-ctx-name')?.getAttribute('href')).toBe('/@lin');
-        expect(ctxCard?.querySelector('.tp-comments-ctx-name')?.textContent?.trim()).toBe('林深');
-        expect(ctxCard?.textContent).not.toContain('@lin');
-        expect(ctxCard?.querySelector('.tp-comments-ctx-title')?.textContent?.trim().length).toBeGreaterThan(0);
-        expect(ctxCard?.querySelector('.tp-comments-ctx-back')?.getAttribute('href')).toBe('/articles/art-disco-1?tab=article');
-        expect(ctxCard?.querySelector('.tp-note-work-pill')).not.toBeNull();
+        expect(doc.querySelector('[data-np-tab-panel="comments"]')).toBeNull();
+        expect(doc.querySelector('[data-comments-context-card]')).toBeNull();
+        expect(doc.querySelector('[data-article-reader-flow="with-comments"]')).not.toBeNull();
+        expect(doc.querySelector('[data-essay-body]')).not.toBeNull();
+        expect(doc.querySelector('.essay-author-card')).not.toBeNull();
+        expect(doc.querySelector('#comments.tp-article-comments-section')).not.toBeNull();
+        expect(doc.querySelector('.essay-byline strong a')?.getAttribute('href')).toBe('/@lin');
+        expect(doc.querySelector('.essay-byline strong a')?.textContent?.trim()).toBe('林深');
+        expect(doc.querySelector('.header-space-tabs [data-article-section-link="comments"]')?.classList.contains('is-active')).toBe(true);
       } finally {
         close();
       }
@@ -194,10 +194,10 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
       const noteCommentsHtml = await (await app.request(`/articles/${legacyNoteId}?tab=comments`)).text();
       const { doc: ndoc, close: nclose } = parseDoc(noteCommentsHtml);
       try {
-        const ctxCard = ndoc.querySelector('[data-np-tab-panel="comments"] [data-comments-context-card]');
-        expect(ctxCard).not.toBeNull();
-        expect(ctxCard?.querySelector('.tp-comments-ctx-excerpt')?.textContent).toContain('深夜重听原声带');
-        expect(ctxCard?.querySelector('.tp-comments-ctx-back')?.textContent).toContain('查看正文');
+        expect(ndoc.querySelector('[data-np-tab-panel="comments"]')).toBeNull();
+        expect(ndoc.querySelector('[data-comments-context-card]')).toBeNull();
+        expect(ndoc.querySelector('.tp-note-reader-body')?.textContent).toContain('深夜重听原声带');
+        expect(ndoc.querySelector('.tp-note-reader-comments #comments.tp-article-comments-section')).not.toBeNull();
       } finally {
         nclose();
       }

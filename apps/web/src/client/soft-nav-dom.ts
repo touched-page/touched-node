@@ -142,6 +142,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (document.documentElement) document.documentElement.classList.remove('tp-poster-screenshot-active');
         if (typeof cancelActivePillMorph === 'function') cancelActivePillMorph();
         if (typeof teardownNavGliderObservers === 'function') teardownNavGliderObservers();
+        if (typeof teardownArticleScrollSpy === 'function') teardownArticleScrollSpy();
         if (typeof teardownDiscoverInfiniteObserver === 'function') teardownDiscoverInfiniteObserver();
         if (typeof window.__tpStopAudioPreview === 'function') window.__tpStopAudioPreview();
         if (typeof window.__tpTeardownCommentComposers === 'function') window.__tpTeardownCommentComposers();
@@ -160,6 +161,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof syncThemeUi === 'function') syncThemeUi();
         if (typeof initCustomSelects === 'function') initCustomSelects();
         if (typeof initNavGliderMount === 'function') initNavGliderMount(signal);
+        if (typeof initArticleScrollSpyMount === 'function') initArticleScrollSpyMount(signal);
         if (typeof initNotificationsMount === 'function') initNotificationsMount();
         if (pendingPillMorphSnapshot !== undefined) {
           const morphSnap = pendingPillMorphSnapshot;

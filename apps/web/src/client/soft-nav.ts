@@ -232,9 +232,13 @@ ${renderSoftNavDomHelpersScript()}
           const restoreY = Math.max(0, Number(o.restoreScrollY || 0) || 0);
           if (typeof window.scrollTo === 'function') {
             window.scrollTo(0, restoreY);
+            if (typeof window.__tpSyncArticleScrollSpy === 'function') window.__tpSyncArticleScrollSpy();
             if (typeof requestAnimationFrame === 'function') {
               requestAnimationFrame(() => {
-                if (navSeq === mySeq) window.scrollTo(0, restoreY);
+                if (navSeq === mySeq) {
+                  window.scrollTo(0, restoreY);
+                  if (typeof window.__tpSyncArticleScrollSpy === 'function') window.__tpSyncArticleScrollSpy();
+                }
               });
             }
           }
@@ -249,6 +253,12 @@ ${renderSoftNavDomHelpersScript()}
           );
           if (hashId.startsWith('comment-') && typeof window.__tpFocusCommentHash === 'function') {
             window.__tpFocusCommentHash(finalUrl.hash);
+          } else if (
+            (hashId === 'comments' || finalUrl.searchParams.get('tab') === 'comments') &&
+            typeof window.__tpScrollToArticleSection === 'function' &&
+            document.querySelector('[data-article-reader-flow="with-comments"]')
+          ) {
+            window.__tpScrollToArticleSection('comments', { behavior: 'auto', animate: false, syncUrl: false });
           } else {
             const hashEl = hashId && !isMobSettingsTopSection ? document.getElementById(hashId) : null;
             if (hashEl && typeof hashEl.scrollIntoView === 'function') {

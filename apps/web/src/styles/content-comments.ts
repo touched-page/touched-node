@@ -50,8 +50,9 @@ export const CONTENT_COMMENTS_CSS = `
   .comment-reply-form { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.35rem; }
   .comment-reply-input { flex: 1; height: 34px; padding: 0 0.78rem; font-size: 0.8rem; line-height: 1; box-sizing: border-box; border: 1px solid var(--tp-border-strong); border-radius: 999px; background: var(--tp-bg-inset); color: var(--tp-ink); }
   .comment-reply-btn { height: 34px; padding: 0 0.88rem; font-size: 0.8rem; font-weight: 600; line-height: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--tp-border-strong); background: var(--tp-bg-elevated); color: var(--tp-ink); cursor: pointer; flex-shrink: 0; }
-  .tp-article-comments-section { margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--tp-border); gap: 1rem; }
-  [data-np-tab-panel="comments"] .tp-article-comments-section { margin-top: 0.25rem; padding-top: 0; border-top: none; }
+  .tp-article-comments-section { margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--tp-border); gap: 1rem; scroll-margin-top: calc(62px + 20px); }
+  .essay-author-card + .tp-article-comments-section,
+  .essay-author-card + .comment-list { margin-top: 0; }
   .tp-article-comments-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
   .tp-comment-sort-bar { overflow: hidden; flex-shrink: 0; }
   .tp-comment-sort-bar .tp-seg-btn { height: 100%; padding: 0 0.62rem; font-size: 0.74rem; display: inline-flex; align-items: center; }
@@ -219,36 +220,12 @@ export const CONTENT_COMMENTS_CSS = `
   .comment-delete-btn:hover { color: #E11D48; background: rgba(225, 29, 72, 0.1); }
   .comment-delete-btn[data-confirming="true"] { color: #FB7185 !important; background: rgba(225, 29, 72, 0.16) !important; padding: 0.15rem 0.42rem; font-size: 0.72rem; font-weight: 700; }
 
-  /* Comments Tab Context Card */
-  .tp-comments-context-card {
-    background: var(--tp-bg-card); border: 1px solid var(--tp-border);
-    border-radius: 16px; padding: 1rem 1.2rem; margin-bottom: 1.25rem;
-    box-shadow: var(--tp-shadow); display: flex; flex-direction: column; gap: 0.65rem;
-  }
-  .tp-comments-ctx-top {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;
-  }
-  .tp-comments-ctx-author { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 0; }
-  .tp-comments-ctx-meta { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-  .tp-comments-ctx-name {
-    color: var(--tp-ink); font-size: 0.88rem; text-decoration: none;
-    display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem;
-  }
-  .tp-comments-ctx-date { font-size: 0.74rem; color: var(--tp-ink-muted); }
-  .tp-comments-ctx-back { height: 30px; padding: 0 0.75rem; font-size: 0.78rem; white-space: nowrap; }
-  .tp-comments-ctx-title { font-size: 1.08rem; line-height: 1.38; margin: 0; }
-  .tp-comments-ctx-title a { color: var(--tp-ink); text-decoration: none; }
-  .tp-comments-ctx-title a:hover { color: var(--tp-accent); }
-  .tp-comments-ctx-excerpt {
-    margin: 0; font-size: 0.86rem; line-height: 1.62; color: var(--tp-ink-secondary);
-  }
-  .tp-comments-ctx-works { margin-top: 0.1rem; }
-
   .tp-article-reply-form,
   .tp-comment-composer-box,
   .tp-comment-live-stage,
   .tp-comment-composer-box .tp-article-reply-textarea { scroll-margin-bottom: 5.5rem; }
   @media (max-width: 768px) {
+    .tp-article-comments-section { padding-top: 1.35rem; scroll-margin-top: calc(var(--tp-safe-top, env(safe-area-inset-top, 0px)) + 16px); }
     .tp-article-reply-form,
     .tp-comment-composer-box,
     .tp-comment-live-stage,

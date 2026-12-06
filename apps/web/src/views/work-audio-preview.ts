@@ -235,11 +235,9 @@ export function buildAudioPreviewConfig(input: BuildAudioPreviewInput): AudioPre
 }
 
 const PLAY_ICON_SVG =
-  '<svg class="tp-ap-svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  '<svg class="tp-ap-svg tp-ap-play-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 const CHEVRON_ICON_SVG =
   '<svg class="tp-ap-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
-const LIST_ICON_SVG =
-  '<svg class="tp-ap-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>';
 
 export function renderWorkAudioPreviewHtml(
   input: BuildAudioPreviewInput & { surface?: 'work' | 'stage' },
@@ -250,30 +248,34 @@ export function renderWorkAudioPreviewHtml(
   const startLabel = cfg.isPodcast ? t('audioPreview.playPodcast') : t('audioPreview.play30s');
   const embedBtns = [
     cfg.spotify
-      ? `<button type="button" class="tp-ap-pill tp-ap-embed-btn" data-ap-embed-toggle="spotify" aria-expanded="false"><span>${escapeHtml(t('audioPreview.spotifyEmbed'))}</span>${CHEVRON_ICON_SVG}</button>`
+      ? `<button type="button" class="tp-ap-embed-btn" data-ap-embed-toggle="spotify" aria-expanded="false"><span>${escapeHtml(t('audioPreview.spotifyEmbed'))}</span>${CHEVRON_ICON_SVG}</button>`
       : '',
     cfg.netease
-      ? `<button type="button" class="tp-ap-pill tp-ap-embed-btn" data-ap-embed-toggle="netease" aria-expanded="false"><span>${escapeHtml(t('audioPreview.neteaseEmbed'))}</span>${CHEVRON_ICON_SVG}</button>`
+      ? `<button type="button" class="tp-ap-embed-btn" data-ap-embed-toggle="netease" aria-expanded="false"><span>${escapeHtml(t('audioPreview.neteaseEmbed'))}</span>${CHEVRON_ICON_SVG}</button>`
       : '',
   ].filter(Boolean).join('');
 
   return `<div class="tp-audio-preview is-surface-${surface}" data-audio-preview data-audio-config="${escapeHtml(JSON.stringify(cfg))}" role="region" aria-label="${escapeHtml(t('audioPreview.regionAria'))}">
-  <div class="tp-ap-bar" data-ap-bar hidden>
-    <div class="tp-ap-track-caption" data-ap-caption hidden></div>
-    <div class="tp-ap-controls">
-      <button type="button" class="tp-ap-icon-btn" data-ap-toggle aria-label="${escapeHtml(t('audioPreview.playAria'))}" title="${escapeHtml(t('audioPreview.playAria'))}">${PLAY_ICON_SVG}</button>
-      <div class="tp-ap-scrub" data-ap-scrub role="slider" tabindex="0" aria-label="${escapeHtml(t('audioPreview.scrubAria'))}" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="tp-ap-scrub-track"><div class="tp-ap-scrub-fill" data-ap-scrub-fill></div></div></div>
-      <span class="tp-ap-time" data-ap-time>0:00 / 0:30</span>
-    </div>
-  </div>
   <div class="tp-ap-actions" data-ap-actions>
     <button type="button" class="tp-ap-pill tp-ap-start-btn" data-ap-start>${PLAY_ICON_SVG}<span data-ap-start-label>${escapeHtml(startLabel)}</span></button>
-    <button type="button" class="tp-ap-pill tp-ap-tracks-btn" data-ap-tracks-toggle aria-expanded="false" hidden>${LIST_ICON_SVG}<span data-ap-tracks-label></span>${CHEVRON_ICON_SVG}</button>
-    ${embedBtns}
+  </div>
+  <div class="tp-ap-card" data-ap-card>
+    <div class="tp-ap-bar" data-ap-bar hidden>
+      <button type="button" class="tp-ap-icon-btn" data-ap-toggle aria-label="${escapeHtml(t('audioPreview.playAria'))}" title="${escapeHtml(t('audioPreview.playAria'))}">${PLAY_ICON_SVG}</button>
+      <div class="tp-ap-main">
+        <div class="tp-ap-top-row">
+          <div class="tp-ap-track-caption" data-ap-caption>${escapeHtml(cfg.title)}</div>
+          <span class="tp-ap-time" data-ap-time>0:00 / 0:30</span>
+        </div>
+        <div class="tp-ap-scrub" data-ap-scrub role="slider" tabindex="0" aria-label="${escapeHtml(t('audioPreview.scrubAria'))}" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="tp-ap-scrub-track"><div class="tp-ap-scrub-fill" data-ap-scrub-fill></div></div></div>
+      </div>
+      <button type="button" class="tp-ap-tracks-btn" data-ap-tracks-toggle aria-expanded="false" hidden><span data-ap-tracks-label></span>${CHEVRON_ICON_SVG}</button>
+    </div>
+    <div class="tp-ap-tracklist" data-ap-tracklist hidden></div>
+    ${embedBtns ? `<div class="tp-ap-footer" data-ap-footer>${embedBtns}</div>` : ''}
+    <div class="tp-ap-embed-slot" data-ap-embed-slot hidden></div>
   </div>
   <div class="tp-ap-status" data-ap-status role="status" hidden></div>
-  <div class="tp-ap-tracklist" data-ap-tracklist hidden></div>
-  <div class="tp-ap-embed-slot" data-ap-embed-slot hidden></div>
 </div>`;
 }
 

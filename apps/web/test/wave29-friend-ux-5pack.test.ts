@@ -86,7 +86,6 @@ describe('Wave 29 — First-Time Real Friend Feedback 5-Pack & Tier A Unlock Thr
       artWin.document.write(artHtml);
       expect(artWin.document.querySelector('.essay-byline a.author-avatar.tp-avatar-link')?.getAttribute('href')).toBe('/@lin');
       expect(artWin.document.querySelector('.essay-author-card a.author-avatar.tp-avatar-link')?.getAttribute('href')).toBe('/@lin');
-      expect(artWin.document.querySelector('.tp-comments-ctx-author a.author-avatar.tp-avatar-link')?.getAttribute('href')).toBe('/@lin');
 
       const realCommentAvatar = artWin.document.querySelector('[data-comment-item="c-real"] .tp-comment-row > a.tp-comment-avatar.tp-avatar-link');
       expect(realCommentAvatar?.getAttribute('href')).toBe('/@haruka');

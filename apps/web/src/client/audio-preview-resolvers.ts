@@ -223,29 +223,34 @@ export function renderAudioPreviewResolversScript(): string {
         btn.classList.add('is-active');
         btn.setAttribute('aria-expanded', 'true');
       }
+      tpApSyncCardOpen(root);
     };
 
     const tpApBuildStageWidgetHtml = (cfg) => {
       const startLabel = cfg.isPodcast ? TP_AP_STR.playPodcast : TP_AP_STR.play30s;
-      const embedBtns = (cfg.spotify ? '<button type="button" class="tp-ap-pill tp-ap-embed-btn" data-ap-embed-toggle="spotify" aria-expanded="false"><span>' + escapeClientHtml(TP_AP_STR.spotifyEmbed) + '</span>' + TP_AP_CHEV_SVG + '</button>' : '')
-        + (cfg.netease ? '<button type="button" class="tp-ap-pill tp-ap-embed-btn" data-ap-embed-toggle="netease" aria-expanded="false"><span>' + escapeClientHtml(TP_AP_STR.neteaseEmbed) + '</span>' + TP_AP_CHEV_SVG + '</button>' : '');
+      const embedBtns = (cfg.spotify ? '<button type="button" class="tp-ap-embed-btn" data-ap-embed-toggle="spotify" aria-expanded="false"><span>' + escapeClientHtml(TP_AP_STR.spotifyEmbed) + '</span>' + TP_AP_CHEV_SVG + '</button>' : '')
+        + (cfg.netease ? '<button type="button" class="tp-ap-embed-btn" data-ap-embed-toggle="netease" aria-expanded="false"><span>' + escapeClientHtml(TP_AP_STR.neteaseEmbed) + '</span>' + TP_AP_CHEV_SVG + '</button>' : '');
       return '<div class="tp-audio-preview is-surface-stage" data-audio-preview data-audio-config="' + escapeClientHtml(JSON.stringify(cfg)) + '" role="region" aria-label="' + escapeClientHtml(TP_AP_STR.regionAria) + '">'
-        + '<div class="tp-ap-bar" data-ap-bar hidden>'
-        + '<div class="tp-ap-track-caption" data-ap-caption hidden></div>'
-        + '<div class="tp-ap-controls">'
-        + '<button type="button" class="tp-ap-icon-btn" data-ap-toggle aria-label="' + escapeClientHtml(TP_AP_STR.playAria) + '" title="' + escapeClientHtml(TP_AP_STR.playAria) + '">' + TP_AP_PLAY_SVG + '</button>'
-        + '<div class="tp-ap-scrub" data-ap-scrub role="slider" tabindex="0" aria-label="' + escapeClientHtml(TP_AP_STR.scrubAria) + '" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="tp-ap-scrub-track"><div class="tp-ap-scrub-fill" data-ap-scrub-fill></div></div></div>'
-        + '<span class="tp-ap-time" data-ap-time>0:00 / 0:30</span>'
-        + '</div>'
-        + '</div>'
         + '<div class="tp-ap-actions" data-ap-actions>'
         + '<button type="button" class="tp-ap-pill tp-ap-start-btn" data-ap-start>' + TP_AP_PLAY_SVG + '<span data-ap-start-label>' + escapeClientHtml(startLabel) + '</span></button>'
-        + '<button type="button" class="tp-ap-pill tp-ap-tracks-btn" data-ap-tracks-toggle aria-expanded="false" hidden>' + TP_AP_LIST_SVG + '<span data-ap-tracks-label></span>' + TP_AP_CHEV_SVG + '</button>'
-        + embedBtns
+        + '</div>'
+        + '<div class="tp-ap-card" data-ap-card>'
+        + '<div class="tp-ap-bar" data-ap-bar hidden>'
+        + '<button type="button" class="tp-ap-icon-btn" data-ap-toggle aria-label="' + escapeClientHtml(TP_AP_STR.playAria) + '" title="' + escapeClientHtml(TP_AP_STR.playAria) + '">' + TP_AP_PLAY_SVG + '</button>'
+        + '<div class="tp-ap-main">'
+        + '<div class="tp-ap-top-row">'
+        + '<div class="tp-ap-track-caption" data-ap-caption>' + escapeClientHtml(cfg.title || '') + '</div>'
+        + '<span class="tp-ap-time" data-ap-time>0:00 / 0:30</span>'
+        + '</div>'
+        + '<div class="tp-ap-scrub" data-ap-scrub role="slider" tabindex="0" aria-label="' + escapeClientHtml(TP_AP_STR.scrubAria) + '" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="tp-ap-scrub-track"><div class="tp-ap-scrub-fill" data-ap-scrub-fill></div></div></div>'
+        + '</div>'
+        + '<button type="button" class="tp-ap-tracks-btn" data-ap-tracks-toggle aria-expanded="false" hidden><span data-ap-tracks-label></span>' + TP_AP_CHEV_SVG + '</button>'
+        + '</div>'
+        + '<div class="tp-ap-tracklist" data-ap-tracklist hidden></div>'
+        + (embedBtns ? '<div class="tp-ap-footer" data-ap-footer>' + embedBtns + '</div>' : '')
+        + '<div class="tp-ap-embed-slot" data-ap-embed-slot hidden></div>'
         + '</div>'
         + '<div class="tp-ap-status" data-ap-status role="status" hidden></div>'
-        + '<div class="tp-ap-tracklist" data-ap-tracklist hidden></div>'
-        + '<div class="tp-ap-embed-slot" data-ap-embed-slot hidden></div>'
         + '</div>';
     };
 

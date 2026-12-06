@@ -176,7 +176,7 @@ describe('Wave 38 Outcome 3 — Liquid-Glass Pill Directional Slide+Fade Content
     }
   });
 
-  it('Local pills (/articles/:id 正文 <-> 回复 and /works/search 搜索 <-> 新建) slide directionally and clean up', async () => {
+  it('Local pills (/articles/:id continuous scroll-anchor 正文 <-> 回复 and /works/search directional 搜索 <-> 新建) behave cleanly', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const artHtml = await (await app.request('/articles/art-disco-1', { headers: HTML_HEADERS })).text();
@@ -184,30 +184,32 @@ describe('Wave 38 Outcome 3 — Liquid-Glass Pill Directional Slide+Fade Content
 
       const artWin = new Window({ url: 'http://localhost/articles/art-disco-1', width: 1440, height: 900 });
       try {
+        const scrollCalls: Array<{ top?: number; behavior?: string }> = [];
+        artWin.scrollTo = ((arg1: unknown, arg2?: unknown) => {
+          if (typeof arg1 === 'object' && arg1 !== null) scrollCalls.push(arg1 as { top?: number; behavior?: string });
+          else scrollCalls.push({ top: Number(arg2) || 0, behavior: 'auto' });
+        }) as typeof artWin.scrollTo;
         artWin.document.write(artHtml);
         artWin.document.close();
         await waitMs(25);
 
         const doc = artWin.document;
-        const winApi = artWin as unknown as TestWindowApi;
-        const artBtn = doc.querySelector('.header-space-tabs [data-np-tab-btn="article"]') as HappyElement;
-        const comBtn = doc.querySelector('.header-space-tabs [data-np-tab-btn="comments"]') as HappyElement;
-        const artPanel = doc.querySelector('[data-np-tab-panel="article"]') as HappyElement;
-        const comPanel = doc.querySelector('[data-np-tab-panel="comments"]') as HappyElement;
+        const artBtn = doc.querySelector('.header-space-tabs [data-article-section-link="article"]') as HappyElement;
+        const comBtn = doc.querySelector('.header-space-tabs [data-article-section-link="comments"]') as HappyElement;
+        expect(doc.querySelector('[data-np-tab-panel="comments"]')).toBeNull();
+        expect(doc.querySelector('#comments.tp-article-comments-section')).not.toBeNull();
 
         comBtn.click();
-        expect(comPanel.classList.contains('tp-slide-in-right')).toBe(true);
-        expect(comPanel.classList.contains('panel-slide-right')).toBe(false);
-        expect(winApi.__tpLastSlideMeta).toMatchObject({ direction: 'right', surface: 'local-pill', fromIndex: 0, toIndex: 1 });
-        comPanel.dispatchEvent(new artWin.Event('animationend', { bubbles: true }));
-        expect(comPanel.classList.contains('tp-slide-in-right')).toBe(false);
+        expect(comBtn.classList.contains('is-active')).toBe(true);
+        expect(comBtn.getAttribute('aria-current')).toBe('location');
+        expect(artBtn.classList.contains('is-active')).toBe(false);
+        expect(scrollCalls[scrollCalls.length - 1]?.behavior).toBe('smooth');
 
         artBtn.click();
-        expect(artPanel.classList.contains('tp-slide-in-left')).toBe(true);
-        expect(artPanel.classList.contains('panel-slide-left')).toBe(false);
-        expect(winApi.__tpLastSlideMeta).toMatchObject({ direction: 'left', surface: 'local-pill', fromIndex: 1, toIndex: 0 });
-        await waitMs(330);
-        expect(artPanel.classList.contains('tp-slide-in-left')).toBe(false);
+        expect(artBtn.classList.contains('is-active')).toBe(true);
+        expect(artBtn.getAttribute('aria-current')).toBe('location');
+        expect(comBtn.classList.contains('is-active')).toBe(false);
+        expect(scrollCalls[scrollCalls.length - 1]).toMatchObject({ top: 0, behavior: 'smooth' });
       } finally {
         await artWin.happyDOM.close();
       }
@@ -375,12 +377,17 @@ describe('Wave 38 Outcome 3 — Liquid-Glass Pill Directional Slide+Fade Content
         expect(winApi.__tpLastSlideMeta).toMatchObject({ direction: 'none', reducedMotion: true, surface: 'soft-nav' });
 
         await winApi.__tpSoftNavigate('/articles/art-disco-1', { mode: 'push' });
-        const comBtn = doc.querySelector('.header-space-tabs [data-np-tab-btn="comments"]') as HappyElement;
-        const comPanel = doc.querySelector('[data-np-tab-panel="comments"]') as HappyElement;
+        const scrollCalls: Array<{ top?: number; behavior?: string }> = [];
+        win.scrollTo = ((arg1: unknown, arg2?: unknown) => {
+          if (typeof arg1 === 'object' && arg1 !== null) scrollCalls.push(arg1 as { top?: number; behavior?: string });
+          else scrollCalls.push({ top: Number(arg2) || 0, behavior: 'auto' });
+        }) as typeof win.scrollTo;
+        const comBtn = doc.querySelector('.header-space-tabs [data-article-section-link="comments"]') as HappyElement;
+        const commentsSection = doc.getElementById('comments') as HappyElement;
+        expect(commentsSection).not.toBeNull();
         comBtn.click();
-        expect(comPanel.style.display).toBe('');
-        expect(comPanel.classList.contains('tp-slide-in-right')).toBe(false);
-        expect(winApi.__tpLastSlideMeta).toMatchObject({ direction: 'none', reducedMotion: true, surface: 'local-pill' });
+        expect(comBtn.classList.contains('is-active')).toBe(true);
+        expect(scrollCalls[scrollCalls.length - 1]?.behavior).toBe('auto');
       } finally {
         await win.happyDOM.close();
       }

@@ -4,6 +4,7 @@ import { renderLibraryWorkbench } from './library-workbench.js';
 import { renderTiermakerBoard } from './tiermaker-board.js';
 import { renderCommentsWriter } from './comments-writer.js';
 import { renderBlogReader } from './blog-reader.js';
+import { renderArticleScrollSpyScript } from './article-scroll-spy.js';
 import { renderQuickNoteScript } from './quick-note.js';
 import { renderWorkEditSources } from './work-edit-sources.js';
 import { renderWorkEditMetaPreviewScript } from './work-edit-meta-preview.js';
@@ -381,6 +382,7 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const tiermaker = renderTiermakerBoard(config);
   const comments = renderCommentsWriter(config);
   const blogReader = renderBlogReader(config);
+  const articleScrollSpy = renderArticleScrollSpyScript();
   const quickNote = renderQuickNoteScript(config);
   const workEditSources = renderWorkEditSources(config);
   const discourseCopyClick = renderDiscourseCopyClickHandler(config);
@@ -408,12 +410,12 @@ export function renderClientScript(config: ClientScriptConfig): string {
     coverLightbox.clicks.coverLightbox,
     reportDialog.clicks.report || '',
     nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', sourcePopover.clicks.sourcePopover, stickerPicker.clicks.stickerPicker, audioPreview.clicks.audioPreview, notifications.clicks.notifications, workbench.clicks.filters, nav.clicks.theme,
-    topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
+    topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, articleScrollSpy.clicks.articleScrollSpy, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${renderLocalFetchBridgeScript(config)}${sourcePopover.setup}${stickerPicker.setup}${audioPreview.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${renderLocalFetchBridgeScript(config)}${sourcePopover.setup}${stickerPicker.setup}${audioPreview.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${articleScrollSpy.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });

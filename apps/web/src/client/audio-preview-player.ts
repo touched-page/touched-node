@@ -10,7 +10,7 @@ const AUDIO_PREVIEW_DEFAULTS = {
   playAria: 'Play preview',
   pauseAria: 'Pause preview',
   scrubAria: 'Preview progress',
-  tracksToggle: 'Tracks ({count})',
+  tracksToggle: 'Tracks {count}',
   notFound: 'No preview available',
   podcastCorsFallback: 'Podcast feed blocks in-page playback',
   openPodcastLink: 'Listen on source',
@@ -28,11 +28,10 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
 
   return {
     setup: `    const TP_AP_STR = ${strExpr};
-    const TP_AP_PLAY_SVG = '<svg class="tp-ap-svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
-    const TP_AP_PAUSE_SVG = '<svg class="tp-ap-svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-    const TP_AP_SPIN_SVG = '<svg class="tp-ap-svg tp-ap-spinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+    const TP_AP_PLAY_SVG = '<svg class="tp-ap-svg tp-ap-play-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    const TP_AP_PAUSE_SVG = '<svg class="tp-ap-svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    const TP_AP_SPIN_SVG = '<svg class="tp-ap-svg tp-ap-spinner" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
     const TP_AP_CHEV_SVG = '<svg class="tp-ap-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
-    const TP_AP_LIST_SVG = '<svg class="tp-ap-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>';
     const TP_AP_EXT_SVG = '<svg class="tp-ap-svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
 
     let tpApAudio = null;
@@ -76,12 +75,21 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
       return null;
     };
 
+    const tpApSyncCardOpen = (root) => {
+      if (!root) return;
+      const bar = root.querySelector('[data-ap-bar]');
+      const slot = root.querySelector('[data-ap-embed-slot]');
+      const isOpen = Boolean((bar && !bar.hidden) || (slot && !slot.hidden));
+      root.classList.toggle('is-card-open', isOpen);
+    };
+
     const tpApSyncActionsVisibility = (root) => {
       if (!root) return;
       const actions = root.querySelector('[data-ap-actions]');
       if (!actions) return;
       const anyVisible = Array.from(actions.children).some((el) => !el.hidden);
       actions.hidden = !anyVisible;
+      tpApSyncCardOpen(root);
     };
 
     const tpApSetStatus = (root, text, linkHref, linkLabel) => {
@@ -101,6 +109,7 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
 
     const tpApSyncPlayStateUi = (root, isPlaying) => {
       if (!root) return;
+      root.classList.toggle('is-playing', Boolean(isPlaying));
       const btn = root.querySelector('[data-ap-toggle]');
       if (btn) {
         btn.classList.toggle('is-playing', Boolean(isPlaying));
@@ -198,6 +207,7 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
         btn.classList.remove('is-active');
         btn.setAttribute('aria-expanded', 'false');
       });
+      tpApSyncCardOpen(root);
     };
 
     const tpApPlayTrackAt = (root, idx) => {
@@ -221,9 +231,9 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
       tpApSyncActionsVisibility(root);
       const cap = root.querySelector('[data-ap-caption]');
       if (cap) {
-        const showCap = Boolean(track.title && (tracks.length > 1 || (cfg && cfg.isPodcast) || track.title.toLowerCase() !== String(cfg?.title || '').toLowerCase()));
-        cap.textContent = showCap ? track.title : '';
-        cap.hidden = !showCap;
+        const capText = track.title || String(cfg?.title || '');
+        cap.textContent = capText;
+        cap.hidden = !capText;
       }
       root.querySelectorAll('[data-ap-track-idx]').forEach((row) => {
         const active = Number(row.getAttribute('data-ap-track-idx')) === idx;
@@ -259,7 +269,7 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
         tpApSyncActionsVisibility(root);
         return;
       }
-      if (labelEl) labelEl.textContent = String(TP_AP_STR.tracksToggle || 'Tracks ({count})').replace('{count}', String(tracks.length));
+      if (labelEl) labelEl.textContent = String(TP_AP_STR.tracksToggle || 'Tracks {count}').replace('{count}', String(tracks.length));
       toggleBtn.hidden = false;
       toggleBtn.setAttribute('aria-expanded', 'false');
       toggleBtn.classList.remove('is-active');
@@ -268,7 +278,7 @@ export function renderAudioPreviewClientScript(config: ClientScriptConfig): Clie
         const num = tr.trackNumber || (i + 1);
         const durText = tr.durationMs > 0 ? tpApFormatSec(Math.round(tr.durationMs / 1000)) : '0:30';
         return '<button type="button" class="tp-ap-track-row' + (i === 0 ? ' is-active' : '') + '" data-ap-track-idx="' + i + '" aria-current="' + (i === 0 ? 'true' : 'false') + '">'
-          + '<span class="tp-ap-track-num">' + (num < 10 ? ('0' + num) : String(num)) + '</span>'
+          + '<span class="tp-ap-track-slot"><span class="tp-ap-track-num">' + (num < 10 ? ('0' + num) : String(num)) + '</span><span class="tp-ap-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>'
           + '<span class="tp-ap-track-name">' + escapeClientHtml(tr.title || ('Track ' + (i + 1))) + '</span>'
           + '<span class="tp-ap-track-dur">' + escapeClientHtml(durText) + '</span>'
           + '</button>';
@@ -421,6 +431,35 @@ ${renderAudioPreviewResolversScript()}
 `,
     },
     after: `    if (typeof document !== 'undefined') {
+      let tpApDragScrub = null;
+      let tpApDragPid = null;
+      const tpApSeekFromPointer = (scrub, clientX) => {
+        const root = scrub && scrub.closest ? scrub.closest('[data-audio-preview]') : null;
+        const rect = scrub && typeof scrub.getBoundingClientRect === 'function' ? scrub.getBoundingClientRect() : null;
+        if (root && rect && rect.width > 0) tpApSeekFromRatio(root, (clientX - rect.left) / rect.width);
+      };
+      const tpApEndDrag = () => {
+        if (tpApDragScrub) tpApDragScrub.classList.remove('is-dragging');
+        tpApDragScrub = null;
+        tpApDragPid = null;
+      };
+      document.addEventListener('pointerdown', (e) => {
+        const scrub = e.target && e.target.closest ? e.target.closest('[data-ap-scrub]') : null;
+        if (!scrub || (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0)) return;
+        tpApDragScrub = scrub;
+        tpApDragPid = e.pointerId;
+        scrub.classList.add('is-dragging');
+        if (typeof scrub.setPointerCapture === 'function') {
+          try { scrub.setPointerCapture(e.pointerId); } catch (err) { console.warn('[touched.page] Audio scrub capture fallback:', err); }
+        }
+        tpApSeekFromPointer(scrub, e.clientX);
+      });
+      document.addEventListener('pointermove', (e) => {
+        if (!tpApDragScrub || e.pointerId !== tpApDragPid) return;
+        tpApSeekFromPointer(tpApDragScrub, e.clientX);
+      });
+      document.addEventListener('pointerup', (e) => { if (e.pointerId === tpApDragPid) tpApEndDrag(); });
+      document.addEventListener('pointercancel', (e) => { if (e.pointerId === tpApDragPid) tpApEndDrag(); });
       document.addEventListener('keydown', (e) => {
         const scrub = e.target && e.target.closest ? e.target.closest('[data-ap-scrub]') : null;
         if (!scrub || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;

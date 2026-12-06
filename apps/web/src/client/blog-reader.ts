@@ -381,7 +381,14 @@ ${renderBlogFilterPopoverAfter()}    document.addEventListener('keydown', (e) =>
         progressEl.textContent = pct + '%';
       }
       const anchors = Array.from(document.querySelectorAll('[data-toc-anchor]'));
+      const commentsPillActive = Boolean(document.querySelector('.header-space-tabs [data-article-section-link="comments"].is-active'));
+      const tocCommentsLink = tocSidebar.querySelector('.essay-toc-comments-link');
+      if (tocCommentsLink) tocCommentsLink.classList.toggle('is-active', commentsPillActive);
       if (anchors.length > 0) {
+        if (commentsPillActive) {
+          document.querySelectorAll('[data-toc-link]').forEach((link) => link.classList.remove('is-active'));
+          return;
+        }
         if (window.scrollY <= 8 && Date.now() >= tocClickLockUntil) {
           tocClickPersistentId = '';
         }

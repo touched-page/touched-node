@@ -286,12 +286,12 @@ describe('Wave 38 Outcome 2 — Profile-Only @handle Display (De-Noise Non-Profi
       for (const el of postAuthors) expect(el.textContent).not.toContain('@');
     });
 
-    // /articles/:id titled header, context card, comments (#N & @mention preserved), and titleless note header
+    // /articles/:id titled header, author card, comments (#N & @mention preserved), and titleless note header
     await withDom(await (await app.request(`/articles/${titledArt.id}?tab=comments&hl=zh-CN`)).text(), `https://touched.page/articles/${titledArt.id}?tab=comments`, doc => {
       expect(doc.querySelector('.essay-byline strong a')?.textContent?.trim()).toBe('林深');
       expect(doc.querySelector('.essay-byline strong a')?.textContent).not.toContain('@lin');
-      expect(doc.querySelector('.tp-comments-ctx-name')?.textContent?.trim()).toBe('林深');
-      expect(doc.querySelector('.tp-comments-ctx-name .np-profile-handle')).toBeNull();
+      expect(doc.querySelector('.essay-author-card h2')?.textContent).toContain('林深');
+      expect(doc.querySelector('.essay-author-card .np-profile-handle')).toBeNull();
       expect(doc.querySelector('[data-comment-item="c2"] .comment-author-link')?.textContent?.trim()).toBe('noname');
       expect(doc.querySelector('[data-comment-item="c1"] .tp-comment-floor')?.textContent).toBe('#1');
       expect(doc.querySelector('[data-comment-item="c2"] .tp-comment-floor')?.textContent).toBe('#2');

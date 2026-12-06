@@ -28,7 +28,6 @@ import { resolveWorkCoverUrl } from './work-cover.js';
 import { renderEditConfirmDialog } from './work-edit.view.js';
 import { renderArticleLikeControl } from './review-display.js';
 import { renderReportTriggerButton } from './report-trigger.js';
-import { renderReviewInlineHtml } from '../utils/review-inline.js';
 
 export interface ArticleReaderViewModel {
   display: RenderDisplayContext;
@@ -209,12 +208,12 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       </div>`;
 
     const viewerCanPublish = vm.display.viewer ? vm.display.viewer.canPublishPublicly !== false : undefined;
-    const inlineNoteCommentsHtml = renderInlineComments(
+    const commentsSectionHtml = renderInlineComments(
       art.allowComments,
       art.comments,
       { type: 'article', id: art.id },
-      { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish, includeCommentIds: false },
-    ).replace('id="comments"', 'id="note-comments"');
+      { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish },
+    );
 
     const readerLikeControlHtml = renderArticleLikeControl({
       articleId: art.id,
@@ -229,7 +228,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
     const readerReplyLinkHtml =
       !isTitleless && art.allowComments
-        ? `<a href="/articles/${encodeURIComponent(art.id)}?tab=comments" class="tp-reader-action-link" data-np-tab-btn="comments">${readerReplyIconSvg}<span>${art.comments.length > 0 ? (art.comments.length === 1 ? t('comments.replyCountOne') : `${art.comments.length} ${t('replies')}`) : t('reader.pillReplies')}</span></a>`
+        ? `<a href="#comments" class="tp-reader-action-link" data-article-section-link="comments" data-article-reply-jump>${readerReplyIconSvg}<span>${art.comments.length > 0 ? (art.comments.length === 1 ? t('comments.replyCountOne') : `${art.comments.length} ${t('replies')}`) : t('reader.pillReplies')}</span></a>`
         : '';
     const readerReactionHtml =
       readerLikeControlHtml || readerReplyLinkHtml
@@ -269,7 +268,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
                   ${['title_only', 'summary'].includes(art.displayMode) && externalUrl ? `<p><a href="${escapeHtml(externalUrl)}" class="pill is-active" target="_blank" rel="noopener noreferrer">${t('readOriginal')}</a></p>` : ''}
                 </div>
                 ${readerReactionHtml}
-                <div class="tp-note-reader-comments">${inlineNoteCommentsHtml}</div>
+                <div class="tp-note-reader-comments">${commentsSectionHtml}</div>
               </div>
             </div>`
       : `
@@ -294,7 +293,7 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
                 ${renderArticleTocMobile(tocItems)}
                 ${readerReactionHtml}
                 ${authorCardHtml}
-                ${!art.allowComments ? renderInlineComments(false, [], { type: 'article', id: art.id }, { viewerHandle, ownerHandle: art.userHandle }) : ''}
+                ${commentsSectionHtml}
               </div>
               ${renderArticleTocSidebar(tocItems, art.id, art.comments.length, art.allowComments)}
             </div>`;
@@ -302,45 +301,10 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
     const effectiveTab: 'article' | 'comments' =
       art.allowComments && activeTab === 'comments' ? 'comments' : 'article';
 
-    const commentsContextExcerpt = art.displayMode === 'title_only'
-      ? ''
-      : isTitleless
-        ? deriveNoteExcerpt(art, 180)
-        : (art.summary || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-    const commentsContextCardHtml = `
-      <aside class="tp-comments-context-card" data-comments-context-card aria-label="${escapeHtml(t('wave2.replyingToContext'))}">
-        <div class="tp-comments-ctx-top">
-          <div class="tp-comments-ctx-author">
-            ${renderUserAvatarHtml({ handle: art.userHandle, name: authorDisplay, avatarUrl: author?.avatarUrl, href: authorPath, ariaLabel: authorDisplay })}
-            <div class="tp-comments-ctx-meta">
-              <a href="${authorPath}" class="tp-comments-ctx-name"><strong>${escapeHtml(authorDisplay)}</strong></a>
-              <time class="tp-comments-ctx-date">${escapeHtml(formatArticleDate(art.publishedAt))}</time>
-            </div>
-          </div>
-          <a href="/articles/${encodeURIComponent(art.id)}?tab=article" class="pill tp-comments-ctx-back" data-np-tab-btn="article">${escapeHtml(isTitleless ? t('wave2.backToFullNote') : t('wave2.backToFullArticle'))}</a>
-        </div>
-        ${isTitleless
-          ? `<p class="tp-comments-ctx-excerpt">${renderReviewInlineHtml(commentsContextExcerpt)}</p>`
-          : `<h2 class="serif-heading tp-comments-ctx-title"><a href="/articles/${encodeURIComponent(art.id)}?tab=article" data-np-tab-btn="article">${escapeHtml(art.title)}</a></h2>${commentsContextExcerpt ? `<p class="tp-comments-ctx-excerpt">${renderReviewInlineHtml(commentsContextExcerpt)}</p>` : ''}`}
-        ${linkedWorks.length > 0 ? `<div class="tp-note-works-row tp-comments-ctx-works">${linkedWorks.map(w => {
-          const wFull = localizedWorkTitle(w);
-          const wClean = cleanWorkTitle(wFull);
-          return `<a href="/works/${encodeURIComponent(w.id)}" class="pill tp-note-work-pill">${escapeHtml(wClean)}<span class="sr-only"> ${escapeHtml(wFull)}</span></a>`;
-        }).join('')}</div>` : ''}
-      </aside>`;
-
     const bodyHtml = `
-      <article class="essay-reader-shell${isTitleless ? ' is-note-reader-shell' : ''}" lang="${escapeHtml(art.language)}" data-np-tabs-root>
-        <div class="np-profile-panels">
-          <div data-np-tab-panel="article" style="${effectiveTab === 'article' ? '' : 'display:none;'}">
-            ${actionsBarHtml}
-            ${articleTabContentHtml}
-          </div>
-          ${art.allowComments ? `<div data-np-tab-panel="comments" style="${effectiveTab === 'comments' ? '' : 'display:none;'}">
-            ${commentsContextCardHtml}
-            ${renderInlineComments(art.allowComments, art.comments, { type: 'article', id: art.id }, { viewerHandle, ownerHandle: art.userHandle, fullArticleThread: true, viewerCanPublish })}
-          </div>` : ''}
-        </div>
+      <article class="essay-reader-shell${isTitleless ? ' is-note-reader-shell' : ''}" lang="${escapeHtml(art.language)}" data-article-reader-flow="${art.allowComments ? 'with-comments' : 'comments-off'}" data-article-initial-section="${effectiveTab}">
+        ${actionsBarHtml}
+        ${articleTabContentHtml}
       </article>
       ${viewerHandle === art.userHandle ? renderEditConfirmDialog() : ''}
     `;
@@ -350,19 +314,17 @@ export function renderArticleReaderPage(vm: ArticleReaderViewModel): string {
           {
             id: 'article',
             label: t('reader.pillPost'),
-            href: `/articles/${encodeURIComponent(art.id)}?tab=article`,
+            href: '#essay-top',
             active: effectiveTab === 'article',
-            role: 'tab',
-            ariaSelected: effectiveTab === 'article',
+            attrs: `data-article-section-link="article"${effectiveTab === 'article' ? ' aria-current="location"' : ''}`,
           },
           {
             id: 'comments',
             label: t('reader.pillReplies'),
             badge: art.comments.length > 0 ? art.comments.length : undefined,
-            href: `/articles/${encodeURIComponent(art.id)}?tab=comments`,
+            href: '#comments',
             active: effectiveTab === 'comments',
-            role: 'tab',
-            ariaSelected: effectiveTab === 'comments',
+            attrs: `data-article-section-link="comments"${effectiveTab === 'comments' ? ' aria-current="location"' : ''}`,
           },
         ]
       : [];

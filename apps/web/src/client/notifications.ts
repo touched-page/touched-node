@@ -192,6 +192,8 @@ export function renderNotificationsClientScript(config: ClientScriptConfig): Cli
       const commentsPanel = targetEl.closest('[data-np-tab-panel="comments"]');
       if (commentsPanel && commentsPanel.style.display === 'none' && typeof switchSpaceTab === 'function') {
         switchSpaceTab('comments', { preserveScroll: true });
+      } else if (typeof window !== 'undefined' && typeof window.__tpSetArticleSectionPill === 'function') {
+        window.__tpSetArticleSectionPill('comments', { animate: false, lockMs: 1100, syncUrl: false });
       }
       let parentDrawer = targetEl.closest('details.tp-child-more-drawer, details.comment-more-drawer');
       while (parentDrawer) {
