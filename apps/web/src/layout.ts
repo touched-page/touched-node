@@ -14,6 +14,7 @@ import {
   type PersonalNodeLayoutState,
 } from './utils/auth-path.js';
 import { resolveConfiguredFeedbackUrl } from './utils/feedback-links.js';
+import { resolveLayoutRobotsMeta } from './utils/robots.js';
 
 export { GLOBAL_STUDY_CSS } from './styles/index.js';
 export type { PageOpenGraphMeta } from './utils/opengraph.js';
@@ -145,13 +146,14 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   const ssrColorScheme = ssrResolvedTheme === 'light' ? 'only light' : 'dark';
   const ssrThemeColor = ssrResolvedTheme === 'light' ? '#F4F5F8' : '#09090B';
   const viewerNsfwMode = normalizeNsfwMode(options.currentUser?.nsfwMode);
+  const robotsMeta = resolveLayoutRobotsMeta(options.robots);
   return `<!DOCTYPE html>
 <html lang="${locale}" data-theme="${ssrResolvedTheme}" data-theme-mode="${ssrThemeMode}" data-hl="${locale}" data-nsfw-mode="${escapeHtml(viewerNsfwMode)}" style="color-scheme:${ssrColorScheme};">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="same-origin" />
-  ${options.robots ? `<meta name="robots" content="${escapeHtml(options.robots)}" />` : ''}
+  ${robotsMeta ? `<meta name="robots" content="${escapeHtml(robotsMeta)}" />` : ''}
   <meta name="color-scheme" content="${ssrColorScheme}" id="tp-color-scheme-meta" />
   <meta name="theme-color" content="${ssrThemeColor}" id="tp-theme-color-meta" />
   <meta name="mobile-web-app-capable" content="yes" />

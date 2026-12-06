@@ -1,6 +1,7 @@
 import { createWebAppContext, type CreateWebAppOptions } from './context.js';
 import { createBodyLimitMiddleware } from './utils/limits.js';
 import { buildHealthzPayload, type StorageEngine } from './utils/self-host.js';
+import { createRobotsNoindexMiddleware } from './utils/robots.js';
 import { registerSpaceRoutes } from './routes/space.routes.js';
 import { registerWorksRoutes } from './routes/works.routes.js';
 import { registerBlogRoutes } from './routes/blog.routes.js';
@@ -441,6 +442,7 @@ export {
   type StorageEngine,
 } from './utils/self-host.js';
 export * from './utils/catalog-byok-crypto.js';
+export { buildRobotsTxt, createRobotsNoindexMiddleware, isRobotsNoindexEnabled, resolveLayoutRobotsMeta, ROBOTS_NOINDEX_HEADER, ROBOTS_NOINDEX_META } from './utils/robots.js';
 export {
   createBlogTemplateApp,
   createVercelBlogApp,
@@ -459,6 +461,7 @@ export {
 
 export function createWebApp(options: CreateWebAppOptions = {}) {
   const ctx = createWebAppContext(options);
+  ctx.app.use('*', createRobotsNoindexMiddleware());
   ctx.app.use('*', createBodyLimitMiddleware({ skipExternalApi: Boolean(ctx.options.apiFetch) }));
   ctx.app.use('*', ctx.middleware);
   if (!options.skipHealthz) {

@@ -5,9 +5,19 @@ import { fileURLToPath } from 'node:url';
 import type { WebAppContext } from '../context.js';
 import { registerBrandIconRoutes } from '../utils/brand-icons.js';
 import { getDefaultOgPngBuffer } from '../utils/og-default-png.js';
+import { buildRobotsTxt, isRobotsNoindexEnabled } from '../utils/robots.js';
 
 export function registerAuthSettingsStaticRoutes(ctx: WebAppContext) {
   const { app } = ctx;
+
+  app.get('/robots.txt', c => {
+    const noindex = isRobotsNoindexEnabled();
+    return c.body(buildRobotsTxt(), 200, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': noindex ? 'no-store' : 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    });
+  });
 
   app.get('/og-default.png', () =>
     new Response(new Uint8Array(getDefaultOgPngBuffer()), {

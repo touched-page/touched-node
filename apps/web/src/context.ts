@@ -258,6 +258,7 @@ export function createWebAppContext(options: CreateWebAppOptions = {}) {
           '/pwa-icon-192-maskable.png',
           '/pwa-icon-512-maskable.png',
           '/manifest.webmanifest',
+          '/robots.txt',
           '/sw.js',
           '/offline',
         ].includes(c.req.path))

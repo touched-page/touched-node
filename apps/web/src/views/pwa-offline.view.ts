@@ -1,8 +1,10 @@
 import { escapeHtml } from '@touched/widgets';
 import { t, withDisplayContext } from '../i18n.js';
+import { isRobotsNoindexEnabled, ROBOTS_NOINDEX_META } from '../utils/robots.js';
 
 export function renderOfflinePage(locale = 'zh-CN'): string {
   const safeLocale = ['zh-CN', 'zh-TW', 'ja', 'ko', 'en'].includes(locale) ? locale : 'zh-CN';
+  const robotsTag = isRobotsNoindexEnabled() ? `\n  <meta name="robots" content="${ROBOTS_NOINDEX_META}" />` : '';
   return withDisplayContext({ locale: safeLocale }, () => {
     const title = t('pwa.offlineTitle');
     const heading = t('pwa.offlineHeading');
@@ -12,7 +14,7 @@ export function renderOfflinePage(locale = 'zh-CN'): string {
 <html lang="${safeLocale}" data-theme="dark" data-theme-mode="dark" style="color-scheme:dark;">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />${robotsTag}
   <meta name="color-scheme" content="dark" id="tp-color-scheme-meta" />
   <meta name="theme-color" content="#09090B" id="tp-theme-color-meta" />
   <title>${escapeHtml(title)} — touched.page</title>
