@@ -89,7 +89,8 @@ export function mountDataRoutes(
     if (!parsed.success) {
       return c.json({ error: 'invalid_backup_payload', issues: parsed.error.issues.slice(0, 6) }, 400);
     }
-    const imported = await repo.importBackup(parsed.data, { mode: 'import' });
+    const isMerge = parsed.data.mode === 'merge' || c.req.query('mode') === 'merge';
+    const imported = await repo.importBackup(parsed.data, { mode: isMerge ? 'merge' : 'import' });
     c.header('Cache-Control', 'no-store');
     return c.json({ ok: true, imported }, 200);
   };

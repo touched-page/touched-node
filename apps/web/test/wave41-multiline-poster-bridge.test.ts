@@ -483,7 +483,10 @@ describe('Wave 41 Part B — Poster Studio Unified Local No-Proxy Bridge & Scree
       expect(dlBtn.disabled).toBe(false);
       expect(dlBtn.getAttribute('data-poster-png-demoted')).toBe('true');
       expect(SHARE_CSS).toMatch(/\.tp-poster-cors-notice\s*\{[^}]*border:\s*none;/);
-      expect(SHARE_CSS).toMatch(/\.tp-poster-ss-frame\[data-poster-cols="3"\]\s+\.tp-poster-ss-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+      expect(SHARE_CSS).toMatch(/\.tp-poster-ss-frame\[data-poster-cols="3"\]\s+\.tp-poster-ss-grid\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);\s*gap:\s*10px 8px;/);
+      expect(SHARE_CSS).not.toContain('grid-template-columns: minmax(0, 1fr)');
+      expect(SHARE_CSS).not.toContain('.tp-poster-ss-bar');
+      expect(SHARE_CSS).toContain('[data-poster-studio][data-poster-screenshot-mode="true"] .tp-poster-bar-count');
       expect(SHARE_CSS).toContain('.tp-poster-ss-sub-token { white-space: nowrap; }');
       expect(SHARE_CSS).toContain('html.tp-poster-screenshot-active .site-header');
     } finally {

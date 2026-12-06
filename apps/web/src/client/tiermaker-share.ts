@@ -119,16 +119,10 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
 
       const watermark = payload.watermark || (payload.handle ? 'touched.page/@' + payload.handle : 'touched.page');
       return {
-        title,
-        subtitle: watermark + ' · ' + countText,
-        watermark,
-        emptyLabel: payload.emptyLabel || '',
-        handle: payload.handle || '',
+        title, subtitle: watermark + ' · ' + countText, watermark,
+        emptyLabel: payload.emptyLabel || '', handle: payload.handle || '',
         corsExportBlockedToast: payload.corsExportBlockedToast || '',
-        activeTopic,
-        nsfwMode,
-        visibleRows,
-        totalVisible,
+        activeTopic, nsfwMode, visibleRows, totalVisible,
       };
     };
 
@@ -141,9 +135,18 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
     const setPosterScreenshotMode = (enabled) => {
       const studio = document.querySelector('[data-poster-studio]');
       if (!studio) return;
-      if (enabled && !posterLastSnapshot) {
-        const payload = readPosterStudioPayload(studio);
-        if (payload) posterLastSnapshot = { ...computePosterViewState(studio, payload), cols: resolvePosterCols(), themeName: getEffectivePosterTheme(), corsBlockedCount: 0 };
+      if (enabled) {
+        const freshCols = resolvePosterCols();
+        const freshTheme = getEffectivePosterTheme();
+        if (!posterLastSnapshot) {
+          const payload = readPosterStudioPayload(studio);
+          if (payload) posterLastSnapshot = { ...computePosterViewState(studio, payload), cols: freshCols, themeName: freshTheme, corsBlockedCount: 0 };
+        } else {
+          posterLastSnapshot.cols = freshCols;
+          posterLastSnapshot.themeName = freshTheme;
+        }
+        posterLastCols = freshCols;
+        syncPosterThemeControls(studio, freshTheme);
       }
       applyPosterScreenshotMode(studio, Boolean(enabled), posterLastSnapshot);
     };
@@ -178,16 +181,11 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         canvas.setAttribute('data-poster-rendered-work-ids', allItems.map((w) => w.workId).join(','));
       }
 
-      posterLastSnapshot = {
-        ...state,
-        cols,
-        themeName,
-        nsfwCount: nsfwItems.length,
-        blurredNsfwCount,
-        workIds: allItems.map((w) => w.workId),
-      };
-
-      if (!canvas) return Promise.resolve();
+      posterLastSnapshot = { ...state, cols, themeName, nsfwCount: nsfwItems.length, blurredNsfwCount, workIds: allItems.map((w) => w.workId) };
+      if (!canvas) {
+        if (studio.getAttribute('data-poster-screenshot-mode') === 'true') renderPosterScreenshotView(studio.querySelector('[data-poster-screenshot-view]'), posterLastSnapshot);
+        return Promise.resolve();
+      }
       cancelScheduledPosterRaf();
       posterFlushDraw = null;
       const seq = ++posterRenderSeq;
@@ -214,13 +212,7 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
         if (seq !== posterRenderSeq) return;
         const freshTheme = getEffectivePosterTheme();
         const freshPalette = readPosterThemePalette(stage, freshTheme);
-        drawPosterToCanvas(canvas, {
-          ...state,
-          cols,
-          palette: freshPalette,
-          coverMap,
-          loading: Boolean(stillLoading),
-        });
+        drawPosterToCanvas(canvas, { ...state, cols, palette: freshPalette, coverMap, loading: Boolean(stillLoading) });
         const blockedIds = collectBlockedCoverIds();
         if (posterLastSnapshot) { posterLastSnapshot.failedWorkIds = blockedIds; posterLastSnapshot.isLoading = Boolean(stillLoading); }
         syncPosterCorsNotice(studio, blockedIds.length, posterLastSnapshot, Boolean(stillLoading));
@@ -367,19 +359,17 @@ export function renderTiermakerShare(config: ClientScriptConfig): ClientScriptPa
       const studio = document.querySelector('[data-poster-studio]');
       if (!studio) return;
       if (typeof MutationObserver === 'function') {
-        posterThemeObserver = new MutationObserver(() => {
-          posterManualTheme = '';
-          void syncPosterStudio();
-        });
+        posterThemeObserver = new MutationObserver(() => { posterManualTheme = ''; void syncPosterStudio(); });
         posterThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       }
-      const onThemeEvent = () => {
-        posterManualTheme = '';
-        void syncPosterStudio();
-      };
+      const onThemeEvent = () => { posterManualTheme = ''; void syncPosterStudio(); };
       const onResize = () => {
-        if (!document.querySelector('[data-poster-studio]')) return;
-        if (resolvePosterCols() !== posterLastCols) void syncPosterStudio();
+        const activeStudio = document.querySelector('[data-poster-studio]');
+        if (!activeStudio) return;
+        const nextCols = resolvePosterCols();
+        if (nextCols === posterLastCols) return;
+        if (posterLastSnapshot) posterLastSnapshot.cols = nextCols;
+        void syncPosterStudio();
       };
       const onKeyDown = (ev) => {
         if (ev.key === 'Escape' && studio.getAttribute('data-poster-screenshot-mode') === 'true') setPosterScreenshotMode(false);

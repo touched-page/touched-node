@@ -331,12 +331,16 @@ export function renderPosterLocalBridgeScript(config?: ClientScriptConfig): stri
       const canvasFrame = studio.querySelector('.tp-poster-canvas-frame');
       const controls = studio.querySelector('.tp-poster-controls');
       const dlBtn = studio.querySelector('[data-download-share-png]');
+      const barCount = studio.querySelector('.tp-poster-bar-count');
+      const closeBtn = studio.querySelector('[data-poster-screenshot-close]');
       if (enabled) studio.setAttribute('data-poster-screenshot-mode', 'true');
       else studio.removeAttribute('data-poster-screenshot-mode');
       if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.toggle('tp-poster-screenshot-active', Boolean(enabled));
       if (canvasFrame) canvasFrame.hidden = enabled;
       if (controls) controls.hidden = enabled;
       if (dlBtn) dlBtn.hidden = enabled;
+      if (barCount) barCount.hidden = enabled;
+      if (closeBtn) closeBtn.hidden = !enabled;
       if (ssView) { ssView.hidden = !enabled; if (enabled && snapshot) renderPosterScreenshotView(ssView, snapshot); }
       syncPosterCorsNotice(studio, snapshot?.corsBlockedCount || 0, snapshot, Boolean(snapshot?.isLoading));
     };

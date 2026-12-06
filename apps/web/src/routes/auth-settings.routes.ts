@@ -285,7 +285,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
   app.post('/auth/logout', handleLogout(false));
   app.post('/api/auth/logout', handleLogout(true));
 
-  app.all('/api/auth/*', async c => {
+  const proxyAuthToServer = async (c: any) => {
     try {
       if (!isEmailAuthAllowed() && (c.req.path === '/api/auth/sign-up/email' || c.req.path === '/api/auth/sign-in/email')) {
         return c.json({ error: 'email_auth_disabled' }, 403);
@@ -293,7 +293,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       if (c.req.method === 'GET' && c.req.path === '/api/auth/sign-in/social') {
         const provider = encodeURIComponent(c.req.query('provider') || '');
         const params = new URLSearchParams();
-        for (const key of ['intent', 'returnTo', 'invite', 'app'] as const) {
+        for (const key of ['intent', 'returnTo', 'invite', 'app', 'app_login', 'app_port'] as const) {
           const val = c.req.query(key);
           if (val) params.set(key, val);
         }
@@ -308,7 +308,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         'x-forwarded-host': c.req.header('x-forwarded-host') || c.req.header('host') || new URL(origin).host,
         'x-forwarded-proto': c.req.header('x-forwarded-proto') || (origin.startsWith('https:') ? 'https' : 'http'),
       };
-      for (const hKey of ['content-type', 'accept', 'authorization', 'x-user-id', 'cf-connecting-ip', 'x-forwarded-for']) {
+      for (const hKey of ['content-type', 'accept', 'accept-language', 'authorization', 'x-user-id', 'cf-connecting-ip', 'x-forwarded-for']) {
         const val = c.req.header(hKey);
         if (val) forwardHeaders[hKey] = val;
       }
@@ -341,7 +341,12 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       console.warn('[touched.page] Auth proxy failed:', error);
       return c.json({ error: t('authUnavailable') }, 503);
     }
-  });
+  };
+  app.get('/auth/google', authRateLimit, proxyAuthToServer);
+  app.get('/auth/github', authRateLimit, proxyAuthToServer);
+  app.get('/auth/linuxdo', authRateLimit, proxyAuthToServer);
+  app.get('/auth/app-exchange', authRateLimit, proxyAuthToServer);
+  app.all('/api/auth/*', proxyAuthToServer);
   }
 
   const handleImageProxy = createImageProxyHandler({

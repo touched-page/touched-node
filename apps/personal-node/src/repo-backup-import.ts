@@ -1,62 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { TOUCHED_BACKUP_VERSION, TOUCHED_SYSTEM_LISTS, TOUCHED_WORK_CATEGORIES } from '@touched/shared/protocol';
 import {
-  TOUCHED_BACKUP_VERSION,
-  TOUCHED_SYSTEM_LISTS,
-  TOUCHED_WORK_CATEGORIES,
-} from '@touched/shared/protocol';
-import {
-  BIO_MAX,
-  calcReadingMinutes,
-  collectTitleEntriesFromSource,
-  CUSTOM_CREATOR_MAX,
-  CUSTOM_RELEASE_YEAR_MAX,
-  CUSTOM_RELEASE_YEAR_MIN,
-  CUSTOM_SUBTYPE_MAX,
-  DISPLAY_NAME_MAX,
-  httpUrl,
-  isAdultNamespace,
-  mergeTitlesI18n,
-  normalizeExternalNodeUrl,
-  normalizeIsoTimestamp,
-  normalizeNsfwMode,
-  parseCustomCategory,
-  parseCustomCreator,
-  parseCustomReleaseYear,
-  parseCustomSubtype,
-  POST_MARKDOWN_MAX,
-  POST_SUMMARY_MAX,
-  POST_TITLE_MAX,
-  REVIEW_NOTE_MAX_WEIGHT,
-  SORT_TITLE_MAX,
-  STATUS_TEXT_MAX,
-  titlesI18nEqual,
-  TOPIC_CONTEXT_NOTE_MAX,
-  TOPIC_DESC_MAX,
-  TOPIC_MAX_COUNT,
-  TOPIC_TITLE_MAX,
-  truncateCodePoints,
-  truncateToVisualWeight,
-  validateTierLabelsRecord,
-  WORK_TITLE_MAX,
+  BIO_MAX, calcReadingMinutes, collectTitleEntriesFromSource, CUSTOM_CREATOR_MAX, CUSTOM_RELEASE_YEAR_MAX,
+  CUSTOM_RELEASE_YEAR_MIN, CUSTOM_SUBTYPE_MAX, DISPLAY_NAME_MAX, httpUrl, isAdultNamespace,
+  matchVerifiedSourceByNamespace, mergeTitlesI18n, normalizeExternalNodeUrl, normalizeIsoTimestamp,
+  normalizeNsfwMode, parseCustomCategory, parseCustomCreator, parseCustomReleaseYear, parseCustomSubtype,
+  POST_MARKDOWN_MAX, POST_SUMMARY_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, SORT_TITLE_MAX,
+  STATUS_TEXT_MAX, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_DESC_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
+  truncateCodePoints, truncateToVisualWeight, validateTierLabelsRecord, WORK_TITLE_MAX,
 } from '@touched/web';
 import type { PersonalNodeDb, QueryRunner } from './db.js';
+import { ensurePrimarySourceRef, generateUniqueSlug, generateUniqueWorkPublicId, loadOwnerConfig } from './repo-loader.js';
 import {
-  ensurePrimarySourceRef,
-  generateUniqueSlug,
-  generateUniqueWorkPublicId,
-  loadOwnerConfig,
-} from './repo-loader.js';
-import {
-  canonicalUrlForSource,
-  normalizeCategory,
-  normalizeLanguage,
-  safeJsonParse,
-  type ArticleRow,
-  type SourceRefRow,
-  type TopicRow,
-  type WorkRow,
-  type WorkStateRow,
+  canonicalUrlForSource, normalizeCategory, normalizeLanguage, safeJsonParse,
+  type ArticleRow, type SourceRefRow, type TopicRow, type WorkRow, type WorkStateRow,
 } from './repo-types.js';
 import { upsertWorkState } from './repo-works.js';
 
@@ -155,6 +113,7 @@ const backupArticleSchema = z.object({
 
 export const backupPayloadSchema = z.object({
   format: z.literal(TOUCHED_BACKUP_VERSION).optional(),
+  mode: z.enum(['restore', 'merge']).optional(),
   exportedAt: z.string().optional(),
   syncedAt: z.string().optional(),
   profile: z
@@ -191,30 +150,79 @@ export interface BackupImportSummary {
   tags: number;
   articles: number;
   following: number;
+  skipped?: number;
+}
+
+function normalizeTitleForMerge(raw: string): string {
+  return raw.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function clampImportTimestamp(raw: string | null | undefined, nowIso: string): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return nowIso;
+  const isoInput = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T00:00:00.000Z` : trimmed;
+  const parsedMs = Date.parse(isoInput);
+  if (Number.isNaN(parsedMs)) return nowIso;
+  return parsedMs > Date.parse(nowIso) ? nowIso : new Date(parsedMs).toISOString();
+}
+
+async function findExistingWorkByTitleForMerge(
+  tx: QueryRunner,
+  w: BackupV1Payload['works'][number],
+): Promise<WorkRow | undefined> {
+  const targetTitle = normalizeTitleForMerge(w.primaryTitle);
+  if (!targetTitle) return undefined;
+  const targetCat = normalizeCategory(w.category);
+  const candidates = await tx.queryAll<WorkRow>(`SELECT * FROM works ORDER BY created_at ASC`);
+  for (const cand of candidates) {
+    if (normalizeTitleForMerge(cand.primary_title) !== targetTitle) continue;
+    const candCat = normalizeCategory(cand.category);
+    if (candCat !== targetCat && candCat !== 'other' && targetCat !== 'other') continue;
+    if (w.releaseYear != null && w.releaseYear > 0 && cand.release_year != null && cand.release_year > 0 && Math.abs(w.releaseYear - cand.release_year) > 1) {
+      continue;
+    }
+    if (w.sourceRefs.some(r => r.namespace !== 'web')) {
+      const candRefs = await tx.queryAll<{ namespace: string; external_id: string }>(
+        `SELECT namespace, external_id FROM source_refs WHERE work_id = $1`,
+        [cand.id],
+      );
+      const conflict = w.sourceRefs.some(
+        inRef => inRef.namespace !== 'web' && candRefs.some(cr => cr.namespace.toLowerCase() === inRef.namespace.toLowerCase() && cr.external_id !== inRef.externalId),
+      );
+      if (conflict) continue;
+    }
+    return cand;
+  }
+  return undefined;
 }
 
 async function resolveBackupWorkInTx(
   tx: QueryRunner,
   w: BackupV1Payload['works'][number],
   fromCloud: boolean,
+  isMerge = false,
 ): Promise<{ workRow: WorkRow; primaryRef: SourceRefRow }> {
   const now = new Date().toISOString();
   const backupIsNsfw = Boolean(w.isNsfw) || w.sourceRefs.some(r => isAdultNamespace(r.namespace));
   let matched: WorkRow | undefined;
 
   for (const ref of w.sourceRefs) {
+    const canonNs = matchVerifiedSourceByNamespace(ref.namespace)?.namespace ?? ref.namespace;
     const existing = await tx.queryOne<WorkRow>(
       `SELECT w.* FROM works w INNER JOIN source_refs sr ON sr.work_id = w.id
-       WHERE LOWER(sr.namespace) = LOWER($1) AND sr.external_id = $2 LIMIT 1`,
-      [ref.namespace, ref.externalId],
+       WHERE (LOWER(sr.namespace) = LOWER($1) OR LOWER(sr.namespace) = LOWER($2)) AND sr.external_id = $3 LIMIT 1`,
+      [canonNs, ref.namespace, ref.externalId],
     );
     if (existing) { matched = existing; break; }
   }
-  if (!matched) {
+  if (!matched && (!isMerge || !w.publicId.startsWith('ext:'))) {
     matched = (await tx.queryOne<WorkRow>(
       `SELECT * FROM works WHERE cloud_public_id = $1 OR public_id = $1 OR id = $1 LIMIT 1`,
       [w.publicId],
     )) ?? undefined;
+  }
+  if (!matched && isMerge) {
+    matched = await findExistingWorkByTitleForMerge(tx, w);
   }
 
   const titleEntries = [
@@ -246,7 +254,7 @@ async function resolveBackupWorkInTx(
       )).rows[0];
     }
   } else {
-    const preferred = /^[a-z0-9_-]{3,40}$/.test(w.publicId) ? w.publicId : null;
+    const preferred = !w.publicId.startsWith('ext:') && /^[a-z0-9_-]{3,40}$/.test(w.publicId) ? w.publicId : null;
     const clash = preferred ? await tx.queryOne<{ id: string }>(`SELECT id FROM works WHERE public_id = $1 OR id = $1 LIMIT 1`, [preferred]) : { id: 'x' };
     const pubId = !clash && preferred ? preferred : await generateUniqueWorkPublicId(tx);
     matched = (await tx.query<WorkRow>(
@@ -258,11 +266,12 @@ async function resolveBackupWorkInTx(
   }
 
   for (const ref of w.sourceRefs) {
-    const safeUrl = httpUrl(ref.canonicalUrl ?? undefined) ?? canonicalUrlForSource(ref.namespace, ref.externalId, matched.public_id);
+    const insertNs = (matchVerifiedSourceByNamespace(ref.namespace)?.namespace ?? ref.namespace).toLowerCase();
+    const safeUrl = httpUrl(ref.canonicalUrl ?? undefined) ?? canonicalUrlForSource(insertNs, ref.externalId, matched.public_id);
     await tx.query(
       `INSERT INTO source_refs (id, work_id, namespace, external_id, canonical_url, label, extracted_title, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (namespace, external_id) DO NOTHING`,
-      [`sr-${randomUUID().slice(0, 12)}`, matched.id, ref.namespace.toLowerCase(), ref.externalId, safeUrl, ref.label || ref.namespace, truncateCodePoints(ref.extractedTitle || w.primaryTitle, WORK_TITLE_MAX), now],
+      [`sr-${randomUUID().slice(0, 12)}`, matched.id, insertNs, ref.externalId, safeUrl, ref.label || insertNs, truncateCodePoints(ref.extractedTitle || w.primaryTitle, WORK_TITLE_MAX), now],
     );
   }
   return { workRow: matched, primaryRef: await ensurePrimarySourceRef(tx, matched) };
@@ -271,24 +280,28 @@ async function resolveBackupWorkInTx(
 export async function importBackupV1(
   db: PersonalNodeDb,
   payload: BackupV1Payload,
-  opts: { mode?: 'import' | 'sync_pull' } = {},
+  opts: { mode?: 'import' | 'sync_pull' | 'merge' } = {},
 ): Promise<BackupImportSummary> {
-  const isPull = opts.mode === 'sync_pull';
+  const effectiveMode = opts.mode ?? (payload.mode === 'merge' ? 'merge' : 'import');
+  const isPull = effectiveMode === 'sync_pull';
+  const isMerge = effectiveMode === 'merge';
   return db.transaction(async tx => {
     const owner = await loadOwnerConfig(tx);
+    const importNowIso = new Date().toISOString();
     const workByKey = new Map<string, { workRow: WorkRow; primaryRef: SourceRefRow }>();
-    for (const w of payload.works) workByKey.set(w.publicId, await resolveBackupWorkInTx(tx, w, isPull));
+    for (const w of payload.works) workByKey.set(w.publicId, await resolveBackupWorkInTx(tx, w, isPull, isMerge));
 
     const resolveWork = async (pubId?: string, sources?: Array<{ namespace: string; externalId: string }>) => {
       if (pubId && workByKey.has(pubId)) return workByKey.get(pubId)!;
       for (const s of sources ?? []) {
+        const canonNs = matchVerifiedSourceByNamespace(s.namespace)?.namespace ?? s.namespace;
         const found = await tx.queryOne<WorkRow>(
-          `SELECT w.* FROM works w INNER JOIN source_refs sr ON sr.work_id = w.id WHERE LOWER(sr.namespace) = LOWER($1) AND sr.external_id = $2 LIMIT 1`,
-          [s.namespace, s.externalId],
+          `SELECT w.* FROM works w INNER JOIN source_refs sr ON sr.work_id = w.id WHERE (LOWER(sr.namespace) = LOWER($1) OR LOWER(sr.namespace) = LOWER($2)) AND sr.external_id = $3 LIMIT 1`,
+          [canonNs, s.namespace, s.externalId],
         );
         if (found) return { workRow: found, primaryRef: await ensurePrimarySourceRef(tx, found) };
       }
-      if (pubId) {
+      if (pubId && !(isMerge && pubId.startsWith('ext:'))) {
         const found = await tx.queryOne<WorkRow>(`SELECT * FROM works WHERE cloud_public_id = $1 OR public_id = $1 OR id = $1 LIMIT 1`, [pubId]);
         if (found) return { workRow: found, primaryRef: await ensurePrimarySourceRef(tx, found) };
       }
@@ -305,10 +318,15 @@ export async function importBackupV1(
     }
 
     let statesCount = 0;
+    let skippedCount = 0;
     for (const st of payload.states) {
       const entry = await resolveWork(st.workPublicId, st.primarySource ? [st.primarySource] : undefined);
-      if (!entry) continue;
-      const incomingAt = normalizeIsoTimestamp(st.updatedAt || new Date().toISOString());
+      if (!entry) { if (isMerge) skippedCount++; continue; }
+      if (isMerge) {
+        const prev = await tx.queryOne<{ id: string }>(`SELECT id FROM work_states WHERE work_id = $1 LIMIT 1`, [entry.workRow.id]);
+        if (prev) { skippedCount++; continue; }
+      }
+      const incomingAt = clampImportTimestamp(st.updatedAt, importNowIso);
       if (isPull) {
         const prev = await tx.queryOne<WorkStateRow>(`SELECT * FROM work_states WHERE work_id = $1 LIMIT 1`, [entry.workRow.id]);
         if (prev && Date.parse(incomingAt) < Date.parse(prev.updated_at)) continue;
@@ -465,6 +483,14 @@ export async function importBackupV1(
       }
     }
 
-    return { works: workByKey.size, states: statesCount, topics: topicsCount, tags: payload.tags.length, articles: articlesCount, following: 0 };
+    return {
+      works: workByKey.size,
+      states: statesCount,
+      topics: topicsCount,
+      tags: payload.tags.length,
+      articles: articlesCount,
+      following: 0,
+      ...(isMerge ? { skipped: skippedCount } : {}),
+    };
   });
 }

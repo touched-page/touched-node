@@ -86,7 +86,7 @@ export class PersonalNodeRepository implements WebRepository {
     return exportBackupV1(this.db, opts);
   }
 
-  importBackup(payload: BackupV1Payload, opts?: { mode?: 'import' | 'sync_pull' }) {
+  importBackup(payload: BackupV1Payload, opts?: { mode?: 'import' | 'sync_pull' | 'merge' }) {
     return importBackupV1(this.db, payload, opts);
   }
 

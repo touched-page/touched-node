@@ -142,9 +142,6 @@ export function renderAuthNativeScript(): string {
         const link = e.target && e.target.closest ? e.target.closest('a[data-oauth-provider]') : null;
         if (!link) return;
 
-        const native = window.TouchedNative;
-        if (!native) return;
-
         const provider = (link.getAttribute('data-oauth-provider') || '').trim().toLowerCase();
         if (!provider) return;
 
@@ -157,9 +154,62 @@ export function renderAuthNativeScript(): string {
           const parsedHref = new URL(href, origin);
           if (!returnTo) returnTo = parsedHref.searchParams.get('returnTo') || '';
           if (!inviteCode) inviteCode = parsedHref.searchParams.get('invite') || '';
+          if ((!returnTo || !inviteCode) && window.location && window.location.pathname === '/login' && window.location.search) {
+            const pageParams = new URLSearchParams(window.location.search);
+            if (!returnTo) returnTo = pageParams.get('returnTo') || '';
+            if (!inviteCode) inviteCode = pageParams.get('invite') || '';
+          }
         } catch (error) {
           console.warn('[touched.page] OAuth link URL parse fallback:', error);
         }
+
+        const tauriBridge = window.__TOUCHED_TAURI_BRIDGE__;
+        if (
+          tauriBridge &&
+          typeof tauriBridge.startAppOAuth === 'function' &&
+          (provider === 'google' || provider === 'github' || provider === 'linuxdo')
+        ) {
+          e.preventDefault();
+          if (link.dataset && link.dataset.tauriOauthBusy === '1') return;
+          if (link.dataset) link.dataset.tauriOauthBusy = '1';
+          link.setAttribute('aria-disabled', 'true');
+          const clearTauriBusy = () => {
+            if (link.dataset) delete link.dataset.tauriOauthBusy;
+            link.removeAttribute('aria-disabled');
+          };
+          const busyTimer = setTimeout(clearTauriBusy, 1500);
+
+          const openingMsg =
+            (stack && stack.getAttribute('data-oauth-opening-browser-msg')) ||
+            'Opened sign-in in your system browser';
+          const toastFn = typeof showToast === 'function'
+            ? showToast
+            : (typeof window.tpShowToast === 'function' ? window.tpShowToast : null);
+
+          try {
+            const launchPromise = Promise.resolve(
+              tauriBridge.startAppOAuth(provider, returnTo || null, inviteCode || null),
+            );
+            if (toastFn && openingMsg) {
+              toastFn({ message: openingMsg });
+            }
+            launchPromise.catch((error) => {
+              clearTimeout(busyTimer);
+              clearTauriBusy();
+              console.warn('[touched.page] Touched Tauri startAppOAuth failed:', error);
+              emitAuthError('oauth_error');
+            });
+          } catch (error) {
+            clearTimeout(busyTimer);
+            clearTauriBusy();
+            console.warn('[touched.page] Touched Tauri startAppOAuth failed:', error);
+            emitAuthError('oauth_error');
+          }
+          return;
+        }
+
+        const native = window.TouchedNative;
+        if (!native) return;
 
         const webClientId = (
           link.getAttribute('data-google-web-client-id') ||

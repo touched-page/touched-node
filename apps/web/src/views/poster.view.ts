@@ -31,6 +31,9 @@ const POSTER_DOWNLOAD_ICON_SVG =
 const POSTER_SCREENSHOT_ICON_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>';
 
+const POSTER_BACK_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+
 export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
   return withDisplayContext(vm.display, () => {
     const { study, works } = vm;
@@ -116,6 +119,10 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
       <script type="application/json" id="tp-poster-data">${serializeJsonForScriptTag(payload)}</script>
       <h1 class="sr-only">${t('shareTastePoster')}</h1>
       <header class="tp-poster-topbar tp-poster-action-bar tp-mobile-smart-sticky" data-poster-action-bar data-mobile-smart-sticky>
+        <button type="button" class="tp-btn-outline tp-btn-sm tp-poster-ss-close-btn" data-poster-screenshot-close hidden>
+          ${POSTER_BACK_ICON_SVG}
+          <span>${escapeHtml(t('poster.exitScreenshotView'))}</span>
+        </button>
         <span class="tp-poster-bar-count" data-share-total-label data-tpl-plural="${escapeHtml(payload.rankedCountTplPlural)}" data-tpl-singular="${escapeHtml(payload.rankedCountTplSingular)}">${renderRankedCountHtml(initialFiltered.totalVisible)}</span>
         <div class="tp-poster-topbar-actions">
           <span role="status" class="sr-only" data-copy-md-status aria-live="polite"></span>
@@ -232,10 +239,6 @@ export function renderPosterStudioPage(vm: PosterStudioViewModel): string {
           </div>
         </div>
         <div class="tp-poster-screenshot-view" data-poster-screenshot-view hidden>
-          <div class="tp-poster-ss-bar">
-            <p class="tp-poster-ss-hint">${escapeHtml(t('poster.screenshotHint'))}</p>
-            <button type="button" class="tp-btn-outline tp-btn-sm tp-poster-ss-close-btn" data-poster-screenshot-close>${escapeHtml(t('poster.exitScreenshotView'))}</button>
-          </div>
           <div class="tp-poster-ss-frame" data-poster-screenshot-frame data-poster-theme="dark" data-poster-cols="4"></div>
         </div>
         <noscript>

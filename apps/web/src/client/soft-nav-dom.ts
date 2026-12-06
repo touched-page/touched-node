@@ -139,6 +139,7 @@ export function renderSoftNavDomHelpersScript(): string {
           try { pageMountAbort.abort(); } catch (error) { console.warn('[touched.page] Page mount abort fallback:', error); }
           pageMountAbort = null;
         }
+        if (document.documentElement) document.documentElement.classList.remove('tp-poster-screenshot-active');
         if (typeof cancelActivePillMorph === 'function') cancelActivePillMorph();
         if (typeof teardownNavGliderObservers === 'function') teardownNavGliderObservers();
         if (typeof teardownDiscoverInfiniteObserver === 'function') teardownDiscoverInfiniteObserver();

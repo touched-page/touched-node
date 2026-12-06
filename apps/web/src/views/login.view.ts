@@ -61,7 +61,7 @@ export function renderLogin(vm: LoginViewModel): string {
     }
 
     const oauthSectionHtml = hasAnyOAuth
-      ? `<div class="tp-oauth-stack" data-oauth-stack data-oauth-return-to="${escapeHtml(returnTo)}" data-oauth-invite="${escapeHtml(inviteCode)}" data-oauth-error-msg="${escapeHtml(t('auth.err.oauth_error'))}"${googleClientAttr}>
+      ? `<div class="tp-oauth-stack" data-oauth-stack data-oauth-return-to="${escapeHtml(returnTo)}" data-oauth-invite="${escapeHtml(inviteCode)}" data-oauth-error-msg="${escapeHtml(t('auth.err.oauth_error'))}" data-oauth-opening-browser-msg="${escapeHtml(t('auth.openingSystemBrowser'))}"${googleClientAttr}>
           ${providers.linuxdo ? `<a class="tp-btn-solid tp-oauth-btn tp-oauth-btn-primary" href="/api/auth/oauth/linuxdo/start${oauthQs}" data-oauth-provider="linuxdo">${renderProviderIcon('linuxdo')}<span>${t('auth.linuxdoLogin')}</span></a>` : ''}
           ${secondaryProviders.length === 2
             ? `<div class="tp-oauth-secondary-grid">${secondaryProviders.join('')}</div>`
