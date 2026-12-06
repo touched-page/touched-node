@@ -38,7 +38,7 @@ export type LinkWorkSourceResult =
       consensus?: { yesCount: number; noCount: number; total: number; quorum?: number; disputed?: boolean; blockedDoNotMerge?: boolean };
       message: string;
     }
-  | { ok: false; status: 400 | 403 | 404 | 409; error: string };
+  | { ok: false; status: 400 | 403 | 404 | 409; error: string; message?: string };
 
 export type UnlinkWorkSourceResult =
   | {

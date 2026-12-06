@@ -144,7 +144,9 @@ export function registerWorkEditMergeRoutes(ctx: WebAppContext) {
       const action = parseWorkMergeAction(kind, raw);
       if (!action || !workId) return c.json({ error: 'invalid_work_merge_request' }, 400);
       const result = await repo.mutateWorkMerge!(handle, workId, action);
-      return result.ok ? c.json(result) : c.json({ error: result.error }, result.status);
+      return result.ok
+        ? c.json(result)
+        : c.json({ error: result.error, ...(result.message ? { message: result.message } : {}) }, result.status);
     });
   }
 }

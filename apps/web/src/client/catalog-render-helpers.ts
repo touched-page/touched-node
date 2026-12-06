@@ -242,11 +242,18 @@ export function renderCatalogRenderHelpersScript(): string {
     const normalizeLocalWorkEntry = (w) => {
       const clean = cleanCatalogTitle(w.title || w.primaryTitle || '');
       const mediaText = TP_CATALOG_MEDIA_LABELS[w.subtype] || TP_CATALOG_MEDIA_LABELS[w.category] || w.category || '';
+      const sources = Array.isArray(w.sources)
+        ? w.sources
+            .filter((s) => s && !s.pending && s.namespace && s.externalId)
+            .map((s) => ({ namespace: String(s.namespace).trim().toLowerCase(), externalId: String(s.externalId).trim(), canonicalUrl: String(s.canonicalUrl || '').trim() }))
+        : [];
       return {
         id: String(w.id || '').trim(),
         title: clean,
         aliases: extractLocalWorkAliases(w),
         category: String(w.category || '').trim().toLowerCase(),
+        subtype: String(w.subtype || '').trim().toLowerCase(),
+        sources,
         cat: mediaText,
         year: Number(w.releaseYear) > 0 ? String(w.releaseYear) : '',
         inLibrary: Boolean(w.inLibrary),
@@ -389,7 +396,8 @@ export function renderCatalogRenderHelpersScript(): string {
         const actionHtml = !isSignedIn ? '' : (entry.inLibrary
           ? '<div class="tp-ws-action"><a href="' + escapeClientHtml(href) + '" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">' + escapeClientHtml(TP_CATALOG_STR.addedBadge) + '</a></div>'
           : '<div class="tp-ws-action"><button type="button" class="tp-btn-outline tp-btn-sm tp-ws-collect-btn" data-ws-local-collect="' + escapeClientHtml(w.id) + '">' + escapeClientHtml(TP_CATALOG_STR.addBtn) + '</button></div>');
-        return '<article class="tp-ws-row" role="listitem" data-ws-work-id="' + escapeClientHtml(w.id) + '" data-ws-work-title="' + escapeClientHtml(entry.title) + '" data-ws-work-aliases="' + escapeClientHtml(entry.aliases.join(' | ')) + '" data-ws-work-category="' + escapeClientHtml(entry.category) + '" data-ws-work-year="' + escapeClientHtml(entry.year) + '" data-ws-work-cat="' + escapeClientHtml(entry.cat) + '" data-ws-in-lib="' + (entry.inLibrary ? '1' : '0') + '">' + coverHtml
+        const sourcesAttr = entry.sources.slice(0, 6).map((s) => s.namespace + ':' + s.externalId).join(',');
+        return '<article class="tp-ws-row" role="listitem" data-ws-work-id="' + escapeClientHtml(w.id) + '" data-ws-work-title="' + escapeClientHtml(entry.title) + '" data-ws-work-aliases="' + escapeClientHtml(entry.aliases.join(' | ')) + '" data-ws-work-category="' + escapeClientHtml(entry.category) + '" data-ws-work-subtype="' + escapeClientHtml(entry.subtype) + '" data-ws-work-sources="' + escapeClientHtml(sourcesAttr) + '" data-ws-work-year="' + escapeClientHtml(entry.year) + '" data-ws-work-cat="' + escapeClientHtml(entry.cat) + '" data-ws-in-lib="' + (entry.inLibrary ? '1' : '0') + '">' + coverHtml
           + '<div class="tp-ws-meta"><div class="tp-catalog-item-title-row"><a href="' + escapeClientHtml(href) + '" class="tp-ws-item-title">' + escapeClientHtml(entry.title) + '</a>' + (showNsfwTag ? '<span class="tp-nsfw-tag" data-nsfw-badge>NSFW</span>' : '') + '</div>'
           + (badgesHtml || subParts.length ? '<div class="tp-ws-item-sub">' + badgesHtml + (subParts.length ? '<span class="tp-catalog-sub-text">' + escapeClientHtml(subParts.join(' · ')) + '</span>' : '') + '</div>' : '')
           + '</div>' + actionHtml + '</article>';

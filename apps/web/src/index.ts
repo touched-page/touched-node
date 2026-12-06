@@ -234,6 +234,26 @@ export {
   type VerifyCatalogEdgeAuthTokenResult,
 } from './utils/catalog-edge-auth.js';
 export * from './utils/personal-overlay.js';
+export * from './utils/work-equivalence-i18n.js';
+export {
+  isUrlLikeCreator,
+  sanitizeCreatorText,
+  areWorkSetsEquivalenceCompatible,
+  assertWorkEquivalenceCompatible,
+  checkWorkEquivalenceCompatibility,
+  isWorkEquivalenceErrorCode,
+  resolveSourceEquivalenceSignature,
+  resolveWorkSetEquivalenceProfile,
+  WorkEquivalenceError,
+  WORK_EQUIVALENCE_ERROR_CODES,
+  type EquivalenceCategory,
+  type EquivalenceGranularity,
+  type WorkEquivalenceCheckResult,
+  type WorkEquivalenceErrorCode,
+  type WorkEquivalenceProfile,
+  type WorkEquivalenceSetInput,
+  type WorkEquivalenceSourceLike,
+} from '@touched/shared';
 export * from './utils/invite-codes.js';
 export * from './auth-utils.js';
 export {

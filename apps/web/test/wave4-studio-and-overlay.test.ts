@@ -116,14 +116,14 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
               { status: 200, headers: { 'content-type': 'application/json' } },
             );
           }
-          if (url.startsWith('https://edge.example/v1/tmdb/search')) {
+          if (url.startsWith('https://edge.example/v1/steam/search')) {
             return new Response(
               JSON.stringify({
-                query: '极乐', media: 'all', providersUsed: ['tmdb'], degradedProviders: [], cached: false,
+                query: '极乐', media: 'all', providersUsed: ['steam'], degradedProviders: [], cached: false,
                 candidates: [{
-                  namespace: 'tmdb', externalId: 'movie/999002', canonicalUrl: 'https://www.themoviedb.org/movie/999002',
-                  title: 'Disco Elysium Documentary', mediaType: 'film', releaseYear: 2022, creator: 'ZA/UM',
-                  coverUrl: 'https://image.tmdb.org/t/p/w500/doc.jpg', isNsfw: false, sourceName: 'TMDB', inLibrary: false,
+                  namespace: 'steam', externalId: '999002', canonicalUrl: 'https://store.steampowered.com/app/999002/',
+                  title: 'Disco Elysium Final Cut', mediaType: 'game', releaseYear: 2021, creator: 'ZA/UM',
+                  coverUrl: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/999002/library_600x900.jpg', isNsfw: false, sourceName: 'Steam', inLibrary: false,
                 }],
               }),
               { status: 200, headers: { 'content-type': 'application/json' } },
@@ -141,7 +141,7 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
           if (url === '/works/disco-elysium/link-source') {
             const parsedBody = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
             linkCalls.push({ url, body: parsedBody });
-            if (parsedBody.namespace === 'tmdb') {
+            if (parsedBody.namespace === 'steam') {
               return new Response(
                 JSON.stringify({ ok: true, status: 'proposed', workId: 'disco-elysium', canonicalKey: 'disco-elysium', proposalId: 'prop-1' }),
                 { status: 200, headers: { 'content-type': 'application/json' } },
@@ -162,8 +162,8 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
         const rows = Array.from(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row')) as HappyElement[];
         expect(rows).toHaveLength(2);
         const bgmRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'bangumi')!;
-        const tmdbRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'tmdb')!;
-        for (const row of [bgmRow, tmdbRow]) {
+        const steamRow = rows.find(r => r.getAttribute('data-catalog-namespace') === 'steam')!;
+        for (const row of [bgmRow, steamRow]) {
           const linkBtn = row.querySelector('[data-catalog-link-existing]') as HappyElement | null;
           const matBtn = row.querySelector('[data-catalog-materialize]') as HappyElement | null;
           expect(linkBtn).not.toBeNull();
@@ -194,15 +194,15 @@ describe('Wave 4 — Full-Page Add Work Studio, 1-Click 关联已有, Personal O
         expect(toast.textContent).toContain('已关联到《');
         expect(clearCacheSpy).toHaveBeenCalledTimes(1);
 
-        // TMDB row -> proposed status
-        (tmdbRow.querySelector('[data-catalog-link-existing]') as HappyElement).click();
+        // Steam row -> proposed status
+        (steamRow.querySelector('[data-catalog-link-existing]') as HappyElement).click();
         const pop2 = doc.querySelector('.tp-ws-link-popover[data-ws-link-popover]') as HappyElement | null;
         expect(pop2).not.toBeNull();
         (pop2?.querySelector('[data-ws-link-target="disco-elysium"]') as HappyElement).click();
         await new Promise(r => setTimeout(r, 30));
 
         expect(linkCalls).toHaveLength(2);
-        const proposedBadge = tmdbRow.querySelector('span.tp-ws-linked-badge.is-proposed[data-ws-linked="proposed"]');
+        const proposedBadge = steamRow.querySelector('span.tp-ws-linked-badge.is-proposed[data-ws-linked="proposed"]');
         expect(proposedBadge?.textContent?.trim()).toBe('✓ 已提交关联');
         expect(toast.textContent).toContain('已提交关联建议');
         expect(clearCacheSpy).toHaveBeenCalledTimes(2);

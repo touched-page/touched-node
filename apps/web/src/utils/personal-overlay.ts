@@ -1,4 +1,5 @@
 import type { WorkCategory } from '@touched/widgets';
+import { isUrlLikeCreator, sanitizeCreatorText } from '@touched/shared';
 import { codePointLength } from './limits.js';
 import { isWorkNsfw, type NsfwWorkLike } from './nsfw.js';
 import {
@@ -63,6 +64,7 @@ export function parseCustomCreator(raw: unknown): string | null {
   if (raw === null || raw === undefined || typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed || trimmed.toLowerCase() === 'default') return null;
+  if (isUrlLikeCreator(trimmed)) return null;
   return codePointLength(trimmed) <= CUSTOM_CREATOR_MAX ? trimmed : null;
 }
 
@@ -117,7 +119,7 @@ export function parseSubmittedCustomCreator(
   const raw = String(
     Array.isArray(body.customCreator) ? body.customCreator[body.customCreator.length - 1] : body.customCreator ?? '',
   ).trim();
-  if (!raw || raw.toLowerCase() === 'default') {
+  if (!raw || raw.toLowerCase() === 'default' || isUrlLikeCreator(raw)) {
     return { ok: true, provided: true, value: null };
   }
   if (codePointLength(raw) > CUSTOM_CREATOR_MAX) {
@@ -199,7 +201,11 @@ export function resolvePersonalCreator(
   work?: { creatorText?: string | null } | null,
   fallbackCreator?: string | null,
 ): string | undefined {
-  return parseCustomCreator(state?.customCreator) ?? (fallbackCreator?.trim() || work?.creatorText?.trim() || undefined);
+  return (
+    parseCustomCreator(state?.customCreator) ??
+    sanitizeCreatorText(fallbackCreator, CUSTOM_CREATOR_MAX) ??
+    sanitizeCreatorText(work?.creatorText, CUSTOM_CREATOR_MAX)
+  );
 }
 
 export function resolvePersonalReleaseYear(

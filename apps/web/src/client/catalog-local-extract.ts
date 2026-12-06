@@ -79,9 +79,57 @@ export function renderCatalogLocalExtractScript(): string {
         return u.protocol === 'https:' && !u.username && !u.password ? u.href : '';
       } catch (err) { console.warn('[touched.page] Local cover URL invalid:', err); return ''; }
     };
+    const TP_LOCAL_URL_CREATOR_RE = /(?:^|[\\s(])(?:(?:https?|ftp):\\/\\/|mailto:|javascript:|data:|\\/\\/[a-z0-9.-]+\\.[a-z]{2,}|www\\.[a-z0-9.-]+\\.[a-z]{2,}|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\\.(?:com|org|net|io|co|jp|cn|tv|fm|me|gg|kr|tw|hk|uk|de|fr|ru|es|it|nl|se|no|au|ca|info|biz|xyz|top|site|app|dev|page|social|music|edu|gov|moe|cc|to|ly|be)\\/[^\\s]*)/i;
     const cleanLocalCreator = (val, max) => {
       const s = cleanLocalText(val, max || 200);
-      return (!s || /^(?:https?:\\/\\/|www\\.|safe|unknown|n\\/a|none|null|undefined)$/i.test(s)) ? '' : s;
+      if (!s || s.includes('://') || TP_LOCAL_URL_CREATOR_RE.test(s) || /^(?:safe|unknown|n\\/a|none|null|undefined)$/i.test(s)) return '';
+      return s;
+    };
+    const extractLocalSpotifyArtist = (html, meta) => {
+      const musicianDesc = cleanLocalCreator(meta.get('music:musician_description'));
+      if (musicianDesc) return musicianDesc;
+      const nd = /<script\\b[^>]*id=["']__NEXT_DATA__["'][^>]*>([\\s\\S]*?)<\\/script>/i.exec(html);
+      if (nd && nd[1]) {
+        try {
+          const ent = JSON.parse(nd[1])?.props?.pageProps?.state?.data?.entity;
+          if (ent && Array.isArray(ent.artists) && ent.artists.length) {
+            const joined = cleanLocalCreator(ent.artists.map((a) => cleanLocalText(a?.name, 120)).filter(Boolean).slice(0, 3).join(', '));
+            if (joined) return joined;
+          }
+          if (ent && ent.type !== 'track' && typeof ent.subtitle === 'string') {
+            const sub = cleanLocalCreator(ent.subtitle);
+            if (sub) return sub;
+          }
+        } catch (err) { console.warn('[touched.page] Spotify __NEXT_DATA__ parse skipped:', err); }
+      }
+      const ogDesc = meta.get('og:description') || meta.get('twitter:description') || '';
+      if (ogDesc) {
+        const parts = ogDesc.split(/\\s*·\\s*/).map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 2 && /^(?:podcast|播客|ポッドキャスト)$/i.test(parts[0])) {
+          const podCreator = cleanLocalCreator(parts[1]);
+          if (podCreator) return podCreator;
+        }
+        const kindIdx = parts.findIndex((p, i) => i > 0 && /^(?:song|album|single|ep|compilation|track)$/i.test(p));
+        if (kindIdx > 0) {
+          const byDesc = cleanLocalCreator(parts[0]);
+          if (byDesc) return byDesc;
+        }
+        const listenBy = /Listen\\s+to\\s+.+?\\s+by\\s+([^.|·]+?)(?:\\s+on\\s+Spotify|\\.|·|$)/i.exec(ogDesc)?.[1];
+        if (listenBy) { const c = cleanLocalCreator(listenBy); if (c) return c; }
+      }
+      const desc = meta.get('description') || '';
+      const afterSpotify = /on\\s+Spotify\\.\\s*(.+)$/i.exec(desc)?.[1];
+      if (afterSpotify) {
+        const parts = afterSpotify.replace(/\\.$/, '').split(/\\s*·\\s*/).map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          const cand = /^(?:song|album|single|ep|compilation|podcast)$/i.test(parts[0]) ? parts[1] : (/^(?:song|album|single|ep|compilation|podcast)$/i.test(parts[1]) ? parts[0] : '');
+          const c = cleanLocalCreator(cand);
+          if (c) return c;
+        }
+      }
+      const titleStr = meta.get('og:title') || extractLocalTitleTag(html);
+      const titleArtist = /(?:Song(?:,\\s*Lyrics,?\\s*and\\s*Music\\s*Video)?|song\\s+and\\s+lyrics|Album|Single|EP|Compilation)\\s+by\\s+(.+?)\\s*\\|\\s*Spotify/i.exec(titleStr)?.[1];
+      return titleArtist ? cleanLocalCreator(titleArtist) : '';
     };
     const extractLocalLdNames = (val) => Array.from(new Set((Array.isArray(val) ? val : [val]).map((x) => cleanLocalText(typeof x === 'string' ? x : (x && x.name), 120)).filter(Boolean))).slice(0, 3).join(', ');
     const extractLocalLdImage = (val, baseUrl) => {
@@ -213,6 +261,7 @@ export function renderCatalogLocalExtractScript(): string {
       getchu: [/\\s*-\\s*Getchu\\.com.*$/i, /\\s*（[^）]*Getchu[^）]*）.*$/i], xiaoyuzhou: [/\\s*[-|｜]\\s*小宇宙.*$/],
       steam: [/\\s+on Steam\\s*$/i, /^Steam 上的\\s*/], imdb: [/\\s*\\([^)]*\\)\\s*-\\s*IMDb.*$/i, /\\s*-\\s*IMDb.*$/i],
       letterboxd: [/\\s*\\(\\d{4}\\)\\s*•\\s*Letterboxd.*$/i, /\\s*•\\s*Letterboxd.*$/i, /\\s*-\\s*Letterboxd.*$/i],
+      spotify: [/\\s*[-–—]\\s*(?:Song(?:,\\s*Lyrics,?\\s*and\\s*Music\\s*Video)?|song\\s+and\\s+lyrics|Album|Single|EP|Compilation|Podcast|Episode)\\s+by\\s+.+$/i, /\\s*\\|\\s*(?:Listen\\s+to\\s+the\\s+Podcast\\s+on\\s+)?Spotify\\s*$/i],
     };
     const parseLocalHtmlCandidate = (source, html, baseUrl) => {
       const meta = extractLocalMeta(html), ldObjs = extractLocalJsonLd(html);
@@ -265,16 +314,23 @@ export function renderCatalogLocalExtractScript(): string {
           const raw = meta.get('og:novel:book_name') || firstLocalHtmlText(html, [/<span\\b[^>]*property=["']v:itemreviewed["'][^>]*>([\\s\\S]*?)<\\/span>/i, /<h1\\b[^>]*id=["']bookName["'][^>]*>([\\s\\S]*?)<\\/h1>/i, /<div\\b[^>]*class=["'][^"']*bookInfo_right_header_title_text[^"']*["'][^>]*>([\\s\\S]*?)<\\/div>/i])
             || cleanLocalText(ld && (ld.name || ld.headline), 300) || meta.get('og:title') || meta.get('twitter:title') || firstLocalHtmlText(html, [/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i]) || extractLocalTitleTag(html);
           title = cleanLocalTitle(raw, suffixes);
+          if (ns === 'spotify' && /\\|\\s*Spotify\\s*$/i.test(raw) && /^Listen\\s+to\\s+/i.test(title)) {
+            title = title.replace(/^Listen\\s+to\\s+/i, '').trim();
+          }
         }
       }
       if (!title) return null;
       if (!creator) {
-        creator = cleanLocalCreator(ld && extractLocalLdNames(ld.author || ld.director || ld.byArtist || ld.creator || ld.brand))
-          || cleanLocalCreator(meta.get('og:novel:author') || meta.get('book:author') || meta.get('music:musician') || meta.get('author'))
-          || cleanLocalCreator(firstLocalHtmlText(html, [/<[^>]+itemprop=["']author["'][^>]*>([\\s\\S]*?)<\\/[^>]+>/i, /<a\\b[^>]*class=["'][^"']*(?:writer|author-name|bookInfo_author_link|maker_name)[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/i, /(?:作者|著|著者|导演|开发|制作|ブランド|サークル|メーカー)[:：]?\\s*(?:<[^>]*>)*([^"'<>\\n\\r]{1,80})/i]));
+        if (ns === 'spotify') {
+          creator = extractLocalSpotifyArtist(html, meta);
+        } else {
+          creator = cleanLocalCreator(ld && extractLocalLdNames(ld.author || ld.director || ld.byArtist || ld.creator || ld.brand))
+            || cleanLocalCreator(meta.get('og:novel:author') || meta.get('book:author') || meta.get('music:musician_description') || meta.get('music:musician') || meta.get('author'))
+            || cleanLocalCreator(firstLocalHtmlText(html, [/<[^>]+itemprop=["']author["'][^>]*>([\\s\\S]*?)<\\/[^>]+>/i, /<a\\b[^>]*class=["'][^"']*(?:writer|author-name|bookInfo_author_link|maker_name)[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/i, /(?:作者|著|著者|导演|开发|制作|ブランド|サークル|メーカー)[:：]?\\s*(?:<[^>]*>)*([^"'<>\\n\\r]{1,80})/i]));
+        }
       }
       if (!releaseYear) {
-        releaseYear = extractClientYear((ld && (ld.datePublished || ld.releaseDate || ld.startDate)) || meta.get('book:release_date') || meta.get('video:release_date') || meta.get('og:novel:update_time') || firstLocalHtmlText(html, [/(?:出版年|出版日期|上映日期|发行时间|発売日|发售日期)[:：]?\\s*([^<\\n\\r]{4,40})/i]));
+        releaseYear = extractClientYear((ld && (ld.datePublished || ld.releaseDate || ld.startDate)) || meta.get('music:release_date') || meta.get('book:release_date') || meta.get('video:release_date') || meta.get('og:novel:update_time') || (ns === 'spotify' ? (meta.get('og:description') || meta.get('description')) : '') || firstLocalHtmlText(html, [/(?:出版年|出版日期|上映日期|发行时间|発売日|发售日期)[:：]?\\s*([^<\\n\\r]{4,40})/i]));
       }
       if (!coverUrl) {
         coverUrl = (ld && extractLocalLdImage(ld.image, baseUrl)) || normalizeLocalCoverUrl(meta.get('og:novel:image') || meta.get('og:image') || meta.get('twitter:image') || firstLocalHtmlAttr(html, [/<div\\b[^>]*id=["']mainpic["'][^>]*>[\\s\\S]*?<img\\b[^>]*src=["']([^"']+)["']/i, /<img\\b[^>]*class=["'][^"']*wr_bookCover_img[^"']*["'][^>]*src=["']([^"']+)["']/i]), baseUrl);

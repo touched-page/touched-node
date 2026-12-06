@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { extractFromHtmlAndUrl, parseSourceShorthand } from '../site-rules/index.js';
+import { checkWorkEquivalenceCompatibility } from '@touched/shared';
 import { t } from '../i18n.js';
+import { getWorkEquivalenceErrorMessage } from '../utils/work-equivalence-i18n.js';
 import { isAdultNamespace, isWorkNsfw } from '../utils/nsfw.js';
 import { resolveSourceBadge } from '../utils/verified-sources.js';
 import { collectTitleEntriesFromSource, mergeTitlesI18n, type WorkTitleEntryInput } from '../utils/work-titles.js';
@@ -23,6 +25,8 @@ interface ResolvedSourceIdentity {
   extractedTitle?: string;
   originalTitle?: string;
   localizedTitles?: Record<string, string[]>;
+  category?: DemoWork['category'];
+  subtype?: string;
   isNsfw?: boolean;
 }
 
@@ -56,6 +60,8 @@ async function resolveSourceIdentity(
         extractedTitle: explicitTitle || undefined,
         originalTitle: input.originalTitle?.trim() || undefined,
         localizedTitles: input.localizedTitles,
+        category: input.category,
+        subtype: input.subtype?.trim() || undefined,
       },
     };
   }
@@ -77,6 +83,7 @@ async function resolveSourceIdentity(
       if (!ns || !extId) {
         return { ok: false, error: t('sources.invalidInput') };
       }
+      const isAmbiguousBareSubject = ns === 'bangumi' && !extId.toLowerCase().startsWith('ep');
       return {
         ok: true,
         data: {
@@ -86,6 +93,8 @@ async function resolveSourceIdentity(
           extractedTitle: explicitTitle || extracted.extractedTitle || undefined,
           originalTitle: input.originalTitle?.trim() || extracted.originalTitle || undefined,
           localizedTitles: input.localizedTitles ?? extracted.localizedTitles,
+          category: input.category ?? (isAmbiguousBareSubject ? undefined : extracted.extractedCategory),
+          subtype: input.subtype?.trim() || extracted.extractedSubtype || undefined,
           isNsfw: extracted.isNsfw,
         },
       };
@@ -99,15 +108,19 @@ async function resolveSourceIdentity(
   if (!shorthand) {
     return { ok: false, error: t('sources.invalidInput') };
   }
+  const shorthandNs = shorthand.namespace.toLowerCase();
+  const isAmbiguousBgmShorthand = shorthandNs === 'bangumi' && !shorthand.externalId.toLowerCase().startsWith('ep');
   return {
     ok: true,
     data: {
-      namespace: shorthand.namespace.toLowerCase(),
+      namespace: shorthandNs,
       externalId: shorthand.externalId,
       canonicalUrl: (explicitUrl ? httpUrl(explicitUrl) : undefined) || shorthand.canonicalUrl,
       extractedTitle: explicitTitle || undefined,
       originalTitle: input.originalTitle?.trim() || undefined,
       localizedTitles: input.localizedTitles,
+      category: input.category ?? (isAmbiguousBgmShorthand ? undefined : shorthand.category),
+      subtype: input.subtype?.trim() || shorthand.subtype || undefined,
     },
   };
 }
@@ -241,7 +254,7 @@ export function createMemoryWorkSourcesMethods(
         return { ok: false, status: 400, error: parsed.error };
       }
 
-      const { namespace, externalId, canonicalUrl, extractedTitle, originalTitle, localizedTitles } = parsed.data;
+      const { namespace, externalId, canonicalUrl, extractedTitle, originalTitle, localizedTitles, category, subtype } = parsed.data;
       const resolvedBadge = resolveSourceBadge({ namespace, externalId, canonicalUrl });
       const isVerified = resolvedBadge.verified;
       const isNsfw = input.isNsfw === true || parsed.data.isNsfw === true || isAdultNamespace(namespace);
@@ -261,6 +274,14 @@ export function createMemoryWorkSourcesMethods(
       });
       if (!isVerified && !actorOwnsTarget && targetReferencedByOther) {
         return { ok: false, status: 403, error: t('sources.unverifiedCrossUserBlocked') };
+      }
+      const incomingCompat = checkWorkEquivalenceCompatibility(targetWork, {
+        category,
+        subtype,
+        sourceRefs: [{ namespace, externalId, canonicalUrl, extractedCategory: category, extractedSubtype: subtype }],
+      });
+      if (!incomingCompat.compatible) {
+        return { ok: false, status: 409, error: incomingCompat.code, message: getWorkEquivalenceErrorMessage(incomingCompat.code) };
       }
       const incomingTitleEntries = collectTitleEntriesFromSource({
         title: extractedTitle,
@@ -299,6 +320,10 @@ export function createMemoryWorkSourcesMethods(
       );
       if (otherWork) {
         if (input.attachOnly) return { ok: false, status: 409, error: 'source_conflict' };
+        const pairCompat = checkWorkEquivalenceCompatibility(targetWork, otherWork);
+        if (!pairCompat.compatible) {
+          return { ok: false, status: 409, error: pairCompat.code, message: getWorkEquivalenceErrorMessage(pairCompat.code) };
+        }
         if (isMemorySplitPairBlocked(store, handle, targetWork, otherWork)) return { ok: false, status: 409, error: 'work_merge_blocked' };
         const referencedByOtherUser = Object.entries(studies).some(([studyHandle, study]) => {
           if (studyHandle === handle) return false;
@@ -321,6 +346,8 @@ export function createMemoryWorkSourcesMethods(
               externalId,
               canonicalUrl,
               extractedTitle: extractedTitle || targetWork.primaryTitle,
+              ...(category ? { extractedCategory: category } : {}),
+              ...(subtype ? { extractedSubtype: subtype } : {}),
             };
             targetWork.sourceRefs.push(personalRef);
             store.save();
@@ -385,6 +412,8 @@ export function createMemoryWorkSourcesMethods(
         externalId,
         canonicalUrl,
         extractedTitle: extractedTitle || targetWork.primaryTitle,
+        ...(category ? { extractedCategory: category } : {}),
+        ...(subtype ? { extractedSubtype: subtype } : {}),
       };
       targetWork.sourceRefs.push(newRef);
       if (isNsfw) targetWork.isNsfw = true;

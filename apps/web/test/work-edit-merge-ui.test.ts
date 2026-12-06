@@ -26,7 +26,7 @@ const state = (workId: string, overrides: Partial<DemoUserState> = {}): DemoUser
 });
 const current = work('current', { sourceRefs: [source, { ...source, id: 'vndb-source', namespace: 'vndb' }] });
 const duplicate = work('duplicate', { primaryTitle: '命运石之门', titlesI18n: { en: ['ＳＴＥＩＮＳ;ＧＡＴＥ'] } });
-const manualOnly = work('manual', { primaryTitle: 'Unrelated Title', category: 'book', titlesI18n: { ja: ['検索用別名'] } });
+const manualOnly = work('manual', { primaryTitle: 'Unrelated Title', category: 'game', titlesI18n: { ja: ['検索用別名'] } });
 const foreign = work('foreign', { primaryTitle: 'Do not serialize outside the owner library' });
 const currentState = state('current', { summaryNote: 'Current private review' });
 const libraryStates = [currentState, state('duplicate', { rating: 5, summaryNote: 'Candidate private review' }), state('manual')];
@@ -149,7 +149,7 @@ describe('Wave 5 editor merge interactions', () => {
     }
   });
 
-  it('searches aliases across categories, dismisses and refreshes the current editor after source split', async () => {
+  it('searches compatible aliases, dismisses and refreshes the current editor after source split', async () => {
     const ui = setup();
     try {
       ui.click('[data-merge-search]');

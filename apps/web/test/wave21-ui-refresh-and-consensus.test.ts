@@ -237,7 +237,7 @@ describe('Wave 21 — Part 2: Tab 3 refresh source metadata button, client flow 
       // Linking another verified source preserves refresh button inside .pn-source-row-actions, and unlinking preserves single-row refresh wrapper
       const linkInput = doc.querySelector<HTMLInputElement>('[data-source-link-input]')!;
       const linkBtn = doc.querySelector<HappyButton>('[data-source-link-submit]')!;
-      linkInput.value = 'steam:777666';
+      linkInput.value = 'imdb:tt777666';
       linkBtn.click();
       await vi.waitFor(() => expect(doc.querySelectorAll('[data-work-sources-list] .pn-edit-source-row')).toHaveLength(2));
       const addedRow = doc.querySelectorAll('[data-work-sources-list] .pn-edit-source-row')[1];

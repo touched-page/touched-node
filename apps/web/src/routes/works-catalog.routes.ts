@@ -1,3 +1,4 @@
+import { sanitizeCreatorText } from '@touched/shared';
 import { t } from '../i18n.js';
 import type { CatalogMediaFilter } from '../views/library-add-work.js';
 import type { WebAppContext } from '../context.js';
@@ -127,7 +128,8 @@ function parseCatalogMetadata(
       : typeof body.creatorText === 'string'
         ? body.creatorText.trim()
         : '';
-  const creatorText = rawCreator ? truncateCodePoints(rawCreator, MAX_CREATOR_CODE_POINTS) : undefined;
+  const sanitizedCreator = sanitizeCreatorText(rawCreator, MAX_CREATOR_CODE_POINTS);
+  const creatorText = sanitizedCreator ? truncateCodePoints(sanitizedCreator, MAX_CREATOR_CODE_POINTS) : undefined;
   const parsedYear = Number(body.releaseYear);
   const releaseYear =
     Number.isInteger(parsedYear) && parsedYear >= 1800 && parsedYear <= 2200 ? parsedYear : undefined;

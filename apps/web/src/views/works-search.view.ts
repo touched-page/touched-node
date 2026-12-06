@@ -71,9 +71,13 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
     attrs: `data-catalog-cover="1" data-cover-nsfw="${nsfw ? '1' : '0'}" data-cover-sub="${escapeHtml(categoryLabel)}"`,
   });
 
-  const publicSourceGroups = groupSourceRefsByNamespace(
-    filterPublicSourceRefs(work.sourceRefs, { includePending: inLibrary }),
-  ).slice(0, 3);
+  const publicSourceRefs = filterPublicSourceRefs(work.sourceRefs, { includePending: inLibrary });
+  const publicSourceGroups = groupSourceRefsByNamespace(publicSourceRefs).slice(0, 3);
+  const sourcesAttr = publicSourceRefs
+    .filter(sr => !sr.isPendingConsensus && sr.namespace && sr.externalId)
+    .slice(0, 6)
+    .map(sr => `${sr.namespace.toLowerCase()}:${sr.externalId}`)
+    .join(',');
   const badgesHtml = publicSourceGroups.length
     ? `<span class="tp-catalog-badge-strip" aria-hidden="true">${publicSourceGroups
         .map(g => renderSourceBadgeSvg(g.badge, { size: 18, className: 'tp-catalog-source-svg' }))
@@ -103,7 +107,7 @@ function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: bool
       ? `<div class="tp-ws-action"><a href="${escapeHtml(workHref)}" class="tp-add-work-added-tag tp-catalog-added-link" data-added="true">${escapeHtml(t('catalog.addedBadge'))}</a></div>`
       : `<div class="tp-ws-action"><button type="button" class="tp-btn-outline tp-btn-sm tp-ws-collect-btn" data-ws-local-collect="${escapeHtml(work.id)}">${escapeHtml(t('catalog.addBtn'))}</button></div>`;
 
-  return `<article class="tp-ws-row" role="listitem" data-ws-work-id="${escapeHtml(work.id)}" data-ws-work-title="${escapeHtml(cleanTitle)}" data-ws-work-aliases="${escapeHtml(aliasesAttr)}" data-ws-work-category="${escapeHtml(work.category)}" data-ws-work-year="${escapeHtml(yearStr)}" data-ws-work-cat="${escapeHtml(categoryLabel)}" data-ws-in-lib="${inLibrary ? '1' : '0'}">
+  return `<article class="tp-ws-row" role="listitem" data-ws-work-id="${escapeHtml(work.id)}" data-ws-work-title="${escapeHtml(cleanTitle)}" data-ws-work-aliases="${escapeHtml(aliasesAttr)}" data-ws-work-category="${escapeHtml(work.category)}" data-ws-work-subtype="${escapeHtml(work.subtype || '')}" data-ws-work-sources="${escapeHtml(sourcesAttr)}" data-ws-work-year="${escapeHtml(yearStr)}" data-ws-work-cat="${escapeHtml(categoryLabel)}" data-ws-in-lib="${inLibrary ? '1' : '0'}">
     ${thumbHtml}
     <div class="tp-ws-meta">
       <div class="tp-catalog-item-title-row">

@@ -7,6 +7,7 @@ import {
   mergeTitlesI18n,
   normalizeKnownHdCoverUrl,
   normalizeRating,
+  sanitizeCreatorText,
   t,
   titlesI18nEqual,
   TOPIC_CONTEXT_NOTE_MAX,
@@ -78,7 +79,9 @@ export async function upsertWorkAndSource(
     const nextNsfw = Boolean(workRow.is_nsfw) || isNsfwFlag;
     const nextCover = workRow.cover_url || safeCover;
     const nextBackdrop = workRow.backdrop_url || safeBackdrop;
-    const nextCreator = workRow.creator || opts.creator?.trim() || null;
+    const cleanCreator = sanitizeCreatorText(opts.creator, 200) ?? null;
+    const existingCreator = sanitizeCreatorText(workRow.creator, 200) ?? null;
+    const nextCreator = existingCreator || cleanCreator;
     const nextYear = workRow.release_year || (opts.releaseYear && opts.releaseYear > 0 ? opts.releaseYear : null);
     const nextSubtype = workRow.subtype || opts.subtype?.trim() || null;
     const nextCloudId = opts.cloudPublicId ?? workRow.cloud_public_id;
@@ -118,7 +121,7 @@ export async function upsertWorkAndSource(
       JSON.stringify(mergeTitlesI18n({}, titleEntries)),
       normalizeCategory(opts.category),
       opts.subtype?.trim() || null,
-      opts.creator?.trim() || null,
+      sanitizeCreatorText(opts.creator, 200) ?? null,
       opts.releaseYear && opts.releaseYear > 0 ? opts.releaseYear : null,
       safeCover,
       safeBackdrop,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
-  addWorkSearchAlias, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
-  httpUrl, isAdultNamespace, isVerifiedSourceRef, localizedWorkTitle, mergeTitlesI18n, normalizeRating,
+  addWorkSearchAlias, checkWorkEquivalenceCompatibility, cleanWorkTitle, codePointLength, collectTitleEntriesFromSource, extractFromHtmlAndUrl,
+  getWorkEquivalenceErrorMessage, httpUrl, isAdultNamespace, isVerifiedSourceRef, localizedWorkTitle, mergeTitlesI18n, normalizeRating,
   parseSourceShorthand, removeWorkTitleAlias, resolveSourceBadge, REVIEW_NOTE_MAX_WEIGHT,
   SORT_TITLE_MAX, STATUS_TEXT_MAX, t, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
   truncateCodePoints, URL_MAX, weightedTextLength, WORK_SEARCH_ALIASES_KEY,
@@ -388,6 +388,8 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
       let extractedTitle = input.title?.trim();
       let originalTitle = input.originalTitle?.trim();
       let localizedTitles = input.localizedTitles;
+      let incomingCategory = input.category;
+      let incomingSubtype = input.subtype?.trim() || undefined;
       let isNsfw = input.isNsfw === true;
 
       if (!ns || !extId) {
@@ -403,6 +405,10 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
           extractedTitle = extractedTitle || ext.extractedTitle;
           originalTitle = originalTitle || ext.originalTitle;
           localizedTitles = localizedTitles ?? ext.localizedTitles;
+          if (!incomingCategory && !(ns === 'bangumi' && !extId.toLowerCase().startsWith('ep'))) {
+            incomingCategory = ext.extractedCategory;
+          }
+          incomingSubtype = incomingSubtype || ext.extractedSubtype;
           isNsfw = isNsfw || ext.isNsfw === true;
         } else {
           const shorthand = parseSourceShorthand(raw);
@@ -410,11 +416,31 @@ export function createWorkEditOperations(db: PersonalNodeDb) {
           ns = shorthand.namespace.toLowerCase();
           extId = shorthand.externalId;
           canonical = canonical || shorthand.canonicalUrl;
+          if (!incomingCategory && !(ns === 'bangumi' && !extId.toLowerCase().startsWith('ep'))) {
+            incomingCategory = shorthand.category;
+          }
+          incomingSubtype = incomingSubtype || shorthand.subtype;
         }
       }
 
       isNsfw = isNsfw || isAdultNamespace(ns);
       canonical = canonical || canonicalUrlForSource(ns, extId, found.row.public_id);
+      const existingRefs = await db.queryAll<SourceRefRow>(`SELECT * FROM source_refs WHERE work_id = $1`, [found.row.id]);
+      const eqCompat = checkWorkEquivalenceCompatibility(
+        {
+          category: found.row.category,
+          subtype: found.row.subtype,
+          sourceRefs: existingRefs.map(r => ({ namespace: r.namespace, externalId: r.external_id, canonicalUrl: r.canonical_url })),
+        },
+        {
+          category: incomingCategory,
+          subtype: incomingSubtype,
+          sourceRefs: [{ namespace: ns, externalId: extId, canonicalUrl: canonical, extractedCategory: incomingCategory, extractedSubtype: incomingSubtype }],
+        },
+      );
+      if (!eqCompat.compatible) {
+        return { ok: false, status: 409, error: eqCompat.code, message: getWorkEquivalenceErrorMessage(eqCompat.code) };
+      }
       const existing = await db.queryOne<SourceRefRow>(`SELECT * FROM source_refs WHERE LOWER(namespace) = LOWER($1) AND external_id = $2 LIMIT 1`, [ns, extId]);
       const entries = collectTitleEntriesFromSource({ title: extractedTitle, originalTitle, localizedTitles, namespace: ns, externalId: extId });
       const mergedTitles = mergeTitlesI18n(safeJsonParse(found.row.titles_i18n_json, {}), entries);

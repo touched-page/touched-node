@@ -192,7 +192,7 @@ export function renderWorkEditSources(config: ClientScriptConfig): string {
             return null;
           });
           if (!res.ok || !data || !data.ok) {
-            setFeedback(section, 'error', (data && (data.error || data.message)) || section.getAttribute('data-error-msg') || '');
+            setFeedback(section, 'error', (data && (data.message || data.error)) || section.getAttribute('data-error-msg') || '');
             return;
           }
           const tone = data.status === 'proposed' ? 'info' : 'success';

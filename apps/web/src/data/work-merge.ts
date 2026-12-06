@@ -45,7 +45,7 @@ export type WorkMergeResult =
       viewerVote?: ConsensusVoteChoice | null;
       proposal?: WorkPendingConsensusProposal;
     }
-  | { ok: false; status: 400 | 403 | 404 | 409 | 422; error: string };
+  | { ok: false; status: 400 | 403 | 404 | 409 | 422; error: string; message?: string };
 
 export interface WorkMergeContext {
   duplicateDismissedWorkIds: string[];

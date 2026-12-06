@@ -140,7 +140,7 @@ describe('@touched/web — work edit multi-platform sources management', () => {
   it('supports JSON and form linking, prevents removing the last source, and merges self-owned duplicates with 301', async () => {
     const app = createWebApp({ allowLiveFetch: false, defaultUserHandle: 'lin' });
 
-    const linkRes = await app.request('/@lin/works/frieren/sources', jsonPost({ sourceInput: 'steam:999888' }));
+    const linkRes = await app.request('/@lin/works/frieren/sources', jsonPost({ sourceInput: 'imdb:tt999888' }));
     expect(linkRes.status).toBe(200);
     const linkData = (await linkRes.json()) as {
       ok: boolean;
@@ -152,13 +152,13 @@ describe('@touched/web — work edit multi-platform sources management', () => {
       ok: true,
       status: 'linked',
       workId: 'frieren',
-      sourceRef: { namespace: 'steam', externalId: '999888' },
+      sourceRef: { namespace: 'imdb', externalId: 'tt999888' },
     });
     expect(
-      app.store.state.works.frieren.sourceRefs.some(sr => sr.namespace === 'steam' && sr.externalId === '999888'),
+      app.store.state.works.frieren.sourceRefs.some(sr => sr.namespace === 'imdb' && sr.externalId === 'tt999888'),
     ).toBe(true);
 
-    const dupFormRes = await app.request('/@lin/works/frieren/sources', formPost({ sourceInput: 'steam:999888' }));
+    const dupFormRes = await app.request('/@lin/works/frieren/sources', formPost({ sourceInput: 'imdb:tt999888' }));
     expect(dupFormRes.status).toBe(303);
     const dupLocation = dupFormRes.headers.get('Location') ?? '';
     expect(dupLocation).toContain('/@lin/works/frieren/edit?tab=media');
@@ -186,25 +186,25 @@ describe('@touched/web — work edit multi-platform sources management', () => {
     expect(app.store.state.works['invisible-cities'].sourceRefs).toHaveLength(1);
 
     const createRes = await app.request(
-      `/works/by-url?${new URLSearchParams({ url: 'https://store.steampowered.com/app/987654/' })}`,
+      `/works/by-url?${new URLSearchParams({ url: 'https://www.imdb.com/title/tt987654/' })}`,
     );
     expect(createRes.status).toBe(302);
-    expect(createRes.headers.get('Location')).toBe('/works/steam-987654');
-    const markRes = await app.request('/works/steam-987654/mark', jsonPost({ systemList: 'ready', tags: ['待合并'] }));
+    expect(createRes.headers.get('Location')).toBe('/works/imdb-tt987654');
+    const markRes = await app.request('/works/imdb-tt987654/mark', jsonPost({ systemList: 'ready', tags: ['待合并'] }));
     expect(markRes.status).toBe(200);
 
-    const mergeRes = await app.request('/@lin/works/frieren/sources', jsonPost({ sourceInput: 'steam:987654' }));
+    const mergeRes = await app.request('/@lin/works/frieren/sources', jsonPost({ sourceInput: 'imdb:tt987654' }));
     expect(mergeRes.status).toBe(200);
     expect(await mergeRes.json()).toMatchObject({
       ok: true,
       status: 'merged',
       workId: 'frieren',
       canonicalKey: 'frieren',
-      mergedWorkId: 'steam-987654',
+      mergedWorkId: 'imdb-tt987654',
     });
-    expect(app.store.state.works['steam-987654']).toBeUndefined();
+    expect(app.store.state.works['imdb-tt987654']).toBeUndefined();
 
-    const redirectAfterMerge = await app.request('/works/steam-987654?lang=ja');
+    const redirectAfterMerge = await app.request('/works/imdb-tt987654?lang=ja');
     expect(redirectAfterMerge.status).toBe(301);
     expect(redirectAfterMerge.headers.get('Location')).toBe('/works/frieren?lang=ja');
   });
@@ -275,7 +275,7 @@ describe('@touched/web — work edit multi-platform sources management', () => {
       const submitBtn = doc.querySelector('[data-source-link-submit]') as HappyButton;
       const feedback = doc.querySelector('[data-source-feedback]') as HTMLElement;
 
-      input.value = 'steam:777666';
+      input.value = 'imdb:tt777666';
       input.dispatchEvent(new window.Event('input', { bubbles: true }));
       input.dispatchEvent(new window.Event('change', { bubbles: true }));
       expect(mediaPanel.getAttribute('data-panel-dirty')).toBeNull();
@@ -298,11 +298,11 @@ describe('@touched/web — work edit multi-platform sources management', () => {
       expect(feedback.hidden).toBe(false);
       expect(doc.querySelector('[data-sources-count]')?.textContent).toBe('2');
 
-      const steamRow = Array.from(doc.querySelectorAll('[data-work-sources-list] .pn-edit-source-row')).find(row =>
-        row.textContent?.includes('steam:777666'),
+      const imdbRow = Array.from(doc.querySelectorAll('[data-work-sources-list] .pn-edit-source-row')).find(row =>
+        row.textContent?.includes('imdb:tt777666'),
       )!;
-      expect(steamRow).toBeDefined();
-      const unlinkBtn = steamRow.querySelector('[data-source-unlink-btn]') as HappyButton;
+      expect(imdbRow).toBeDefined();
+      const unlinkBtn = imdbRow.querySelector('[data-source-unlink-btn]') as HappyButton;
       unlinkBtn.click();
 
       await vi.waitFor(() => expect(doc.querySelector('[data-sources-count]')?.textContent).toBe('1'));

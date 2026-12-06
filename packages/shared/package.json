@@ -19,7 +19,9 @@
     "./mirror-sources": "./src/mirror-sources.ts",
     "./publish-unlock": "./src/publish-unlock.ts",
     "./emoji-shortcodes": "./src/emoji-shortcodes.ts",
-    "./stickers": "./src/stickers.ts"
+    "./stickers": "./src/stickers.ts",
+    "./creator-sanitize": "./src/creator-sanitize.ts",
+    "./work-equivalence": "./src/work-equivalence.ts"
   },
   "scripts": {
     "test": "vitest run"

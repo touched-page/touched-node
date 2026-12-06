@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { checkWorkEquivalenceCompatibility } from '@touched/shared';
 import { generateShortId } from '../short-id.js';
+import { getWorkEquivalenceErrorMessage } from '../utils/work-equivalence-i18n.js';
 import { REVIEW_NOTE_MAX_WEIGHT, weightedTextLength } from '../utils/limits.js';
 import { isAdultNamespace, isWorkNsfw } from '../utils/nsfw.js';
 import { isVerifiedSourceRef, isInternalManualSourceRef } from '../utils/verified-sources.js';
@@ -43,7 +45,11 @@ const actorPairKey = (actor: string, a: string, b: string) => JSON.stringify([ac
 const sourceKey = (ref: DemoSourceRef) => JSON.stringify([ref.namespace.toLowerCase(), ref.externalId]);
 const sourcePairs = (actor: string, a: DemoWork, b: DemoWork) =>
   a.sourceRefs.flatMap(left => b.sourceRefs.map(right => actorPairKey(actor, sourceKey(left), sourceKey(right))));
-const fail = (status: Extract<WorkMergeResult, { ok: false }>['status'], error: string): WorkMergeResult => ({ ok: false, status, error });
+const fail = (
+  status: Extract<WorkMergeResult, { ok: false }>['status'],
+  error: string,
+  message?: string,
+): WorkMergeResult => (message ? { ok: false, status, error, message } : { ok: false, status, error });
 
 export function memoryMergedAliases(store: WebStoreInstance) {
   let data = byStore.get(store);
@@ -281,6 +287,8 @@ export function createMemoryWorkMergeMethods(store: WebStoreInstance): WorkMerge
       if (action.primaryWorkId !== workId && action.primaryWorkId !== otherId) return fail(400, 'work_merge_invalid_primary');
       const [primary, secondary, p, s] = action.primaryWorkId === workId
         ? [work, other, current, otherState] : [other, work, otherState, current];
+      const compat = checkWorkEquivalenceCompatibility(primary, secondary);
+      if (!compat.compatible) return fail(409, compat.code, getWorkEquivalenceErrorMessage(compat.code));
       const conflict = reviewConflicts(p, s);
       if (conflict && !action.reviewChoice) return fail(422, 'work_merge_review_choice_required');
       const note = selectedNote(p, s, action.reviewChoice);

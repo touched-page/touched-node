@@ -50,6 +50,11 @@ describe('Wave 4 Polish — Searchable Link Picker, Honest Separation, Blocked C
                   JSON.stringify({
                     works: [
                       {
+                        id: 'outer-wilds', title: 'Outer Wilds', primaryTitle: 'Outer Wilds',
+                        category: 'game', subtype: 'adventure', releaseYear: 2019, creatorText: 'Mobius Digital',
+                        coverUrl: '', isNsfw: false, inLibrary: true, sources: [],
+                      },
+                      {
                         id: 'one-last-kiss', title: 'One Last Kiss', primaryTitle: 'One Last Kiss',
                         category: 'audio', subtype: 'album', releaseYear: 2021, creatorText: '宇多田ヒカル',
                         coverUrl: '', isNsfw: false, inLibrary: true, sources: [],
@@ -81,6 +86,11 @@ describe('Wave 4 Polish — Searchable Link Picker, Honest Separation, Blocked C
                         id: 'disco-elysium', title: '极乐迪斯科', primaryTitle: '极乐迪斯科',
                         titlesI18n: { 'zh-CN': ['极乐迪斯科'], en: ['Disco Elysium'] },
                         category: 'game', subtype: 'rpg', releaseYear: 2019, creatorText: 'ZA/UM',
+                        coverUrl: '', isNsfw: false, inLibrary: true, sources: [],
+                      },
+                      {
+                        id: 'outer-wilds', title: 'Outer Wilds', primaryTitle: 'Outer Wilds',
+                        category: 'game', subtype: 'adventure', releaseYear: 2019, creatorText: 'Mobius Digital',
                         coverUrl: '', isNsfw: false, inLibrary: true, sources: [],
                       },
                       {
@@ -147,14 +157,15 @@ describe('Wave 4 Polish — Searchable Link Picker, Honest Separation, Blocked C
         const rows = Array.from(doc.querySelectorAll('[data-ws-external-results] .tp-catalog-row')) as HappyElement[];
         expect(rows).toHaveLength(2);
 
-        // Open picker on unrelated candidate "极乐迪斯科 最终剪辑版" when local only has "One Last Kiss"
+        // Open picker on unrelated candidate "极乐迪斯科 最终剪辑版" when local has unrelated game "Outer Wilds" and incompatible audio "One Last Kiss"
         const linkBtn0 = rows[0].querySelector('[data-catalog-link-existing]') as HappyElement;
         linkBtn0.click();
         const pop = doc.querySelector('[data-ws-link-popover]') as HappyElement;
         expect(pop).not.toBeNull();
         expect(pop.querySelector('[data-ws-link-source-context]')?.textContent).toContain('极乐迪斯科 最终剪辑版');
         expect(pop.querySelector('[data-ws-link-no-match-hint]')).not.toBeNull();
-        expect(pop.querySelector('[data-ws-link-group="other"] [data-ws-link-target="one-last-kiss"]')).not.toBeNull();
+        expect(pop.querySelector('[data-ws-link-group="other"] [data-ws-link-target="outer-wilds"]')).not.toBeNull();
+        expect(pop.querySelector('[data-ws-link-target="one-last-kiss"]')).toBeNull();
 
         // Compact in-picker local-only search: first query gets aborted by newer query, zero external calls
         const pickerInput = pop.querySelector('[data-ws-link-search]') as HappyInput;
@@ -171,9 +182,9 @@ describe('Wave 4 Polish — Searchable Link Picker, Honest Separation, Blocked C
         expect(pickerSignals[0].signal?.aborted).toBe(true);
         expect(externalCalls).toBe(externalCallsAfterSubmit);
 
-        // Ranked search results place title+media match "极乐迪斯科" ahead of "One Last Kiss"
+        // Ranked search results place title+media match "极乐迪斯科" ahead of "Outer Wilds" and exclude cross-media "One Last Kiss"
         const optIds = Array.from(pop.querySelectorAll('[data-ws-link-target]')).map(el => el.getAttribute('data-ws-link-target'));
-        expect(optIds).toEqual(['disco-elysium', 'one-last-kiss']);
+        expect(optIds).toEqual(['disco-elysium', 'outer-wilds']);
         if (resolveSlowFirstSearch) {
           resolveSlowFirstSearch(new Response(JSON.stringify({ works: [] }), { status: 200 }));
         }

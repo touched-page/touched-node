@@ -25,6 +25,7 @@ export function renderWorkEditMergeScript(): string {
         if (!response.ok || !data || data.ok === false) {
           const error = new Error('Editor mutation returned ' + response.status);
           error.code = data?.error;
+          error.serverMessage = data?.message;
           error.status = response.status;
           throw error;
         }
@@ -286,7 +287,19 @@ export function renderWorkEditMergeScript(): string {
             navigate(target, { key, undoBase: base, revisionId }, labels);
           }
         } catch (error) {
-          if (error.code === 'merge_topic_privacy_conflict' || error.code === 'split_topic_privacy_conflict') {
+          const eqLabelMap = {
+            work_media_mismatch: 'errMediaMismatch',
+            work_form_mismatch: 'errFormMismatch',
+            audio_single_album_mismatch: 'errAudioSingleAlbum',
+            audio_podcast_mismatch: 'errAudioPodcast',
+            book_comic_text_mismatch: 'errBookComicText',
+            screen_movie_tv_mismatch: 'errScreenMovieTv',
+            game_tabletop_video_mismatch: 'errGameTabletopVideo',
+          };
+          if (error.code && eqLabelMap[error.code]) {
+            if (dlg.open) close(dlg);
+            toast({ message: error.serverMessage || labels[eqLabelMap[error.code]] || labels.failed, tone: 'error' });
+          } else if (error.code === 'merge_topic_privacy_conflict' || error.code === 'split_topic_privacy_conflict') {
             show(labels, 'topicPrivacy', 'error');
           } else if (error.code === 'shared_split_forbidden' || error.code === 'work_merge_shared_split') {
             show(labels, 'sharedSplit', 'error');

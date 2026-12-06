@@ -341,7 +341,7 @@ ${renderCatalogLinkRankingScript()}
               return;
             }
             const data = await res.json().catch((error) => { console.warn('[touched.page] Link-source JSON parse fallback:', error); return null; });
-            if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || TP_CATALOG_STR.linkFailed);
+            if (!res.ok || !data || !data.ok) throw new Error((data && (data.message || data.error)) || TP_CATALOG_STR.linkFailed);
             if (data.consensus && data.consensus.blockedDoNotMerge) {
               triggerBtn.disabled = false; triggerBtn.textContent = TP_CATALOG_STR.linkExistingBtn;
               if (matBtn) matBtn.disabled = false;

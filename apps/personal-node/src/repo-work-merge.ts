@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
-  collectTitleEntriesFromSource, isAdultNamespace, mergeTitlesI18n, REVIEW_NOTE_MAX_WEIGHT, weightedTextLength,
+  checkWorkEquivalenceCompatibility, collectTitleEntriesFromSource, getWorkEquivalenceErrorMessage, isAdultNamespace,
+  mergeTitlesI18n, REVIEW_NOTE_MAX_WEIGHT, weightedTextLength,
   type WorkMergeAction, type WorkMergeContext, type WorkMergeRepository, type WorkMergeResult,
 } from '@touched/web';
 import type { PersonalNodeDb, QueryRunner } from './db.js';
@@ -13,7 +14,8 @@ import { upsertWorkState } from './repo-work-upsert.js';
 
 type ErrorStatus = Extract<WorkMergeResult, { ok: false }>['status'];
 type PairAction = Extract<WorkMergeAction, { kind: 'merge' }>;
-const fail = (status: ErrorStatus, error: string): WorkMergeResult => ({ ok: false, status, error });
+const fail = (status: ErrorStatus, error: string, message?: string): WorkMergeResult =>
+  message ? { ok: false, status, error, message } : { ok: false, status, error };
 const emptyContext = (): WorkMergeContext => ({ duplicateDismissedWorkIds: [], lockedWorkIds: [], hasMergeSnapshot: false });
 const activeWork = (tx: QueryRunner, id: string) => tx.queryOne<WorkRow>(`SELECT * FROM works WHERE public_id = $1`, [id]);
 const sourcePairJoins = `source_refs a, source_refs b`;
@@ -54,6 +56,23 @@ async function mergePair(tx: QueryRunner, handle: string, requestId: string, pri
   const p = before.work_states.find(st => st.work_id === primary.id);
   const s = before.work_states.find(st => st.work_id === secondary.id);
   if (!p || !s) return fail(403, 'work_merge_requires_ownership');
+  const eqCompat = checkWorkEquivalenceCompatibility(
+    {
+      category: primary.category,
+      subtype: primary.subtype,
+      sourceRefs: before.source_refs
+        .filter(r => r.work_id === primary.id)
+        .map(r => ({ namespace: r.namespace, externalId: r.external_id, canonicalUrl: r.canonical_url })),
+    },
+    {
+      category: secondary.category,
+      subtype: secondary.subtype,
+      sourceRefs: before.source_refs
+        .filter(r => r.work_id === secondary.id)
+        .map(r => ({ namespace: r.namespace, externalId: r.external_id, canonicalUrl: r.canonical_url })),
+    },
+  );
+  if (!eqCompat.compatible) return fail(409, eqCompat.code, getWorkEquivalenceErrorMessage(eqCompat.code));
   const blocked = await tx.queryOne(
     `SELECT 1 FROM work_merge_pairs p WHERE ${exactPairSql}
        AND decision = 'do_not_merge' AND NOT ${legacySplitSql}`, [...ids, handle],

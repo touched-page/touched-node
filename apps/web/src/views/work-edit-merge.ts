@@ -1,3 +1,4 @@
+import { areWorkSetsEquivalenceCompatible } from '@touched/shared';
 import { escapeHtml } from '@touched/widgets';
 import type { DemoUserState, DemoWork } from '../data.js';
 import { getCategoryBadgeLabel, getRatingSemanticLabel, getSystemList, localizedWorkTitle, t } from '../i18n.js';
@@ -14,7 +15,10 @@ import { isVerifiedSourceRef, resolveSourceBadge } from '../utils/verified-sourc
 import { getSourcePlatformName } from './space-library.view.js';
 import { renderWorkCoverImg, resolveWorkCoverUrl } from './work-cover.js';
 
-type DuplicateWork = Pick<DemoWork, 'id' | 'primaryTitle' | 'titlesI18n' | 'category' | 'releaseYear'>;
+type DuplicateWork = Pick<DemoWork, 'id' | 'primaryTitle' | 'titlesI18n' | 'category' | 'releaseYear'> & {
+  subtype?: DemoWork['subtype'];
+  sourceRefs?: DemoWork['sourceRefs'];
+};
 
 function normalizedTitles(work: DuplicateWork): string[] {
   return [work.primaryTitle, ...Object.values(work.titlesI18n ?? {}).flat()].map(normalizeMergeTitle).filter(Boolean);
@@ -29,7 +33,7 @@ export function findWorkDuplicates<T extends DuplicateWork>(
   const keys = new Set(normalizedTitles(work));
   return library.filter((candidate) => (
     candidate.id !== work.id && !excluded.has(candidate.id)
-    && (work.category === candidate.category || work.category === 'other' || candidate.category === 'other')
+    && areWorkSetsEquivalenceCompatible(work, candidate)
     && (!(work.releaseYear > 0 && candidate.releaseYear > 0) || Math.abs(work.releaseYear - candidate.releaseYear) <= 3)
     && normalizedTitles(candidate).some((title) => keys.has(title))
   ));
@@ -98,8 +102,13 @@ export function renderWorkEditMergeRegion(opts: WorkEditMergeOptions): string {
   const states = new Map(opts.libraryStates.map((state) => [state.workId, state]));
   const hardLocks = new Set(opts.blocked);
   // Actor dismissals (including their splits) hide suggestions, not manual entries.
+  // Incompatible media/form pairs are always excluded from both suggestions and manual lookup.
   const manualCandidates = (opts.libraryWorks ?? []).filter(
-    (candidate) => candidate.id !== opts.work.id && states.has(candidate.id) && !hardLocks.has(candidate.id),
+    (candidate) =>
+      candidate.id !== opts.work.id &&
+      states.has(candidate.id) &&
+      !hardLocks.has(candidate.id) &&
+      areWorkSetsEquivalenceCompatible(opts.work, candidate),
   );
   const duplicates = new Set(findWorkDuplicates(opts.work, manualCandidates, new Set(opts.dismissed)).map((candidate) => candidate.id));
   const tierLabel = opts.tierLabel ?? ((rating) => getRatingSemanticLabel(rating) ?? String(rating));
@@ -152,6 +161,13 @@ export function renderWorkEditMergeDialog(base: string): string {
     topicPrivacy: t('merge.topicPrivacy'),
     sharedSplit: t('merge.sharedSplit'),
     dirty: t('merge.dirty'),
+    errMediaMismatch: t('merge.errMediaMismatch'),
+    errFormMismatch: t('merge.errFormMismatch'),
+    errAudioSingleAlbum: t('merge.errAudioSingleAlbum'),
+    errAudioPodcast: t('merge.errAudioPodcast'),
+    errBookComicText: t('merge.errBookComicText'),
+    errScreenMovieTv: t('merge.errScreenMovieTv'),
+    errGameTabletopVideo: t('merge.errGameTabletopVideo'),
     reviewTooLong: t('limits.reviewNoteTooLong'),
     undo: t('wave2.undo'),
   };
