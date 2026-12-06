@@ -182,7 +182,9 @@ describe('Wave 45 — Local Fetch Bridge (Tauri & Extension), URL Extract, Keyle
     expect(evalStaticOrigin('http://127.0.0.1:4199', true).hasLocalFetchBridge()).toBe(true);
     expect(evalStaticOrigin('https://touched.page', true).hasLocalFetchBridge()).toBe(false);
     expect(evalStaticOrigin('https://touched.page', false).hasLocalFetchBridge()).toBe(true);
-    for (const untrusted of ['https://evil.example', 'https://staging.touched.page']) {
+    expect(evalStaticOrigin('https://dev.touched.page', true).hasLocalFetchBridge()).toBe(false);
+    expect(evalStaticOrigin('https://dev.touched.page', false).hasLocalFetchBridge()).toBe(true);
+    for (const untrusted of ['https://evil.example', 'https://staging.touched.page', 'https://evil.touched.page', 'http://dev.touched.page', 'https://dev.touched.page:8443']) {
       expect(evalStaticOrigin(untrusted, false).hasLocalFetchBridge()).toBe(false);
       const uWin = new Window({ url: untrusted + '/settings?hl=zh-CN' });
       try {

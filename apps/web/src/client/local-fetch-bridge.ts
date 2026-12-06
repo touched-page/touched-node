@@ -24,6 +24,7 @@ export function renderLocalFetchBridgeScript(config?: ClientScriptConfig): strin
 
   return `    const LOCAL_FETCH_STATIC_BUNDLE = ${staticBundle};
     const LOCAL_FETCH_PROD_ORIGIN = 'https://touched.page';
+    const LOCAL_FETCH_DEV_ORIGIN = 'https://dev.touched.page';
     const LOCAL_FETCH_MODE_KEY = ${JSON.stringify(LOCAL_FETCH_MODE_STORAGE_KEY)};
     const LOCAL_FETCH_MAX_BODY = 2 * 1024 * 1024;
     const localFetchPendingPings = new Map();
@@ -43,7 +44,7 @@ export function renderLocalFetchBridgeScript(config?: ClientScriptConfig): strin
     const getTrustedLocalFetchOrigin = () => {
       if (typeof location === 'undefined') return '';
       const origin = String(location.origin || '').trim();
-      if (origin === LOCAL_FETCH_PROD_ORIGIN || isLoopbackLocalFetchOrigin(origin)) return origin;
+      if (origin === LOCAL_FETCH_PROD_ORIGIN || origin === LOCAL_FETCH_DEV_ORIGIN || isLoopbackLocalFetchOrigin(origin)) return origin;
       return '';
     };
 

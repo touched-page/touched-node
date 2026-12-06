@@ -25,7 +25,7 @@ export function normalizeClientNodeOrigin(raw: unknown): string | null {
   if (!host) return null;
 
   if (parsed.protocol === 'https:') {
-    if (host === 'touched.page' && parsed.port) return null;
+    if ((host === 'touched.page' || host === 'dev.touched.page') && parsed.port) return null;
     if (parsed.port === '0') return null;
     const hostFmt = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
     return parsed.port ? `https://${hostFmt}:${parsed.port}` : `https://${hostFmt}`;
@@ -94,7 +94,7 @@ export function renderAppNodeSwitcherScript(config: ClientScriptConfig): string 
         const host = parsed.hostname.replace(/\\.+$/, '').toLowerCase();
         if (!host) return null;
         if (parsed.protocol === 'https:') {
-          if (host === 'touched.page' && parsed.port) return null;
+          if ((host === 'touched.page' || host === 'dev.touched.page') && parsed.port) return null;
           if (parsed.port === '0') return null;
           const hostFmt = host.includes(':') && !host.startsWith('[') ? ('[' + host + ']') : host;
           return parsed.port ? ('https://' + hostFmt + ':' + parsed.port) : ('https://' + hostFmt);

@@ -323,6 +323,7 @@ describe('Wave 41 Part B — Poster Studio Unified Local No-Proxy Bridge & Scree
 
     const staticBundle = getAppJs();
     expect(staticBundle).toContain("POSTER_PROD_ORIGIN = 'https://touched.page'");
+    expect(staticBundle).toContain("POSTER_DEV_ORIGIN = 'https://dev.touched.page'");
     expect(staticBundle).not.toContain("'touched:bridge-ping', requestId }, '*'");
   });
 

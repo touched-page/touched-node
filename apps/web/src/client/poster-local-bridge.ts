@@ -35,13 +35,14 @@ export function renderPosterLocalBridgeScript(config?: ClientScriptConfig): stri
     };
 
     const POSTER_PROD_ORIGIN = 'https://touched.page';
+    const POSTER_DEV_ORIGIN = 'https://dev.touched.page';
     const isPosterMockHookEnv = () => typeof window !== 'undefined' && (typeof window.happyDOM !== 'undefined' || !POSTER_STATIC_BUNDLE);
     const isPosterExtBridgeReady = () => posterExtState === 'ready';
 
     const getTrustedPosterBridgeOrigin = () => {
       if (typeof location === 'undefined') return '';
       const origin = String(location.origin || '').trim();
-      if (origin === POSTER_PROD_ORIGIN) return origin;
+      if (origin === POSTER_PROD_ORIGIN || origin === POSTER_DEV_ORIGIN) return origin;
       return (isPosterMockHookEnv() && /^http:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d+)?$/i.test(origin)) ? origin : '';
     };
 
