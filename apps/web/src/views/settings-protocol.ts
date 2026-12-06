@@ -39,7 +39,7 @@ export function renderSettingsProtocolSection(handle: string): string {
               <button type="button" class="pill tp-outbound-pill" data-import-backup-trigger>${UPLOAD_SVG}<span>${escapeHtml(t('protocol.importBackup'))}</span></button>
             </div>
             <input type="file" accept="application/json,.json" data-import-backup-input hidden />
-            <p class="tp-protocol-import-status" data-import-backup-status role="status" aria-live="polite" data-msg-importing="${escapeHtml(t('protocol.importing'))}" data-msg-success="${escapeHtml(t('protocol.importSuccess'))}" data-msg-invalid="${escapeHtml(t('protocol.importInvalidJson'))}" data-msg-too-large="${escapeHtml(t('protocol.importTooLarge'))}" data-msg-failed="${escapeHtml(t('protocol.importFailed'))}" hidden></p>
+            <p class="tp-protocol-import-status" data-import-backup-status role="status" aria-live="polite" data-msg-importing="${escapeHtml(t('protocol.importing'))}" data-msg-success="${escapeHtml(t('protocol.importSuccess'))}" data-msg-quota-partial="${escapeHtml(t('protocol.importQuotaPartial'))}" data-msg-quota-zero="${escapeHtml(t('protocol.importQuotaZero'))}" data-msg-invalid="${escapeHtml(t('protocol.importInvalidJson'))}" data-msg-too-large="${escapeHtml(t('protocol.importTooLarge'))}" data-msg-failed="${escapeHtml(t('protocol.importFailed'))}" hidden></p>
           </div>
         </div>
 

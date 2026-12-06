@@ -20,6 +20,7 @@ import {
   type CatalogMediaFilter,
 } from './library-add-work.js';
 import { renderWorkEditorWorkspace } from './work-editor-workspace.js';
+import { renderWorksSearchShelfSection, renderWorksSearchShelfTrigger } from './works-search-shelf.js';
 
 export type WorksSearchStudioTab = 'search' | 'create';
 
@@ -204,7 +205,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           <div class="tp-ws-filter-actions">
             ${
               isSignedIn
-                ? `<button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-trigger" data-ws-steam-trigger hidden>${GAMEPAD_MONO_ICON_SVG}<span>${escapeHtml(t('steamScan.triggerBtn'))}</span></button>`
+                ? `<button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-trigger" data-ws-steam-trigger hidden>${GAMEPAD_MONO_ICON_SVG}<span>${escapeHtml(t('steamScan.triggerBtn'))}</span></button>${renderWorksSearchShelfTrigger()}`
                 : ''
             }
             <a href="/docs/guide/supported-sites" target="_blank" rel="noopener noreferrer" class="tp-ws-supported-sites-link" data-supported-sites-link>
@@ -232,10 +233,6 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
             tabInLibrary: t('steamScan.tabInLibrary'),
             storeAll: t('steamScan.storeAll'),
             storeFilterAria: t('steamScan.storeFilterAria'),
-            importAllBtn: t('steamScan.importAllBtn'),
-            importAllCountTpl: t('steamScan.importAllCountTpl'),
-            stopImportBtn: t('steamScan.stopImportBtn'),
-            progressTpl: t('steamScan.progressTpl'),
             lastPlayedTpl: t('steamScan.lastPlayedTpl'),
             emptyNotFound: t('steamScan.emptyNotFound'),
             emptyAllImported: t('steamScan.emptyAllImported'),
@@ -244,11 +241,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
             scanFailed: t('steamScan.scanFailed'),
             metaRootsTpl: t('steamScan.metaRootsTpl'),
             metaTruncatedTpl: t('steamScan.metaTruncatedTpl'),
-            batchDoneToast: t('steamScan.batchDoneToast'),
-            batchStoppedToast: t('steamScan.batchStoppedToast'),
-            batchQuotaToast: t('steamScan.batchQuotaToast'),
-            batchRateLimitToast: t('steamScan.batchRateLimitToast'),
-            batchPartialErrorToast: t('steamScan.batchPartialErrorToast'),
+            quotaReachedToast: t('steamScan.quotaReachedToast'),
           }).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')}</script>
         <div class="tp-ws-steam-head">
           <div class="tp-ws-steam-head-left">
@@ -260,7 +253,6 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           <div class="tp-ws-steam-actions">
             <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-pick-dir hidden>${escapeHtml(t('steamScan.pickFolderBtn'))}</button>
             <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-rescan>${escapeHtml(t('steamScan.rescanBtn'))}</button>
-            <button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-import-btn" data-ws-steam-import-all hidden>${escapeHtml(t('steamScan.importAllBtn'))}</button>
             <button type="button" class="tp-btn-outline tp-btn-sm tp-icon-btn" data-ws-steam-close title="${escapeHtml(t('steamScan.closeAria'))}" aria-label="${escapeHtml(t('steamScan.closeAria'))}">${CLEAR_ICON_SVG}<span class="sr-only">${escapeHtml(t('steamScan.closeAria'))}</span></button>
           </div>
         </div>
@@ -271,10 +263,6 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           </div>
           <div class="tp-catalog-source-chips tp-ws-steam-store-chips" data-ws-steam-store-chips role="group" aria-label="${escapeHtml(t('steamScan.storeFilterAria'))}" hidden></div>
         </div>
-        <div class="tp-ws-steam-progress" data-ws-steam-progress role="status" hidden>
-          <span class="tp-ws-steam-progress-label" data-ws-steam-progress-label></span>
-          <div class="tp-ws-steam-progress-track" aria-hidden="true"><div class="tp-ws-steam-progress-fill" data-ws-steam-progress-fill></div></div>
-        </div>
         <div class="tp-catalog-skeleton-list" data-ws-steam-loading aria-hidden="true" hidden>
           ${renderCatalogSkeletonRows(3)}
         </div>
@@ -284,7 +272,8 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-pick-dir data-ws-steam-empty-pick hidden>${escapeHtml(t('steamScan.pickFolderBtn'))}</button>
           <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-view-in-lib hidden>${escapeHtml(t('steamScan.viewInLibraryBtn'))}</button>
         </div>
-      </section>`
+      </section>
+      ${renderWorksSearchShelfSection()}`
           : ''
       }
       <section class="tp-ws-section" data-ws-local-section>

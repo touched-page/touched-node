@@ -75,7 +75,7 @@ export const WORKBENCH_MOBILE_TOOLBAR_CSS = `
     .tp-mobile-toolbar {
       position: relative;
       display: flex; flex-direction: column; gap: 0;
-      padding: 0 0 0.65rem; margin: 0;
+      padding: 0 0 0.65rem; margin-inline: 0; margin-bottom: 0;
       border-bottom: 1px solid var(--tp-border); min-width: 0; overflow: visible;
     }
     .tp-mobile-toolbar-row {

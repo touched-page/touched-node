@@ -14,6 +14,7 @@ export const TOKENS_CSS = `
     --tp-ctrl-sm: 32px;
     --tp-ctrl-md: 36px;
     --tp-badge-h: 22px;
+    --tp-safe-top: env(safe-area-inset-top, 0px);
     --tp-tier-5-bg: linear-gradient(135deg, #E11D48, #BE123C);
     --tp-tier-5-solid: #EF4444;
     --tp-tier-5-soft: rgba(239, 68, 68, 0.18);

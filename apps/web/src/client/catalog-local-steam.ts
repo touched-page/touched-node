@@ -27,7 +27,7 @@ export function renderCatalogLocalSteamScript(config: ClientScriptConfig, loginB
     const tpSteamState = {
       games: [], rootsCount: 0, totalFound: 0, truncated: false,
       activeTab: 'unimported', activeStore: 'all', customDir: '', scanSeq: 0,
-      scanning: false, importing: false, importCancelled: false,
+      scanning: false,
     };
 ${renderCatalogLocalSteamDomScript()}
     const resolveSteamRowCoverUrl = (game, row) => {
@@ -116,7 +116,11 @@ ${renderCatalogLocalSteamDomScript()}
       });
       if (!res.ok || !data || !data.ok) {
         if (btn) { btn.disabled = false; btn.textContent = TP_CATALOG_STR.addBtn; }
-        return { ok: false, status: res.status, error: (data && data.error) || TP_CATALOG_STR.materializeFailed };
+        const rawErr = String((data && data.error) || '');
+        const msg = res.status === 429 && rawErr.includes('unsigned_new_work_daily_limit')
+          ? TP_STEAM_STR.quotaReachedToast
+          : (rawErr || TP_CATALOG_STR.materializeFailed);
+        return { ok: false, status: res.status, error: msg };
       }
       const createdId = data.publicId || data.workId || (data.work && data.work.id) || '';
       const targetHref = data.canonicalPath || (createdId ? ('/works/' + encodeURIComponent(createdId)) : '/works/search');
@@ -140,7 +144,10 @@ ${renderCatalogLocalSteamDomScript()}
       if (!bridge || !root || root.getAttribute('data-ws-signed-in') !== 'true') return;
       const sec = root.querySelector('[data-ws-steam-section]');
       if (!sec) return;
-      tpSteamState.importCancelled = true; tpSteamState.importing = false;
+      const shelfSec = root.querySelector('[data-ws-shelf-section]');
+      if (shelfSec) shelfSec.hidden = true;
+      const shelfTrig = root.querySelector('[data-ws-shelf-trigger]');
+      if (shelfTrig) { shelfTrig.classList.remove('is-active'); shelfTrig.setAttribute('aria-expanded', 'false'); }
       const mySeq = ++tpSteamState.scanSeq;
       tpSteamState.scanning = true;
       if (customDir !== undefined) tpSteamState.customDir = String(customDir || '');
@@ -149,11 +156,9 @@ ${renderCatalogLocalSteamDomScript()}
       const loadingEl = sec.querySelector('[data-ws-steam-loading]');
       const resultsEl = sec.querySelector('[data-ws-steam-results]');
       const emptyEl = sec.querySelector('[data-ws-steam-empty]');
-      const progressEl = sec.querySelector('[data-ws-steam-progress]');
       if (loadingEl) loadingEl.hidden = false;
       if (resultsEl) resultsEl.innerHTML = '';
       if (emptyEl) emptyEl.hidden = true;
-      if (progressEl) progressEl.hidden = true;
       updateSteamCountsAndControls(root);
 
       try {
@@ -223,70 +228,6 @@ ${renderCatalogLocalSteamDomScript()}
         }
       }
     };
-
-    const runSequentialSteamImportAll = async (root) => {
-      if (tpSteamState.importing) { tpSteamState.importCancelled = true; return; }
-      const sec = root ? root.querySelector('[data-ws-steam-section]') : null;
-      if (!sec || tpSteamState.scanning) return;
-      const queue = getStoreFilteredLocalGames().filter((g) => !g.inLibrary);
-      if (!queue.length) return;
-
-      tpSteamState.importing = true; tpSteamState.importCancelled = false;
-      if (tpSteamState.activeTab !== 'unimported') { tpSteamState.activeTab = 'unimported'; renderSteamScanRows(root); }
-      else updateSteamCountsAndControls(root);
-
-      const progressEl = sec.querySelector('[data-ws-steam-progress]');
-      const progressLabel = sec.querySelector('[data-ws-steam-progress-label]');
-      const progressFill = sec.querySelector('[data-ws-steam-progress-fill]');
-      const total = queue.length;
-      let done = 0, added = 0, failed = 0, stopReason = 'done';
-      const syncProgress = () => {
-        if (progressLabel) progressLabel.textContent = fmtSteamTpl(TP_STEAM_STR.progressTpl, { done, total });
-        if (progressFill) progressFill.style.width = Math.round((done / Math.max(1, total)) * 100) + '%';
-      };
-      if (progressEl) progressEl.hidden = false;
-      syncProgress();
-
-      const delayMs = typeof window.__TP_STEAM_IMPORT_DELAY_MS__ === 'number'
-        ? Math.max(0, window.__TP_STEAM_IMPORT_DELAY_MS__) : 150;
-
-      for (const game of queue) {
-        if (tpSteamState.importCancelled) { stopReason = 'cancelled'; break; }
-        const row = Array.from(sec.querySelectorAll('[data-ws-game-key]')).find(
-          (el) => el.getAttribute('data-ws-game-key') === game.sourceKey,
-        ) || null;
-        try {
-          const outcome = await materializeSteamGame(root, game, row);
-          if (outcome.status === 401) return;
-          if (outcome.ok) added += 1;
-          else if (outcome.status === 429) {
-            stopReason = String(outcome.error || '').includes('unsigned_new_work_daily_limit') ? 'quota' : 'rate_limit';
-            break;
-          } else failed += 1;
-        } catch (error) {
-          console.warn('[touched.page] Local game batch materialize failed:', error);
-          failed += 1;
-        }
-        done += 1;
-        syncProgress();
-        if (!tpSteamState.importCancelled && done < total && delayMs > 0) {
-          await new Promise((r) => setTimeout(r, delayMs));
-        }
-      }
-
-      tpSteamState.importing = false; tpSteamState.importCancelled = false;
-      if (progressEl) progressEl.hidden = true;
-      updateSteamCountsAndControls(root);
-      if (added > 0 && typeof window.__tpClearSoftNavCache === 'function') window.__tpClearSoftNavCache();
-
-      if (typeof showToast === 'function') {
-        if (stopReason === 'quota') showToast({ message: fmtSteamTpl(TP_STEAM_STR.batchQuotaToast, { added }), tone: 'error' });
-        else if (stopReason === 'rate_limit') showToast({ message: fmtSteamTpl(TP_STEAM_STR.batchRateLimitToast, { added }), tone: 'error' });
-        else if (stopReason === 'cancelled') showToast({ message: fmtSteamTpl(TP_STEAM_STR.batchStoppedToast, { added }), tone: 'info' });
-        else if (failed > 0) showToast({ message: fmtSteamTpl(TP_STEAM_STR.batchPartialErrorToast, { added, failed }), tone: 'error' });
-        else if (added > 0) showToast({ message: fmtSteamTpl(TP_STEAM_STR.batchDoneToast, { added }) });
-      }
-    };
 `;
 
   const click = `      const wsSteamTrigger = e.target.closest('[data-ws-steam-trigger]');
@@ -320,7 +261,7 @@ ${renderCatalogLocalSteamDomScript()}
       const wsSteamClose = e.target.closest('[data-ws-steam-close]');
       if (wsSteamClose) {
         e.preventDefault();
-        tpSteamState.scanSeq += 1; tpSteamState.scanning = false; tpSteamState.importCancelled = true;
+        tpSteamState.scanSeq += 1; tpSteamState.scanning = false;
         const sec = wsSteamClose.closest('[data-ws-steam-section]');
         if (sec) sec.hidden = true;
         return;
@@ -349,13 +290,6 @@ ${renderCatalogLocalSteamDomScript()}
         e.preventDefault();
         const root = wsSteamViewInLib.closest('[data-works-search-page]');
         if (root) { tpSteamState.activeTab = 'in_library'; renderSteamScanRows(root); }
-        return;
-      }
-      const wsSteamImportAll = e.target.closest('[data-ws-steam-import-all]');
-      if (wsSteamImportAll) {
-        e.preventDefault();
-        const root = wsSteamImportAll.closest('[data-works-search-page]');
-        if (root) void runSequentialSteamImportAll(root);
         return;
       }
       const wsSteamAdd = e.target.closest('[data-ws-steam-add]');
@@ -387,7 +321,6 @@ ${renderCatalogLocalSteamDomScript()}
 `;
 
   const mountHook = `      tpSteamState.scanSeq += 1; tpSteamState.scanning = false;
-      tpSteamState.importCancelled = true; tpSteamState.importing = false;
       syncWorksSearchSteamUi(root);
 `;
 

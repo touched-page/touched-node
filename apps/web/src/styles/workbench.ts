@@ -48,7 +48,8 @@ const WORKBENCH_RESPONSIVE_CSS = `
     .pn-edit-card-bar {
       order: 1; flex-wrap: nowrap; align-items: center; justify-content: space-between;
       position: sticky; top: 0; z-index: 45; box-sizing: border-box; width: auto; align-self: stretch; gap: 0.45rem;
-      margin: -0.85rem -0.75rem 0.2rem; padding: 0.48rem 0.75rem;
+      margin: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px))) -0.75rem 0.2rem;
+      padding: calc(0.48rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) 0.75rem 0.48rem;
       background: color-mix(in srgb, var(--tp-bg-solid) 95%, transparent);
       backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--tp-border);
@@ -194,8 +195,8 @@ const WORKBENCH_RESPONSIVE_CSS = `
       order: 0; grid-column: auto; grid-row: auto;
       display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.42rem;
       box-sizing: border-box; width: auto; align-self: stretch; min-height: 46px;
-      margin-top: -0.85rem; margin-bottom: 0.1rem;
-      padding-top: 0 !important; padding-bottom: 0 !important;
+      margin-bottom: 0.1rem;
+      padding-bottom: 0 !important;
       border-bottom: 1px solid var(--tp-border);
     }
     .pn-topic-card-bar .pn-topic-card-tabs {

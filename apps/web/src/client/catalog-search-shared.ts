@@ -9,6 +9,7 @@ import { renderCatalogLocalProvidersScript } from './catalog-local-providers.js'
 import { renderCatalogExternalSearchScript } from './catalog-external-search.js';
 import { renderCatalogUrlExtractScript } from './catalog-url-extract.js';
 import { renderCatalogLocalSteamScript } from './catalog-local-steam.js';
+import { renderCatalogShelfPickerScript } from './catalog-shelf-picker.js';
 
 const CATALOG_DEFAULTS = {
   mediaAll: 'All', mediaGame: 'Games', mediaFilm: 'Film & TV', mediaBook: 'Books', mediaAudio: 'Audio',
@@ -52,6 +53,7 @@ export function renderCatalogSearchSharedScript(config: ClientScriptConfig): Cli
   const loginBase = (config.loginPath || '/login') + '?returnTo=';
   const linkExisting = renderCatalogLinkExistingScript(loginBase, config);
   const localSteam = renderCatalogLocalSteamScript(config, loginBase);
+  const shelfPicker = renderCatalogShelfPickerScript(config, loginBase);
   const catalogStrExpr = staticMode
     ? `new Proxy(${JSON.stringify(CATALOG_DEFAULTS)}, { get: (t, k) => { const c = TP_CFG.i18nStrings?.catalog; return c && c[k] !== undefined ? c[k] : t[k]; } })`
     : JSON.stringify(cat);
@@ -86,7 +88,7 @@ ${renderCatalogClientProvidersScript()}${renderCatalogLocalProvidersScript()}${r
       const lbl = btn.querySelector('[data-catalog-btn-label]');
       if (lbl) lbl.textContent = loading ? (labelOverride || TP_CATALOG_STR.searchingExternal) : TP_CATALOG_STR.searchExternalBtn;
     };
-${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtractScript()}${renderCatalogExternalSearchScript()}${localSteam.setup}
+${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtractScript()}${renderCatalogExternalSearchScript()}${localSteam.setup}${shelfPicker.setup}
 
     const syncWsUrl = (q, media) => {
       try {
@@ -139,7 +141,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
 `,
     clicks: {
       outside: linkExisting.outsideClick,
-      catalog: `${linkExisting.catalogClick}${localSteam.click}      const sourceChipBtn = e.target.closest('[data-catalog-source-chip]');
+      catalog: `${linkExisting.catalogClick}${localSteam.click}${shelfPicker.click}      const sourceChipBtn = e.target.closest('[data-catalog-source-chip]');
       if (sourceChipBtn) {
         e.preventDefault();
         const chipsBar = sourceChipBtn.closest('[data-catalog-source-chips]');
@@ -280,7 +282,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       }
 `,
     },
-    submit: `      const wsForm = e.target.closest('[data-works-search-form]');
+    submit: `${shelfPicker.submit}      const wsForm = e.target.closest('[data-works-search-form]');
       if (wsForm) {
         e.preventDefault();
         const root = wsForm.closest('[data-works-search-page]');
@@ -339,7 +341,7 @@ ${linkExisting.setup}${renderCatalogRenderHelpersScript()}${renderCatalogUrlExtr
       closeWsLinkPopover(false);
       const root = document.querySelector('[data-works-search-page]');
       if (!root) { tpWsLocalWorks = []; return; }
-${localSteam.mountHook}      if (root.getAttribute('data-ws-signed-in') === 'true') {
+${localSteam.mountHook}${shelfPicker.mountHook}      if (root.getAttribute('data-ws-signed-in') === 'true') {
         syncCatalogEdgeAuthFromEl(root);
         if (typeof ensureCatalogByokHydrated === 'function') void ensureCatalogByokHydrated(false);
       } else {

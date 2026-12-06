@@ -324,6 +324,8 @@ export const CONTENT_SETTINGS_CSS = `  .code-header-bar { display: flex; flex-wr
   }
   .tp-protocol-import-status.is-ok { color: var(--tp-emerald); font-weight: 600; }
   html[data-theme="light"] .tp-protocol-import-status.is-ok { color: #047857; }
+  .tp-protocol-import-status.is-warn { color: var(--tp-amber); font-weight: 600; }
+  html[data-theme="light"] .tp-protocol-import-status.is-warn { color: #B45309; }
   .tp-protocol-import-status.is-err { color: var(--tp-rose-ink); font-weight: 600; }
   html[data-theme="light"] .tp-protocol-import-status.is-err { color: #BE123C; }
   .tp-key-prefix {

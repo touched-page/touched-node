@@ -49,7 +49,7 @@ export const DISCOVER_CSS = `
     }
   }
   @media (max-width: 768px) {
-    .page-container, .page-container:has(.np-profile-layout) { padding: calc(0.85rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(6.5rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px)); }
+    .page-container, .page-container:has(.np-profile-layout) { padding: calc(0.85rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(6.5rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px)); }
     body:has(.pn-edit-shell) .page-container { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
     .np-profile-card {
       grid-template-columns: 1fr; padding: 0.95rem 1rem; gap: 0.75rem; margin-bottom: 1rem;

@@ -31,8 +31,6 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
       }
       expect(dict['steamScan.tabUnimported']).toContain('{count}');
       expect(dict['steamScan.tabInLibrary']).toContain('{count}');
-      expect(dict['steamScan.progressTpl']).toContain('{done}');
-      expect(dict['steamScan.progressTpl']).toContain('{total}');
       expect(dict['steamScan.lastPlayedTpl']).toContain('{date}');
     }
   });
@@ -101,9 +99,11 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
     }
   });
 
-  it('batches overlay checks, splits unimported vs in-library, imports single & sequential with quota stop, and supports folder picker', async () => {
+  it('batches overlay checks, splits unimported vs in-library, removes bulk import in favor of conscious 1-by-1 add with quota toast, and supports folder picker', async () => {
     const app = createWebApp({ defaultUserHandle: 'lin', allowLiveFetch: false });
     const html = await (await app.request('/works/search?hl=zh-CN', { headers: { accept: 'text/html' } })).text();
+    expect(html).not.toContain('data-ws-steam-import-all');
+    expect(html).not.toContain('data-ws-steam-progress');
 
     const games55 = Array.from({ length: 55 }, (_, i) => ({
       appId: String(20000 + i),
@@ -117,12 +117,9 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
     const materializedPayloads: Array<Record<string, unknown>> = [];
     const scanCalls: Array<string | null> = [];
     let scanMode: 'full' | 'empty' | 'custom' = 'full';
-    let quotaHitAfter = 2;
-    let bulkCalls = 0;
 
     const deskWin = new Window({ url: 'https://touched.page/works/search?hl=zh-CN' });
     try {
-      (deskWin as unknown as { __TP_STEAM_IMPORT_DELAY_MS__: number }).__TP_STEAM_IMPORT_DELAY_MS__ = 0;
       (deskWin as unknown as { __TOUCHED_TAURI_BRIDGE__: unknown }).__TOUCHED_TAURI_BRIDGE__ = {
         platform: 'tauri',
         isDesktop: true,
@@ -168,14 +165,11 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
         if (url === '/works/catalog-materialize') {
           const parsed = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
           materializedPayloads.push(parsed);
-          if (materializedPayloads.length > 1) {
-            bulkCalls += 1;
-            if (bulkCalls > quotaHitAfter - 1) {
-              return new Response(JSON.stringify({ ok: false, error: 'unsigned_new_work_daily_limit' }), {
-                status: 429,
-                headers: { 'content-type': 'application/json' },
-              });
-            }
+          if (parsed.externalId === '20054') {
+            return new Response(JSON.stringify({ ok: false, error: 'unsigned_new_work_daily_limit' }), {
+              status: 429,
+              headers: { 'content-type': 'application/json' },
+            });
           }
           const extId = String(parsed.externalId || '');
           return new Response(
@@ -193,6 +187,7 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
       const section = deskWin.document.querySelector('[data-ws-steam-section]') as HTMLElement;
       expect(trigger.hidden).toBe(false);
       expect(section.hidden).toBe(true);
+      expect(deskWin.document.querySelector('[data-ws-steam-import-all]')).toBeNull();
 
       // 1. Trigger scan -> 2 batched overlay calls (50 + 5), splits 3 unimported vs 52 in library
       trigger.click();
@@ -204,7 +199,7 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
       expect(deskWin.document.querySelector('[data-ws-steam-tab="unimported"]')?.textContent).toBe('未入库 (3)');
       expect(deskWin.document.querySelector('[data-ws-steam-tab="in_library"]')?.textContent).toBe('已在库中 (52)');
 
-      // 2. Single 1-click "+ 入库" on first unimported game (20052)
+      // 2. Conscious 1-by-1 "+ 入库" on first unimported game (20052) and second (20053)
       const firstAdd = deskWin.document.querySelector('[data-ws-steam-add="20052"]') as HTMLButtonElement;
       expect(firstAdd).toBeTruthy();
       firstAdd.click();
@@ -219,17 +214,24 @@ describe('Wave 50 — Desktop Local Steam Game Library Scanner UI', () => {
         mediaType: 'game',
         canonicalUrl: 'https://store.steampowered.com/app/20052/',
       });
+      expect(materializedPayloads[0]).not.toHaveProperty('rating');
+      expect(materializedPayloads[0]).not.toHaveProperty('systemList');
       expect(deskWin.document.querySelector('[data-ws-steam-row="20052"] a[data-added="true"]')?.getAttribute('href')).toBe('/works/p20052');
 
-      // 3. Sequential "收录全部未入库" imports 20053, then hits 429 quota on 20054 and pauses cleanly
-      const importAllBtn = deskWin.document.querySelector('[data-ws-steam-import-all]') as HTMLButtonElement;
-      importAllBtn.click();
+      (deskWin.document.querySelector('[data-ws-steam-add="20053"]') as HTMLButtonElement).click();
       await vi.waitFor(() => {
-        expect(materializedPayloads.length).toBe(3);
         expect(deskWin.document.querySelector('[data-ws-steam-tab="unimported"]')?.textContent).toBe('未入库 (1)');
       });
       expect(deskWin.document.querySelector('[data-ws-steam-row="20053"] a[data-added="true"]')).toBeTruthy();
-      expect(deskWin.document.querySelector('[data-ws-steam-add="20054"]')).toBeTruthy();
+
+      // 3. 429 quota error on 20054 restores button cleanly without breaking UI
+      (deskWin.document.querySelector('[data-ws-steam-add="20054"]') as HTMLButtonElement).click();
+      await vi.waitFor(() => {
+        expect(materializedPayloads.length).toBe(3);
+        const retryBtn = deskWin.document.querySelector('[data-ws-steam-add="20054"]') as HTMLButtonElement;
+        expect(retryBtn).toBeTruthy();
+        expect(retryBtn.disabled).toBe(false);
+      });
 
       // 4. Switch to "已在库中" tab
       (deskWin.document.querySelector('[data-ws-steam-tab="in_library"]') as HTMLButtonElement).click();

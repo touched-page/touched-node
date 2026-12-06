@@ -13,7 +13,6 @@ export const STEAM_SCAN_CSS = `
   .tp-ws-steam-trigger svg { flex-shrink: 0; }
   .tp-ws-steam-trigger[hidden],
   .tp-ws-steam-section[hidden],
-  .tp-ws-steam-progress[hidden],
   .tp-ws-steam-empty[hidden],
   .tp-ws-steam-meta[hidden],
   .tp-ws-steam-controls[hidden],
@@ -57,19 +56,6 @@ export const STEAM_SCAN_CSS = `
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
   }
   .tp-ws-steam-actions .tp-icon-btn { width: var(--tp-ctrl-sm, 32px); border-radius: 8px; padding: 0; }
-  .tp-ws-steam-actions .tp-ws-steam-import-btn {
-    background: var(--tp-accent-soft); border-color: var(--tp-accent-border); color: var(--tp-accent);
-    font-variant-numeric: tabular-nums;
-  }
-  .tp-ws-steam-actions .tp-ws-steam-import-btn:hover {
-    background: rgba(96, 165, 250, 0.2); border-color: var(--tp-accent); color: #BFDBFE;
-  }
-  html[data-theme="light"] .tp-ws-steam-actions .tp-ws-steam-import-btn {
-    background: rgba(59, 130, 246, 0.1); border-color: rgba(37, 99, 235, 0.34); color: #1D4ED8;
-  }
-  html[data-theme="light"] .tp-ws-steam-actions .tp-ws-steam-import-btn:hover {
-    background: rgba(59, 130, 246, 0.18); border-color: rgba(37, 99, 235, 0.5); color: #1E40AF;
-  }
 
   .tp-ws-steam-controls {
     display: flex; align-items: center; justify-content: space-between;
@@ -93,24 +79,6 @@ export const STEAM_SCAN_CSS = `
   .tp-ws-steam-tab.is-active { background: var(--tp-accent-soft); border-color: var(--tp-accent-border); color: var(--tp-accent); }
   .tp-ws-steam-tab:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 2px; }
 
-  .tp-ws-steam-progress {
-    display: flex; align-items: center; gap: 0.75rem;
-    padding: 0.52rem 0.72rem; border-radius: 9px;
-    border: 1px solid var(--tp-border); background: var(--tp-bg-inset);
-  }
-  .tp-ws-steam-progress-label {
-    font-size: 0.78rem; font-weight: 600; color: var(--tp-ink-secondary);
-    white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0;
-  }
-  .tp-ws-steam-progress-track {
-    flex: 1 1 0; min-width: 80px; height: 5px; border-radius: 999px;
-    background: var(--tp-border-strong); overflow: hidden;
-  }
-  .tp-ws-steam-progress-fill {
-    height: 100%; width: 0%; border-radius: 999px;
-    background: var(--tp-accent); transition: width 0.18s ease;
-  }
-
   .tp-ws-steam-empty {
     padding: 1.35rem 0.75rem; text-align: center;
     border-top: 1px solid var(--tp-border);
@@ -129,12 +97,6 @@ export const STEAM_SCAN_CSS = `
   }
   html[data-theme="light"] .tp-ws-steam-tab.is-active {
     background: rgba(59, 130, 246, 0.12); border-color: rgba(37, 99, 235, 0.36); color: #1D4ED8;
-  }
-  html[data-theme="light"] .tp-ws-steam-progress {
-    background: #F8FAFC; border-color: var(--tp-border-strong);
-  }
-  html[data-theme="light"] .tp-ws-steam-progress-track {
-    background: rgba(15, 23, 42, 0.1);
   }
 
   /* Desktop-App-Only 1-Click Safe Game Launcher Button (Library Stage & /works/:id) */

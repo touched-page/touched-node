@@ -227,12 +227,15 @@ describe('Wave 47 — touched-app Native Feel Phase 1 (Web)', () => {
     }
   });
 
-  it('includes mobile edge-to-edge safe-area inset rules for topbar, Settings subbar, and bottom dock', () => {
-    expect(GLOBAL_STUDY_CSS).toContain('calc(0.85rem + env(safe-area-inset-top, 0px))');
-    expect(GLOBAL_STUDY_CSS).toContain('calc(0.45rem + env(safe-area-inset-top, 0px))');
-    expect(GLOBAL_STUDY_CSS).toContain('calc(-0.85rem - env(safe-area-inset-top, 0px))');
+  it('includes mobile edge-to-edge safe-area inset rules without double-stacking top padding', () => {
+    expect(GLOBAL_STUDY_CSS).toContain('--tp-safe-top: env(safe-area-inset-top, 0px);');
+    expect(GLOBAL_STUDY_CSS).toContain('calc(0.85rem + var(--tp-safe-top, env(safe-area-inset-top, 0px)))');
+    expect(GLOBAL_STUDY_CSS).toContain('calc(0.55rem + var(--tp-safe-top, env(safe-area-inset-top, 0px)))');
+    expect(GLOBAL_STUDY_CSS).toContain('margin-top: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important;');
     expect(GLOBAL_STUDY_CSS).toContain('calc(0.85rem + env(safe-area-inset-bottom, 0px))');
     expect(GLOBAL_STUDY_CSS).toContain('[data-settings-app-tray-row][hidden]');
     expect(GLOBAL_STUDY_CSS).toContain('body:has(.tp-share-shell) .site-header');
+    // Regression guard: .tp-mobile-toolbar must never reset margin-top back to 0 and break safe-area pull-up
+    expect(GLOBAL_STUDY_CSS).not.toMatch(/\.tp-mobile-toolbar\s*\{[^}]*margin:\s*0\s*;/);
   });
 });

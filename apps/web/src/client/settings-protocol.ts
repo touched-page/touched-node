@@ -114,8 +114,9 @@ export function renderSettingsProtocolEvents(): string {
       const showStatus = (text, tone) => {
         if (!statusEl) return;
         statusEl.textContent = text;
-        statusEl.classList.remove('is-ok', 'is-err');
+        statusEl.classList.remove('is-ok', 'is-warn', 'is-err');
         if (tone === 'ok') statusEl.classList.add('is-ok');
+        if (tone === 'warn') statusEl.classList.add('is-warn');
         if (tone === 'err') statusEl.classList.add('is-err');
         statusEl.hidden = false;
       };
@@ -157,6 +158,20 @@ export function renderSettingsProtocolEvents(): string {
           return;
         }
         const counts = data.imported || {};
+        const skippedByQuota = Number(counts.skippedByQuota || 0);
+        if (counts.quotaReached || skippedByQuota > 0) {
+          const worksCount = Number(counts.works ?? 0);
+          const limitCount = Number(counts.quotaLimit ?? 50);
+          const qTpl = worksCount > 0
+            ? (statusEl?.dataset.msgQuotaPartial || "Restored {works} works; today's {limit} new cloud work limit has been reached, so {skipped} remaining works were skipped. Submit the same backup tomorrow to skip existing items and resume seamlessly.")
+            : (statusEl?.dataset.msgQuotaZero || "Today's {limit} new cloud work limit has been reached, so {skipped} works were skipped. Submit the same backup tomorrow to skip existing items and resume seamlessly.");
+          const qSummary = qTpl
+            .replace('{works}', String(worksCount))
+            .replace('{limit}', String(limitCount))
+            .replace('{skipped}', String(skippedByQuota));
+          showStatus(qSummary, 'warn');
+          return;
+        }
         const tpl = statusEl?.dataset.msgSuccess || 'Imported {works} works, {states} records, {topics} lists, {articles} posts';
         const summary = tpl
           .replace('{works}', String(counts.works ?? 0))

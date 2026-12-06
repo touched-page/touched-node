@@ -348,7 +348,7 @@ export const WORKS_SEARCH_CSS = `
 
   @media (max-width: 768px) {
     .tp-works-search-page {
-      padding-top: max(0.15rem, env(safe-area-inset-top, 0px));
+      padding-top: 0.15rem;
       padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
       gap: 0.9rem;
     }

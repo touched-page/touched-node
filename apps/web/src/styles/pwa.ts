@@ -10,7 +10,7 @@ export const PWA_CSS = `
     @media (max-width: 768px) {
       .page-container,
       .page-container:has(.np-profile-layout) {
-        padding-top: calc(0.85rem + env(safe-area-inset-top, 0px));
+        padding-top: calc(0.85rem + var(--tp-safe-top, env(safe-area-inset-top, 0px)));
         padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
       }
       .site-header {

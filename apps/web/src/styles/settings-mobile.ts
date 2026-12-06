@@ -477,9 +477,9 @@ export const SETTINGS_MOBILE_CSS = `
   @media (max-width: 768px) {
     .tp-settings-shell[data-mobile-view="section"] .tp-settings-mob-subbar {
       top: 0;
-      margin-top: calc(-0.85rem - env(safe-area-inset-top, 0px));
+      margin-top: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px)));
       margin-inline: -0.75rem;
-      padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0.75rem 0.45rem;
+      padding: calc(0.55rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) 0.75rem 0.45rem;
       background: color-mix(in srgb, var(--tp-bg) 92%, transparent);
     }
   }

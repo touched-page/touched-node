@@ -110,10 +110,6 @@ export const STEAM_SCAN_DEFAULTS = {
   tabInLibrary: 'In library ({count})',
   storeAll: 'All',
   storeFilterAria: 'Filter by store',
-  importAllBtn: 'Add all',
-  importAllCountTpl: 'Add all ({count})',
-  stopImportBtn: 'Stop',
-  progressTpl: 'Adding {done} / {total}…',
   lastPlayedTpl: 'Last played {date}',
   emptyNotFound: 'No installed Steam, GOG, or Epic games found in default paths. You can choose a game library folder manually.',
   emptyAllImported: 'All {count} scanned games are already in your library.',
@@ -122,11 +118,7 @@ export const STEAM_SCAN_DEFAULTS = {
   scanFailed: 'Could not scan local games. Try again.',
   metaRootsTpl: 'Scanned {roots} library folders · {total} games found',
   metaTruncatedTpl: 'Scanned {roots} library folders · {total} games found (showing first {shown})',
-  batchDoneToast: 'Added {added} local games to your library',
-  batchStoppedToast: 'Stopped after adding {added} games',
-  batchQuotaToast: 'Daily new-work quota reached after adding {added} games. Resume later.',
-  batchRateLimitToast: 'Rate limit reached after adding {added} games. Resume in a moment.',
-  batchPartialErrorToast: 'Added {added} games; {failed} failed',
+  quotaReachedToast: 'Daily new cloud work limit reached. Try again tomorrow.',
 };
 
 export function renderCatalogLocalSteamDomScript(): string {
@@ -279,23 +271,13 @@ export function renderCatalogLocalSteamDomScript(): string {
       if (tabsWrap) tabsWrap.hidden = tpSteamState.games.length === 0;
       const controlsWrap = sec.querySelector('[data-ws-steam-controls]');
       if (controlsWrap) controlsWrap.hidden = tpSteamState.games.length === 0;
-      const importAllBtn = sec.querySelector('[data-ws-steam-import-all]');
-      if (importAllBtn) {
-        importAllBtn.hidden = !tpSteamState.importing && unimportedCount === 0;
-        importAllBtn.textContent = tpSteamState.importing
-          ? TP_STEAM_STR.stopImportBtn
-          : (unimportedCount > 0 && TP_STEAM_STR.importAllCountTpl
-            ? fmtSteamTpl(TP_STEAM_STR.importAllCountTpl, { count: unimportedCount })
-            : TP_STEAM_STR.importAllBtn);
-        importAllBtn.disabled = tpSteamState.scanning;
-      }
       const rescanBtn = sec.querySelector('[data-ws-steam-rescan]');
-      if (rescanBtn) rescanBtn.disabled = tpSteamState.scanning || tpSteamState.importing;
+      if (rescanBtn) rescanBtn.disabled = tpSteamState.scanning;
       const bridge = getDesktopSteamBridge();
       const canPick = Boolean(bridge && typeof bridge.pickSteamLibraryFolder === 'function');
       sec.querySelectorAll('[data-ws-steam-pick-dir]').forEach((btn) => {
         btn.hidden = !canPick;
-        btn.disabled = tpSteamState.scanning || tpSteamState.importing;
+        btn.disabled = tpSteamState.scanning;
       });
     };
 

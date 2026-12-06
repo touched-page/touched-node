@@ -91,7 +91,7 @@ describe('Wave 7 — Poster Studio Unified Pure-Text Pill & Smart-Sticky Action 
 
       // Smart-sticky safe-area CSS is emitted
       expect(GLOBAL_STUDY_CSS).toContain('.tp-poster-action-bar.tp-mobile-smart-sticky');
-      expect(GLOBAL_STUDY_CSS).toContain('padding-top: max(0.75rem, env(safe-area-inset-top, 0px)) !important');
+      expect(GLOBAL_STUDY_CSS).toContain('padding-top: calc(0.55rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important');
     } finally {
       cleanup();
     }
