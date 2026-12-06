@@ -35,6 +35,7 @@ export { renderArticleMarkdownHtml, renderCommentInlineHtml } from './views/card
 export { renderReviewInlineHtml } from './utils/review-inline.js';
 export { renderDiscoverFeedItemsHtml } from './views/discover-infinite-cards.js';
 export { renderDiscoverPage, type DiscoverViewModel } from './views/discover.view.js';
+export { buildAudioPreviewConfig, buildNeteaseEmbedUrl, buildSpotifyEmbedUrl, parseAudioPreviewSources, parsePodcastRssFirstAudio, renderWorkAudioPreviewHtml } from './views/work-audio-preview.js';
 export type { CreateWebAppOptions, PersonalNodeWebConfig, WebAppContext } from './context.js';
 export { createMemoryWebRepository, httpUrl, type MemoryRepoOptions } from './data/memory-repository.js';
 export type {

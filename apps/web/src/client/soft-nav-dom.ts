@@ -143,6 +143,7 @@ export function renderSoftNavDomHelpersScript(): string {
         if (typeof cancelActivePillMorph === 'function') cancelActivePillMorph();
         if (typeof teardownNavGliderObservers === 'function') teardownNavGliderObservers();
         if (typeof teardownDiscoverInfiniteObserver === 'function') teardownDiscoverInfiniteObserver();
+        if (typeof window.__tpStopAudioPreview === 'function') window.__tpStopAudioPreview();
         if (typeof window.__tpTeardownCommentComposers === 'function') window.__tpTeardownCommentComposers();
         if (!(opts && opts.preserveSlide)) {
           const curMainEl = document.querySelector('main.page-container');

@@ -53,11 +53,15 @@ const jsonPost = (body: Record<string, unknown>) => ({
 describe('Wave 9 Items 3 & 4 — Personal Metadata Overlay, Live Preview, Personal Node Parity & Editor Hairline Symmetry', () => {
   it('1. Parsers, category-linked presets & resolvePersonalSubtype/Creator/ReleaseYear semantics', () => {
     expect(CATEGORY_SUBTYPE_PRESETS).toEqual({
-      screen: ['anime', 'movie', 'tv', 'documentary'],
-      book: ['novel', 'web_novel', 'light_novel', 'comic', 'book'],
-      game: ['visual_novel', 'rpg', 'adventure', 'metroidvania', 'platformer', 'roguelike'],
-      audio: ['music', 'album', 'podcast', 'radio_drama'],
-      other: [],
+      book: ['novel', 'web_novel', 'light_novel', 'comic', 'nonfiction', 'essay', 'artbook'],
+      screen: ['movie', 'tv', 'anime', 'documentary', 'variety', 'short'],
+      game: [
+        'visual_novel', 'rpg', 'action', 'adventure', 'strategy', 'simulation',
+        'shooter', 'puzzle', 'sandbox', 'roguelike', 'platformer', 'metroidvania',
+        'rhythm', 'tabletop',
+      ],
+      audio: ['album', 'single', 'ost', 'podcast', 'radio_drama', 'audiobook'],
+      other: ['performance'],
     });
 
     expect(parseCustomSubtype('  visual_novel  ')).toBe('visual_novel');
@@ -164,7 +168,7 @@ describe('Wave 9 Items 3 & 4 — Personal Metadata Overlay, Live Preview, Person
         catSel.value = 'book';
         catSel.dispatchEvent(new win.Event('change', { bubbles: true }));
         const bookPresets = Array.from(subSel.querySelectorAll('[data-subtype-preset-opt]')).map(o => o.getAttribute('value'));
-        expect(bookPresets).toEqual(['novel', 'web_novel', 'light_novel', 'comic', 'book']);
+        expect(bookPresets).toEqual(['novel', 'web_novel', 'light_novel', 'comic', 'nonfiction', 'essay', 'artbook']);
         expect(subSel.value).toBe('__custom__');
         expect(subCustomIn.value).toBe('Galgame');
         expect(subWrap.hidden).toBe(false);

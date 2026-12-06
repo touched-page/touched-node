@@ -49,6 +49,7 @@ import { renderSpaceLiveSyncScript } from './space-live-sync.js';
 import { renderSoftNavScript } from './soft-nav.js';
 import { renderSourcePopoverScript } from './source-popover.js';
 import { renderStickerPickerScript } from './sticker-picker.js';
+import { renderAudioPreviewClientScript } from './audio-preview-player.js';
 import { renderClientSourceBadgeHelpers } from '../utils/verified-sources.js';
 
 /** Server-resolved labels and identity used by the inline browser script. */
@@ -357,6 +358,11 @@ export interface ClientScriptConfig {
       addedOk: string;
       loading: string;
     };
+    audioPreview?: {
+      regionAria: string; play30s: string; playPodcast: string; loading: string; playAria: string; pauseAria: string;
+      scrubAria: string; tracksToggle: string; notFound: string; podcastCorsFallback: string; openPodcastLink: string;
+      playbackError: string; spotifyEmbed: string; neteaseEmbed: string;
+    };
   };
 }
 
@@ -395,25 +401,26 @@ export function renderClientScript(config: ClientScriptConfig): string {
   const notifications = renderNotificationsClientScript(config);
   const sourcePopover = renderSourcePopoverScript();
   const stickerPicker = renderStickerPickerScript(config);
+  const audioPreview = renderAudioPreviewClientScript(config);
   // Preserve short-circuit ordering, including outside-click dismissal before actions.
   const clicks = [
     nsfwClient.clicks.nsfw,
     coverLightbox.clicks.coverLightbox,
     reportDialog.clicks.report || '',
-    nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', sourcePopover.clicks.sourcePopover, stickerPicker.clicks.stickerPicker, notifications.clicks.notifications, workbench.clicks.filters, nav.clicks.theme,
+    nav.clicks.header, '      if (handlePopoverOutsideClick(e.target)) return;\n', sourcePopover.clicks.sourcePopover, stickerPicker.clicks.stickerPicker, audioPreview.clicks.audioPreview, notifications.clicks.notifications, workbench.clicks.filters, nav.clicks.theme,
     topicPage.clicks.topicPage, discourseCopyClick, reviewDisplay.clicks.reviewExpand, catalogByok.clicks.byok, catalogSearch.clicks.catalog, wave2.clicks.wave2, discoverMutes.clicks.mutes || '', discoverInfinite.clicks.infinite || '', workReviews.clicks.workReviews, discoverySocial.clicks.discovery, workbench.clicks.work, comments.clicks.carousel, nav.clicks.tabs,
     workbench.clicks.library, blogReader.clicks.blog, quickNote.clicks.quickNote,
     comments.clicks.discover, tiermaker.clicks.share, comments.clicks.copy,
   ].join('');
   return `    const tpDeferInitToMount = true;
-${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${renderLocalFetchBridgeScript(config)}${sourcePopover.setup}${stickerPicker.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
+${renderToastScript()}${renderPopoverControllerScript()}${renderAjaxActionScript(config)}${renderClientSourceBadgeHelpers()}${renderLocalFetchBridgeScript(config)}${sourcePopover.setup}${stickerPicker.setup}${audioPreview.setup}${nsfwClient.setup}${coverLightbox.setup}${reportDialog.setup}${nav.setup}${notifications.setup}${reviewDisplay.setup}${externalNodesRuntime}${discoverMutes.setup}${discoverInfinite.setup}${workReviews.setup}${workbench.setup}${catalogByok.setup}${catalogSearch.setup}${wave2.setup}${blogReader.setup}${quickNote.setup}
     document.addEventListener('click', (e) => {
 ${clicks}
     });
     document.addEventListener('submit', (e) => {
 ${stickerPicker.submit || ''}${reportDialog.submit || ''}${discoverySocial.submit || ''}${catalogSearch.submit || ''}${wave2.submit || ''}${tiermaker.submit}${quickNote.submit || ''}${comments.submit}
     });
-${sourcePopover.after}${stickerPicker.after}${nsfwClient.after}${coverLightbox.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAppNotificationsScript(config)}${renderAppDesktopTrayScript(config)}${renderAppShortcutsScript(config)}${renderAppNodeSwitcherScript(config)}${renderAppOfflineSyncScript(config)}${renderAppUpdateCheckScript(config)}${renderAppGameLaunchScript(config)}${renderAppWindowChromeScript()}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
+${sourcePopover.after}${stickerPicker.after}${audioPreview.after}${nsfwClient.after}${coverLightbox.after}${reportDialog.after}${notifications.after}${comments.after}${tiermaker.after}${blogReader.after}${quickNote.after}${reviewDisplay.after}${catalogByok.after}${catalogSearch.after}${wave2.after}${nav.after}${discoverMutes.after}${discoverInfinite.after}${workReviews.after}${externalNodesFeed.after}${workEditSources}${renderWorkEditMetaPreviewScript()}${renderWorkEditorCreateScript(config)}${renderWorkEditMergeScript()}${renderWorkEditConsensusScript(config)}${renderPwaInstallScript()}${renderPwaShareScript()}${renderAppNotificationsScript(config)}${renderAppDesktopTrayScript(config)}${renderAppShortcutsScript(config)}${renderAppNodeSwitcherScript(config)}${renderAppOfflineSyncScript(config)}${renderAppUpdateCheckScript(config)}${renderAppGameLaunchScript(config)}${renderAppWindowChromeScript()}${renderAuthNativeScript()}${renderSettingsNavScript()}${renderSettingsInvitesScript()}${renderSettingsDeleteAccountScript(config)}${renderMobileSmartStickyScript()}${renderSpaceLiveSyncScript()}${renderSoftNavScript()}${comments.writer || ''}`;
 }
 
 export function renderStaticClientScript(): string {

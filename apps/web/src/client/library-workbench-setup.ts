@@ -54,13 +54,21 @@ export function renderLibraryWorkbenchSetup(config: ClientScriptConfig): string 
       pop.style.maxWidth = Math.round(maxPopW) + 'px';
       pop.style.maxHeight = Math.round(maxH) + 'px';
       pop.style.zIndex = '420';
-      if (openDown) {
-        pop.style.top = Math.round(rect.bottom + 6) + 'px';
-        pop.style.bottom = 'auto';
-      } else {
-        pop.style.top = 'auto';
-        pop.style.bottom = Math.round(vh - rect.top + 6) + 'px';
+      if (openDown) { pop.style.top = Math.round(rect.bottom + 6) + 'px'; pop.style.bottom = 'auto'; }
+      else { pop.style.top = 'auto'; pop.style.bottom = Math.round(vh - rect.top + 6) + 'px'; }
+      if (pop.scrollHeight > maxH) {
+        const ps = getComputedStyle(pop);
+        const borderY = (parseFloat(ps.borderTopWidth) || 0) + (parseFloat(ps.borderBottomWidth) || 0);
+        let fitH = 0;
+        pop.querySelectorAll('.tp-select-option').forEach((opt) => {
+          const b = opt.offsetTop + opt.offsetHeight + borderY;
+          if (b <= maxH) fitH = b;
+        });
+        if (fitH >= 110) pop.style.maxHeight = Math.floor(fitH) + 'px';
       }
+      const syncScrollMore = () => pop.classList.toggle('has-scroll-more', pop.scrollHeight - pop.scrollTop - pop.clientHeight > 4);
+      syncScrollMore();
+      if (!pop._tpScrollBound) { pop._tpScrollBound = true; pop.addEventListener('scroll', syncScrollMore, { passive: true }); }
     };
     const closeAllCustomSelects = (exceptWrap) => {
       document.querySelectorAll('.tp-custom-select.is-open').forEach((wrap) => {
@@ -438,6 +446,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
           : '';
       }
       if (typeof window.__tpSyncAppGameLaunchUi === 'function') window.__tpSyncAppGameLaunchUi();
+      if (typeof window.__tpSyncStageAudioPreview === 'function') window.__tpSyncStageAudioPreview(metaEl);
       if (typeof syncStageReviewNote === 'function') syncStageReviewNote(note); else { const noteEl = document.getElementById('pn-stage-note'); if (noteEl) noteEl.textContent = note; }
       const markForm = document.getElementById('pn-stage-mark-form');
       if (markForm) {

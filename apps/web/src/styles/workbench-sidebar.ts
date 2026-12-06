@@ -161,15 +161,24 @@ export const WORKBENCH_SIDEBAR_CSS = `
     transform: rotate(180deg); color: var(--tp-accent);
   }
   .tp-select-popover {
+    box-sizing: border-box;
     position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 208px); max-width: calc(100vw - 24px);
     max-height: 310px; overflow-y: auto; z-index: 160; padding: 0.35rem; border-radius: 12px;
+    scrollbar-width: thin; scrollbar-color: rgba(161, 161, 170, 0.4) transparent;
     background: var(--tp-surface-popover); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--tp-border-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 18px 42px rgba(0, 0, 0, 0.72);
     transform-origin: top left; animation: tpPopoverIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .tp-select-popover.has-scroll-more {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075), inset 0 -18px 16px -14px rgba(0, 0, 0, 0.65), 0 18px 42px rgba(0, 0, 0, 0.72);
+  }
   html[data-theme="light"] .tp-select-popover {
     background: rgba(255, 255, 255, 0.96); border-color: var(--tp-border-strong);
+    scrollbar-color: rgba(100, 116, 139, 0.38) transparent;
     box-shadow: 0 16px 38px rgba(15, 23, 42, 0.16);
+  }
+  html[data-theme="light"] .tp-select-popover.has-scroll-more {
+    box-shadow: inset 0 -18px 16px -14px rgba(15, 23, 42, 0.2), 0 16px 38px rgba(15, 23, 42, 0.16);
   }
   .tp-select-popover[hidden] {
     display: none !important;

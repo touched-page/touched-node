@@ -100,8 +100,9 @@ export function renderPwaShareCorsScript(): string {
                 if (names.length >= 3) break;
               }
               const cat = String(d.category || prefix).toLowerCase();
-              const mediaType = cat === 'book' ? 'book' : cat === 'game' ? 'game' : (cat === 'music' || cat === 'album' || cat === 'podcast') ? 'music' : 'movie';
-              const subtype = cat === 'movie' ? 'movie' : cat.startsWith('tv') ? 'tv' : (cat === 'music' || cat === 'album') ? 'album' : cat === 'podcast' ? 'podcast' : '';
+              const isPerf = cat === 'performance' || prefix.startsWith('performance');
+              const mediaType = cat === 'book' ? 'book' : cat === 'game' ? 'game' : (cat === 'music' || cat === 'album' || cat === 'podcast') ? 'music' : isPerf ? 'other' : 'movie';
+              const subtype = cat === 'movie' ? 'movie' : cat.startsWith('tv') ? 'tv' : (cat === 'music' || cat === 'album') ? 'album' : cat === 'podcast' ? 'podcast' : isPerf ? 'performance' : '';
               return {
                 source: 'NeoDB', title, originalTitle: orig && orig.toLowerCase() !== title.toLowerCase() ? orig : '',
                 coverUrl, releaseYear: parseYear(d.year || d.pub_year || d.release_date || d.opening_date),

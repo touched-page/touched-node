@@ -14,12 +14,29 @@ export const CUSTOM_RELEASE_YEAR_MIN = 1000;
 export const CUSTOM_RELEASE_YEAR_MAX = 2100;
 
 export const CATEGORY_SUBTYPE_PRESETS: Record<WorkCategory, readonly string[]> = {
-  screen: ['anime', 'movie', 'tv', 'documentary'],
-  book: ['novel', 'web_novel', 'light_novel', 'comic', 'book'],
-  game: ['visual_novel', 'rpg', 'adventure', 'metroidvania', 'platformer', 'roguelike'],
-  audio: ['music', 'album', 'podcast', 'radio_drama'],
-  other: [],
+  book: ['novel', 'web_novel', 'light_novel', 'comic', 'nonfiction', 'essay', 'artbook'],
+  screen: ['movie', 'tv', 'anime', 'documentary', 'variety', 'short'],
+  game: [
+    'visual_novel',
+    'rpg',
+    'action',
+    'adventure',
+    'strategy',
+    'simulation',
+    'shooter',
+    'puzzle',
+    'sandbox',
+    'roguelike',
+    'platformer',
+    'metroidvania',
+    'rhythm',
+    'tabletop',
+  ],
+  audio: ['album', 'single', 'ost', 'podcast', 'radio_drama', 'audiobook'],
+  other: ['performance'],
 };
+
+export const SUBTYPE_PRESETS_BY_CATEGORY = CATEGORY_SUBTYPE_PRESETS;
 
 export const ALL_PRESET_SUBTYPE_SET: ReadonlySet<string> = new Set(
   Object.values(CATEGORY_SUBTYPE_PRESETS).flat().map(s => s.toLowerCase()),

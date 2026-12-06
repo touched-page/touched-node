@@ -214,6 +214,11 @@ export function createStaticRuntimeConfig(): RuntimeClientScriptConfig {
         addedOk: '',
         loading: '',
       },
+      audioPreview: {
+        regionAria: '', play30s: '', playPodcast: '', loading: '', playAria: '', pauseAria: '',
+        scrubAria: '', tracksToggle: '', notFound: '', podcastCorsFallback: '', openPodcastLink: '',
+        playbackError: '', spotifyEmbed: '', neteaseEmbed: '',
+      },
     },
   };
 }

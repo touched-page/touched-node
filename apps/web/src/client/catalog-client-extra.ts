@@ -124,7 +124,7 @@ export function renderCatalogClientExtraProvidersScript(): string {
         const creator = String(item.artistName || '').trim() || undefined;
         const albumTitle = distinctItunesAlbumTitle(title, item.collectionName);
         songs.push({
-          namespace: 'applemusic', externalId: 'song/' + trackId, title, mediaType: 'audio', subtype: 'music',
+          namespace: 'applemusic', externalId: 'song/' + trackId, title, mediaType: 'audio', subtype: 'single',
           ...(creator ? { creator } : {}), ...(albumTitle ? { albumTitle } : {}), releaseYear: extractClientYear(item.releaseDate),
           ...(coverUrl ? { coverUrl } : {}), ...(coverFallbackUrl ? { coverFallbackUrl } : {}),
           canonicalUrl, isNsfw: false, sourceName: 'Apple Music', badge: TP_CATALOG_SOURCE_META.applemusic.badge,

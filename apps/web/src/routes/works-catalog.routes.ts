@@ -136,7 +136,7 @@ function parseCatalogMetadata(
     const rawMedia = String(body.mediaType ?? body.category ?? 'game').trim().toLowerCase();
     if (rawMedia === 'film' || rawMedia === 'screen') category = 'screen';
     else if (rawMedia === 'music' || rawMedia === 'audio') category = 'audio';
-    else if (rawMedia === 'game' || rawMedia === 'book') category = rawMedia;
+    else if (rawMedia === 'game' || rawMedia === 'book' || rawMedia === 'other') category = rawMedia;
     else return { ok: false, error: 'Unsupported catalog mediaType' };
   }
   const localizedTitles = sanitizeCatalogLocalizedTitles(body.localizedTitles ?? body.altTitles);
@@ -295,6 +295,7 @@ export function registerWorksCatalogRoutes(ctx: WebAppContext) {
       originalTitle: meta.originalTitle,
       localizedTitles: meta.localizedTitles,
       mediaType: meta.category ?? 'game',
+      subtype: meta.subtype,
       sourceUrl: identity.canonicalUrl,
       sourceNamespace: identity.namespace,
       sourceExternalId: identity.externalId,

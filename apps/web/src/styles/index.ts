@@ -28,6 +28,7 @@ import { WORK_EDITOR_UNIFIED_CSS } from './work-editor-unified.js';
 import { NOTIFICATIONS_CSS } from './notifications.js';
 import { MOBILE_BORDERLESS_STREAMS_CSS } from './mobile-borderless-streams.js';
 import { APP_WINDOW_CHROME_CSS } from './app-window-chrome.js';
+import { AUDIO_PREVIEW_CSS } from './audio-preview.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -66,5 +67,6 @@ export const GLOBAL_STUDY_CSS = [
   NOTIFICATIONS_CSS,
   MOBILE_BORDERLESS_STREAMS_CSS,
   APP_WINDOW_CHROME_CSS,
+  AUDIO_PREVIEW_CSS,
   RATING_OVERRIDES_CSS,
 ].join('');

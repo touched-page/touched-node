@@ -141,7 +141,7 @@ export function renderCatalogClientNeodbScript(): string {
       else if (cat === 'game' || prefix === 'game') { mediaType = 'game'; }
       else if (cat === 'music' || prefix === 'album') { mediaType = 'audio'; subtype = 'album'; }
       else if (cat === 'podcast' || prefix === 'podcast') { mediaType = 'audio'; subtype = 'podcast'; }
-      else if (allowPerformance && (cat === 'performance' || prefix === 'performance')) { mediaType = 'film'; subtype = 'performance'; }
+      else if (allowPerformance && (cat === 'performance' || prefix === 'performance')) { mediaType = 'other'; subtype = 'performance'; }
       else return null;
 
       const altTitles = {};
