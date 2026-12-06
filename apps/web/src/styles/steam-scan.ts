@@ -16,7 +16,9 @@ export const STEAM_SCAN_CSS = `
   .tp-ws-steam-progress[hidden],
   .tp-ws-steam-empty[hidden],
   .tp-ws-steam-meta[hidden],
+  .tp-ws-steam-controls[hidden],
   .tp-ws-steam-tabs[hidden],
+  .tp-ws-steam-store-chips[hidden],
   .tp-ws-steam-actions [hidden] {
     display: none !important;
   }
@@ -55,9 +57,29 @@ export const STEAM_SCAN_CSS = `
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
   }
   .tp-ws-steam-actions .tp-icon-btn { width: var(--tp-ctrl-sm, 32px); border-radius: 8px; padding: 0; }
+  .tp-ws-steam-actions .tp-ws-steam-import-btn {
+    background: var(--tp-accent-soft); border-color: var(--tp-accent-border); color: var(--tp-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-ws-steam-actions .tp-ws-steam-import-btn:hover {
+    background: rgba(96, 165, 250, 0.2); border-color: var(--tp-accent); color: #BFDBFE;
+  }
+  html[data-theme="light"] .tp-ws-steam-actions .tp-ws-steam-import-btn {
+    background: rgba(59, 130, 246, 0.1); border-color: rgba(37, 99, 235, 0.34); color: #1D4ED8;
+  }
+  html[data-theme="light"] .tp-ws-steam-actions .tp-ws-steam-import-btn:hover {
+    background: rgba(59, 130, 246, 0.18); border-color: rgba(37, 99, 235, 0.5); color: #1E40AF;
+  }
 
+  .tp-ws-steam-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 0.42rem 0.7rem; min-width: 0;
+  }
   .tp-ws-steam-tabs {
     display: flex; align-items: center; flex-wrap: wrap; gap: 0.38rem;
+  }
+  .tp-ws-steam-store-chips {
+    display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.32rem;
   }
   .tp-ws-steam-tab {
     box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
@@ -115,7 +137,29 @@ export const STEAM_SCAN_CSS = `
     background: rgba(15, 23, 42, 0.1);
   }
 
+  /* Desktop-App-Only 1-Click Safe Game Launcher Button (Library Stage & /works/:id) */
+  .tp-app-launch-btn {
+    box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.36rem;
+    height: var(--tp-ctrl-sm, 32px); line-height: 1; white-space: nowrap; flex-shrink: 0;
+  }
+  .tp-app-launch-btn svg { flex-shrink: 0; display: block; }
+  .tp-app-launch-btn.is-launching { opacity: 0.88; cursor: wait; }
+  .pn-hero-actions .tp-app-launch-btn,
+  .emby-action-bar .tp-app-launch-btn {
+    height: var(--tp-ctrl-md, 36px);
+    padding: 0 0.92rem;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+  }
+  html[data-theme="light"] .pn-hero-actions .tp-app-launch-btn,
+  html[data-theme="light"] .emby-action-bar .tp-app-launch-btn {
+    border-color: var(--tp-border-strong);
+    color: var(--tp-ink);
+  }
+
   @media (max-width: 768px) {
     .tp-ws-filter-actions { margin-left: 0; width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+    .emby-action-bar .tp-app-launch-btn { height: var(--tp-ctrl-sm, 32px); padding: 0 0.78rem; }
   }
 `;

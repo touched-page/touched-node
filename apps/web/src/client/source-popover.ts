@@ -58,7 +58,7 @@ export function renderSourcePopoverScript(): ClientScriptParts {
           const tooltip = item.pending && item.pendingLabel ? (baseTooltip + ' (' + item.pendingLabel + ')') : baseTooltip;
           const pendAttr = item.pending ? ' data-source-pending="true"' : '';
           out.push(
-            '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only' + clsSuffix + '" data-source-ns="' + esc(group.ns) + '" data-source-namespace="' + esc(group.ns) + '" data-source-verified="' + verAttr + '"' + pendAttr + ' title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + iconHtml + '<span class="sr-only">' + esc(item.label) + '</span></a>',
+            '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only' + clsSuffix + '" data-source-ns="' + esc(group.ns) + '" data-source-namespace="' + esc(group.ns) + '" data-source-id="' + esc(item.externalId) + '" data-source-verified="' + verAttr + '"' + pendAttr + ' title="' + esc(tooltip) + '" aria-label="' + esc(tooltip) + '">' + iconHtml + '<span class="sr-only">' + esc(item.label) + '</span></a>',
           );
           return;
         }

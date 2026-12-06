@@ -52,8 +52,8 @@ const CLEAR_ICON_SVG =
 const EXTERNAL_ARROW_ICON_SVG =
   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 
-const STEAM_MONO_ICON_SVG =
-  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>';
+const GAMEPAD_MONO_ICON_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>';
 
 function renderLocalWorkRow(work: DemoWork, inLibrary: boolean, isSignedIn: boolean): string {
   const displayTitle = work.personalTitle?.trim() || localizedWorkTitle(work) || work.primaryTitle;
@@ -204,7 +204,7 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           <div class="tp-ws-filter-actions">
             ${
               isSignedIn
-                ? `<button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-trigger" data-ws-steam-trigger hidden>${STEAM_MONO_ICON_SVG}<span>${escapeHtml(t('steamScan.triggerBtn'))}</span></button>`
+                ? `<button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-trigger" data-ws-steam-trigger hidden>${GAMEPAD_MONO_ICON_SVG}<span>${escapeHtml(t('steamScan.triggerBtn'))}</span></button>`
                 : ''
             }
             <a href="/docs/guide/supported-sites" target="_blank" rel="noopener noreferrer" class="tp-ws-supported-sites-link" data-supported-sites-link>
@@ -230,7 +230,10 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
             closeAria: t('steamScan.closeAria'),
             tabUnimported: t('steamScan.tabUnimported'),
             tabInLibrary: t('steamScan.tabInLibrary'),
+            storeAll: t('steamScan.storeAll'),
+            storeFilterAria: t('steamScan.storeFilterAria'),
             importAllBtn: t('steamScan.importAllBtn'),
+            importAllCountTpl: t('steamScan.importAllCountTpl'),
             stopImportBtn: t('steamScan.stopImportBtn'),
             progressTpl: t('steamScan.progressTpl'),
             lastPlayedTpl: t('steamScan.lastPlayedTpl'),
@@ -257,13 +260,16 @@ export function renderWorksSearchPage(input: WorksSearchPageInput): string {
           <div class="tp-ws-steam-actions">
             <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-pick-dir hidden>${escapeHtml(t('steamScan.pickFolderBtn'))}</button>
             <button type="button" class="tp-btn-outline tp-btn-sm" data-ws-steam-rescan>${escapeHtml(t('steamScan.rescanBtn'))}</button>
-            <button type="button" class="tp-btn-solid tp-btn-sm" data-ws-steam-import-all hidden>${escapeHtml(t('steamScan.importAllBtn'))}</button>
+            <button type="button" class="tp-btn-outline tp-btn-sm tp-ws-steam-import-btn" data-ws-steam-import-all hidden>${escapeHtml(t('steamScan.importAllBtn'))}</button>
             <button type="button" class="tp-btn-outline tp-btn-sm tp-icon-btn" data-ws-steam-close title="${escapeHtml(t('steamScan.closeAria'))}" aria-label="${escapeHtml(t('steamScan.closeAria'))}">${CLEAR_ICON_SVG}<span class="sr-only">${escapeHtml(t('steamScan.closeAria'))}</span></button>
           </div>
         </div>
-        <div class="tp-ws-steam-tabs" data-ws-steam-tabs role="group" aria-label="${escapeHtml(t('steamScan.sectionTitle'))}" hidden>
-          <button type="button" class="tp-ws-steam-tab is-active" data-ws-steam-tab="unimported" aria-pressed="true">${escapeHtml(t('steamScan.tabUnimported', { count: 0 }))}</button>
-          <button type="button" class="tp-ws-steam-tab" data-ws-steam-tab="in_library" aria-pressed="false">${escapeHtml(t('steamScan.tabInLibrary', { count: 0 }))}</button>
+        <div class="tp-ws-steam-controls" data-ws-steam-controls hidden>
+          <div class="tp-ws-steam-tabs" data-ws-steam-tabs role="group" aria-label="${escapeHtml(t('steamScan.sectionTitle'))}" hidden>
+            <button type="button" class="tp-ws-steam-tab is-active" data-ws-steam-tab="unimported" aria-pressed="true">${escapeHtml(t('steamScan.tabUnimported', { count: 0 }))}</button>
+            <button type="button" class="tp-ws-steam-tab" data-ws-steam-tab="in_library" aria-pressed="false">${escapeHtml(t('steamScan.tabInLibrary', { count: 0 }))}</button>
+          </div>
+          <div class="tp-catalog-source-chips tp-ws-steam-store-chips" data-ws-steam-store-chips role="group" aria-label="${escapeHtml(t('steamScan.storeFilterAria'))}" hidden></div>
         </div>
         <div class="tp-ws-steam-progress" data-ws-steam-progress role="status" hidden>
           <span class="tp-ws-steam-progress-label" data-ws-steam-progress-label></span>

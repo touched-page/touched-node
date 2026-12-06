@@ -437,6 +437,7 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
           ? renderGroupedSourcePillsClient(sources, '', srcNames)
           : '';
       }
+      if (typeof window.__tpSyncAppGameLaunchUi === 'function') window.__tpSyncAppGameLaunchUi();
       if (typeof syncStageReviewNote === 'function') syncStageReviewNote(note); else { const noteEl = document.getElementById('pn-stage-note'); if (noteEl) noteEl.textContent = note; }
       const markForm = document.getElementById('pn-stage-mark-form');
       if (markForm) {

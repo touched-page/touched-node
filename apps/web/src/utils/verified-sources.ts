@@ -127,7 +127,7 @@ export function renderSourcePillHtml(
   const pendingSuffix = sr.isPendingConsensus && options.pendingBadgeLabel ? ` (${options.pendingBadgeLabel})` : '';
   const tooltip = `${baseTooltip}${pendingSuffix}`;
   const pendingAttr = sr.isPendingConsensus ? ' data-source-pending="true"' : '';
-  return `<a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(ns)}" data-source-namespace="${escapeHtml(sr.namespace)}" data-source-verified="${resolved.verified ? 'true' : 'false'}"${pendingAttr} title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(fullRef)}</span></a>`;
+  return `<a href="${escapeHtml(sr.canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="pn-source-pill pn-source-icon-only${extraClass ? ' ' + extraClass : ''}" data-source-ns="${escapeHtml(ns)}" data-source-namespace="${escapeHtml(sr.namespace)}" data-source-id="${escapeHtml(sr.externalId)}" data-source-verified="${resolved.verified ? 'true' : 'false'}"${pendingAttr} title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip)}">${icon}<span class="sr-only">${escapeHtml(fullRef)}</span></a>`;
 }
 
 export function renderGroupedSourcePillsHtml(
