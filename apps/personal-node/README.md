@@ -7,7 +7,7 @@ Self-hosted personal media library and blog for games, films, books, and music, 
 - **Organize every medium in one place**: Track games, films, anime, books, and music with your own 5-tier rankings, topic lists, personal notes, and blog posts.
 - **Run in a single container**: Uses a built-in local database (`./data/pglite`) by default, or switch to PostgreSQL by setting `DATABASE_URL`.
 - **Keep private records private**: Visitors can browse your public reviews, posts, shareable topic pages (`/t/:topicId`), `/rss.xml`, and `/touched.json`; private and archived entries stay hidden.
-- **Add works easily**: Search open catalogs directly from `/works/search`, optionally connect [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) for link-paste metadata lookup, or pair with the browser extension (`/extension.zip`) and Android app.
+- **Add works easily**: Search open catalogs directly from `/works/search`, pick favorites from public Bangumi or AniList shelves, optionally connect [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) for link-paste metadata lookup, or pair with the browser extension (`/extension.zip`) and the cross-platform [`touched` app](https://github.com/touched-page/touched-app).
 - **Optional cloud sync & AI tools**: Connect a free `touched.page` account at `/cloud` for discovery, back up or restore anytime in `/settings`, or connect Claude, Cursor, and OpenCode via `/mcp`.
 
 ## Quick Start (Docker)

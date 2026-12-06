@@ -128,14 +128,14 @@ docker compose up -d node
   2. 将节点 `.env` 中的 `CATALOG_EDGE_URL` 设为 Worker 的 HTTPS Origin。节点仅在所有者已解锁时签发短期访问令牌，不会向未解锁访客发放。留空时边缘源静默跳过，不影响离线自建运行。
   3. 非浏览器脚本或自研客户端还可通过 Worker 静态密钥 `CATALOG_EDGE_API_KEYS` 或 `touched.page` 的 `tp_live_...` API Key（搭配 `TOUCHED_AUTH_VERIFY_URL`）调用 `/v1/*`。
 
-### 连接可选浏览器扩展与 Android 客户端
+### 连接可选浏览器扩展与跨平台客户端（`touched`）
 
 1. 遇到需要登录或开启访问验证的作品页，或希望浏览时一键收录，可从个人节点的 `/extension.zip` 或官方开源扩展仓库 **[`touched-page/extension`](https://github.com/touched-page/extension)** 下载可选浏览器扩展（社区站点规则索引见 **[`touched-page/extension-store`](https://github.com/touched-page/extension-store)**）。
 2. 点击扩展图标打开连接设置：
    - **服务器地址**：填写你的节点域名（例如 `https://library.example.com`，不含末尾斜杠）。
    - **API Key**：填写节点 `.env` 中的 `OWNER_KEY`（以 `tp_live_` 开头）。
 3. 点击验证连接后，即可在 Steam、豆瓣、Bangumi、TMDB、VNDB 等作品页一键收录、绑定多平台来源与写入评价。自定义站点规则格式见 `touched-page/extension` 中的 `docs/SITE-RULES.md`。
-4. 移动端可使用开源 Android 薄壳客户端 **[`touched-page/touched-android`](https://github.com/touched-page/touched-android)**，在节点切换弹窗中输入你的自建节点地址。
+4. 桌面与移动端（Windows、macOS、Linux、Android、iOS）可使用开源跨平台客户端 **[`touched-page/touched-app`](https://github.com/touched-page/touched-app)**，在「设置 → 应用与账号」或离线页输入你的自建节点地址切换连接。
 
 ### 从 `touched.page` 迁移数据
 
@@ -227,5 +227,5 @@ curl -X POST https://library.example.com/api/import \
    ```
    To use PostgreSQL instead, set `DATABASE_URL` in `.env` (or start the bundled Postgres 17 profile via `docker compose --profile postgres up -d --wait postgres && docker compose up -d node`).
 3. Verify `GET http://127.0.0.1:4411/healthz` and `GET http://127.0.0.1:4411/touched.json` (`200`, `Access-Control-Allow-Origin: *`).
-4. Open `/unlock` with your `OWNER_KEY` to edit. Optionally deploy [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) (`CATALOG_EDGE_URL` + matching `CATALOG_EDGE_HMAC_SECRET`) for link-paste extraction and extra catalog search, use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rules at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or Android app ([`touched-page/touched-android`](https://github.com/touched-page/touched-android)), and optionally link a free `touched.page` account at `/cloud` for sync and `/discover`.
+4. Open `/unlock` with your `OWNER_KEY` to edit. Optionally deploy [`touched-page/catalog-edge`](https://github.com/touched-page/catalog-edge) (`CATALOG_EDGE_URL` + matching `CATALOG_EDGE_HMAC_SECRET`) for link-paste extraction and extra catalog search, use `/works/search`, `/t/:topicId`, and built-in `/mcp`, connect the optional Chrome extension ([`touched-page/extension`](https://github.com/touched-page/extension) / `/extension.zip`, community rules at [`touched-page/extension-store`](https://github.com/touched-page/extension-store)) or the cross-platform `touched` app ([`touched-page/touched-app`](https://github.com/touched-page/touched-app) for Windows, macOS, Linux, Android, and iOS), and optionally link a free `touched.page` account at `/cloud` for sync and `/discover`.
 5. For a zero-DB frontend on Vercel, create from [`touched-page/touched-frontend`](https://github.com/touched-page/touched-frontend) with `TOUCHED_API_KEY`; for a custom backend, publish `touched.json` (`touched.page/v1`) as specified in `docs/PROTOCOL.md`.

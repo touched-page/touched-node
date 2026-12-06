@@ -22,7 +22,7 @@ function parseDoc(html: string, url = 'http://localhost/') {
 }
 
 describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', () => {
-  it('Part A: enforces lowercase brand naming across PWA manifest, meta tags, and Android strings.xml', async () => {
+  it('Part A: enforces lowercase brand naming across PWA manifest, meta tags, and touched-app Tauri config', async () => {
     const { app, cleanup } = createIsolatedApp('lin');
     try {
       const manifest = (await (await app.request('/manifest.webmanifest')).json()) as {
@@ -43,22 +43,15 @@ describe('Dogfood Polish Batch — Lowercase Brand Naming & 4 UI Refinements', (
       cleanup();
     }
 
-    const androidStringFiles = [
-      'values/strings.xml',
-      'values-en/strings.xml',
-      'values-ja/strings.xml',
-      'values-ko/strings.xml',
-      'values-zh-rTW/strings.xml',
-    ];
-    for (const rel of androidStringFiles) {
-      const abs = join(process.cwd(), 'apps/android/app/src/main/res', rel);
-      try {
-        const xml = readFileSync(abs, 'utf8');
-        expect(xml, rel).toContain('<string name="app_name">touched</string>');
-      } catch (err) {
-        // touched-node open-core repo omits apps/android; skip cleanly when absent
-        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-      }
+    const tauriConfPath = join(process.cwd(), 'apps/app/src-tauri/tauri.conf.json');
+    try {
+      const tauriConf = JSON.parse(readFileSync(tauriConfPath, 'utf8')) as {
+        productName?: string;
+      };
+      expect(tauriConf.productName).toBe('touched');
+    } catch (err) {
+      // touched-node open-core repo omits apps/app; skip cleanly when absent
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
     }
   });
 
