@@ -310,12 +310,8 @@ export const SETTINGS_MOBILE_CSS = `
     .tp-settings-shell .tp-sec-title {
       font-size: 0.9rem;
     }
-    .tp-settings-shell .tp-setting-row {
-      grid-template-columns: 1fr;
-      gap: 0.45rem;
-      padding: 0.85rem 0.95rem;
-      border-bottom: 1px solid var(--tp-border);
-    }
+    .tp-settings-shell .tp-setting-row { grid-template-columns: 1fr; gap: 0.45rem; padding: 0.85rem 0.95rem; border-bottom: 1px solid var(--tp-border); }
+    .tp-settings-shell #settings-tier-labels, .tp-settings-shell #pwa-install { scroll-margin-top: 120px; }
     .tp-settings-shell .tp-settings-group > .tp-setting-row:last-of-type,
     .tp-settings-shell .tp-setting-row:has(+ .tp-settings-profile-footer),
     .tp-settings-shell .tp-setting-row.tp-setting-row-last {

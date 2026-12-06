@@ -30,7 +30,8 @@ export function renderTopicPageScript(config: ClientScriptConfig): ClientScriptP
               copyTopicBtn.classList.remove('is-copied');
               copyTopicBtn.removeAttribute('data-copied');
             }, 1800);
-            if (typeof showToast === 'function') showToast({ message: ${linkCopiedJs} });
+            const customToastMsg = (copyTopicBtn.getAttribute('data-copy-toast-message') || '').trim();
+            if (typeof showToast === 'function') showToast({ message: customToastMsg || ${linkCopiedJs} });
           } else if (typeof showToast === 'function') {
             showToast({ message: ${copyFailedJs}, tone: 'error' });
           }

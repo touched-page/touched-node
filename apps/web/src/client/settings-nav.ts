@@ -193,15 +193,32 @@ export function renderSettingsNavScript(): string {
         }, evOpt);
       }
 
+      const scrollToChildAnchor = (rawHash, sectionId) => {
+        const clean = String(rawHash || '').replace(/^#/, '').trim();
+        if (!clean || clean === sectionId) return false;
+        const target = document.getElementById(clean);
+        if (!target || typeof target.scrollIntoView !== 'function') return false;
+        const doScroll = () => target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(doScroll);
+        else doScroll();
+        return true;
+      };
+
       const handleLocationSync = () => {
         if (window.location.pathname !== '/settings') return;
         const oldSection = shell?.getAttribute('data-mobile-section');
         const mapped = resolveSectionIdForHash(window.location.hash);
         if (mapped) {
+          const cleanHash = String(window.location.hash || '').replace(/^#/, '').trim();
+          const hasChildAnchor = Boolean(cleanHash && cleanHash !== mapped && document.getElementById(cleanHash));
           clickLockId = mapped;
           clickLockUntil = Date.now() + 500;
-          applyMobileView(mapped, isMobileSettings());
-          if (isMobileSettings() && oldSection !== mapped) mobTitleEl?.focus({ preventScroll: true });
+          applyMobileView(mapped, isMobileSettings() && !hasChildAnchor);
+          if (hasChildAnchor) {
+            scrollToChildAnchor(window.location.hash, mapped);
+          } else if (isMobileSettings() && oldSection !== mapped) {
+            mobTitleEl?.focus({ preventScroll: true });
+          }
         } else if (isMobileSettings()) {
           applyMobileView('', true);
           if (oldSection) lastMobileRow?.focus({ preventScroll: true });
@@ -251,6 +268,8 @@ export function renderSettingsNavScript(): string {
               scrollTarget.scrollIntoView({ behavior: 'auto', block: 'start' });
             });
           }
+        } else if (hashSectionId) {
+          scrollToChildAnchor(initialHash, resolvedInitial);
         }
       } else {
         applyMobileView('', false);

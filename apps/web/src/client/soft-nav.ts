@@ -241,10 +241,16 @@ ${renderSoftNavDomHelpersScript()}
         } else {
           const isMobSettings = finalUrl.pathname === '/settings' && window.innerWidth <= 860;
           const hashId = finalUrl.hash ? decodeURIComponent(finalUrl.hash.slice(1)) : '';
+          const isMobSettingsTopSection = isMobSettings && (
+            hashId === 'settings-profile' ||
+            hashId === 'settings-keys' ||
+            hashId === 'settings-protocol' ||
+            hashId === 'settings-account'
+          );
           if (hashId.startsWith('comment-') && typeof window.__tpFocusCommentHash === 'function') {
             window.__tpFocusCommentHash(finalUrl.hash);
           } else {
-            const hashEl = hashId && !isMobSettings ? document.getElementById(hashId) : null;
+            const hashEl = hashId && !isMobSettingsTopSection ? document.getElementById(hashId) : null;
             if (hashEl && typeof hashEl.scrollIntoView === 'function') {
               hashEl.scrollIntoView({ behavior: 'auto', block: 'start' });
             } else if (typeof window.scrollTo === 'function') {

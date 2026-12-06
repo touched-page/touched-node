@@ -256,7 +256,7 @@ export function renderSettings(vm: SettingsViewModel): string {
           </div>
         </div>
 
-        <div class="tp-setting-row">
+        <div id="settings-tier-labels" class="tp-setting-row">
           <div class="tp-setting-label">${t('topicEdit.tierLabelsTitle')}</div>
           <div class="tp-setting-control">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">

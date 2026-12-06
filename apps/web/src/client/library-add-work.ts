@@ -95,6 +95,18 @@ export function renderWave2ClientScript(_config: ClientScriptConfig): ClientScri
           // Fall through to workbench.clicks.library to swap cleanly to the archive/inbox view.
         }
       }
+      const manageTopicsLink = e.target.closest('#tp-manage-topics-dialog a[href]');
+      if (manageTopicsLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        const openDlg = document.getElementById('tp-manage-topics-dialog');
+        if (openDlg && openDlg.hasAttribute('open')) {
+          closeStageDialog(openDlg);
+        }
+        const staleToast = document.getElementById('tp-global-toast');
+        if (staleToast && !staleToast.hidden) {
+          staleToast.hidden = true;
+          staleToast.classList.remove('is-visible');
+        }
+      }
       const openManageTopicsBtn = e.target.closest('[data-open-manage-topics]');
       if (openManageTopicsBtn) {
         const dlg = document.getElementById('tp-manage-topics-dialog');

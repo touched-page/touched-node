@@ -488,7 +488,7 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
               </div>`}
           </section>` : ''}
           </div>
-          ${isOwner ? renderManageTopicsDialog(study.handle, study.topics) : ''}
+          ${isOwner ? renderManageTopicsDialog(study.handle, study.topics, visibleStudyStates.filter(st => getSystemList(st) !== 'archive').length) : ''}
           ${renderEditConfirmDialog()}
 
 `;

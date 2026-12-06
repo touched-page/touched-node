@@ -186,7 +186,28 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
         expect(newTopicBtn.getAttribute('href')).toBe('/@lin/topics/new');
         expect(newTopicBtn.textContent?.trim()).toBe('+ 新建主题');
 
-        // Body checks: all 3 topics with /t/:id link, item count, visibility badges, Share & Edit icon buttons
+        // Body checks: pinned 全库 row at VERY TOP + all 3 custom topics below it
+        const list = dlg.querySelector('[data-manage-topics-list]') as unknown as HappyElement;
+        expect(list).not.toBeNull();
+        const globalRow = list.firstElementChild as unknown as HappyElement;
+        expect(globalRow.hasAttribute('data-manage-topic-global')).toBe(true);
+        expect(globalRow.querySelector('[data-manage-topic-global-link]')?.getAttribute('href')).toBe('/@lin?tab=library');
+        expect(globalRow.querySelector('[data-manage-topic-global-link]')?.textContent?.trim()).toBe('全库');
+        const expectedNonArchivedCount = env.app.store.studyFor('lin').states.length;
+        expect(globalRow.querySelector('[data-manage-global-count]')?.textContent?.trim()).toBe(`${expectedNonArchivedCount} 部`);
+        expect(globalRow.querySelector('[data-topic-visibility="default"]')?.textContent?.trim()).toBe('默认');
+        expect(globalRow.querySelector('[data-manage-global-edit]')?.getAttribute('href')).toBe('/settings#settings-tier-labels');
+
+        const globalShareBtn = globalRow.querySelector('[data-manage-global-share]') as unknown as HappyElement;
+        expect(globalShareBtn.getAttribute('data-copy-topic-url')).toBe('/@lin?tab=library');
+        globalShareBtn.click();
+        await new Promise((r) => setTimeout(r, 15));
+        expect(writeText).toHaveBeenCalledWith('https://touched.page/@lin?tab=library');
+        const toast = doc.getElementById('tp-global-toast') as unknown as HappyElement;
+        expect(toast).not.toBeNull();
+        expect(toast.hidden).toBe(false);
+        expect(toast.textContent).toContain('作品库链接已复制');
+
         const rows = Array.from(dlg.querySelectorAll('[data-manage-topic-row]')) as unknown as HappyElement[];
         expect(rows).toHaveLength(3);
 
@@ -204,14 +225,12 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
         expect(prvRow.querySelector('.tp-manage-topic-count')?.textContent?.trim()).toBe('0 部');
         expect(prvRow.querySelector('[data-topic-visibility="private"]')?.textContent?.trim()).toBe('私密');
 
-        // Clicking Share copies full /t/:id URL and shows global Toast (主题链接已复制)
+        // Clicking custom topic Share copies full /t/:id URL and shows global Toast (主题链接已复制)
         const shareBtn = pubRow.querySelector('[data-manage-topic-share="pub12345"]') as unknown as HappyElement;
         expect(shareBtn.getAttribute('data-copy-topic-url')).toBe('/t/pub12345');
         shareBtn.click();
         await new Promise((r) => setTimeout(r, 15));
         expect(writeText).toHaveBeenCalledWith('https://touched.page/t/pub12345');
-        const toast = doc.getElementById('tp-global-toast') as unknown as HappyElement;
-        expect(toast).not.toBeNull();
         expect(toast.hidden).toBe(false);
         expect(toast.textContent).toContain('主题链接已复制');
 
@@ -245,17 +264,30 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
     }
   });
 
-  it('renders calm empty state when owner has 0 topics and never exposes topic manager to visitors', async () => {
+  it('pins 全库 row cleanly even when owner has 0 topics, excludes archived items from count, and never exposes topic manager to visitors', async () => {
     const ownerEnv = createManageTopicsEnv('lin');
     try {
-      ownerEnv.app.store.studyFor('lin').topics = [];
+      const study = ownerEnv.app.store.studyFor('lin');
+      study.topics = [];
+      if (study.states[0]) {
+        study.states[0].systemList = 'archive';
+      }
+      const expectedActiveCount = study.states.filter((s) => s.systemList !== 'archive').length;
       const html = await (await ownerEnv.app.request('https://touched.page/@lin?tab=library')).text();
       const { doc, close } = parseDoc(html);
       try {
         const dlg = doc.getElementById('tp-manage-topics-dialog') as unknown as HappyElement;
         expect(dlg).not.toBeNull();
         expect(dlg.querySelector('[data-manage-topics-count]')?.textContent?.trim()).toBe('(0)');
-        expect(dlg.querySelector('[data-manage-topics-list]')).toBeNull();
+        const list = dlg.querySelector('[data-manage-topics-list]') as unknown as HappyElement;
+        expect(list).not.toBeNull();
+        expect(dlg.querySelectorAll('[data-manage-topic-row]')).toHaveLength(0);
+        const globalRow = list.querySelector('[data-manage-topic-global]') as unknown as HappyElement;
+        expect(globalRow).not.toBeNull();
+        expect(globalRow.querySelector('[data-manage-global-count]')?.textContent?.trim()).toBe(`${expectedActiveCount} 部`);
+        expect(globalRow.querySelector('[data-topic-visibility="default"]')?.textContent?.trim()).toBe('默认');
+        expect(globalRow.querySelector('[data-manage-global-share]')?.getAttribute('data-copy-topic-url')).toBe('/@lin?tab=library');
+        expect(globalRow.querySelector('[data-manage-global-edit]')?.getAttribute('href')).toBe('/settings#settings-tier-labels');
         const empty = dlg.querySelector('[data-manage-topics-empty]') as unknown as HappyElement;
         expect(empty).not.toBeNull();
         expect(empty.querySelector('[data-manage-topics-empty-new]')?.getAttribute('href')).toBe('/@lin/topics/new');
@@ -340,6 +372,43 @@ describe('Baton #5.5 — Unified 管理主题 <dialog> Manager & Dynamic 编辑�
     // Verify Light & Dark blue-glass CSS rules and [hidden] safeguard are bundled
     expect(GLOBAL_STUDY_CSS).toContain('.tp-manage-topics-dialog[open]');
     expect(GLOBAL_STUDY_CSS).toContain('html[data-theme="light"] .tp-manage-topics-dialog');
+    expect(GLOBAL_STUDY_CSS).toContain('.tp-manage-topic-vis[data-topic-visibility="default"]');
+    expect(GLOBAL_STUDY_CSS).toContain('#settings-tier-labels');
     expect(GLOBAL_STUDY_CSS).toContain('.tp-mob-more-item[hidden]');
+  });
+
+  it('deep-links /settings#settings-tier-labels to #settings-profile and scrolls directly to the 5-tier labels row on Desktop and Mobile Scheme A', async () => {
+    const env = createManageTopicsEnv('lin');
+    try {
+      const html = await (await env.app.request('https://touched.page/settings')).text();
+
+      for (const width of [1280, 360]) {
+        const win = new Window({ url: 'https://touched.page/settings#settings-tier-labels', width });
+        let scrolledElId = '';
+        win.document.write(html);
+        win.document.close();
+        try {
+          const tierRow = win.document.getElementById('settings-tier-labels') as unknown as HappyElement;
+          expect(tierRow).not.toBeNull();
+          expect(tierRow.closest('#settings-profile')).not.toBeNull();
+          (tierRow as unknown as { scrollIntoView: () => void }).scrollIntoView = () => {
+            scrolledElId = 'settings-tier-labels';
+          };
+          // Re-run mount to observe scrollIntoView cleanly after stubbing
+          const mount = (win as unknown as { __tpMountSettingsNav?: () => void }).__tpMountSettingsNav;
+          expect(typeof mount).toBe('function');
+          mount?.();
+          await new Promise((r) => setTimeout(r, 30));
+          const shell = win.document.querySelector('[data-settings-shell]') as unknown as HappyElement;
+          expect(shell.getAttribute('data-mobile-view')).toBe('section');
+          expect(shell.getAttribute('data-mobile-section')).toBe('settings-profile');
+          expect(scrolledElId).toBe('settings-tier-labels');
+        } finally {
+          await win.happyDOM.close();
+        }
+      }
+    } finally {
+      env.cleanup();
+    }
   });
 });

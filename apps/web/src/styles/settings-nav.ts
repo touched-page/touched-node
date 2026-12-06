@@ -85,7 +85,8 @@ export const SETTINGS_NAV_CSS = `
     scroll-margin-top: 84px;
     min-width: 0;
   }
-  #pwa-install {
+  #pwa-install,
+  #settings-tier-labels {
     scroll-margin-top: 84px;
   }
 

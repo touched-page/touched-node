@@ -51,45 +51,80 @@ function renderTopicVisibilityBadge(rawVisibility?: DemoTopic['visibility']): st
   return `<span class="tp-manage-topic-vis" data-topic-visibility="${vis}">${icon}<span>${escapeHtml(label)}</span></span>`;
 }
 
-export function renderManageTopicsDialog(handle: string, topics: DemoTopic[]): string {
+export function renderManageTopicsDialog(
+  handle: string,
+  topics: DemoTopic[],
+  nonArchivedWorkCount = 0,
+): string {
   const encodedHandle = encodeURIComponent(handle);
   const newTopicHref = `/@${encodedHandle}/topics/new`;
+  const libraryHref = `/@${encodedHandle}?tab=library`;
+  const tierLabelsHref = '/settings#settings-tier-labels';
   const manageTitle = t('topicPage.manageTopics');
   const newTopicLabel = t('topicPage.newTopicBtn');
   const closeLabel = t('common.close');
   const shareLabel = t('topicPage.shareTopic');
   const editLabel = t('topicPage.editTopic');
+  const fullLibraryLabel = t('topicPage.fullLibrary');
+  const defaultBadgeLabel = t('topicPage.defaultBadge');
+  const copyLibraryLabel = t('topicPage.copyLibraryLink');
+  const libraryCopiedLabel = t('topicPage.libraryLinkCopied');
+  const editGlobalLabel = t('topicPage.editGlobalTierLabels');
+  const safeGlobalCount = Math.max(0, Math.floor(nonArchivedWorkCount));
+  const globalCountText = safeGlobalCount === 1
+    ? t('topicPage.worksCountOne')
+    : t('topicPage.worksCount', { count: safeGlobalCount });
 
-  const bodyHtml =
-    topics.length > 0
-      ? `<ul class="tp-manage-topics-list" data-manage-topics-list>
-          ${topics
-            .map((tp) => {
-              const count = tp.items.length;
-              const countText = count === 1 ? t('topicPage.worksCountOne') : t('topicPage.worksCount', { count });
-              const shareUrl = `/t/${encodeURIComponent(tp.id)}`;
-              const editUrl = `/@${encodedHandle}/topics/${encodeURIComponent(tp.id)}/edit`;
-              return `<li class="tp-manage-topic-row" data-manage-topic-row="${escapeHtml(tp.id)}">
-                <div class="tp-manage-topic-main">
-                  <a href="${escapeHtml(shareUrl)}" class="tp-manage-topic-title" data-manage-topic-link="${escapeHtml(tp.id)}" title="${escapeHtml(tp.title)}">${escapeHtml(tp.title)}</a>
-                  <div class="tp-manage-topic-meta">
-                    <span class="tp-manage-topic-count">${escapeHtml(countText)}</span>
-                    <span class="tp-manage-topic-sep" aria-hidden="true">·</span>
-                    ${renderTopicVisibilityBadge(tp.visibility)}
-                  </div>
-                </div>
-                <div class="tp-manage-topic-actions">
-                  <button type="button" class="tp-btn-outline tp-icon-btn tp-manage-topic-btn" data-copy-topic-url="${escapeHtml(shareUrl)}" data-manage-topic-share="${escapeHtml(tp.id)}" title="${escapeHtml(shareLabel)}" aria-label="${escapeHtml(shareLabel)}">${SHARE_LINK_SVG}<span class="sr-only">${escapeHtml(shareLabel)}</span></button>
-                  <a href="${escapeHtml(editUrl)}" class="tp-btn-outline tp-icon-btn tp-manage-topic-btn" data-manage-topic-edit="${escapeHtml(tp.id)}" title="${escapeHtml(editLabel)}" aria-label="${escapeHtml(editLabel)}">${EDIT_PEN_SVG}<span class="sr-only">${escapeHtml(editLabel)}</span></a>
-                </div>
-              </li>`;
-            })
-            .join('')}
-        </ul>`
-      : `<div class="tp-manage-topics-empty" data-manage-topics-empty>
+  const pinnedGlobalRowHtml = `<li class="tp-manage-topic-row tp-manage-topic-row-global" data-manage-topic-global>
+    <div class="tp-manage-topic-main">
+      <a href="${escapeHtml(libraryHref)}" class="tp-manage-topic-title" data-manage-topic-global-link title="${escapeHtml(fullLibraryLabel)}">${escapeHtml(fullLibraryLabel)}</a>
+      <div class="tp-manage-topic-meta">
+        <span class="tp-manage-topic-count" data-manage-global-count>${escapeHtml(globalCountText)}</span>
+        <span class="tp-manage-topic-sep" aria-hidden="true">·</span>
+        <span class="tp-manage-topic-vis" data-topic-visibility="default">${escapeHtml(defaultBadgeLabel)}</span>
+      </div>
+    </div>
+    <div class="tp-manage-topic-actions">
+      <button type="button" class="tp-btn-outline tp-icon-btn tp-manage-topic-btn" data-copy-topic-url="${escapeHtml(libraryHref)}" data-copy-toast-message="${escapeHtml(libraryCopiedLabel)}" data-manage-global-share title="${escapeHtml(copyLibraryLabel)}" aria-label="${escapeHtml(copyLibraryLabel)}">${SHARE_LINK_SVG}<span class="sr-only">${escapeHtml(copyLibraryLabel)}</span></button>
+      <a href="${escapeHtml(tierLabelsHref)}" class="tp-btn-outline tp-icon-btn tp-manage-topic-btn" data-manage-global-edit title="${escapeHtml(editGlobalLabel)}" aria-label="${escapeHtml(editGlobalLabel)}">${EDIT_PEN_SVG}<span class="sr-only">${escapeHtml(editGlobalLabel)}</span></a>
+    </div>
+  </li>`;
+
+  const customRowsHtml = topics
+    .map((tp) => {
+      const count = tp.items.length;
+      const countText = count === 1 ? t('topicPage.worksCountOne') : t('topicPage.worksCount', { count });
+      const shareUrl = `/t/${encodeURIComponent(tp.id)}`;
+      const editUrl = `/@${encodedHandle}/topics/${encodeURIComponent(tp.id)}/edit`;
+      return `<li class="tp-manage-topic-row" data-manage-topic-row="${escapeHtml(tp.id)}">
+        <div class="tp-manage-topic-main">
+          <a href="${escapeHtml(shareUrl)}" class="tp-manage-topic-title" data-manage-topic-link="${escapeHtml(tp.id)}" title="${escapeHtml(tp.title)}">${escapeHtml(tp.title)}</a>
+          <div class="tp-manage-topic-meta">
+            <span class="tp-manage-topic-count">${escapeHtml(countText)}</span>
+            <span class="tp-manage-topic-sep" aria-hidden="true">·</span>
+            ${renderTopicVisibilityBadge(tp.visibility)}
+          </div>
+        </div>
+        <div class="tp-manage-topic-actions">
+          <button type="button" class="tp-btn-outline tp-icon-btn tp-manage-topic-btn" data-copy-topic-url="${escapeHtml(shareUrl)}" data-manage-topic-share="${escapeHtml(tp.id)}" title="${escapeHtml(shareLabel)}" aria-label="${escapeHtml(shareLabel)}">${SHARE_LINK_SVG}<span class="sr-only">${escapeHtml(shareLabel)}</span></button>
+          <a href="${escapeHtml(editUrl)}" class="tp-btn-outline tp-icon-btn tp-manage-topic-btn" data-manage-topic-edit="${escapeHtml(tp.id)}" title="${escapeHtml(editLabel)}" aria-label="${escapeHtml(editLabel)}">${EDIT_PEN_SVG}<span class="sr-only">${escapeHtml(editLabel)}</span></a>
+        </div>
+      </li>`;
+    })
+    .join('');
+
+  const emptyHintHtml =
+    topics.length === 0
+      ? `<div class="tp-manage-topics-empty" data-manage-topics-empty>
           <p class="tp-manage-topics-empty-text">${escapeHtml(t('topicPage.manageEmpty'))}</p>
           <a href="${escapeHtml(newTopicHref)}" class="tp-btn-solid tp-btn-sm" data-manage-topics-empty-new>${escapeHtml(newTopicLabel)}</a>
-        </div>`;
+        </div>`
+      : '';
+
+  const bodyHtml = `<ul class="tp-manage-topics-list" data-manage-topics-list>
+      ${pinnedGlobalRowHtml}
+      ${customRowsHtml}
+    </ul>${emptyHintHtml}`;
 
   return `
 <dialog id="tp-manage-topics-dialog" class="pn-modal-dialog tp-manage-topics-dialog" data-manage-topics-dialog data-study-handle="${escapeHtml(handle)}" aria-labelledby="tp-manage-topics-title" tabindex="-1">
