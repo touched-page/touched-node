@@ -49,6 +49,17 @@ export const DISCOVER_CSS = `
     }
   }
   @media (max-width: 768px) {
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--tp-safe-top, env(safe-area-inset-top, 0px));
+      background: var(--tp-bg);
+      z-index: 950;
+      pointer-events: none;
+    }
     .page-container, .page-container:has(.np-profile-layout) { padding: calc(0.85rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(6.5rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px)); }
     body:has(.pn-edit-shell) .page-container { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
     .np-profile-card {

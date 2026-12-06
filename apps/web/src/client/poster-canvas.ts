@@ -28,30 +28,30 @@ export function renderPosterCanvasRendererScript(): string {
     const computePosterLayout = (visibleRows, titleLineCount, cols) => {
       const COLS = cols === 3 || cols === 4 ? cols : resolvePosterCols();
       const isCompact = COLS === 3;
-      const PAD_X = isCompact ? 48 : 60;
+      const PAD_X = isCompact ? 44 : 56;
       const CONTENT_W = POSTER_LOGICAL_W - PAD_X * 2;
-      const COL_GAP = isCompact ? 28 : 24;
+      const COL_GAP = isCompact ? 26 : 24;
       const CARD_W = (CONTENT_W - COL_GAP * (COLS - 1)) / COLS;
       const CARD_H = Math.round((CARD_W * 3) / 2);
       const CARD_RADIUS = isCompact ? 16 : 12;
-      const TITLE_BLOCK_H = isCompact ? 74 : 62;
-      const TITLE_FONT_SIZE = isCompact ? 24 : 19;
-      const TITLE_LINE1_Y = isCompact ? 34 : 28;
-      const TITLE_LINE2_Y = isCompact ? 66 : 54;
-      const GRID_ROW_GAP = isCompact ? 26 : 20;
-      const TIER_HEAD_H = isCompact ? 42 : 38;
-      const TIER_HEAD_GAP = isCompact ? 22 : 20;
-      const TIER_SECTION_GAP = isCompact ? 40 : 36;
-      const HEADER_TITLE_SIZE = isCompact ? 40 : 36;
-      const HEADER_TITLE_STEP = isCompact ? 50 : 46;
-      const SUBTITLE_SIZE = isCompact ? 21 : 19;
-      const PILL_H = isCompact ? 40 : 36;
-      const PILL_FONT_SIZE = isCompact ? 21 : 19;
-      const COUNT_FONT_SIZE = isCompact ? 20 : 18;
-      const WATERMARK_SIZE = isCompact ? 20 : 18;
+      const TITLE_BLOCK_H = isCompact ? 94 : 82;
+      const TITLE_FONT_SIZE = isCompact ? 31 : 28;
+      const TITLE_LINE1_Y = isCompact ? 41 : 36;
+      const TITLE_LINE2_Y = isCompact ? 79 : 70;
+      const GRID_ROW_GAP = isCompact ? 26 : 22;
+      const TIER_HEAD_H = isCompact ? 68 : 56;
+      const TIER_HEAD_GAP = isCompact ? 24 : 22;
+      const TIER_SECTION_GAP = isCompact ? 48 : 42;
+      const HEADER_TITLE_SIZE = isCompact ? 50 : 44;
+      const HEADER_TITLE_STEP = isCompact ? 60 : 54;
+      const SUBTITLE_SIZE = isCompact ? 28 : 24;
+      const PILL_H = isCompact ? 66 : 54;
+      const PILL_FONT_SIZE = isCompact ? 36 : 31;
+      const COUNT_FONT_SIZE = isCompact ? 32 : 27;
+      const WATERMARK_SIZE = isCompact ? 25 : 22;
       const extraTitleH = Math.max(0, (titleLineCount || 1) - 1) * HEADER_TITLE_STEP;
-      const HEADER_H = (isCompact ? 184 : 176) + extraTitleH;
-      const FOOTER_H = isCompact ? 78 : 74;
+      const HEADER_H = (isCompact ? 212 : 196) + extraTitleH;
+      const FOOTER_H = isCompact ? 86 : 78;
 
       let cursorY = HEADER_H;
       const positionedRows = visibleRows.map((row, rIdx) => {
@@ -82,8 +82,8 @@ export function renderPosterCanvasRendererScript(): string {
       const isCompact = cols === 3;
       const measureCtx = canvas.getContext('2d');
       if (!measureCtx) return false;
-      measureCtx.font = '700 ' + (isCompact ? 40 : 36) + 'px ' + palette.fontSans;
-      const headerTitleLines = wrapPosterLines(measureCtx, title || watermark, POSTER_LOGICAL_W - (isCompact ? 96 : 120), 2);
+      measureCtx.font = '700 ' + (isCompact ? 50 : 44) + 'px ' + palette.fontSans;
+      const headerTitleLines = wrapPosterLines(measureCtx, title || watermark, POSTER_LOGICAL_W - (isCompact ? 88 : 112), 2);
       const titleLines = headerTitleLines.length ? headerTitleLines : [watermark];
 
       const layout = computePosterLayout(visibleRows, titleLines.length, cols);
@@ -125,10 +125,10 @@ export function renderPosterCanvasRendererScript(): string {
       ctx.fillStyle = palette.ink;
       ctx.font = '700 ' + layout.HEADER_TITLE_SIZE + 'px ' + palette.fontSans;
       titleLines.forEach((ln, idx) => {
-        ctx.fillText(ln, layout.PAD_X, 90 + idx * layout.HEADER_TITLE_STEP);
+        ctx.fillText(ln, layout.PAD_X, 96 + idx * layout.HEADER_TITLE_STEP);
       });
 
-      const subY = (isCompact ? 130 : 126) + layout.extraTitleH;
+      const subY = (isCompact ? 148 : 138) + layout.extraTitleH;
       ctx.fillStyle = palette.inkSecondary;
       ctx.font = '500 ' + layout.SUBTITLE_SIZE + 'px ' + palette.fontSans;
       ctx.fillText(truncateSingleLine(ctx, subtitle, layout.CONTENT_W), layout.PAD_X, subY);
@@ -136,8 +136,8 @@ export function renderPosterCanvasRendererScript(): string {
       ctx.strokeStyle = palette.border;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(layout.PAD_X, (isCompact ? 158 : 152) + layout.extraTitleH);
-      ctx.lineTo(POSTER_LOGICAL_W - layout.PAD_X, (isCompact ? 158 : 152) + layout.extraTitleH);
+      ctx.moveTo(layout.PAD_X, (isCompact ? 182 : 168) + layout.extraTitleH);
+      ctx.lineTo(POSTER_LOGICAL_W - layout.PAD_X, (isCompact ? 182 : 168) + layout.extraTitleH);
       ctx.stroke();
 
       let canBlur = false;
@@ -164,16 +164,19 @@ export function renderPosterCanvasRendererScript(): string {
         const trimmedLabel = String(row.label || '').trim();
         const isSingleChar = /^[A-Za-z0-9]$/.test(trimmedLabel);
 
-        // Sleek Gallery Pill
-        ctx.font = (isSingleChar ? '800 ' : '700 ') + (isSingleChar ? layout.PILL_FONT_SIZE + 1 : layout.PILL_FONT_SIZE) + 'px ' + palette.fontSans;
+        // Bold Gallery Tier Pill (unmistakable section anchor on mobile & desktop)
+        ctx.font = '800 ' + (isSingleChar ? layout.PILL_FONT_SIZE + 2 : layout.PILL_FONT_SIZE) + 'px ' + palette.fontSans;
         const textW = Math.ceil(ctx.measureText(trimmedLabel).width);
-        const dotSpace = palette.isLight ? 0 : 15;
+        const dotRadius = isCompact ? 7 : 5.5;
+        const dotSpace = palette.isLight ? 0 : (isCompact ? 24 : 20);
         const pillH = layout.PILL_H;
-        const pillW = Math.max(palette.isLight ? 68 : 74, textW + 34 + dotSpace);
+        const pillRadius = isCompact ? 16 : 13;
+        const pillPadX = isCompact ? 54 : 44;
+        const pillW = Math.max(palette.isLight ? (isCompact ? 104 : 88) : (isCompact ? 124 : 104), textW + pillPadX + dotSpace);
         const pillX = layout.PAD_X;
         const pillY = row.y + 1;
 
-        traceRoundedRect(ctx, pillX, pillY, pillW, pillH, 10);
+        traceRoundedRect(ctx, pillX, pillY, pillW, pillH, pillRadius);
         if (palette.isLight) {
           ctx.fillStyle = solidColor;
           ctx.fill();
@@ -181,32 +184,33 @@ export function renderPosterCanvasRendererScript(): string {
           ctx.fillStyle = softColor;
           ctx.fill();
           ctx.strokeStyle = borderColor;
-          ctx.lineWidth = 1.25;
+          ctx.lineWidth = isCompact ? 1.8 : 1.5;
           ctx.stroke();
           ctx.fillStyle = solidColor;
           ctx.beginPath();
-          ctx.arc(pillX + 16, pillY + pillH / 2, 4, 0, Math.PI * 2);
+          ctx.arc(pillX + (isCompact ? 26 : 21), pillY + pillH / 2, dotRadius, 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.fillStyle = palette.isLight ? '#FFFFFF' : inkColor;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(trimmedLabel, pillX + (palette.isLight ? pillW / 2 : (pillW + 10) / 2), pillY + pillH / 2 + 0.5);
+        ctx.fillText(trimmedLabel, pillX + (palette.isLight ? pillW / 2 : (pillW + dotSpace - 4) / 2), pillY + pillH / 2 + 1);
+        ctx.textAlign = 'start';
+
+        // High-contrast right-aligned count + connecting hairline
+        const countStr = String(row.items.length);
+        ctx.fillStyle = palette.inkSecondary;
+        ctx.font = '700 ' + layout.COUNT_FONT_SIZE + 'px ' + palette.fontMono;
+        const countW = Math.ceil(ctx.measureText(countStr).width);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(countStr, POSTER_LOGICAL_W - layout.PAD_X, pillY + pillH / 2 + 1);
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'start';
 
-        // Quiet right-aligned count + connecting hairline
-        const countStr = String(row.items.length);
-        ctx.fillStyle = palette.inkMuted;
-        ctx.font = '600 ' + layout.COUNT_FONT_SIZE + 'px ' + palette.fontMono;
-        const countW = Math.ceil(ctx.measureText(countStr).width);
-        ctx.textAlign = 'right';
-        ctx.fillText(countStr, POSTER_LOGICAL_W - layout.PAD_X, pillY + Math.round(pillH * 0.68));
-        ctx.textAlign = 'start';
-
-        const ruleStart = pillX + pillW + 16;
-        const ruleEnd = POSTER_LOGICAL_W - layout.PAD_X - countW - 14;
+        const ruleStart = pillX + pillW + 18;
+        const ruleEnd = POSTER_LOGICAL_W - layout.PAD_X - countW - 16;
         if (ruleEnd > ruleStart + 12) {
           ctx.strokeStyle = palette.border;
           ctx.lineWidth = 1;
@@ -255,25 +259,29 @@ export function renderPosterCanvasRendererScript(): string {
           const activeNote = String((activeTopic && item.topicNotes && item.topicNotes[activeTopic.id]) || item.summaryNote || '').trim();
           if (activeNote && !isBlurredNsfw) {
             const notePadX = isCompact ? 16 : 12;
-            const notePadBottom = isCompact ? 16 : 13;
-            const noteFontSize = isCompact ? 17 : 13.5;
-            const noteLineH = isCompact ? 24 : 19;
-            ctx.font = '500 ' + noteFontSize + 'px ' + palette.fontSans;
+            const notePadBottom = isCompact ? 16 : 14;
+            const noteFontSize = isCompact ? 23 : 22;
+            const noteLineH = isCompact ? 31 : 29;
+            ctx.font = '600 ' + noteFontSize + 'px ' + palette.fontSans;
             const noteLines = wrapPosterLines(ctx, activeNote, layout.CARD_W - notePadX * 2, 3);
             if (noteLines.length > 0) {
               drawnNoteLines[item.workId] = noteLines;
               const textBlockH = (noteLines.length - 1) * noteLineH + noteFontSize;
-              const fadeTopPad = isCompact ? 36 : 28;
-              const scrimH = Math.min(Math.round(layout.CARD_H * 0.54), fadeTopPad + textBlockH + notePadBottom);
+              const fadeTopPad = isCompact ? 46 : 38;
+              const scrimH = Math.min(Math.round(layout.CARD_H * 0.62), fadeTopPad + textBlockH + notePadBottom);
               const scrimY = cy + layout.CARD_H - scrimH;
               const scrimGrad = ctx.createLinearGradient(cx, scrimY, cx, cy + layout.CARD_H);
               scrimGrad.addColorStop(0, 'rgba(9, 9, 11, 0)');
-              scrimGrad.addColorStop(0.12, 'rgba(9, 9, 11, 0.42)');
-              scrimGrad.addColorStop(0.26, 'rgba(9, 9, 11, 0.82)');
-              scrimGrad.addColorStop(0.46, 'rgba(9, 9, 11, 0.91)');
-              scrimGrad.addColorStop(1, 'rgba(9, 9, 11, 0.97)');
+              scrimGrad.addColorStop(0.14, 'rgba(9, 9, 11, 0.50)');
+              scrimGrad.addColorStop(0.30, 'rgba(9, 9, 11, 0.85)');
+              scrimGrad.addColorStop(0.54, 'rgba(9, 9, 11, 0.94)');
+              scrimGrad.addColorStop(1, 'rgba(9, 9, 11, 0.985)');
               ctx.fillStyle = scrimGrad;
               ctx.fillRect(cx, scrimY, layout.CARD_W, scrimH);
+              ctx.save();
+              ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+              ctx.shadowBlur = 4;
+              ctx.shadowOffsetY = 1;
               ctx.fillStyle = '#FFFFFF';
               ctx.textAlign = 'left';
               ctx.textBaseline = 'alphabetic';
@@ -281,6 +289,7 @@ export function renderPosterCanvasRendererScript(): string {
               noteLines.forEach((ln, lnIdx) => {
                 ctx.fillText(ln, cx + notePadX, firstLineY + lnIdx * noteLineH);
               });
+              ctx.restore();
             }
           }
           ctx.restore();
@@ -291,7 +300,7 @@ export function renderPosterCanvasRendererScript(): string {
           ctx.stroke();
 
           ctx.fillStyle = palette.ink;
-          ctx.font = '600 ' + layout.TITLE_FONT_SIZE + 'px ' + palette.fontSans;
+          ctx.font = '700 ' + layout.TITLE_FONT_SIZE + 'px ' + palette.fontSans;
           const cardTitleLines = wrapPosterLines(ctx, item.cleanTitle, layout.CARD_W - 4, 2);
           if (cardTitleLines[0]) ctx.fillText(cardTitleLines[0], cx + 2, cy + layout.CARD_H + layout.TITLE_LINE1_Y);
           if (cardTitleLines[1]) ctx.fillText(cardTitleLines[1], cx + 2, cy + layout.CARD_H + layout.TITLE_LINE2_Y);

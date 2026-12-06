@@ -227,11 +227,13 @@ describe('Wave 47 — touched-app Native Feel Phase 1 (Web)', () => {
     }
   });
 
-  it('includes mobile edge-to-edge safe-area inset rules without double-stacking top padding', () => {
+  it('includes mobile edge-to-edge status-bar shield and safe-area inset rules without double-stacking top padding', () => {
     expect(GLOBAL_STUDY_CSS).toContain('--tp-safe-top: env(safe-area-inset-top, 0px);');
     expect(GLOBAL_STUDY_CSS).toContain('calc(0.85rem + var(--tp-safe-top, env(safe-area-inset-top, 0px)))');
-    expect(GLOBAL_STUDY_CSS).toContain('calc(0.55rem + var(--tp-safe-top, env(safe-area-inset-top, 0px)))');
-    expect(GLOBAL_STUDY_CSS).toContain('margin-top: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important;');
+    expect(GLOBAL_STUDY_CSS).toMatch(/body::before\s*\{[^}]*height:\s*var\(--tp-safe-top,\s*env\(safe-area-inset-top,\s*0px\)\);[^}]*z-index:\s*950;/);
+    expect(GLOBAL_STUDY_CSS).toContain('top: var(--tp-safe-top, env(safe-area-inset-top, 0px));');
+    expect(GLOBAL_STUDY_CSS).toContain('margin-top: -0.85rem !important;');
+    expect(GLOBAL_STUDY_CSS).toContain('padding-top: 0.45rem !important;');
     expect(GLOBAL_STUDY_CSS).toContain('calc(0.85rem + env(safe-area-inset-bottom, 0px))');
     expect(GLOBAL_STUDY_CSS).toContain('[data-settings-app-tray-row][hidden]');
     expect(GLOBAL_STUDY_CSS).toContain('body:has(.tp-share-shell) .site-header');

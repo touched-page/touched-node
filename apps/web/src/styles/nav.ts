@@ -443,12 +443,12 @@ export const NAV_CSS = `
   @media (max-width: 768px) {
     .tp-mobile-smart-sticky {
       position: sticky !important;
-      top: 0;
+      top: var(--tp-safe-top, env(safe-area-inset-top, 0px));
       z-index: 40;
-      margin-top: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important;
+      margin-top: -0.85rem !important;
       margin-inline: -0.75rem !important;
       padding-inline: 0.75rem !important;
-      padding-top: calc(0.55rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important;
+      padding-top: 0.45rem !important;
       background: color-mix(in srgb, var(--tp-bg) 94%, transparent);
       backdrop-filter: blur(20px) saturate(165%);
       -webkit-backdrop-filter: blur(20px) saturate(165%);
@@ -480,9 +480,9 @@ export const NAV_CSS = `
       margin-bottom: 0 !important;
     }
     .tp-poster-action-bar.tp-mobile-smart-sticky {
-      padding-top: calc(0.55rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important;
+      padding-top: 0.55rem !important;
       padding-bottom: 0.58rem !important;
-      margin-top: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px))) !important;
+      margin-top: -0.85rem !important;
       margin-bottom: 0 !important;
       border-bottom: 1px solid var(--tp-border);
     }

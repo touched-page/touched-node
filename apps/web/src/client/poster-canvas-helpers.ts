@@ -314,7 +314,7 @@ export function renderPosterCanvasHelpersScript(): string {
         ctx.fill();
       }
       const largeCard = w >= 280;
-      const pillW = largeCard ? 120 : 104, pillH = largeCard ? 40 : 34;
+      const pillW = largeCard ? 132 : 116, pillH = largeCard ? 44 : 38;
       const px = x + (w - pillW) / 2, py = y + (h - pillH) / 2;
       ctx.fillStyle = palette.isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(12, 12, 16, 0.82)';
       ctx.strokeStyle = palette.isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.20)';
@@ -324,31 +324,31 @@ export function renderPosterCanvasHelpersScript(): string {
       ctx.stroke();
 
       const iconInk = palette.isLight ? '#334155' : '#E4E4E7';
-      const ex = px + (largeCard ? 28 : 24), ey = py + pillH / 2;
+      const ex = px + (largeCard ? 30 : 26), ey = py + pillH / 2;
       ctx.save();
       ctx.strokeStyle = iconInk;
-      ctx.lineWidth = largeCard ? 1.9 : 1.7;
+      ctx.lineWidth = largeCard ? 2 : 1.8;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(ex - 7.5, ey);
-      ctx.quadraticCurveTo(ex, ey - 6, ex + 7.5, ey);
-      ctx.quadraticCurveTo(ex, ey + 6, ex - 7.5, ey);
+      ctx.moveTo(ex - 8, ey);
+      ctx.quadraticCurveTo(ex, ey - 6.5, ex + 8, ey);
+      ctx.quadraticCurveTo(ex, ey + 6.5, ex - 8, ey);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(ex, ey, 2.2, 0, Math.PI * 2);
+      ctx.arc(ex, ey, 2.4, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(ex - 6.5, ey - 6.5);
-      ctx.lineTo(ex + 6.5, ey + 6.5);
+      ctx.moveTo(ex - 7, ey - 7);
+      ctx.lineTo(ex + 7, ey + 7);
       ctx.stroke();
       ctx.restore();
 
       ctx.fillStyle = iconInk;
-      ctx.font = '700 ' + (largeCard ? '15.5px ' : '13.5px ') + palette.fontMono;
+      ctx.font = '700 ' + (largeCard ? '18px ' : '16px ') + palette.fontMono;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('NSFW', px + (largeCard ? 46 : 40), py + pillH / 2 + 0.5);
+      ctx.fillText('NSFW', px + (largeCard ? 50 : 44), py + pillH / 2 + 0.5);
       ctx.textBaseline = 'alphabetic';
     };
 
@@ -360,18 +360,18 @@ export function renderPosterCanvasHelpersScript(): string {
       ctx.fillStyle = g;
       ctx.fillRect(x, y, w, h);
       ctx.fillStyle = accentColor;
-      ctx.fillRect(x, y, w, largeCard ? 5 : 4);
+      ctx.fillRect(x, y, w, largeCard ? 6 : 5);
 
       ctx.fillStyle = palette.inkMuted;
-      ctx.font = '600 ' + (largeCard ? '14px ' : '12px ') + palette.fontMono;
+      ctx.font = '600 ' + (largeCard ? '16px ' : '14px ') + palette.fontMono;
       ctx.textAlign = 'left';
-      ctx.fillText(String(category || 'WORK').toUpperCase(), x + 18, y + (largeCard ? 36 : 30));
+      ctx.fillText(String(category || 'WORK').toUpperCase(), x + 18, y + (largeCard ? 38 : 32));
 
       ctx.fillStyle = palette.ink;
-      ctx.font = '700 ' + (largeCard ? '26px ' : '22px ') + palette.fontSans;
+      ctx.font = '700 ' + (largeCard ? '30px ' : '25px ') + palette.fontSans;
       ctx.textAlign = 'center';
       const lines = wrapPosterLines(ctx, title || 'touched.page', w - 40, 3);
-      const lineH = largeCard ? 36 : 30;
+      const lineH = largeCard ? 40 : 34;
       const startY = y + h * 0.50 - ((lines.length - 1) * lineH) / 2;
       lines.forEach((ln, idx) => ctx.fillText(ln, x + w / 2, startY + idx * lineH));
 

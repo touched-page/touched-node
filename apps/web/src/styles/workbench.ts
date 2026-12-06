@@ -47,9 +47,9 @@ const WORKBENCH_RESPONSIVE_CSS = `
     }
     .pn-edit-card-bar {
       order: 1; flex-wrap: nowrap; align-items: center; justify-content: space-between;
-      position: sticky; top: 0; z-index: 45; box-sizing: border-box; width: auto; align-self: stretch; gap: 0.45rem;
-      margin: calc(-0.85rem - var(--tp-safe-top, env(safe-area-inset-top, 0px))) -0.75rem 0.2rem;
-      padding: calc(0.48rem + var(--tp-safe-top, env(safe-area-inset-top, 0px))) 0.75rem 0.48rem;
+      position: sticky; top: var(--tp-safe-top, env(safe-area-inset-top, 0px)); z-index: 45; box-sizing: border-box; width: auto; align-self: stretch; gap: 0.45rem;
+      margin: -0.85rem -0.75rem 0.2rem;
+      padding: 0.48rem 0.75rem;
       background: color-mix(in srgb, var(--tp-bg-solid) 95%, transparent);
       backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--tp-border);

@@ -263,15 +263,16 @@ describe('Wave 52 Outcome 2 — Poster Studio Screenshot View 1:1 WYSIWYG Parity
     expect(SHARE_CSS).not.toContain('.tp-poster-ss-bar');
     expect(SHARE_CSS).not.toContain('.tp-poster-ss-hint');
 
-    // Compact mobile 360px rhythm & NSFW pill sizing
-    expect(SHARE_CSS).toContain('.tp-poster-ss-frame { padding: 0.95rem 0.68rem 0.85rem; border-radius: 12px; }');
-    expect(SHARE_CSS).toContain('.tp-poster-ss-title { font-size: 1.12rem; line-height: 1.26; }');
-    expect(SHARE_CSS).toContain('.tp-poster-ss-subtitle { margin-top: 0.24rem; font-size: 0.74rem;');
-    expect(SHARE_CSS).toContain('.tp-poster-ss-pill { min-height: 24px; padding: 0 0.56rem; border-radius: 7px; font-size: 0.73rem;');
+    // Mobile 360px rhythm & bold unmistakable tier badges, counts, titles, quotes & NSFW pill
+    expect(SHARE_CSS).toContain('.tp-poster-ss-frame { padding: 1rem 0.68rem 0.9rem; border-radius: 12px; }');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-title { font-size: 1.32rem; line-height: 1.24; }');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-subtitle { margin-top: 0.28rem; font-size: 0.82rem;');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-pill { min-height: 31px; padding: 0 0.74rem; border-radius: 9px; font-size: 0.92rem; font-weight: 800;');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-count { font-size: 0.86rem; font-weight: 700; color: var(--tp-ink-secondary); }');
     expect(SHARE_CSS).toContain('.tp-poster-ss-poster { border-radius: 7px; }');
-    expect(SHARE_CSS).toContain('.tp-poster-ss-nsfw-pill { height: 24px; padding: 0 0.48rem; gap: 0.24rem; font-size: 0.64rem; }');
-    expect(SHARE_CSS).toContain('.tp-poster-ss-quote { padding: 0.95rem 0.34rem 0.32rem; font-size: 0.62rem; line-height: 1.32; }');
-    expect(SHARE_CSS).toContain('.tp-poster-ss-card-title { font-size: 0.69rem; line-height: 1.28; }');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-nsfw-pill { height: 26px; padding: 0 0.56rem; gap: 0.26rem; font-size: 0.7rem; }');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-quote { padding: 1.2rem 0.38rem 0.36rem; font-size: 0.7rem; font-weight: 600; line-height: 1.32; }');
+    expect(SHARE_CSS).toContain('.tp-poster-ss-card-title { font-size: 0.82rem; font-weight: 700; line-height: 1.28; }');
 
     // Single-row 32px return bar visibility & mobile floating dock hide/restore
     expect(SHARE_CSS).toContain('[data-poster-studio][data-poster-screenshot-mode="true"] .tp-poster-bar-count');
