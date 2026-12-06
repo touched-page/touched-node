@@ -26,6 +26,7 @@ import { STEAM_SCAN_CSS } from './steam-scan.js';
 import { WORK_EDITOR_UNIFIED_CSS } from './work-editor-unified.js';
 import { NOTIFICATIONS_CSS } from './notifications.js';
 import { MOBILE_BORDERLESS_STREAMS_CSS } from './mobile-borderless-streams.js';
+import { APP_WINDOW_CHROME_CSS } from './app-window-chrome.js';
 
 // Preserve the original cascade, especially responsive and widget overrides.
 export const GLOBAL_STUDY_CSS = [
@@ -62,5 +63,6 @@ export const GLOBAL_STUDY_CSS = [
   WORK_EDITOR_UNIFIED_CSS,
   NOTIFICATIONS_CSS,
   MOBILE_BORDERLESS_STREAMS_CSS,
+  APP_WINDOW_CHROME_CSS,
   RATING_OVERRIDES_CSS,
 ].join('');

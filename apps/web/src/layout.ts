@@ -166,48 +166,28 @@ function renderLocalizedPageLayout(options: PageLayoutOptions): string {
   ${ogTags}
   <script>
     try {
-      var validThemes = ['system', 'dark', 'light'];
-      var urlTheme = new URLSearchParams(location.search).get('theme');
-      if (validThemes.includes(urlTheme)) {
-        localStorage.setItem('tp-theme', urlTheme);
-        document.cookie = 'tp_theme=' + urlTheme + '; path=/; max-age=31536000; SameSite=Lax';
+      var vt = ['system', 'dark', 'light'], docEl = document.documentElement;
+      var ut = new URLSearchParams(location.search).get('theme');
+      if (vt.includes(ut)) { localStorage.setItem('tp-theme', ut); document.cookie = 'tp_theme=' + ut + '; path=/; max-age=31536000; SameSite=Lax'; }
+      var rst = localStorage.getItem('tp-theme'), sm = docEl.getAttribute('data-theme-mode') || 'dark';
+      var st = vt.includes(rst) ? rst : (vt.includes(sm) ? sm : 'dark');
+      if (!vt.includes(rst) && vt.includes(sm) && sm !== 'dark') localStorage.setItem('tp-theme', sm);
+      var rt = (st === 'light' || st === 'dark') ? st : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      var sv = rt === 'light' ? 'only light' : 'dark';
+      docEl.setAttribute('data-theme', rt); docEl.setAttribute('data-theme-mode', st); docEl.style.colorScheme = sv;
+      var csm = document.getElementById('tp-color-scheme-meta'); if (csm) csm.setAttribute('content', sv);
+      var tcm = document.getElementById('tp-theme-color-meta'); if (tcm) tcm.setAttribute('content', rt === 'light' ? '#F4F5F8' : '#09090B');
+      if (window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') window.TouchedNative.setStatusBarTheme(rt);
+      var tb = window.__TOUCHED_TAURI_BRIDGE__;
+      if (tb) {
+        if (typeof tb.setNativeTheme === 'function') Promise.resolve(tb.setNativeTheme(rt)).catch(function (err) { console.warn('[touched.page] Tauri native theme init sync failed:', err); });
+        if (tb.isDesktop !== false && (tb.windowChrome === 'overlay' || tb.windowChrome === 'frameless')) docEl.setAttribute('data-tp-window-chrome', tb.windowChrome);
       }
-      var rawSavedTheme = localStorage.getItem('tp-theme');
-      var ssrMode = document.documentElement.getAttribute('data-theme-mode') || 'dark';
-      var savedTheme = validThemes.includes(rawSavedTheme) ? rawSavedTheme : (validThemes.includes(ssrMode) ? ssrMode : 'dark');
-      if (!validThemes.includes(rawSavedTheme) && validThemes.includes(ssrMode) && ssrMode !== 'dark') {
-        localStorage.setItem('tp-theme', ssrMode);
-      }
-      var resolvedTheme = (savedTheme === 'light' || savedTheme === 'dark')
-        ? savedTheme
-        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-      var schemeVal = resolvedTheme === 'light' ? 'only light' : 'dark';
-      document.documentElement.setAttribute('data-theme', resolvedTheme);
-      document.documentElement.setAttribute('data-theme-mode', savedTheme);
-      document.documentElement.style.colorScheme = schemeVal;
-      var colorSchemeMeta = document.getElementById('tp-color-scheme-meta');
-      if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', schemeVal);
-      var themeColorMeta = document.getElementById('tp-theme-color-meta');
-      if (themeColorMeta) themeColorMeta.setAttribute('content', resolvedTheme === 'light' ? '#F4F5F8' : '#09090B');
-      if (window.TouchedNative && typeof window.TouchedNative.setStatusBarTheme === 'function') {
-        window.TouchedNative.setStatusBarTheme(resolvedTheme);
-      }
-      if (window.__TOUCHED_TAURI_BRIDGE__ && typeof window.__TOUCHED_TAURI_BRIDGE__.setNativeTheme === 'function') {
-        Promise.resolve(window.__TOUCHED_TAURI_BRIDGE__.setNativeTheme(resolvedTheme)).catch(function (err) {
-          console.warn('[touched.page] Tauri native theme init sync failed:', err);
-        });
-      }
-      var cookieMatch = /(?:^|;\\s*)tp_theme=([^;]+)/.exec(document.cookie);
-      if (!cookieMatch || cookieMatch[1] !== savedTheme) {
-        document.cookie = 'tp_theme=' + savedTheme + '; path=/; max-age=31536000; SameSite=Lax';
-      }
-      var validLocales = ['zh-CN', 'zh-TW', 'ja', 'ko', 'en'];
-      var explicitLocale = new URLSearchParams(location.search).get('hl');
-      var savedLocale = localStorage.getItem('tp-hl');
-      if (validLocales.includes(explicitLocale)) localStorage.setItem('tp-hl', explicitLocale);
-      else if (validLocales.includes(savedLocale) && savedLocale !== document.documentElement.lang) {
-        var localizedUrl = new URL(location.href); localizedUrl.searchParams.set('hl', savedLocale); location.replace(localizedUrl.href);
-      }
+      var cm = /(?:^|;\\s*)tp_theme=([^;]+)/.exec(document.cookie);
+      if (!cm || cm[1] !== st) document.cookie = 'tp_theme=' + st + '; path=/; max-age=31536000; SameSite=Lax';
+      var vl = ['zh-CN', 'zh-TW', 'ja', 'ko', 'en'], el = new URLSearchParams(location.search).get('hl'), sl = localStorage.getItem('tp-hl');
+      if (vl.includes(el)) localStorage.setItem('tp-hl', el);
+      else if (vl.includes(sl) && sl !== docEl.lang) { var lu = new URL(location.href); lu.searchParams.set('hl', sl); location.replace(lu.href); }
     } catch (error) { console.warn('[touched.page] Fallback:', error); }
   </script>
   <link rel="stylesheet" href="${appCssPath}" />
