@@ -240,7 +240,7 @@ const CHEVRON_ICON_SVG =
   '<svg class="tp-ap-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
 
 export function renderWorkAudioPreviewHtml(
-  input: BuildAudioPreviewInput & { surface?: 'work' | 'stage' },
+  input: BuildAudioPreviewInput & { surface?: 'work' },
 ): string {
   const cfg = buildAudioPreviewConfig(input);
   if (!cfg) return '';
@@ -277,14 +277,4 @@ export function renderWorkAudioPreviewHtml(
   </div>
   <div class="tp-ap-status" data-ap-status role="status" hidden></div>
 </div>`;
-}
-
-export function renderStageAudioPreviewSlotHtml(input: BuildAudioPreviewInput): string {
-  const inner = renderWorkAudioPreviewHtml({ ...input, surface: 'stage' });
-  return `<div id="pn-stage-audio-preview" class="pn-stage-audio-slot"${inner ? '' : ' hidden'}>${inner}</div>`;
-}
-
-export function renderSidebarAudioPreviewAttr(input: BuildAudioPreviewInput): string {
-  const cfg = buildAudioPreviewConfig(input);
-  return cfg ? ` data-pn-audio-preview="${escapeHtml(JSON.stringify(cfg))}"` : '';
 }

@@ -28,7 +28,6 @@ import { MOBILE_TOOLBAR_PLUS_SVG, renderMobileToolbar } from './mobile-toolbar.j
 import { renderPrivateLockBadgeHtml } from './private-badge.js';
 import { filterPublicSourceRefs, getVerifiedSourceDisplayName, renderGroupedSourcePillsHtml as renderVerifiedGroupedSourcePillsHtml, renderSourcePillHtml as renderVerifiedSourcePillHtml, type SourcePillItem } from '../utils/verified-sources.js';
 import { buildTierHoverAttrs } from '../utils/tier-hover.js';
-import { renderStageAudioPreviewSlotHtml } from './work-audio-preview.js';
 
 const SOURCE_LOCALE_KEY_MAP = {
   steam: 'source.steam', douban: 'source.douban', bangumi: 'source.bangumi', vndb: 'source.vndb',
@@ -361,7 +360,6 @@ export function renderSpaceLibrary(model: SpaceViewModel): string {
                 </div>
                 ${renderWorkCoverBox({ tag: 'div', wrapId: 'pn-stage-boxart-wrap', wrapClass: 'pn-hero-boxart-wrap', id: 'pn-stage-boxart', className: 'pn-hero-boxart', src: stageCover.src, alt: stageFullTitle, isNsfw: stageCover.isNsfw, noProxy: stageCover.noProxy, lightbox: true })}
               </div>
-              ${renderStageAudioPreviewSlotHtml({ workId: stageWork.id, category: stageCat, subtype: stageSubtype, title: stageDisplayTitle, primaryTitle: stageWork.primaryTitle, creator: stageCreatorText, sourceRefs: stageSourceRefs })}
 
               <div class="pn-editorial-lead">
                 ${renderStageReviewBlock(stageState.summaryNote)}

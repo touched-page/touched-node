@@ -24,7 +24,6 @@ import { getSourcePlatformName, renderSpaceLibrary } from './space-library.view.
 import { renderSpacePanels, resolveStageHeroBackdrop, type SpaceViewModel } from './space-panels.view.js';
 import { filterPublicSourceRefs, resolveSourceBadge } from '../utils/verified-sources.js';
 import { renderReportTriggerButton } from './report-trigger.js';
-import { renderSidebarAudioPreviewAttr } from './work-audio-preview.js';
 
 export interface StudyPageQuery {
   tab?: string;
@@ -293,7 +292,7 @@ export function renderStudyPage(vm: StudyPageViewModel): string {
                   data-pn-note="${escapeHtml(st.summaryNote)}"
                   data-pn-updated="${escapeHtml(formatEditorialDate(st.updatedAt))}"
                   data-pn-tags="${escapeHtml(JSON.stringify(st.tags || []))}"
-                  data-pn-sources="${escapeHtml(JSON.stringify(filterPublicSourceRefs(w?.sourceRefs || [], { includeUnverified: isOwner }).map(sr => { const resolved = resolveSourceBadge(sr); return { ns: sr.namespace, label: `${sr.namespace}:${sr.externalId}`, url: sr.canonicalUrl, name: getSourcePlatformName(sr.namespace, sr.canonicalUrl) || resolved.displayName || sr.label || sr.namespace, badge: resolved.badge }; })))}"${renderSidebarAudioPreviewAttr({ workId: st.workId, category: effCat, subtype: effSubtype, title: displayTitle, primaryTitle: w?.primaryTitle, creator: effCreator, sourceRefs: filterPublicSourceRefs(w?.sourceRefs || [], { includeUnverified: isOwner, includePending: isOwner }) })}
+                  data-pn-sources="${escapeHtml(JSON.stringify(filterPublicSourceRefs(w?.sourceRefs || [], { includeUnverified: isOwner }).map(sr => { const resolved = resolveSourceBadge(sr); return { ns: sr.namespace, label: `${sr.namespace}:${sr.externalId}`, url: sr.canonicalUrl, name: getSourcePlatformName(sr.namespace, sr.canonicalUrl) || resolved.displayName || sr.label || sr.namespace, badge: resolved.badge }; })))}"
                 >
                   ${thumbHtml}
                    ${titleHtml}

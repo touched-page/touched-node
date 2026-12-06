@@ -1,5 +1,5 @@
 export const AUDIO_PREVIEW_CSS = `
-  /* Unified Apple-Music / Linear Craft 30s Audio Preview Card (Work Hero & Library Reading Stage) */
+  /* Unified Apple-Music / Linear Craft 30s Audio Preview Card (Work Detail Hero) */
   .tp-audio-preview {
     display: flex; flex-direction: column; gap: 0.45rem;
     min-width: 0; max-width: 100%;
@@ -13,15 +13,6 @@ export const AUDIO_PREVIEW_CSS = `
   .tp-audio-preview.is-surface-work {
     margin: 0.85rem 0 0.2rem; max-width: 560px; width: 100%;
   }
-  .tp-audio-preview.is-surface-stage {
-    max-width: 560px; width: 100%;
-  }
-  .pn-stage-audio-slot {
-    padding: 0.85rem 2.25rem;
-    border-bottom: 1px solid var(--tp-border);
-    background: transparent;
-  }
-  .pn-stage-audio-slot[hidden],
   .tp-audio-preview [hidden] {
     display: none !important;
   }
@@ -42,15 +33,8 @@ export const AUDIO_PREVIEW_CSS = `
     color: var(--tp-ink); cursor: pointer; text-decoration: none;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .tp-audio-preview.is-surface-stage .tp-ap-pill {
-    background: var(--tp-bg-inset); backdrop-filter: none; -webkit-backdrop-filter: none;
-    border-color: var(--tp-border);
-  }
   .tp-ap-pill:hover:not(:disabled) {
     background: rgba(34, 34, 42, 0.88); border-color: var(--tp-ink-muted); color: #FFFFFF;
-  }
-  .tp-audio-preview.is-surface-stage .tp-ap-pill:hover:not(:disabled) {
-    background: var(--tp-bg-hover); border-color: var(--tp-border-strong); color: var(--tp-ink);
   }
   .tp-ap-pill:disabled {
     opacity: 0.62; cursor: wait;
@@ -58,9 +42,6 @@ export const AUDIO_PREVIEW_CSS = `
   html[data-theme="light"] .tp-ap-pill {
     background: rgba(255, 255, 255, 0.9); border-color: rgba(15, 23, 42, 0.13); color: var(--tp-ink);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  }
-  html[data-theme="light"] .tp-audio-preview.is-surface-stage .tp-ap-pill {
-    background: #FFFFFF; border-color: var(--tp-border); box-shadow: none;
   }
   html[data-theme="light"] .tp-ap-pill:hover:not(:disabled) {
     background: #FFFFFF; border-color: rgba(15, 23, 42, 0.24); color: var(--tp-ink);
@@ -108,21 +89,10 @@ export const AUDIO_PREVIEW_CSS = `
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
-  .tp-audio-preview.is-surface-stage.is-card-open .tp-ap-card {
-    background: var(--tp-bg-elevated);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-    border-color: var(--tp-border);
-    box-shadow: none;
-  }
   html[data-theme="light"] .tp-audio-preview.is-card-open .tp-ap-card {
     background: rgba(255, 255, 255, 0.96);
     border-color: rgba(15, 23, 42, 0.11);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
-  }
-  html[data-theme="light"] .tp-audio-preview.is-surface-stage.is-card-open .tp-ap-card {
-    background: #FFFFFF;
-    border-color: rgba(15, 23, 42, 0.10);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
   }
 
   /* Player Header Row */

@@ -200,7 +200,7 @@ describe('Wave 59 Outcome 2: Audio Preview Parsing, Security & SSR Invariants', 
     }
   });
 
-  it('handles click-to-preview, multi-track switching, click-to-mount Spotify/NetEase embeds, podcast bridge fallback, and Soft-Nav + Stage teardown', async () => {
+  it('handles click-to-preview, multi-track switching, click-to-mount Spotify/NetEase embeds, podcast bridge fallback, and Soft-Nav teardown', async () => {
     const app = createWebApp({ allowLiveFetch: false });
     const cookie = 'tp_demo_user=lin';
 
@@ -353,7 +353,7 @@ describe('Wave 59 Outcome 2: Audio Preview Parsing, Security & SSR Invariants', 
     }
   });
 
-  it('falls back to iTunes search for non-Apple audio works, handles unmatched calmly, supports Podcast RSS via local bridge & CORS fallback, and tears down cleanly on Library stage switch', async () => {
+  it('falls back to iTunes search for non-Apple audio works, handles unmatched calmly, supports Podcast RSS via local bridge, and keeps audio preview strictly off Library Reading Stage', async () => {
     const app = createWebApp({ allowLiveFetch: false });
     const cookie = 'tp_demo_user=lin';
 
@@ -460,40 +460,36 @@ describe('Wave 59 Outcome 2: Audio Preview Parsing, Security & SSR Invariants', 
       win2.happyDOM.close();
     }
 
-    // 3. Library Reading Stage renders audio preview for audio work and stops + hides when switching to non-audio work
+    // 3. Audio preview renders on /works/:id for category=audio, and must NOT render on /@handle?tab=library
+    expect(mbPage).toContain('data-audio-preview');
+    expect(mbPage).toContain('is-surface-work');
     const libHtml = await (await app.request(`/@lin?tab=library&work=${encodeURIComponent(mbWork.id)}`, { headers: { cookie } })).text();
+    for (const forbidden of ['pn-stage-audio-preview', 'data-audio-preview', 'data-pn-audio-preview', 'is-surface-stage']) {
+      expect(libHtml).not.toContain(forbidden);
+    }
     const win3 = new Window({ url: `https://touched.page/@lin?tab=library&work=${mbWork.id}` });
     try {
       win3.document.write(libHtml);
       win3.document.close();
-      let stopCalls = 0;
       win3.eval(getAppJs());
-      const origStop = (win3 as unknown as { __tpStopAudioPreview?: () => void }).__tpStopAudioPreview;
-      expect(typeof origStop).toBe('function');
-
-      const slot = win3.document.getElementById('pn-stage-audio-preview') as unknown as { hidden: boolean; querySelector: (s: string) => unknown };
-      expect(slot.hidden).toBe(false);
-      expect(slot.querySelector('[data-audio-preview]')).not.toBeNull();
-
-      // Switch to a non-audio work in sidebar
+      const w3 = win3 as unknown as { __tpStopAudioPreview?: () => void; __tpSyncStageAudioPreview?: unknown };
+      // Soft-Nav teardown remains registered while Library stage audio sync is cleanly removed
+      expect(typeof w3.__tpStopAudioPreview).toBe('function');
+      expect(w3.__tpSyncStageAudioPreview).toBeUndefined();
+      expect(win3.document.getElementById('pn-stage-audio-preview')).toBeNull();
+      expect(win3.document.querySelector('[data-audio-preview]')).toBeNull();
+      // Switching between non-audio and audio works in Library sidebar never injects any audio preview UI
       const nonAudioBtn = Array.from(win3.document.querySelectorAll('[data-pn-work-select][data-pn-category]')).find(
         el => el.getAttribute('data-pn-category') !== 'audio',
       ) as unknown as { click: () => void } | undefined;
       expect(nonAudioBtn).toBeDefined();
-      (win3 as unknown as { __tpStopAudioPreview: () => void }).__tpStopAudioPreview = () => {
-        stopCalls += 1;
-        origStop?.();
-      };
       nonAudioBtn!.click();
-      expect(slot.hidden).toBe(true);
-      expect(slot.querySelector('[data-audio-preview]')).toBeNull();
-      // Switching back to an audio work restores the stage audio preview widget cleanly
-      const audioBtn = win3.document.querySelector(`[data-pn-work-select="${mbWork.id}"][data-pn-audio-preview]`) as unknown as { click: () => void } | null;
+      expect(win3.document.querySelector('[data-audio-preview]')).toBeNull();
+      const audioBtn = win3.document.querySelector(`[data-pn-work-select="${mbWork.id}"]`) as unknown as { click: () => void } | null;
       expect(audioBtn).not.toBeNull();
       audioBtn!.click();
-      expect(slot.hidden).toBe(false);
-      expect(slot.querySelector('[data-audio-preview]')).not.toBeNull();
-      expect(stopCalls).toBeGreaterThanOrEqual(0);
+      expect(win3.document.getElementById('pn-stage-audio-preview')).toBeNull();
+      expect(win3.document.querySelector('[data-audio-preview]')).toBeNull();
     } finally {
       win3.happyDOM.close();
     }

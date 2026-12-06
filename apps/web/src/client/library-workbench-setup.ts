@@ -446,7 +446,6 @@ ${renderLibraryFilterPillsSetup()}    const getWorkbenchMeta = () => {
           : '';
       }
       if (typeof window.__tpSyncAppGameLaunchUi === 'function') window.__tpSyncAppGameLaunchUi();
-      if (typeof window.__tpSyncStageAudioPreview === 'function') window.__tpSyncStageAudioPreview(metaEl);
       if (typeof syncStageReviewNote === 'function') syncStageReviewNote(note); else { const noteEl = document.getElementById('pn-stage-note'); if (noteEl) noteEl.textContent = note; }
       const markForm = document.getElementById('pn-stage-mark-form');
       if (markForm) {

@@ -353,7 +353,6 @@ ${renderAudioPreviewResolversScript()}
 
     if (typeof window !== 'undefined') {
       window.__tpStopAudioPreview = tpApStopAll;
-      window.__tpSyncStageAudioPreview = tpApSyncStageFromMetaEl;
     }
 `,
     clicks: {
