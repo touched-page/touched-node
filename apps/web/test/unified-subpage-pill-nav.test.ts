@@ -380,7 +380,7 @@ describe('Deliverable 1 — Zero-Symbol Unified Pure-Text Liquid-Glass Pill & Re
       expect(GLOBAL_STUDY_CSS).toContain('.header-space-tabs:has(.np-tab-trigger:nth-of-type(4)) .np-tab-trigger');
       expect(GLOBAL_STUDY_CSS).toContain('display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;');
       expect(GLOBAL_STUDY_CSS).toContain('width: 100%; max-width: 100%; box-sizing: border-box;');
-      expect(GLOBAL_STUDY_CSS).toContain('position: sticky; top: 0; z-index: 45; box-sizing: border-box; width: auto; align-self: stretch;');
+      expect(GLOBAL_STUDY_CSS).toContain('position: sticky; top: var(--tp-safe-top, env(safe-area-inset-top, 0px)); z-index: 45; box-sizing: border-box; width: auto; align-self: stretch;');
 
       // Post Editor (/@lin/blog/new): verify Back sits far-left (.tp-writer-header-left) and Save/Publish far-right (.pill-bar) via justify-content: space-between
       const writerHtml = await (await app.request('/@lin/blog/new')).text();

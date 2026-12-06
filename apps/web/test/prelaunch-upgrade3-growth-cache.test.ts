@@ -273,7 +273,7 @@ describe('Deliverable 1: Discourse Markdown export & Poster PNG watermark', () =
         expect(downloadedName).toBe(`touched-page-lin-${theme}.png`);
         const bottomRightWatermark = fillTextCalls.find(c => c.text === 'touched.page/@lin' && c.align === 'right');
         expect(bottomRightWatermark).toBeTruthy();
-        expect(bottomRightWatermark!.x).toBe(1020);
+        expect(bottomRightWatermark!.x).toBe(1024);
         expect(bottomRightWatermark!.y).toBeGreaterThan(600);
         expect(bottomRightWatermark!.fillStyle).toBe(theme === 'light' ? 'rgba(71, 85, 105, 0.78)' : 'rgba(161, 161, 170, 0.78)');
       } finally {
