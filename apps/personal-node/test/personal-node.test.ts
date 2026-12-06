@@ -473,4 +473,18 @@ describe('Personal Node — Open-Core Isolation, PGlite Persistence, Protocol & 
       await keyless.close();
     }
   }, 30_000);
+
+  it('enforces displayName visual weight <= 16 (8 CJK / 16 ASCII) while allowing bio edits on legacy long names', async () => {
+    const node = await createPersonalNode({ dataDir: ':memory:', handle: 'owner', displayName: 'Owner', ownerKey: OWNER_KEY });
+    try {
+      expect((await node.repo.updateProfileSettings('owner', { displayName: '一二三四五六七八' })).ok).toBe(true);
+      expect((await node.repo.updateProfileSettings('owner', { displayName: '一二三四五六七八九' })).ok).toBe(false);
+      expect((await node.repo.updateProfileSettings('owner', { displayName: '1234567890abcdef' })).ok).toBe(true);
+      expect((await node.repo.updateProfileSettings('owner', { displayName: '1234567890abcdefg' })).ok).toBe(false);
+      await node.db.query(`UPDATE node_config SET display_name = '很长的历史旧昵称保留读取' WHERE id = 'owner'`);
+      expect((await node.repo.updateProfileSettings('owner', { bio: 'Legacy bio update ok' })).ok).toBe(true);
+    } finally {
+      await node.close();
+    }
+  });
 });

@@ -135,8 +135,8 @@ export function renderSettingsProfileEvents(): string {
       const randomBtn = e.target.closest?.('[data-onboarding-random-btn]');
       if (randomBtn) {
         e.preventDefault();
-        const adj = ['misty', 'quiet', 'amber', 'cedar', 'mossy', 'lunar', 'velvet', 'linen', 'rainy', 'dusk', 'frost', 'coral', 'ivory', 'still', 'cobalt', 'faint', 'willow', 'harbor', 'silver', 'autumn'];
-        const noun = ['lantern', 'notebook', 'sparrow', 'beacon', 'shore', 'pebble', 'meadow', 'window', 'ferry', 'voyager', 'folio', 'echo', 'ridge', 'grove', 'station', 'prism', 'archive', 'compass', 'garden', 'harbor'];
+        const adj = ['misty', 'quiet', 'amber', 'cedar', 'mossy', 'lunar', 'linen', 'rainy', 'dusk', 'frost', 'coral', 'ivory', 'still', 'faint', 'clear', 'warm'];
+        const noun = ['cove', 'shore', 'grove', 'echo', 'ridge', 'folio', 'ferry', 'prism', 'harbor', 'pebble', 'meadow', 'window', 'beacon', 'garden', 'brook', 'linden'];
         const zhNames = ['微雨渡口', '琥珀提灯', '静海折页', '苔原长椅', '暮色站台', '旧书窗台', '霜叶书签', '浅蓝灯塔', '雾港旅人', '林间回声', '秋潮手记', '星落石阶', '风铃驿站', '白帆渡影', '晴夜星图'];
         const jaNames = ['雨音灯台', '静かな港', '琥珀の栞', '霧の駅舎', '夕凪ノート', '白樺の窓辺', '蒼い小径', '星降る岬'];
         const koNames = ['잔잔한항구', '호박등불', '안개정거장', '고요한서랍', '비오는창가', '은빛나침반', '가을여백', '숲속메아리'];

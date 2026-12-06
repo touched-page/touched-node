@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  HANDLE_RE,
   isActiveCheckinDaysEligible,
   isLinuxDoTrustLevelEligible,
   isProviderAccountAgeEligible,
@@ -62,7 +63,7 @@ export type HandleValidationResult =
 export function validateHandle(raw: unknown): HandleValidationResult {
   if (typeof raw !== 'string') return { ok: false, code: 'invalid_handle' };
   const normalized = raw.trim().replace(/^@+/, '').toLowerCase();
-  if (!/^[a-z0-9_][a-z0-9_-]{1,29}$/.test(normalized)) {
+  if (!HANDLE_RE.test(normalized)) {
     return { ok: false, code: 'invalid_handle' };
   }
   if (RESERVED_HANDLES.has(normalized)) {

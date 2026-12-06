@@ -21,6 +21,10 @@ import {
   decodeBase64UrlStrict,
   DEFAULT_UNVERIFIED_BADGE,
   DISPLAY_NAME_MAX_LEN,
+  DISPLAY_NAME_MAX_WEIGHT,
+  HANDLE_MAX_LEN,
+  HANDLE_MIN_LEN,
+  HANDLE_RE,
   encodeBase64Url,
   filterPublicSourceRefs,
   getFirstReviewLine,
@@ -91,7 +95,14 @@ describe('@touched/shared — Pipeline 1: limits', () => {
     expect(TOPIC_TITLE_MAX_LEN).toBe(60);
     expect(TOPIC_DESC_MAX_LEN).toBe(300);
     expect(TOPIC_NOTE_MAX_LEN).toBe(200);
-    expect(DISPLAY_NAME_MAX_LEN).toBe(40);
+    expect(HANDLE_MIN_LEN).toBe(2);
+    expect(HANDLE_MAX_LEN).toBe(16);
+    expect(HANDLE_RE.test('ab')).toBe(true);
+    expect(HANDLE_RE.test('a'.repeat(16))).toBe(true);
+    expect(HANDLE_RE.test('a'.repeat(17))).toBe(false);
+    expect(HANDLE_RE.test('-abc')).toBe(false);
+    expect(DISPLAY_NAME_MAX_WEIGHT).toBe(16);
+    expect(DISPLAY_NAME_MAX_LEN).toBe(16);
     expect(BIO_MAX_LEN).toBe(240);
     expect(URL_MAX_LEN).toBe(2048);
 

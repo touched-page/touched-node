@@ -17,6 +17,7 @@ import { renderEditConfirmDialog } from './work-edit.view.js';
 import { formatEditorialDate } from '../utils/format-editorial.js';
 import { isSyntheticOAuthEmail } from '../auth-utils.js';
 import { API_KEY_NAME_MAX, BIO_MAX, DISPLAY_NAME_MAX, URL_MAX } from '../utils/limits.js';
+import { isEmailAuthAllowed } from '../utils/self-host.js';
 import { renderSettingsProtocolSection } from './settings-protocol.js';
 import { renderSettingsMcpSection } from './settings-mcp.js';
 import { renderSettingsCatalogByokSection } from './settings-catalog-byok.js';
@@ -80,6 +81,7 @@ export interface SettingsViewModel {
   catalogByokSyncEnabled?: boolean;
   mutes?: UserMutesResult;
   providers?: OAuthProviderAvailability;
+  emailAuthAllowed?: boolean;
   message?: string;
   isError?: boolean;
   rawKey?: string;
@@ -96,6 +98,7 @@ export function renderSettings(vm: SettingsViewModel): string {
   return withDisplayContext(vm.display, () => {
     const { display, study, profile, canPublishPublicly: eligible, message = '', isError = false, rawKey = '' } = vm;
     const providers = vm.providers ?? DEFAULT_PROVIDERS;
+    const emailAuthAllowed = vm.emailAuthAllowed ?? isEmailAuthAllowed();
     const { checkinDays, apiKeys } = profile;
     const checkinCount = Math.max(checkinDays.length, profile.checkinDaysCount ?? 0);
 
@@ -133,7 +136,7 @@ export function renderSettings(vm: SettingsViewModel): string {
 
     const { accountsHtml, oauthVisibilityForms } = renderSettingsConnectedAccounts({
       accounts,
-      hasPasswordCredential: Boolean(profile.hasPasswordCredential),
+      hasPasswordCredential: emailAuthAllowed && Boolean(profile.hasPasswordCredential),
       eligible,
       checkinCount,
       domainVerified: Boolean(study.domainVerified),
@@ -233,10 +236,12 @@ export function renderSettings(vm: SettingsViewModel): string {
           <div class="tp-setting-label">${t('settings.basicInfo')}</div>
           <div class="tp-setting-control">
             ${isPersonalNode ? '' : renderSettingsHandleRow({ handle: study.handle, handleChangedAt: profile.handleChangedAt })}
-            <div class="tp-control-grid-2">
-              <label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" type="text" maxlength="${DISPLAY_NAME_MAX}" value="${escapeHtml(cleanPersonName(study.displayName))}" class="tp-input" /></label>
-              ${isPersonalNode ? '' : `<label class="tp-field-compact"><span>${t('email')}</span><input name="email" type="email" value="${escapeHtml(isSyntheticOAuthEmail(profile.email) ? '' : profile.email)}" placeholder="${escapeHtml(t('settings.emailPlaceholder'))}" class="tp-input" /></label>`}
-            </div>
+            ${!isPersonalNode && emailAuthAllowed
+              ? `<div class="tp-control-grid-2">
+              <label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" type="text" maxlength="${DISPLAY_NAME_MAX}" value="${escapeHtml(cleanPersonName(study.displayName))}" placeholder="${escapeHtml(t('settings.displayNamePlaceholder'))}" class="tp-input" /></label>
+              <label class="tp-field-compact"><span>${t('email')}</span><input name="email" type="email" value="${escapeHtml(isSyntheticOAuthEmail(profile.email) ? '' : profile.email)}" placeholder="${escapeHtml(t('settings.emailPlaceholder'))}" class="tp-input" /></label>
+            </div>`
+              : `<label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" type="text" maxlength="${DISPLAY_NAME_MAX}" value="${escapeHtml(cleanPersonName(study.displayName))}" placeholder="${escapeHtml(t('settings.displayNamePlaceholder'))}" class="tp-input" /></label>`}
             <label class="tp-field-compact" style="margin-top:0.65rem;"><span>${t('settings.avatarUrl')}</span><input name="avatarUrl" type="url" maxlength="${URL_MAX}" value="${escapeHtml(currentAvatarUrl)}" class="tp-input" placeholder="https://..." data-settings-avatar-input /></label>
             ${avatarQuickPickHtml}
           </div>

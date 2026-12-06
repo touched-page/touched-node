@@ -1,6 +1,7 @@
 import { escapeHtml } from '@touched/widgets';
 import { t, withDisplayContext } from '../i18n.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
+import { DISPLAY_NAME_MAX, HANDLE_MAX_LEN, HANDLE_MIN_LEN } from '../utils/limits.js';
 
 export interface OnboardingViewModel {
   display: RenderDisplayContext;
@@ -79,14 +80,14 @@ export function renderOnboarding(vm: OnboardingViewModel): string {
           <span>${escapeHtml(t('onboarding.handleLabel'))}</span>
           <div class="tp-handle-input-wrap">
             <span class="tp-handle-prefix" aria-hidden="true">@</span>
-            <input name="handle" type="text" value="${escapeHtml(handleValue)}" required minlength="2" maxlength="30" pattern="[a-zA-Z0-9_][a-zA-Z0-9_-]{1,29}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${escapeHtml(t('onboarding.handlePlaceholder'))}" class="tp-input" data-onboarding-handle />
+            <input name="handle" type="text" value="${escapeHtml(handleValue)}" required minlength="${HANDLE_MIN_LEN}" maxlength="${HANDLE_MAX_LEN}" pattern="[a-zA-Z0-9_][a-zA-Z0-9_-]{1,15}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${escapeHtml(t('onboarding.handlePlaceholder'))}" class="tp-input" data-onboarding-handle />
           </div>
           <p class="tp-field-hint">${escapeHtml(t('onboarding.handleHint'))}</p>
         </label>
 
         <label class="tp-field-compact">
           <span>${escapeHtml(t('onboarding.displayNameLabel'))}</span>
-          <input name="displayName" type="text" value="${escapeHtml(displayNameValue)}" maxlength="40" autocomplete="off" placeholder="${escapeHtml(t('onboarding.displayNamePlaceholder'))}" class="tp-input" data-onboarding-display-name />
+          <input name="displayName" type="text" value="${escapeHtml(displayNameValue)}" maxlength="${DISPLAY_NAME_MAX}" autocomplete="off" placeholder="${escapeHtml(t('onboarding.displayNamePlaceholder'))}" class="tp-input" data-onboarding-display-name />
         </label>
 
         <button type="submit" class="tp-btn-solid tp-onboarding-submit" data-onboarding-submit>${escapeHtml(t('onboarding.submitCta'))}</button>

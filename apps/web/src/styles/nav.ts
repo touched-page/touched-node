@@ -296,17 +296,19 @@ export const NAV_CSS = `
       position: fixed; top: auto; bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
       left: 0; right: 0; height: auto; padding: 0 calc(0.75rem + env(safe-area-inset-right, 0px)) 0 calc(0.75rem + env(safe-area-inset-left, 0px));
       background: transparent; border: none; z-index: 250; pointer-events: none;
-      transition: opacity 140ms ease, transform 160ms ease; will-change: opacity, transform;
+      transition: opacity 140ms ease, transform 160ms ease;
     }
     .site-header::before,
     html[data-theme="light"] .site-header::before {
-      display: block; position: fixed; left: 0; right: 0; top: auto; bottom: 0;
-      height: calc(4.8rem + env(safe-area-inset-bottom, 0px));
+      display: block; position: absolute; left: 0; right: 0; top: auto;
+      bottom: calc(-0.85rem - env(safe-area-inset-bottom, 0px) - 2px);
+      height: calc(4.9rem + env(safe-area-inset-bottom, 0px) + 2px);
       background: linear-gradient(
         to top,
         var(--tp-bg) 0%,
-        color-mix(in srgb, var(--tp-bg) 72%, transparent) 30%,
-        color-mix(in srgb, var(--tp-bg) 22%, transparent) 65%,
+        var(--tp-bg) calc(0.95rem + env(safe-area-inset-bottom, 0px) + 2px),
+        color-mix(in srgb, var(--tp-bg) 72%, transparent) calc(1.95rem + env(safe-area-inset-bottom, 0px)),
+        color-mix(in srgb, var(--tp-bg) 22%, transparent) calc(3.35rem + env(safe-area-inset-bottom, 0px)),
         transparent 100%
       );
       backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; pointer-events: none; z-index: -1;

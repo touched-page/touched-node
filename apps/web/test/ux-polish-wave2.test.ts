@@ -327,9 +327,9 @@ describe('UX Polish Wave 2 — 9 High-Value P1 Upgrades', () => {
   });
 
   it('P1 #8: hides owner-only inbox for visitors and renders 0-overlap unseen-gems discovery CTA on Me tab', async () => {
-    const { app, cleanup } = createIsolatedApp('zero_overlap_guest');
+    const { app, cleanup } = createIsolatedApp('zero_overlap');
     try {
-      app.store.registerStudy({ handle: 'zero_overlap_guest', displayName: 'Fresh Visitor', email: 'fresh@gmail.com' });
+      app.store.registerStudy({ handle: 'zero_overlap', displayName: 'Fresh Visitor', email: 'fresh@gmail.com' });
       const visitorLibHtml = await (await app.request('/@lin?tab=library')).text();
       const { doc: libDoc, close: libClose } = parseDoc(visitorLibHtml);
       try {

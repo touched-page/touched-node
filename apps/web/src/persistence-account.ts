@@ -5,7 +5,7 @@ import {
   HANDLE_CHANGE_COOLDOWN_MS,
   validateHandle,
 } from './auth-utils.js';
-import { isSelfHostMode } from './utils/self-host.js';
+import { isEmailAuthAllowed, isSelfHostMode } from './utils/self-host.js';
 import type { WebPersistentState } from './persistence.js';
 
 export interface UnbindOAuthInput {
@@ -82,7 +82,7 @@ export function unbindMemoryOAuthAccount(
   }
   const matchedSet = new Set(matched);
   const remainingOAuth = accounts.filter(acc => !matchedSet.has(acc));
-  const hasPasswordLogin = Boolean(profile.hasPasswordCredential);
+  const hasPasswordLogin = isEmailAuthAllowed() && Boolean(profile.hasPasswordCredential);
   const remainingAuthMethods = remainingOAuth.length + (hasPasswordLogin ? 1 : 0);
   if (remainingAuthMethods < 1) {
     return {

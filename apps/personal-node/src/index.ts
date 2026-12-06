@@ -1,4 +1,4 @@
-import { createWebApp, type WebAppContext } from '@touched/web';
+import { createWebApp, DISPLAY_NAME_MAX_WEIGHT, truncateByWeight, type WebAppContext } from '@touched/web';
 import { createOwnerAuth, mountUnlockRoutes, requireOwner, type OwnerAuthOptions } from './auth.js';
 import { mountCloudRoutes } from './cloud-bridge.js';
 import { resolveInitialCloudConfig } from './cloud-client.js';
@@ -38,7 +38,7 @@ export async function createPersonalNode(options: CreatePersonalNodeOptions = {}
        ON CONFLICT (id) DO NOTHING`,
       [
         handle,
-        options.displayName?.trim().slice(0, 40) || handle,
+        (options.displayName?.trim() ? truncateByWeight(options.displayName.trim(), DISPLAY_NAME_MAX_WEIGHT) : '') || handle,
         options.siteTitle?.trim().slice(0, 100) || null,
         initialCloud.cloudApiUrl,
         initialCloud.cloudApiKey,

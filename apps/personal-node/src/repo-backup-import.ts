@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { TOUCHED_BACKUP_VERSION, TOUCHED_SYSTEM_LISTS, TOUCHED_WORK_CATEGORIES } from '@touched/shared/protocol';
 import {
   BIO_MAX, calcReadingMinutes, collectTitleEntriesFromSource, CUSTOM_CREATOR_MAX, CUSTOM_RELEASE_YEAR_MAX,
-  CUSTOM_RELEASE_YEAR_MIN, CUSTOM_SUBTYPE_MAX, DISPLAY_NAME_MAX, httpUrl, isAdultNamespace,
+  CUSTOM_RELEASE_YEAR_MIN, CUSTOM_SUBTYPE_MAX, DISPLAY_NAME_MAX_WEIGHT, httpUrl, isAdultNamespace,
   matchVerifiedSourceByNamespace, mergeTitlesI18n, normalizeExternalNodeUrl, normalizeIsoTimestamp,
   normalizeNsfwMode, parseCustomCategory, parseCustomCreator, parseCustomReleaseYear, parseCustomSubtype,
   POST_MARKDOWN_MAX, POST_SUMMARY_MAX, POST_TITLE_MAX, REVIEW_NOTE_MAX_WEIGHT, SORT_TITLE_MAX,
   STATUS_TEXT_MAX, titlesI18nEqual, TOPIC_CONTEXT_NOTE_MAX, TOPIC_DESC_MAX, TOPIC_MAX_COUNT, TOPIC_TITLE_MAX,
-  truncateCodePoints, truncateToVisualWeight, validateTierLabelsRecord, WORK_TITLE_MAX,
+  truncateByWeight, truncateCodePoints, truncateToVisualWeight, validateTierLabelsRecord, WORK_TITLE_MAX,
 } from '@touched/web';
 import type { PersonalNodeDb, QueryRunner } from './db.js';
 import { ensurePrimarySourceRef, generateUniqueSlug, generateUniqueWorkPublicId, loadOwnerConfig } from './repo-loader.js';
@@ -461,7 +461,7 @@ export async function importBackupV1(
              updated_at = $15
            WHERE id = 'owner'`,
           [
-            typeof payload.profile.displayName === 'string' && payload.profile.displayName.trim() ? truncateCodePoints(payload.profile.displayName.trim(), DISPLAY_NAME_MAX) : null,
+            typeof payload.profile.displayName === 'string' && payload.profile.displayName.trim() ? (truncateByWeight(payload.profile.displayName.trim(), DISPLAY_NAME_MAX_WEIGHT) || null) : null,
             typeof payload.profile.bio === 'string' ? truncateCodePoints(payload.profile.bio.trim(), BIO_MAX) : null,
             payload.profile.avatarUrl !== undefined,
             payload.profile.avatarUrl ? (httpUrl(payload.profile.avatarUrl) ?? null) : null,

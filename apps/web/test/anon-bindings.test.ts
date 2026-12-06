@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Window } from 'happy-dom';
-import { createBlogTemplateApp, createWebApp } from '../src/index.js';
+import { createBlogTemplateApp, createWebApp, weightedTextLength } from '../src/index.js';
 import { ONBOARDING_MESSAGES } from '../src/locales/onboarding.js';
 import { renderOnboarding } from '../src/views/onboarding.view.js';
 
@@ -37,9 +37,12 @@ describe('Batch A (Web) — 5-Locale Onboarding, Random Pseudonym Generator & Op
       expect(handleInput.value).toBe('');
       expect(nameInput.value).toBe('');
 
-      randomBtn.click();
-      expect(handleInput.value).toMatch(/^[a-z0-9_][a-z0-9_-]{1,29}$/);
-      expect(nameInput.value.trim().length).toBeGreaterThan(0);
+      for (let i = 0; i < 8; i++) {
+        randomBtn.click();
+        expect(handleInput.value).toMatch(/^[a-z0-9_][a-z0-9_-]{1,15}$/);
+        expect(nameInput.value.trim().length).toBeGreaterThan(0);
+        expect(weightedTextLength(nameInput.value)).toBeLessThanOrEqual(16);
+      }
     }
   });
 

@@ -3,7 +3,8 @@ import { renderLogin, renderSettings, demoEnabled } from '../views/settings.view
 import type { SettingsSectionId } from '../views/settings-nav.js';
 import type { OAuthProviderAvailability } from '../persistence.js';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import { validateAndNormalizeEmail } from '../auth-utils.js';
+import { validateAndNormalizeEmail, validateHandle } from '../auth-utils.js';
+import { DISPLAY_NAME_MAX_WEIGHT, weightedTextLength } from '../utils/limits.js';
 import { httpUrl } from '../data/memory-repository.js';
 import { createImageProxyHandler } from '../utils/image-cache.js';
 import { createRateLimitMiddleware, parsePositiveIntEnv } from '../utils/rate-limit.js';
@@ -130,7 +131,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
         display, study: data.study, profile: data.profile, canPublishPublicly: data.canPublishPublicly,
         isAdmin: data.isAdmin, adminInvites: data.adminInvites, inviteCode,
         personalizationEnabled: data.personalizationEnabled, nsfwMode: data.nsfwMode, defaultWorkVisibility: data.defaultWorkVisibility, catalogByokSyncEnabled: data.catalogByokSyncEnabled, mutes: data.mutes,
-        providers: getConfiguredOAuthProviders(), message, isError, rawKey,
+        providers: getConfiguredOAuthProviders(), emailAuthAllowed: isEmailAuthAllowed(), message, isError, rawKey,
         publicOrigin: origin, extraProtocolHtml: data.extraProtocolHtml,
         initialSection, mobileSavedNotice,
         from: fromOverride || String(c.req.query('from') || ''),
@@ -197,9 +198,18 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     const body = await readMutationBody(c);
     try {
       const email = validateAndNormalizeEmail(String(body.email ?? '')).normalizedEmail;
-      const handle = String(body.handle ?? '').replace(/^@/, '').toLowerCase();
-      if (signup && (!/^[a-z0-9_][a-z0-9_-]{1,29}$/.test(handle) || (await repo.hasStudy(handle)))) {
-        throw new Error(t('invalidHandle'));
+      let handle = '';
+      if (signup) {
+        const handleCheck = validateHandle(String(body.handle ?? ''));
+        if (!handleCheck.ok) {
+          throw new Error(handleCheck.code === 'reserved_handle' ? t('onboarding.err.reserved_handle') : t('invalidHandle'));
+        }
+        handle = handleCheck.handle;
+        if (await repo.hasStudy(handle)) throw new Error(t('invalidHandle'));
+        const rawDisplayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
+        if (rawDisplayName && weightedTextLength(rawDisplayName) > DISPLAY_NAME_MAX_WEIGHT) {
+          throw new Error(t('limits.displayNameTooLong'));
+        }
       }
       const response = await authRequest(`/api/auth/${signup ? 'sign-up' : 'sign-in'}/email`, {
         method: 'POST',
@@ -219,7 +229,7 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
       if (!owner || (signup && owner !== handle)) {
         owner = (
           await repo.registerStudy({
-            handle: signup ? handle : `reader_${String(result.user.id).replace(/[^a-z0-9]/gi, '').slice(0, 20)}`,
+            handle: signup ? handle : `reader_${String(result.user.id).replace(/[^a-z0-9]/gi, '').slice(0, 9)}`,
             displayName: result.user.name,
             email: result.user.email,
             authUserId: result.user.id,
@@ -388,7 +398,10 @@ export function registerAuthSettingsRoutes(ctx: WebAppContext) {
     if (!handle) return rejectUnauthenticated(c);
     const body = await readMutationBody(c);
     const input: { displayName?: string; avatarUrl?: string; bio?: string; blogUrl?: string; blogUrlPublic?: boolean; nodeUrl?: string; nodeUrlPublic?: boolean; email?: string } = {};
-    for (const field of ['displayName', 'avatarUrl', 'bio', 'blogUrl', 'nodeUrl', 'email'] as const) {
+    const fields = isEmailAuthAllowed()
+      ? (['displayName', 'avatarUrl', 'bio', 'blogUrl', 'nodeUrl', 'email'] as const)
+      : (['displayName', 'avatarUrl', 'bio', 'blogUrl', 'nodeUrl'] as const);
+    for (const field of fields) {
       if (typeof body[field] === 'string') input[field] = body[field];
     }
     const readBool = (key: string, presentKey: string): boolean | undefined => {

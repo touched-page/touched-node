@@ -2,7 +2,7 @@ import { escapeHtml } from '@touched/widgets';
 import { renderUserAvatarHtml, t, withDisplayContext } from '../i18n.js';
 import { renderPageLayout, type RenderDisplayContext } from '../layout.js';
 import type { OAuthProviderAvailability } from '../persistence.js';
-import { DISPLAY_NAME_MAX } from '../utils/limits.js';
+import { DISPLAY_NAME_MAX, HANDLE_MAX_LEN, HANDLE_MIN_LEN } from '../utils/limits.js';
 import { isEmailAuthAllowed } from '../utils/self-host.js';
 import { renderProviderIcon } from './settings-account-modals.js';
 
@@ -67,7 +67,7 @@ export function renderLogin(vm: LoginViewModel): string {
             ? `<div class="tp-oauth-secondary-grid">${secondaryProviders.join('')}</div>`
             : secondaryProviders.join('')}
         </div>`
-      : `<p class="tp-oauth-empty-hint">${t('auth.noProvidersConfigured')}</p>`;
+      : `<p class="tp-oauth-empty-hint">${t(emailAuthAllowed ? 'auth.noProvidersConfigured' : 'auth.noAuthConfigured')}</p>`;
 
     const sessionBarHtml = display.viewer
       ? `<div class="tp-session-bar">
@@ -115,7 +115,7 @@ export function renderLogin(vm: LoginViewModel): string {
       ${signupOpen ? `<form method="POST" action="/auth/signup" class="tp-settings-form" data-auth-panel="signup"${isSignupTab ? '' : ' hidden'}>
         ${returnToInput}${inviteInput}
         <div class="tp-control-grid-2">
-          <label class="tp-field-compact"><span>${t('studyAddress')}</span><input name="handle" required placeholder="@handle" class="tp-input" autocomplete="username" /></label>
+          <label class="tp-field-compact"><span>${t('studyAddress')}</span><input name="handle" required minlength="${HANDLE_MIN_LEN}" maxlength="${HANDLE_MAX_LEN}" pattern="[a-zA-Z0-9_][a-zA-Z0-9_-]{1,15}" placeholder="@handle" class="tp-input" autocomplete="username" /></label>
           <label class="tp-field-compact"><span>${t('nickname')}</span><input name="displayName" maxlength="${DISPLAY_NAME_MAX}" class="tp-input" autocomplete="nickname" /></label>
         </div>
         <label class="tp-field-compact"><span>${t('publicEmail')}</span><input name="email" type="email" required placeholder="reader@gmail.com" class="tp-input" autocomplete="email" /></label>

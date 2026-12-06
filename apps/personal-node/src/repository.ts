@@ -2,7 +2,7 @@ import {
   BIO_MAX,
   codePointLength,
   decryptCatalogByokKeys,
-  DISPLAY_NAME_MAX,
+  DISPLAY_NAME_MAX_WEIGHT,
   emptyCatalogByokKeys,
   encryptCatalogByokKeys,
   escapeHtml,
@@ -17,6 +17,7 @@ import {
   shouldHideNsfwOnSpace,
   t,
   URL_MAX,
+  weightedTextLength,
   type AddUserMuteInput,
   type CatalogByokKeys,
   type CatalogKeysState,
@@ -194,7 +195,9 @@ export class PersonalNodeRepository implements WebRepository {
     const owner = await loadOwnerConfig(this.db);
     if (handle !== owner.handle) return { ok: false as const, error: t('ownStudyOnly') };
     const nextName = input.displayName !== undefined ? input.displayName.trim() : owner.displayName;
-    if (!nextName || codePointLength(nextName) > DISPLAY_NAME_MAX) return { ok: false as const, error: t('limits.displayNameTooLong') };
+    if (!nextName || (input.displayName !== undefined && weightedTextLength(nextName) > DISPLAY_NAME_MAX_WEIGHT)) {
+      return { ok: false as const, error: t('limits.displayNameTooLong') };
+    }
     const nextBio = input.bio !== undefined ? input.bio.trim() : owner.bio;
     if (codePointLength(nextBio) > BIO_MAX) return { ok: false as const, error: t('limits.bioTooLong') };
     const rawAvatar = input.avatarUrl !== undefined ? input.avatarUrl.trim() : (owner.avatarUrl || '');

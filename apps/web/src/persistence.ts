@@ -16,11 +16,12 @@ import {
   API_KEYS_MAX_ACTIVE,
   BIO_MAX,
   codePointLength,
-  DISPLAY_NAME_MAX,
+  DISPLAY_NAME_MAX_WEIGHT,
   POST_MARKDOWN_MAX,
   POST_SUMMARY_MAX,
   POST_TITLE_MAX,
   URL_MAX,
+  weightedTextLength,
 } from './utils/limits.js';
 import type { WorkCategory } from '@touched/widgets';
 import { fetchPublic, fetchWorkHtml, resolveArticleLinkedWorks, unquoteCorruptedText } from './persistence-net.js';
@@ -233,7 +234,7 @@ export function createWebStore(persistFilePath?: string, options?: { seedDemo?: 
   }
   function updateProfileSettings(handle: string, input: { displayName?: string; avatarUrl?: string; bio?: string; blogUrl?: string; blogUrlPublic?: boolean; nodeUrl?: string; nodeUrlPublic?: boolean; rssUrl?: string; rssSyncMode?: 'all' | 'cards_only'; email?: string; themeCssUrl?: string }) {
     const study = studyFor(handle), avatarUrl = input.avatarUrl?.trim();
-    if (input.displayName !== undefined && codePointLength(input.displayName.trim()) > DISPLAY_NAME_MAX) {
+    if (input.displayName !== undefined && weightedTextLength(input.displayName.trim()) > DISPLAY_NAME_MAX_WEIGHT) {
       return { ok: false as const, error: t('limits.displayNameTooLong') };
     }
     if (input.bio !== undefined && codePointLength(input.bio.trim()) > BIO_MAX) {

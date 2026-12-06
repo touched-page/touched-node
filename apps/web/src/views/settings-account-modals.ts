@@ -4,6 +4,7 @@ import { evaluateOAuthAccountHighWeight, getHandleChangeCooldown } from '../auth
 import { t } from '../i18n.js';
 import type { LinkedOAuthAccount } from '../persistence.js';
 import { isPubliclyDisplayableProvider, renderLinuxDoLogoSvg } from '../utils/public-bindings.js';
+import { HANDLE_MAX_LEN, HANDLE_MIN_LEN } from '../utils/limits.js';
 import { isSelfHostMode } from '../utils/self-host.js';
 
 export function providerLabel(provider: string): string {
@@ -210,7 +211,7 @@ export function renderSettingsAccountModals(opts: { handle: string }): string {
             <label class="pn-modal-label" for="tp-handle-change-input">${escapeHtml(t('accountActions.handleFieldLabel'))}</label>
             <div class="tp-handle-input-wrap">
               <span class="tp-handle-prefix" aria-hidden="true">@</span>
-              <input id="tp-handle-change-input" type="text" name="handle" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" required class="tp-input" value="${escapeHtml(opts.handle)}" data-handle-change-input />
+              <input id="tp-handle-change-input" type="text" name="handle" minlength="${HANDLE_MIN_LEN}" maxlength="${HANDLE_MAX_LEN}" pattern="[a-zA-Z0-9_][a-zA-Z0-9_-]{1,15}" autocomplete="off" autocapitalize="none" spellcheck="false" required class="tp-input" value="${escapeHtml(opts.handle)}" data-handle-change-input />
             </div>
             <p class="tp-field-hint">${escapeHtml(t('accountActions.handleRuleHint'))}</p>
           </div>
