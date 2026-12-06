@@ -81,9 +81,15 @@ export function renderSettingsAppSection(): string {
               <span class="tp-app-version-current" data-settings-app-version-current>v0.1.0</span>
               <button type="button" class="tp-btn-outline tp-btn-sm tp-app-update-btn" data-settings-app-update-check data-label-idle="${escapeHtml(t('appClient.checkUpdate'))}" data-label-busy="${escapeHtml(t('appClient.checkingUpdate'))}">${escapeHtml(t('appClient.checkUpdate'))}</button>
             </div>
-            <p class="tp-app-update-notice" data-settings-app-update-notice hidden>
-              <a href="https://github.com/touched-page/touched-app/releases" target="_blank" rel="noopener noreferrer" class="tp-inline-link tp-app-update-link" data-settings-app-update-link></a>
-            </p>
+            <div class="tp-app-update-notice" data-settings-app-update-notice hidden>
+              <p class="tp-app-update-version" data-settings-app-update-version hidden></p>
+              <div class="tp-app-update-actions" data-settings-app-update-actions>
+                <button type="button" class="tp-btn-solid tp-btn-sm tp-app-update-action-btn" data-settings-app-update-install-desktop data-label-idle="${escapeHtml(t('appClient.updateInstallDesktop'))}" data-label-busy="${escapeHtml(t('appClient.updateInstallingDesktop'))}" hidden>${escapeHtml(t('appClient.updateInstallDesktop'))}</button>
+                <button type="button" class="tp-btn-solid tp-btn-sm tp-app-update-action-btn" data-settings-app-update-install-android data-label-idle="${escapeHtml(t('appClient.updateInstallAndroid'))}" data-label-busy="${escapeHtml(t('appClient.updateInstallingAndroid'))}" hidden>${escapeHtml(t('appClient.updateInstallAndroid'))}</button>
+                <button type="button" class="tp-btn-outline tp-btn-sm tp-app-update-action-btn" data-settings-app-update-copy-altstore hidden>${escapeHtml(t('appClient.updateCopyAltStore'))}</button>
+                <a href="https://github.com/touched-page/touched-app/releases" target="_blank" rel="noopener noreferrer" class="tp-inline-link tp-app-update-link" data-settings-app-update-link></a>
+              </div>
+            </div>
           </div>
         </div>
       </section>`;

@@ -4,7 +4,11 @@ export const SETTINGS_APP_CSS = `
   [data-settings-app-node-row][hidden],
   [data-settings-app-offline-row][hidden],
   [data-settings-app-version-row][hidden],
-  [data-settings-app-update-notice][hidden] {
+  [data-settings-app-update-notice][hidden],
+  [data-settings-app-update-version][hidden],
+  [data-settings-app-update-install-desktop][hidden],
+  [data-settings-app-update-install-android][hidden],
+  [data-settings-app-update-copy-altstore][hidden] {
     display: none !important;
   }
   .tp-oauth-consent-bar.tp-app-switch-bar {
@@ -123,20 +127,73 @@ export const SETTINGS_APP_CSS = `
     font-variant-numeric: tabular-nums;
   }
   .tp-app-update-notice {
-    margin: 0.42rem 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    margin: 0.38rem 0 0;
     font-size: 0.82rem;
     line-height: 1.45;
   }
-  .tp-app-update-link {
+  .tp-app-update-version {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--tp-ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-app-update-ver-num {
+    font-family: var(--tp-font-mono);
+    font-size: 0.86rem;
     font-weight: 500;
+    color: var(--tp-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-app-update-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.7rem;
+    min-width: 0;
+  }
+  .tp-app-update-action-btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--tp-ctrl-sm, 32px);
+    min-height: var(--tp-ctrl-sm, 32px);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .tp-app-update-action-btn.tp-btn-solid {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  }
+  .tp-app-update-action-btn.tp-btn-solid:hover:not(:disabled) {
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+  }
+  html[data-theme="light"] .tp-app-update-action-btn.tp-btn-solid {
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.14);
+  }
+  html[data-theme="light"] .tp-app-update-ver-num {
+    color: #0F172A;
+  }
+  .tp-app-update-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tp-ctrl-sm, 32px);
+    font-weight: 500;
+    line-height: 1.25;
     color: var(--tp-accent);
     text-decoration: none;
+    white-space: nowrap;
   }
   .tp-app-update-link:hover {
     text-decoration: underline;
     text-underline-offset: 2px;
   }
-  html[data-theme="light"] .tp-app-offline-meta {
+  html[data-theme="light"] .tp-app-offline-meta,
+  html[data-theme="light"] .tp-app-update-version {
     color: #475569;
   }
   html[data-theme="light"] .tp-app-update-link {
